@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Hub | Create Post</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .mode-active { border-color: #2563eb; background-color: #eff6ff; color: #1d4ed8; }
+    </style>
+</head>
+<body class="bg-slate-50">
+
+    <div class="max-w-md mx-auto min-h-screen bg-white shadow-lg flex flex-col">
+        <nav class="p-4 border-b flex items-center justify-between sticky top-0 bg-white z-10">
+            <button onclick="history.back()" class="text-slate-600 w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center">
+                <i class="fas fa-times"></i>
+            </button>
+            <h4 class="font-black text-slate-800 uppercase text-xs tracking-widest" id="page-title">SHARE YOUR IDEAS</h4>
+            <button id="btn-publish" class="bg-blue-600 text-white px-6 py-2 rounded-xl text-xs font-black shadow-lg shadow-blue-100 disabled:opacity-50">
+                POST
+            </button>
+        </nav>
+
+        <div class="p-5 flex-1 overflow-y-auto">
+            <div class="flex items-center space-x-3 mb-6">
+                <img id="my-avatar" src="https://ui-avatars.com/api/?name=User" class="w-12 h-12 rounded-2xl object-cover border-2 border-slate-100">
+                <div>
+                    <h6 id="my-name" class="text-sm font-bold text-slate-900 leading-none italic">Loading...</h6>
+                    <span id="role-badge" class="text-[10px] text-blue-600 font-black uppercase tracking-tighter">Public Member</span>
+                </div>
+            </div>
+
+            <textarea id="post-text" placeholder="Andika ubutumwa bwawe hano..." class="w-full h-40 border-none outline-none text-slate-700 text-lg resize-none placeholder:text-slate-300" autofocus></textarea>
+
+            <div id="image-preview-container" class="mt-4 hidden relative group">
+                <img id="preview-img" src="" class="w-full h-60 object-cover rounded-3xl shadow-lg">
+                <button onclick="removeImage()" class="absolute top-3 right-3 bg-black/50 text-white w-8 h-8 rounded-full backdrop-blur-md"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="mt-8 p-4 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-blue-600 shadow-sm">
+                        <i class="fas fa-link"></i>
+                    </div>
+                    <input type="text" id="img-url" placeholder="Paste image link (URL)..." class="bg-transparent border-none outline-none text-sm w-full font-medium">
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 border-t bg-white sticky bottom-0 flex items-center space-x-2 overflow-x-auto no-scrollbar">
+            <span class="text-[10px] font-black text-slate-400 uppercase mr-2">Quick:</span>
+            <button onclick="addTag('#Health')" class="text-[10px] font-bold bg-blue-50 text-blue-600 px-3 py-1 rounded-full whitespace-nowrap">#Health</button>
+            <button onclick="addTag('#Amazi')" class="text-[10px] font-bold bg-slate-100 text-slate-600 px-3 py-1 rounded-full whitespace-nowrap">#Amazi</button>
+            <button onclick="addTag('#Ubutumwa')" class="text-[10px] font-bold bg-slate-100 text-slate-600 px-3 py-1 rounded-full whitespace-nowrap">#Ubutumwa</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+            authDomain: "baho-app-123.firebaseapp.com",
+            projectId: "baho-app-123",
+            storageBucket: "baho-app-123.firebasestorage.app",
+            messagingSenderId: "539661717588",
+            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let myData = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const snap = await getDoc(doc(db, "profiles", user.uid));
+                myData = snap.exists() ? snap.data() : { name: user.displayName, photoURL: user.photoURL, role: 'user' };
+                
+                document.getElementById('my-avatar').src = myData.photoURL || `https://ui-avatars.com/api/?name=${myData.name}`;
+                document.getElementById('my-name').innerText = myData.name;
+                
+                // Update Badge bitewe na Firebase Role
+                const badge = document.getElementById('role-badge');
+                if(myData.role !== 'user') {
+                    badge.innerText = myData.role.toUpperCase() + " MENTOR";
+                    badge.classList.replace('text-blue-600', 'text-red-600');
+                    document.getElementById('page-title').innerText = "Tanga Isomo ry'Ubuzima";
+                }
+            } else { location.href = "auth.html"; }
+        });
+
+        // Image Preview Logic
+        document.getElementById('img-url').addEventListener('input', (e) => {
+            const url = e.target.value.trim();
+            const preview = document.getElementById('preview-img');
+            const container = document.getElementById('image-preview-container');
+            if(url.match(/\.(jpeg|jpg|gif|png|webp)$/) != null || url.includes('images.unsplash.com') || url.includes('firebase')) {
+                preview.src = url;
+                container.classList.remove('hidden');
+            }
+        });
+
+        window.removeImage = () => {
+            document.getElementById('img-url').value = "";
+            document.getElementById('image-preview-container').classList.add('hidden');
+        };
+
+        window.addTag = (tag) => {
+            document.getElementById('post-text').value += " " + tag;
+        };
+
+        document.getElementById('btn-publish').onclick = async () => {
+            const content = document.getElementById('post-text').value.trim();
+            const image = document.getElementById('img-url').value.trim();
+            if(!content) return;
+
+            const btn = document.getElementById('btn-publish');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+            try {
+                // Kureba niba ari Mentor (Health Hub) cyangwa User (Normal Post)
+                const isMentor = myData.role && myData.role !== 'user';
+                const targetCollection = isMentor ? "health_education" : "posts";
+
+                let finalData = {
+                    userId: auth.currentUser.uid,
+                    image: image,
+                    createdAt: serverTimestamp()
+                };
+
+                if (isMentor) {
+                    // Amakuru akenewe na edu-details.html
+                    finalData.title = content.split('\n')[0].substring(0, 60); // Umurongo wa mbere ube Title
+                    finalData.content = content; 
+                    finalData.description = content; // Back-up niba imwe yabuze
+                    finalData.authorName = myData.name;
+                    finalData.authorPhoto = myData.photoURL || "";
+                    finalData.authorRole = myData.role;
+                    finalData.views = 0;
+                    finalData.isPro = myData.isPro || false;
+                } else {
+                    // Amakuru akenewe na post-details.html na normal feed
+                    finalData.content = content;
+                    finalData.userName = myData.name;
+                    finalData.userPhoto = myData.photoURL || "";
+                    finalData.likes = 0;
+                }
+
+                await addDoc(collection(db, targetCollection), finalData);
+                
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Byagenze neza!',
+                    text: isMentor ? 'Isomo ryawe ryashyizwe muri Health Hub.' : 'Ubutumwa bwawe burajya kuri Feed.',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+
+                location.href = "feed.html";
+            } catch (e) {
+                Swal.fire('Error', e.message, 'error');
+                btn.disabled = false;
+                btn.innerText = "POST";
+            }
+        };
+    </script>
+</body>
+</html>

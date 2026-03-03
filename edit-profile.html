@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Professional Profile | Baho</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --primary: #0062ff; --bg: #f4f7fe; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; }
+        .setup-card { background: white; border-radius: 25px; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.05); }
+        .form-label { font-weight: 700; color: #1e293b; font-size: 14px; margin-bottom: 8px; }
+        .form-control { border-radius: 12px; padding: 12px; border: 1.5px solid #e2e8f0; font-size: 14px; }
+        .form-control:focus { border-color: var(--primary); box-shadow: none; }
+        .link-row { background: #f8fafc; padding: 15px; border-radius: 15px; margin-bottom: 10px; position: relative; }
+        .btn-save { background: var(--primary); color: white; border-radius: 15px; padding: 15px; font-weight: 800; border: none; width: 100%; }
+        .back-btn { color: #64748b; text-decoration: none; font-weight: 600; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <a href="javascript:history.back()" class="back-btn"><i class="fas fa-arrow-left me-2"></i> Back to Wall</a>
+        <h5 class="fw-bold mb-0">Edit Profile</h5>
+    </div>
+
+    <div class="card setup-card p-4">
+        <form id="editForm">
+            <div class="mb-3 text-center">
+                <div class="position-relative d-inline-block">
+                    <img id="previewImg" src="https://ui-avatars.com/api/?name=User" class="rounded-circle shadow-sm" style="width: 100px; height: 100px; object-fit: cover; border: 3px solid white;">
+                    <label for="photoInput" class="position-absolute bottom-0 end-0 bg-primary text-white rounded-circle p-2 shadow-sm" style="cursor: pointer; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-camera fa-xs"></i>
+                    </label>
+                    <input type="file" id="photoInput" class="d-none" accept="image/*">
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Professional Title</label>
+                <input type="text" id="role" class="form-control" placeholder="e.g. Senior Medical Doctor">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Professional Bio (Short Summary)</label>
+                <textarea id="bio" class="form-control" rows="3" placeholder="Briefly describe who you are..."></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Full Clinical History & Experience</label>
+                <textarea id="history" class="form-control" rows="6" placeholder="Detailed professional background, education, and achievements..."></textarea>
+            </div>
+
+            <hr class="my-4 opacity-25">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <label class="form-label mb-0">External Links (LinkedIn, Website, etc.)</label>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="addLinkRow()">+ Add Link</button>
+            </div>
+            <div id="linksContainer">
+                </div>
+
+            <button type="submit" class="btn-save mt-4">UPDATE PROFILE DATA</button>
+        </form>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+    const firebaseConfig = { /* Config yawe */ };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const storage = getStorage(app);
+
+    let uid = null;
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            uid = user.uid;
+            loadCurrentData();
+        } else {
+            window.location.href = 'login.html';
+        }
+    });
+
+    async function loadCurrentData() {
+        const snap = await getDoc(doc(db, "profiles", uid));
+        if (snap.exists()) {
+            const d = snap.data();
+            document.getElementById('role').value = d.role || '';
+            document.getElementById('bio').value = d.bio || '';
+            document.getElementById('history').value = d.history || '';
+            document.getElementById('previewImg').src = d.photoURL || `https://ui-avatars.com/api/?name=${d.name}`;
+            
+            if (d.links) {
+                d.links.forEach(link => addLinkRow(link.label, link.url));
+            }
+        }
+    }
+
+    // Add Dynamic Link Row
+    window.addLinkRow = (label = '', url = '') => {
+        const container = document.getElementById('linksContainer');
+        const div = document.createElement('div');
+        div.className = 'link-row';
+        div.innerHTML = `
+            <div class="row g-2">
+                <div class="col-5"><input type="text" class="form-control form-control-sm link-label" placeholder="Label (e.g. LinkedIn)" value="${label}"></div>
+                <div class="col-6"><input type="url" class="form-control form-control-sm link-url" placeholder="https://..." value="${url}"></div>
+                <div class="col-1 text-end"><button type="button" class="btn btn-link text-danger p-0" onclick="this.parentElement.parentElement.parentElement.remove()"><i class="fas fa-times"></i></button></div>
+            </div>
+        `;
+        container.appendChild(div);
+    };
+
+    // Update Logic
+    document.getElementById('editForm').onsubmit = async (e) => {
+        e.preventDefault();
+        Swal.fire({ title: 'Saving...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        try {
+            const links = [];
+            document.querySelectorAll('.link-row').forEach(row => {
+                const label = row.querySelector('.link-label').value;
+                const url = row.querySelector('.link-url').value;
+                if(label && url) links.push({ label, url });
+            });
+
+            await updateDoc(doc(db, "profiles", uid), {
+                role: document.getElementById('role').value,
+                bio: document.getElementById('bio').value,
+                history: document.getElementById('history').value,
+                links: links
+            });
+
+            Swal.fire('Updated!', 'Your profile is now professional.', 'success').then(() => {
+                window.location.href = `mentor-wall.html?id=${uid}`;
+            });
+        } catch (err) {
+            Swal.fire('Error', err.message, 'error');
+        }
+    };
+
+    // Handle Image Upload
+    document.getElementById('photoInput').onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const storageRef = ref(storage, `profiles/${uid}`);
+        await uploadBytes(storageRef, file);
+        const url = await getDownloadURL(storageRef);
+        await updateDoc(doc(db, "profiles", uid), { photoURL: url });
+        document.getElementById('previewImg').src = url;
+        Swal.fire('Photo Updated', '', 'success');
+    };
+</script>
+</body>
+</html>

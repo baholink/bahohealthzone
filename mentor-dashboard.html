@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho-H-Zone | Master Hub</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --baho-blue: #0062ff; --bg: #f8fafc; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; padding-bottom: 80px; }
+        .card-custom { border: none; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .nav-mentor { background: white; padding: 15px; border-bottom: 1px solid #eee; position: sticky; top: 0; z-index: 1000; }
+        
+        /* Tab Styles */
+        .nav-pills .nav-link { color: #666; border-radius: 12px; padding: 10px 20px; font-weight: 600; transition: 0.3s; margin-right: 5px; }
+        .nav-pills .nav-link.active { background-color: var(--baho-blue) !important; color: white !important; }
+        
+        .form-label { font-size: 11px; font-weight: 800; color: #444; text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-control, .form-select { border-radius: 12px; padding: 12px; background: #f9f9f9; border: 1px solid #eee; font-size: 14px; }
+        
+        /* Admin Section Style */
+        .admin-box { border: 2px dashed #dc3545 !important; background: #fff8f8; border-radius: 15px; padding: 15px; margin-bottom: 20px; }
+        
+        /* Message Card Style */
+        .msg-card { background: white; border-radius: 15px; padding: 15px; margin-bottom: 10px; border-left: 5px solid var(--baho-blue); transition: 0.2s; }
+        .msg-card:hover { transform: translateX(5px); }
+        .admin-badge-ui { border: 2px solid #dc3545 !important; }
+    </style>
+</head>
+<body>
+
+    <div class="nav-mentor shadow-sm mb-4">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+                <a href="health-hub.html" class="text-dark me-3"><i class="fas fa-arrow-left"></i></a>
+                <h5 class="fw-bold mb-0">Provider Portal</h5>
+            </div>
+            <div id="mentor-badge" class="badge bg-primary p-2">Checking Access...</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card card-custom p-4 bg-white text-center" id="sidebar-card">
+                    <img id="m-photo" src="https://via.placeholder.com/100" class="rounded-circle mb-3 border p-1 mx-auto" width="80" height="80">
+                    <h6 id="m-name" class="fw-bold mb-0">---</h6>
+                    <small id="m-role" class="text-primary fw-bold uppercase">---</small>
+                    <hr>
+                    <div class="row">
+                        <div class="col-6 border-end">
+                            <small class="text-muted d-block small">Tokens</small>
+                            <h5 id="m-tokens" class="fw-bold mb-0 text-primary">0</h5>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted d-block small">Status</small>
+                            <span class="text-success fw-bold small"><i class="fas fa-check-circle"></i> Verified</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-8">
+                <div class="card card-custom p-4 bg-white shadow-sm">
+                    <ul class="nav nav-pills mb-4 overflow-auto flex-nowrap" id="pills-tab" role="tablist">
+                        <li class="nav-item">
+                            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-hub"><i class="fas fa-store me-2"></i>HUB</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-msgs" id="btn-msgs" style="display:none;"><i class="fas fa-envelope me-2"></i>MESSAGES</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-exam"><i class="fas fa-file-csv me-2"></i>EXAMS</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-tips"><i class="fas fa-lightbulb me-2"></i>TIPS</button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="tab-hub">
+                            <div id="admin-notice" class="alert alert-danger py-2 small d-none font-bold uppercase italic"><i class="fas fa-shield-alt me-2"></i>Admin: Creating Provider Account</div>
+                            
+                            <form id="updateHubForm">
+                                <div id="admin-credentials-area" class="admin-box d-none">
+                                    <p class="text-danger fw-bold small mb-3 italic">ADMIN: SET USER ACCESS</p>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Email Access</label>
+                                            <input type="email" id="h-email" class="form-control" placeholder="provider@gmail.com">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Temporary Password</label>
+                                            <input type="text" id="h-pass" class="form-control" value="Baho1234">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Name (Service or Business)</label>
+                                    <input type="text" id="h-name" class="form-control" placeholder="Ex: Baho Pharmacy / Dr. Aime" required>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Consultation Price (Tokens)</label>
+                                        <input type="number" id="h-price" class="form-control" value="0">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Category</label>
+                                        <select id="h-role" class="form-select">
+                                            <option value="doctor">Doctor</option>
+                                            <option value="pharmacy">Pharmacy</option>
+                                            <option value="gym">Gym & Wellness</option>
+                                            <option value="hospital">Hospital/Clinic</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label">Working Hours / Info</label>
+                                    <input type="text" id="h-info" class="form-control" placeholder="Open 24/7">
+                                </div>
+                                <button type="submit" id="hub-submit-btn" class="btn btn-warning w-100 fw-bold rounded-pill text-white py-2 shadow-sm uppercase">Update Hub Listing</button>
+                            </form>
+                        </div>
+
+                        <div class="tab-pane fade" id="tab-msgs">
+                            <h6 class="fw-bold mb-3"><i class="fas fa-inbox me-2"></i>Ubutumwa Buvuye ku Bakiriya</h6>
+                            <div id="messages-list">
+                                <p class="text-center text-muted py-5 italic small">Nta butumwa buraboneka...</p>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="tab-exam">
+                            <form id="addExamForm">
+                                <div class="mb-3"><label class="form-label">Exam Title</label><input type="text" id="e-title" class="form-control" required></div>
+                                <div class="row">
+                                    <div class="col-6 mb-3"><label class="form-label">Cost (Tokens)</label><input type="number" id="e-cost" class="form-control" value="50"></div>
+                                    <div class="col-6 mb-3"><label class="form-label">Subject</label><input type="text" id="e-cat" class="form-control" placeholder="Ex: First Aid"></div>
+                                </div>
+                                <div class="mb-3"><label class="form-label">CSV Link</label><input type="url" id="e-link" class="form-control" placeholder="Google Sheets CSV Link" required></div>
+                                <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 shadow-sm fw-bold">PUBLISH EXAM</button>
+                            </form>
+                        </div>
+
+                        <div class="tab-pane fade" id="tab-tips">
+                            <form id="addTipForm">
+                                <div class="mb-3"><label class="form-label">Title</label><input type="text" id="t-title" class="form-control" required></div>
+                                <div class="mb-3"><label class="form-label">Image URL</label><input type="url" id="t-image" class="form-control"></div>
+                                <div class="mb-3"><label class="form-label">Short Desc</label><input type="text" id="t-desc" class="form-control" required></div>
+                                <div class="mb-3"><label class="form-label">Content</label><textarea id="t-body" class="form-control" rows="5" required></textarea></div>
+                                <button type="submit" class="btn btn-success w-100 rounded-pill py-2 shadow-sm fw-bold">PUBLISH TIP</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 mt-4">
+                <h6 class="fw-bold text-muted mb-3 uppercase italic small"><i class="fas fa-history me-2"></i>Ibintu uherutse gutangaza</h6>
+                <div id="my-content-list" class="row g-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, where, doc, getDoc, updateDoc, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+            authDomain: "baho-app-123.firebaseapp.com",
+            projectId: "baho-app-123",
+            storageBucket: "baho-app-123.firebasestorage.app",
+            messagingSenderId: "539661717588",
+            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+        let myData = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const snap = await getDoc(doc(db, "profiles", user.uid));
+                myData = snap.data() || {};
+                const isAdmin = user.email === ADMIN_EMAIL;
+
+                // 1. Setup UI
+                setupUI(user, myData, isAdmin);
+                
+                // 2. Load Content
+                loadMyContent(user.uid, isAdmin);
+                
+                // 3. Load Messages if Pro
+                if (myData.isVerified) {
+                    document.getElementById('btn-msgs').style.display = 'block';
+                    loadMessages(user.email);
+                }
+            } else { location.href = "auth.html"; }
+        });
+
+async function setupUI(user, data, isAdmin) {
+    document.getElementById('m-name').innerText = isAdmin ? "System Admin" : (data.name || "Provider");
+    document.getElementById('m-photo').src = data.photoURL || `https://ui-avatars.com/api/?name=${data.name || 'Admin'}`;
+    document.getElementById('m-role').innerText = isAdmin ? "Full Access Admin" : (data.role || "Provider");
+    document.getElementById('m-tokens').innerText = (data.tokens || 0).toLocaleString();
+    
+    const badge = document.getElementById('mentor-badge');
+    const submitBtn = document.getElementById('hub-submit-btn');
+    const hubForm = document.getElementById('updateHubForm');
+
+    if(isAdmin) {
+        badge.innerText = "ADMIN MODE";
+        badge.className = "badge bg-danger p-2 text-white";
+        document.getElementById('admin-credentials-area').classList.remove('d-none');
+        document.getElementById('admin-notice').classList.remove('d-none');
+        submitBtn.innerText = "Register New Provider";
+    } else {
+        badge.innerText = (data.role || "Verified").toUpperCase();
+        
+        // Niba ari Provider ariko akaba atarandikisha ikigo (kutaraba isPro)
+        if (!data.isPro) {
+            hubForm.innerHTML = `
+                <div class="text-center p-4 border rounded bg-light">
+                    <i class="fas fa-lock fa-3x text-muted mb-3"></i>
+                    <h6 class="fw-bold">Ikigo cyawe ntabwo kirandikwa</h6>
+                    <p class="small text-muted">Andikira Admin kugira ngo akuremere ikigo cyangwa aguhe uburenganzira.</p>
+                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-4" onclick="openPrivateChat()">
+                        <i class="fas fa-comment-dots me-2"></i>Vugana na Admin
+                    </button>
+                </div>`;
+        } else {
+            // Auto-fill form kuri Provider usanzwe afite ikigo
+            document.getElementById('h-name').value = data.hubServiceName || data.name || "";
+            document.getElementById('h-price').value = data.hubPrice || 0;
+            document.getElementById('h-info').value = data.hubInfo || "";
+            document.getElementById('h-role').value = data.role || "doctor";
+            submitBtn.innerText = "Vugurura Amakuru y'Ikigo";
+            // Provider ntiyemerewe guhindura Role n'Email byatanzwe na Admin
+            document.getElementById('h-role').disabled = true;
+        }
+    }
+}
+        
+document.getElementById('updateHubForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const isAdmin = auth.currentUser.email === ADMIN_EMAIL;
+    const user = auth.currentUser;
+    const editId = e.target.dataset.editId;
+
+    const hubData = {
+        hubServiceName: document.getElementById('h-name').value,
+        hubPrice: parseInt(document.getElementById('h-price').value),
+        hubInfo: document.getElementById('h-info').value,
+        updatedAt: serverTimestamp()
+    };
+
+    try {
+        if (isAdmin) {
+            if (editId) {
+                // Admin avugurura ikigo runaka
+                await updateDoc(doc(db, "profiles", editId), hubData);
+                Swal.fire('Byakunze!', 'Ikigo cyavuguruwe.', 'success');
+            } else {
+                // Admin arema Provider mushya
+                const email = document.getElementById('h-email').value;
+                if(!email) throw new Error("Andika Email ya Provider");
+                
+                await addDoc(collection(db, "profiles"), {
+                    ...hubData,
+                    email: email,
+                    role: document.getElementById('h-role').value,
+                    isPro: true,
+                    isVerified: true,
+                    isAdminPost: true,
+                    authorId: user.uid,
+                    createdAt: serverTimestamp()
+                });
+                Swal.fire('Byakunze!', 'Provider mushya yanditswe.', 'success');
+            }
+        } else {
+            // Provider avugurura ikigo cye bwite gusa
+            await updateDoc(doc(db, "profiles", user.uid), hubData);
+            Swal.fire('Byakunze!', 'Amakuru yawe yavuguruwe.', 'success');
+        }
+        e.target.reset();
+        delete e.target.dataset.editId;
+    } catch (err) {
+        Swal.fire('Ikibazo', err.message, 'error');
+    }
+});
+
+        // Function yo gufungura chat hagati ya Provider na Admin
+window.openPrivateChat = async () => {
+    const { value: text } = await Swal.fire({
+        title: 'Private Message to Admin',
+        input: 'textarea',
+        inputPlaceholder: 'Andika ubutumwa bwawe hano...',
+        showCancelButton: true,
+        confirmButtonText: 'Ohereza',
+        confirmButtonColor: '#0062ff'
+    });
+
+    if (text) {
+        try {
+            await addDoc(collection(db, "support_messages"), {
+                senderId: auth.currentUser.uid,
+                senderName: myData.name || "Provider",
+                senderEmail: auth.currentUser.email,
+                message: text,
+                type: "private_chat", // Bituma Admin amenya ko ari ubutumwa bwite
+                status: "unread",
+                createdAt: serverTimestamp()
+            });
+            Swal.fire('Byoherejwe!', 'Admin yakiriye ubutumwa bwawe.', 'success');
+        } catch (err) {
+            Swal.fire('Ikosa', 'Ubutumwa ntibugiye: ' + err.message, 'error');
+        }
+    }
+};
+
+
+        
+        function loadMessages(userEmail) {
+    const list = document.getElementById('messages-list');
+    
+    // 1. Soma ubutumwa buvuye mu bakiriya (Market Hub)
+    const qHub = query(collection(db, "hub_messages"), where("receiverEmail", "==", userEmail));
+    
+    onSnapshot(qHub, snap => {
+        list.innerHTML = snap.empty ? '<p class="text-center py-5 text-muted small italic">Nta butumwa bw\'abakiriya buraboneka.</p>' : '';
+        
+        snap.forEach(d => {
+            const m = d.data();
+            list.innerHTML += `
+                <div class="msg-card border-start border-primary border-4 p-3 bg-white mb-2 shadow-sm rounded">
+                    <div class="d-flex justify-content-between">
+                        <h6 class="fw-bold mb-1 small">${m.senderName}</h6>
+                        <small class="text-muted" style="font-size:9px">${m.createdAt?.toDate().toLocaleDateString() || 'Just now'}</small>
+                    </div>
+                    <p class="mb-0 small text-secondary">"${m.text}"</p>
+                    <hr class="my-2 opacity-25">
+                    <small class="text-primary" style="cursor:pointer" onclick="window.location.href='mailto:${m.senderEmail}'">
+                        <i class="fas fa-reply me-1"></i> Subiza kuli Email
+                    </small>
+                </div>`;
+        });
+    });
+}
+
+    
+       // --- 1. EXAM LOGIC (Kwandika no guhita ubona muri History) ---
+document.getElementById('addExamForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+        const isAdmin = auth.currentUser.email === ADMIN_EMAIL;
+        await addDoc(collection(db, "exams"), {
+            authorId: auth.currentUser.uid,
+            mentorName: isAdmin ? "BAHO Admin" : (myData.name || "Provider"),
+            title: document.getElementById('e-title').value,
+            cost: parseInt(document.getElementById('e-cost').value),
+            category: document.getElementById('e-cat').value,
+            csvLink: document.getElementById('e-link').value,
+            createdAt: serverTimestamp()
+        });
+        Swal.fire('Byakunze!', 'Exam yashyizweho neza', 'success');
+        e.target.reset();
+    } catch (err) { Swal.fire('Error', err.message, 'error'); }
+});
+
+// --- 2. TIPS LOGIC (Kwandika no guhita ubona muri History) ---
+document.getElementById('addTipForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+        await addDoc(collection(db, "health_education"), {
+            authorId: auth.currentUser.uid,
+            authorName: myData.name || "Baho Mentor",
+            title: document.getElementById('t-title').value,
+            image: document.getElementById('t-image').value || "https://images.unsplash.com/photo-1505751172107-573225a91200",
+            description: document.getElementById('t-desc').value,
+            content: document.getElementById('t-body').value,
+            createdAt: serverTimestamp()
+        });
+        Swal.fire('Byakunze!', 'Isomo (Tip) ryamamajwe neza', 'success');
+        e.target.reset();
+    } catch (err) { Swal.fire('Error', err.message, 'error'); }
+});
+
+function loadMyContent(uid, isAdmin) {
+    const list = document.getElementById('my-content-list');
+    list.innerHTML = ""; 
+
+    // A. KURURA EXAMS
+    onSnapshot(query(collection(db, "exams"), where("authorId", "==", uid)), snap => {
+        snap.docChanges().forEach(ch => {
+            if (ch.type === "added") renderCard(ch.doc.data(), ch.doc.id, 'exams', 'bg-primary', 'EXAM');
+            if (ch.type === "removed") document.getElementById(`card-${ch.doc.id}`)?.remove();
+        });
+    });
+
+    // B. KURURA TIPS
+    onSnapshot(query(collection(db, "health_education"), where("authorId", "==", uid)), snap => {
+        snap.docChanges().forEach(ch => {
+            if (ch.type === "added") renderCard(ch.doc.data(), ch.doc.id, 'health_education', 'bg-success', 'TIP');
+            if (ch.type === "removed") document.getElementById(`card-${ch.doc.id}`)?.remove();
+        });
+    });
+
+    // C. KURURA HUB LISTINGS (Ibigo Admin yaremye)
+    // Niba ari Admin, reba muri 'profiles' aho 'isAdminPost == true'
+    let qHub;
+    if (isAdmin) {
+        qHub = query(collection(db, "profiles"), where("isAdminPost", "==", true));
+    } else {
+        // Niba atari Admin, azabona gusa ikigo cye bwite (niba agifite)
+        qHub = query(collection(db, "profiles"), where("authorId", "==", uid));
+    }
+
+    onSnapshot(qHub, snap => {
+        snap.docChanges().forEach(ch => {
+            const data = ch.doc.data();
+            if (ch.type === "added") {
+                renderCard(data, ch.doc.id, 'profiles', 'bg-warning text-dark', 'HUB LIST');
+            }
+            if (ch.type === "removed") document.getElementById(`card-${ch.doc.id}`)?.remove();
+        });
+    });
+}
+// --- 4. RENDER CARD (Uburyo bugaragara muri History) ---
+function renderCard(data, id, coll, color, typeLabel) {
+    const list = document.getElementById('my-content-list');
+    const title = data.title || data.hubServiceName || data.name || "Untitled";
+    
+    // Niba ari Hub, ongeraho Edit button
+    const editBtn = (coll === 'profiles') ? 
+        `<button class="btn btn-sm text-primary me-2" onclick="editHub('${id}')"><i class="fas fa-edit"></i></button>` : '';
+
+    const cardHTML = `
+        <div class="col-md-4 mb-3" id="card-${id}">
+            <div class="card card-custom p-3 bg-white border-0 shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="w-75">
+                        <span class="badge ${color} mb-2" style="font-size:9px">${typeLabel}</span>
+                        <h6 class="fw-bold mb-1 text-dark small text-truncate">${title}</h6>
+                        <small class="text-muted" style="font-size:10px italic">Added recently</small>
+                    </div>
+                    <div class="d-flex">
+                        ${editBtn}
+                        <button class="btn btn-sm text-danger opacity-50" onclick="deleteItem('${coll}', '${id}')">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    list.insertAdjacentHTML('afterbegin', cardHTML);
+}
+
+        
+        // Function yo gusiba (Yari isanzwe ariko yongereye inguvu)
+window.deleteItem = async (coll, id) => {
+    const result = await Swal.fire({
+        title: 'Urakoze gusiba?',
+        text: "Ibi ntushobora kubisubiza inyuma!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Yego, siba!'
+    });
+
+    if (result.isConfirmed) {
+        try {
+            await deleteDoc(doc(db, coll, id));
+            Swal.fire('Byasibye!', 'Amakuru yavuye muri system.', 'success');
+        } catch (err) {
+            Swal.fire('Error', 'Ntibyashobotse gusiba: ' + err.message, 'error');
+        }
+    }
+};
+
+// Function yo guhindura (Edit Hub)
+window.editHub = async (id) => {
+    const docSnap = await getDoc(doc(db, "profiles", id));
+    if (docSnap.exists()) {
+        const data = docSnap.data();
+        // Uzuzamo form amakuru ya kera kugira ngo uyahindure
+        document.getElementById('h-name').value = data.hubServiceName || data.name;
+        document.getElementById('h-price').value = data.hubPrice || 0;
+        document.getElementById('h-info').value = data.hubInfo || "";
+        document.getElementById('h-role').value = data.role || "doctor";
+        
+        // Hindura button text
+        const btn = document.getElementById('hub-submit-btn');
+        btn.innerText = "SAVE CHANGES";
+        btn.classList.replace('btn-warning', 'btn-dark');
+        
+        // Ibuka ID ya Doc turimo guhindura (Tukoresha attribute)
+        document.getElementById('updateHubForm').dataset.editId = id;
+        
+        // Zamura page hejuru (Scroll to top)
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+};
+       
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho-H-Zone | Library</title>
+
+    <meta http-equiv="Content-Security-Policy" 
+          content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com; 
+                   script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; 
+                   style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; 
+                   img-src * data: blob:; 
+                   font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:;
+                   connect-src *;
+                   frame-src *;">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; }
+        
+        .module-card { 
+            background: white; 
+            border-radius: 24px; 
+            padding: 16px; 
+            border: 1px solid #f1f5f9; 
+            transition: all 0.3s ease;
+        }
+        .module-card:active { transform: scale(0.98); }
+        
+        .viewer-container { 
+            position: fixed; 
+            inset: 0; 
+            background: white; 
+            z-index: 2000; 
+            display: none; 
+            flex-direction: column; 
+            width: 100vw; 
+            height: 100vh; 
+        }
+        iframe { width: 100%; height: 100%; border: none; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body class="pb-20">
+
+    <header class="p-4 flex items-center justify-between sticky top-0 bg-white/80 backdrop-blur-md z-50 border-b border-gray-100">
+        <div class="flex items-center space-x-3">
+            <button onclick="location.href='education-hub.html'" class="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <div>
+                <h1 class="font-extrabold text-lg text-blue-600 leading-none">LIBRARY</h1>
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Baho Medical Hub</p>
+            </div>
+        </div>
+        <div id="admin-add-btn" class="hidden">
+            <button onclick="openAdminModal()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-lg shadow-blue-200">
+                <i class="fas fa-plus mr-1"></i> ADD
+            </button>
+        </div>
+    </header>
+
+    <main id="library-list" class="p-4 space-y-4">
+        <div class="text-center py-20 text-slate-400">
+            <div class="spinner-border spinner-border-sm mb-3"></div>
+            <p class="text-xs font-bold uppercase">Loading Resources...</p>
+        </div>
+    </main>
+
+    <div id="content-viewer" class="viewer-container">
+        <header class="p-3 flex justify-between items-center border-b bg-white shadow-sm">
+            <button onclick="closeViewer()" class="w-10 h-10 flex items-center justify-center text-slate-500">
+                <i class="fas fa-times"></i>
+            </button>
+            <h3 id="viewer-title" class="text-xs font-bold uppercase truncate flex-1 px-4 text-center text-slate-700">Document View</h3>
+            <button id="viewer-share" class="w-10 h-10 flex items-center justify-center text-blue-600">
+                <i class="fas fa-share-alt"></i>
+            </button>
+        </header>
+        <div class="flex-1 bg-slate-900">
+            <iframe id="viewer-iframe" src="" allow="autoplay"></iframe>
+        </div>
+    </div>
+
+    <div id="admin-modal" class="fixed inset-0 bg-black/50 hidden z-[3000] flex items-center justify-center p-6 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-sm rounded-[32px] p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-blue-600">Add New Resource</h3>
+                <button onclick="closeAdminModal()" class="text-slate-400"><i class="fas fa-times"></i></button>
+            </div>
+            <input type="text" id="m-title" placeholder="Title (e.g. Nursing Ethics)" class="w-full p-3 bg-slate-50 rounded-xl text-sm border-0 focus:ring-2 focus:ring-blue-500">
+            <input type="text" id="m-link" placeholder="PDF Link (Google Drive/Direct)" class="w-full p-3 bg-slate-50 rounded-xl text-sm border-0 focus:ring-2 focus:ring-blue-500">
+            <input type="number" id="m-price" placeholder="Price in Tokens (0 = Free)" class="w-full p-3 bg-slate-50 rounded-xl text-sm border-0 focus:ring-2 focus:ring-blue-500">
+            
+            <button onclick="saveModule()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-100">
+                SAVE RESOURCE
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, getDoc, updateDoc, deleteDoc, increment, arrayUnion, arrayRemove, setDoc, where, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+            authDomain: "baho-app-123.firebaseapp.com",
+            projectId: "baho-app-123",
+            storageBucket: "baho-app-123.firebasestorage.app",
+            messagingSenderId: "539661717588",
+            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let currentUser = null;
+        let myPurchases = [];
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userDoc = await getDoc(doc(db, "profiles", user.uid));
+                currentUser = { ...userDoc.data(), uid: user.uid };
+                
+                // Fetch Purchases
+                const pSnap = await getDocs(query(collection(db, "purchases"), where("userId", "==", user.uid)));
+                myPurchases = pSnap.docs.map(d => d.data().resourceId);
+
+                if(user.email === "rupaaime@gmail.com" || currentUser.role === 'mentor' || currentUser.isAdmin) {
+                    document.getElementById('admin-add-btn').classList.remove('hidden');
+                }
+                loadLibrary();
+            } else {
+                location.href = 'auth.html';
+            }
+        });
+
+        function loadLibrary() {
+            onSnapshot(query(collection(db, "library"), orderBy("timestamp", "desc")), (snap) => {
+                const list = document.getElementById('library-list');
+                list.innerHTML = "";
+                
+                if (snap.empty) {
+                    list.innerHTML = `<div class="text-center py-20 text-slate-400 text-xs font-bold">NO RESOURCES YET</div>`;
+                    return;
+                }
+
+                snap.forEach(d => {
+                    const m = d.data();
+                    const isBought = myPurchases.includes(d.id);
+                    const isOwner = m.authorId === currentUser.uid || currentUser.isAdmin;
+                    const hasAccess = m.price === 0 || isBought || isOwner;
+                    const hasLiked = m.likes && m.likes.includes(currentUser.uid);
+
+                    list.innerHTML += `
+                        <div class="module-card shadow-sm space-y-3">
+                            <div class="flex items-center justify-between" onclick="handleAccess('${d.id}')">
+                                <div class="flex items-center space-x-4">
+                                    <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-lg">
+                                        <i class="fas ${hasAccess ? 'fa-file-pdf' : 'fa-lock'}"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h3 class="text-[12px] font-extrabold text-slate-800 leading-tight uppercase">${m.title}</h3>
+                                        <span class="text-[9px] font-bold px-2 py-0.5 rounded-full ${hasAccess ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}">
+                                            ${hasAccess ? 'OPENED' : m.price + ' TOKENS'}
+                                        </span>
+                                    </div>
+                                </div>
+                                <i class="fas fa-chevron-right text-slate-300 text-xs"></i>
+                            </div>
+                            
+                            <div class="flex items-center justify-between pt-3 border-t border-slate-50">
+                                <button onclick="toggleLike(event, '${d.id}', ${hasLiked})" class="text-[10px] font-bold flex items-center ${hasLiked ? 'text-rose-500' : 'text-slate-400'}">
+                                    <i class="${hasLiked ? 'fas' : 'far'} fa-heart mr-1"></i> ${m.likes ? m.likes.length : 0}
+                                </button>
+                                <div class="flex space-x-3">
+                                    <button onclick="shareContent(event, '${m.title}', '${d.id}')" class="text-slate-400 text-[10px]"><i class="fas fa-share-alt"></i></button>
+                                    ${isOwner ? `<button onclick="deleteDocItem(event, '${d.id}')" class="text-rose-400 text-[10px] font-bold">DELETE</button>` : ''}
+                                </div>
+                            </div>
+                        </div>`;
+                });
+            });
+        }
+
+        window.handleAccess = async (id) => {
+            const d = await getDoc(doc(db, "library", id));
+            const m = d.data();
+            const isBought = myPurchases.includes(id);
+            const isOwner = m.authorId === currentUser.uid || currentUser.isAdmin;
+
+            if (m.price === 0 || isBought || isOwner) {
+                openViewer(m.title, m.link, id);
+            } else {
+                const res = await Swal.fire({
+                    title: 'Unlock Resource',
+                    text: `Iri somo riragurishwa ${m.price} Tokens.`,
+                    icon: 'info',
+                    showCancelButton: true,
+                    confirmButtonText: 'Gura Ubu',
+                    confirmButtonColor: '#0062ff'
+                });
+
+                if(res.isConfirmed) {
+                    if((currentUser.tokens || 0) >= m.price) {
+                        await updateDoc(doc(db, "profiles", currentUser.uid), { tokens: increment(-m.price) });
+                        await addDoc(collection(db, "purchases"), {
+                            userId: currentUser.uid,
+                            resourceId: id,
+                            date: Date.now()
+                        });
+                        myPurchases.push(id);
+                        Swal.fire('Success', 'Resource Unlocked!', 'success');
+                        openViewer(m.title, m.link, id);
+                    } else {
+                        Swal.fire('Error', 'Tokens ntizihagije!', 'error');
+                    }
+                }
+            }
+        };
+
+        window.openViewer = (title, link, id) => {
+            document.getElementById('viewer-title').innerText = title;
+            let finalLink = link;
+            if(link.includes('docs.google.com')) {
+                finalLink = link.replace('/edit', '/preview').replace('/view', '/preview');
+            }
+            document.getElementById('viewer-iframe').src = finalLink;
+            document.getElementById('content-viewer').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeViewer = () => {
+            document.getElementById('content-viewer').style.display = 'none';
+            document.getElementById('viewer-iframe').src = "";
+            document.body.style.overflow = 'auto';
+        };
+
+        window.saveModule = async () => {
+            const title = document.getElementById('m-title').value;
+            const link = document.getElementById('m-link').value;
+            const price = parseInt(document.getElementById('m-price').value) || 0;
+
+            if(!title || !link) return Swal.fire('Error', 'Uzuza neza!', 'error');
+
+            await addDoc(collection(db, "library"), {
+                title, link, price,
+                authorId: currentUser.uid,
+                authorEmail: currentUser.email,
+                likes: [],
+                timestamp: Date.now()
+            });
+            
+            closeAdminModal();
+            Swal.fire('Saved', 'Resource added successfully', 'success');
+        };
+
+        window.toggleLike = async (e, id, hasLiked) => { 
+            e.stopPropagation(); 
+            await updateDoc(doc(db, "library", id), { 
+                likes: hasLiked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid) 
+            }); 
+        };
+
+        window.deleteDocItem = async (e, id) => {
+            e.stopPropagation();
+            const res = await Swal.fire({ title: 'Are you sure?', text: "Iri somo rirasibwa burundu!", icon: 'warning', showCancelButton: true });
+            if(res.isConfirmed) await deleteDoc(doc(db, "library", id));
+        };
+
+        window.openAdminModal = () => document.getElementById('admin-modal').classList.remove('hidden');
+        window.closeAdminModal = () => document.getElementById('admin-modal').classList.add('hidden');
+
+    </script>
+</body>
+</html>

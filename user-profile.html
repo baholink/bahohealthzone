@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile | Baho-H-Zone</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root { --primary: #007bff; --bg: #f4f7f6; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; }
+        
+        .profile-header {
+            background: linear-gradient(135deg, var(--primary), #0056b3);
+            height: 180px; border-radius: 0 0 40px 40px; position: relative;
+        }
+        .profile-img-container {
+            position: absolute; bottom: -50px; left: 50%; transform: translateX(-50%);
+        }
+        .profile-img {
+            width: 110px; height: 110px; border-radius: 35px;
+            border: 5px solid white; object-fit: cover; background: white;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .main-content { margin-top: 60px; padding: 20px; }
+        .info-card {
+            background: white; border-radius: 25px; padding: 25px;
+            margin-bottom: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+        }
+        .section-label { 
+            font-size: 12px; font-weight: 800; color: var(--primary); 
+            text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; display: block;
+        }
+        .data-text { font-size: 16px; color: #333; font-weight: 600; margin-bottom: 15px; }
+        
+        .contact-bar {
+            position: fixed; bottom: 0; width: 100%; background: white;
+            padding: 15px 25px; display: flex; gap: 10px; border-top: 1px solid #eee;
+        }
+        .btn-call { flex: 1; border-radius: 15px; background: #28a745; color: white; border: none; font-weight: 700; padding: 12px; }
+        .btn-chat { flex: 1; border-radius: 15px; background: var(--primary); color: white; border: none; font-weight: 700; padding: 12px; }
+    </style>
+</head>
+<body>
+
+    <div class="profile-header">
+        <a href="javascript:history.back()" class="p-3 text-white d-inline-block"><i class="fas fa-arrow-left fa-lg"></i></a>
+        <div class="profile-img-container">
+            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" id="user-img" class="profile-img">
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="text-center mb-4">
+            <h3 class="fw-bold mb-0" id="user-name">Loading...</h3>
+            <p class="text-muted" id="user-specialty">Medical Professional</p>
+        </div>
+
+        <div class="info-card">
+            <span class="section-label">Umwirondoro (Bio)</span>
+            <p id="user-bio" class="text-secondary">Nta bisobanuro byatanzwe kuri iyi profile.</p>
+        </div>
+
+        <div class="info-card">
+            <span class="section-label">Amakuru yo kwitaba</span>
+            <div class="row">
+                <div class="col-6">
+                    <small class="text-muted d-block">Email</small>
+                    <p id="user-email" class="data-text">...</p>
+                </div>
+                <div class="col-6">
+                    <small class="text-muted d-block">Telefone</small>
+                    <p id="user-phone" class="data-text">...</p>
+                </div>
+            </div>
+            <small class="text-muted d-block">Aho atuye</small>
+            <p id="user-location" class="data-text">...</p>
+        </div>
+
+        <div class="info-card">
+            <span class="section-label">Ibyangombwa (Documents)</span>
+            <div id="doc-list" class="d-grid gap-2">
+                <p class="small text-muted">Nta ma-files yashyizweho.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="contact-bar shadow-lg">
+        <button class="btn-call" id="call-btn"><i class="fas fa-phone-alt me-2"></i> Hamagara</button>
+        <button class="btn-chat" id="chat-btn"><i class="fas fa-comment-alt me-2"></i> Chat</button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+            authDomain: "baho-app-123.firebaseapp.com",
+            projectId: "baho-app-123",
+            storageBucket: "baho-app-123.firebasestorage.app",
+            messagingSenderId: "539661717588",
+            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const uid = urlParams.get('uid');
+
+        async function fetchUserProfile() {
+            if (!uid) return;
+            
+            try {
+                const docSnap = await getDoc(doc(db, "profiles", uid));
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    document.getElementById('user-name').innerText = data.name || 'Anonymous';
+                    document.getElementById('user-specialty').innerText = data.specialty || 'Health Professional';
+                    document.getElementById('user-bio').innerText = data.bio || 'Nta bio ihari.';
+                    document.getElementById('user-email').innerText = data.email || 'Nta email';
+                    document.getElementById('user-phone').innerText = data.phone || 'Nta telefone';
+                    document.getElementById('user-location').innerText = data.location || 'Rwanda';
+                    if(data.photoUrl) document.getElementById('user-img').src = data.photoUrl;
+
+                    // Ibyerekeye guhamagara
+                    document.getElementById('call-btn').onclick = () => {
+                        window.location.href = `tel:${data.phone}`;
+                    };
+                    // Ibyerekeye Chat
+                    document.getElementById('chat-btn').onclick = () => {
+                        window.location.href = `private-chat.html?uid=${uid}`;
+                    };
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        fetchUserProfile();
+    </script>
+</body>
+</html>

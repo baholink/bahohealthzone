@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="rw">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho-H-Zone | Master Hub</title>
+
+    <meta property="og:title" content="Baho-H-Zone | Master Hub">
+    <meta property="og:description" content="Your smart health companion and earning platform.">
+    <meta property="og:image" content="https://baho-h-zone.vercel.app/icons/icon-192.png">
+    <meta property="og:url" content="https://baho-h-zone.vercel.app/index.html">
+    <meta property="og:type" content="website">
+
+    <meta http-equiv="Content-Security-Policy" 
+          content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com; 
+                   script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://translate.google.com; 
+                   style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; 
+                   img-src * data: blob:; 
+                   font-src 'self' https://cdnjs.cloudflare.com data:;
+                   connect-src *;">
+
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    
+    <meta name="theme-color" content="#007bff">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --baho-gold: #ffc107; --baho-blue: #0062ff; --bg: #f8fafc; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; }
+        .header-nav { background: white; border-bottom: 1px solid #eef2f6; padding: 15px 0; position: sticky; top: 0; z-index: 1000; }
+        .token-badge { background: #fff9e6; color: #d97706; padding: 6px 15px; border-radius: 50px; font-weight: 800; border: 1px solid #fde68a; }
+        .pro-banner { background: linear-gradient(135deg, #0062ff, #00d4ff); border-radius: 20px; padding: 25px; color: white; text-decoration: none; display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; box-shadow: 0 10px 25px rgba(0, 98, 255, 0.2); }
+        .mentor-box { background: white; border-radius: 20px; padding: 20px; border: none; margin-bottom: 20px; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .mentor-box:hover { transform: translateY(-5px); box-shadow: 0 12px 20px rgba(0,0,0,0.05); }
+        .mentor-profile { display: flex; align-items: center; margin-bottom: 15px; }
+        .mentor-avatar { width: 50px; height: 50px; border-radius: 15px; object-fit: cover; margin-right: 15px; background: #eee; }
+        .btn-unlock { background: #000; color: white; border-radius: 12px; padding: 10px 20px; font-weight: 700; border: none; width: 100%; }
+        .btn-open { background: var(--baho-blue); color: white; border-radius: 12px; padding: 10px 20px; font-weight: 700; border: none; width: 100%; }
+        .price-text { font-weight: 800; color: #16a34a; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+
+    <div class="header-nav shadow-sm mb-4">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+                <a href="education-hub.html" class="text-dark me-3"><i class="fas fa-arrow-left fa-lg"></i></a>
+                <h5 class="fw-bold mb-0">Exam Center</h5>
+            </div>
+            <div class="token-badge">
+                <i class="fas fa-coins me-1"></i> <span id="user-tokens">0</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <a href="quiz.html" class="pro-banner">
+            <div>
+                <h4 class="fw-bold mb-1">PRO QUIZ CENTER</h4>
+                <p class="small mb-0 opacity-75">Komeza ibizamini by'ubuzima Bisanzwe.</p>
+            </div>
+            <i class="fas fa-chevron-right fa-2x"></i>
+        </a>
+
+        <h6 class="fw-bold text-muted mb-3 text-uppercase" style="letter-spacing: 1px;">Mentors Market</h6>
+        <div id="exams-list-container" class="row">
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary"></div>
+                <p class="mt-2 text-muted">Loading available exams...</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, doc, writeBatch, getDoc, updateDoc, increment, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+            authDomain: "baho-app-123.firebaseapp.com",
+            projectId: "baho-app-123",
+            storageBucket: "baho-app-123.firebasestorage.app",
+            messagingSenderId: "539661717588",
+            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let userProfile = null;
+        const ADMIN_UID = "yWBzEqBMbeYnt3IY5M30i75sYBi2"; 
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                onSnapshot(doc(db, "profiles", user.uid), s => {
+                    userProfile = s.data();
+                    if(userProfile) {
+                        document.getElementById('user-tokens').innerText = userProfile.tokens || 0;
+                    }
+                });
+                loadMentorExams();
+            } else {
+                window.location.href = "auth.html";
+            }
+        });
+
+        async function loadMentorExams() {
+            onSnapshot(collection(db, "exams"), (snap) => {
+                const list = document.getElementById('exams-list-container');
+                list.innerHTML = "";
+
+                snap.forEach(async (eDoc) => {
+                    const exam = eDoc.data();
+                    const eId = eDoc.id;
+
+                    const accessRef = doc(db, "profiles", auth.currentUser.uid, "examAccess", eId);
+                    const accessSnap = await getDoc(accessRef);
+                    
+                    // IsUnlocked check
+                    const isUnlocked = accessSnap.exists() || exam.cost === 0 || (userProfile && userProfile.isPro);
+
+                    const col = document.createElement('div');
+                    col.className = "col-md-6";
+                    col.innerHTML = `
+                        <div class="mentor-box shadow-sm">
+                            <div class="mentor-profile">
+                                <img src="${exam.mentorPhoto || 'https://ui-avatars.com/api/?name=' + exam.mentorName}" class="mentor-avatar">
+                                <div>
+                                    <h6 class="fw-bold mb-0">${exam.mentorName} <i class="fas fa-check-circle text-primary small"></i></h6>
+                                    <span class="small text-muted">${exam.mentorTitle || 'Specialist Mentor'}</span>
+                                </div>
+                            </div>
+                            <h5 class="fw-bold mb-2">${exam.title}</h5>
+                            <p class="small text-muted mb-3">${exam.description}</p>
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <span class="price-text">${exam.cost === 0 ? 'FREE' : '<i class="fas fa-coins"></i> ' + exam.cost}</span>
+                                <div style="width: 60%;">
+                                    ${isUnlocked ? 
+                                        `<button class="btn-open" onclick="openExam('${eId}', '${encodeURIComponent(exam.csvLink)}')">TANGIRA UBU</button>` : 
+                                        `<button class="btn-unlock" onclick="purchaseExam('${eId}', ${exam.cost}, '${exam.authorId}')">BUY FOREVER</button>`
+                                    }
+                                </div>
+                            </div>
+                        </div>`;
+                    list.appendChild(col);
+                });
+            });
+        }
+
+        window.openExam = (id, encodedLink) => {
+            window.location.href = `engine_main_display.html?id=${id}&sheet=${encodedLink}`;
+        };
+
+        window.purchaseExam = async (id, cost, mentorId) => {
+            if (!userProfile || (userProfile.tokens || 0) < cost) {
+                Swal.fire('Oya!', 'Tokens zawe ntizihagije.', 'warning');
+                return;
+            }
+
+            // KOSORA LOGIC HANO: Niba ADMIN_UID ari ubusa ni bwo itanga error
+            if (!ADMIN_UID || ADMIN_UID === "") {
+                Swal.fire('Error', 'System configuration error (Admin UID missing).', 'error');
+                return;
+            }
+
+            const confirm = await Swal.fire({
+                title: 'Fungura Ikizamini',
+                text: `Tanga tokens ${cost} ufungure iki kizamini burundu.`,
+                showCancelButton: true,
+                confirmButtonText: 'Yego, Kwishyura',
+                cancelButtonText: 'Reka'
+            });
+
+            if (confirm.isConfirmed) {
+                Swal.fire({ title: 'Kwishyura...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+                const tax = Math.floor(cost * 0.10);
+                const profit = cost - tax;
+
+                try {
+                    const batch = writeBatch(db);
+
+                    // A. Gabanya tokens z'umuguzi
+                    batch.update(doc(db, "profiles", auth.currentUser.uid), { tokens: increment(-cost) });
+
+                    // B. Mentor & Admin
+                    if (mentorId && mentorId !== auth.currentUser.uid) {
+                        batch.update(doc(db, "profiles", mentorId), { tokens: increment(profit) });
+                        batch.update(doc(db, "profiles", ADMIN_UID), { tokens: increment(tax) });
+                    }
+
+                    // C. Exam Access
+                    const accessRef = doc(db, "profiles", auth.currentUser.uid, "examAccess", id);
+                    batch.set(accessRef, { 
+                        unlockedAt: serverTimestamp(),
+                        examId: id
+                    });
+
+                    await batch.commit();
+                    Swal.fire('Byakunze!', 'Iki kizamini cyafunguwe burundu.', 'success').then(() => location.reload());
+                } catch (e) {
+                    console.error("Transaction Error:", e);
+                    Swal.fire('Error', 'Transaction yanze: ' + e.message, 'error');
+                }
+            }
+        };
+    </script>
+</body>
+</html>
