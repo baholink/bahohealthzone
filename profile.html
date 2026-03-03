@@ -27,7 +27,6 @@
             height: 220px;
             background: linear-gradient(135deg, #0062ff, #4f46e5);
             border-radius: 0 0 32px 32px;
-            position: relative;
         }
         .avatar-frame {
             width: 140px;
@@ -38,11 +37,6 @@
             box-shadow: 0 12px 32px rgba(0,0,0,0.18);
             background: white;
             margin-top: -70px;
-        }
-        .avatar-frame img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
         }
         .verified-badge {
             position: absolute;
@@ -61,14 +55,13 @@
             font-size: 0.9rem;
             font-weight: 600;
             padding: 10px 18px;
-            transition: all 0.2s;
         }
         .social-icon {
-            width: 48px; height: 48px;
+            width: 48px;
+            height: 48px;
             border-radius: 50%;
             background: white;
             box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-            color: var(--muted);
             font-size: 1.3rem;
             transition: all 0.25s;
         }
@@ -80,7 +73,6 @@
             border: none;
             border-radius: 24px;
             box-shadow: 0 6px 20px rgba(0,0,0,0.06);
-            overflow: hidden;
         }
         .nav-pills .nav-link {
             border-radius: 999px;
@@ -92,20 +84,15 @@
             background: var(--primary) !important;
             color: white !important;
         }
-        .portfolio-img {
-            border-radius: 16px;
-            max-height: 280px;
-            object-fit: cover;
-            width: 100%;
-        }
         @media (max-width: 576px) {
             .avatar-frame { width: 120px; height: 120px; margin-top: -60px; }
             .profile-header { height: 180px; }
-            .action-btn { font-size: 0.85rem; padding: 8px 14px; }
         }
     </style>
 </head>
 <body>
+
+<!-- HTML structure remains mostly the same, but with data-i18n where needed -->
 
 <div class="profile-header shadow">
     <div class="container pt-4 px-3 px-md-4">
@@ -123,22 +110,22 @@
                 <i class="fas fa-check-circle text-primary"></i>
             </div>
         </div>
-        <h4 id="profile-name" class="fw-bold mt-3 mb-1">Loading...</h4>
-        <p id="profile-bio" class="text-muted mb-3 px-3">...</p>
+        <h4 id="profile-name" class="fw-bold mt-3 mb-1"></h4>
+        <p id="profile-bio" class="text-muted mb-3 px-3"></p>
 
         <div class="d-flex justify-content-center gap-5 mb-4">
-            <div class="text-center" style="cursor:pointer;" onclick="showFollowList('followers')">
+            <div class="text-center cursor-pointer" onclick="showFollowList('followers')">
                 <div id="followers-count" class="stat-number">0</div>
                 <div class="stat-label" data-i18n="followers">Followers</div>
             </div>
-            <div class="text-center" style="cursor:pointer;" onclick="showFollowList('following')">
+            <div class="text-center cursor-pointer" onclick="showFollowList('following')">
                 <div id="following-count" class="stat-number">0</div>
                 <div class="stat-label" data-i18n="following">Following</div>
             </div>
         </div>
 
         <div id="token-display" class="d-none mb-4">
-            <div class="d-inline-block bg-white px-4 py-2 rounded-pill shadow-sm" style="cursor:pointer;" onclick="showWallet()">
+            <div class="d-inline-block bg-white px-4 py-2 rounded-pill shadow-sm cursor-pointer" onclick="showWallet()">
                 <i class="fas fa-coins text-warning me-1"></i>
                 <span id="token-balance" class="fw-bold">0</span> <span data-i18n="tokens">Tokens</span>
             </div>
@@ -149,7 +136,7 @@
         <div class="d-flex flex-wrap justify-content-center gap-2 mb-4" id="action-buttons"></div>
     </div>
 
-    <!-- Edit Profile Section -->
+    <!-- Edit Section -->
     <div id="edit-section" class="card-profile bg-white p-4 mb-4 d-none">
         <h5 class="fw-bold mb-4" data-i18n="edit_profile">Edit Profile</h5>
         <div class="mb-3">
@@ -160,14 +147,14 @@
                 <option value="fr">Français</option>
             </select>
         </div>
-        <input type="text" id="edit-name" class="form-control rounded-pill mb-3" placeholder="Full Name">
-        <textarea id="edit-bio" class="form-control rounded-4 mb-3" rows="3" placeholder="Short bio or professional summary..."></textarea>
+        <input type="text" id="edit-name" class="form-control rounded-pill mb-3" placeholder="">
+        <textarea id="edit-bio" class="form-control rounded-4 mb-3" rows="3" placeholder=""></textarea>
         <div class="row g-3">
             <div class="col-md-6">
-                <input type="text" id="edit-fb" class="form-control rounded-pill" placeholder="Facebook username">
+                <input type="text" id="edit-fb" class="form-control rounded-pill" placeholder="">
             </div>
             <div class="col-md-6">
-                <input type="tel" id="edit-wa" class="form-control rounded-pill" placeholder="WhatsApp number (e.g. 250...)">
+                <input type="tel" id="edit-wa" class="form-control rounded-pill" placeholder="">
             </div>
         </div>
         <button class="btn btn-primary w-100 rounded-pill py-3 mt-4 fw-bold" onclick="saveChanges()" data-i18n="save_changes">Save Changes</button>
@@ -195,6 +182,9 @@
 </div>
 
 <script type="module">
+    // =========================================================================
+    // 1. CONFIG & IMPORTS
+    // =========================================================================
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
@@ -217,7 +207,17 @@
     const db = getFirestore(app);
 
     // =========================================================================
-    //                           LANGUAGE SUPPORT
+    // 2. STATE
+    // =========================================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    let targetUid = urlParams.get('id');
+    let currentUser = null;
+    let isOwner = false;
+    let profileData = null;
+    let currentLang = 'en';
+
+    // =========================================================================
+    // 3. TRANSLATIONS (modular & expandable)
     // =========================================================================
     const translations = {
         en: {
@@ -247,7 +247,11 @@
             copied: "Copied!",
             profile_link_copied: "Profile link copied to clipboard.",
             empty_list: "No one yet.",
-            verified: "Verified Professional"
+            verified: "Verified Professional",
+            part_of_community: "Part of the Baho Health community.",
+            success: "Success",
+            profile_updated: "Profile updated successfully",
+            error: "Error"
         },
         rw: {
             followers: "Abakurikira",
@@ -276,86 +280,38 @@
             copied: "Byakowe!",
             profile_link_copied: "Link ya profile yakowe kuri clipboard.",
             empty_list: "Nta muntu uri hano.",
-            verified: "Inzobere yemejwe"
-        },
-        fr: {
-            followers: "Abonnés",
-            following: "Abonnements",
-            tokens: "Jetons",
-            edit_profile: "Modifier le profil",
-            preferred_language: "Langue préférée",
-            save_changes: "Enregistrer les modifications",
-            cancel: "Annuler",
-            portfolio: "Portfolio",
-            history: "Historique",
-            share_profile: "Partager le profil",
-            message: "Message",
-            follow: "Suivre",
-            following_btn: "Abonné",
-            edit_name_placeholder: "Nom complet",
-            edit_bio_placeholder: "Courte biographie ou résumé professionnel...",
-            fb_placeholder: "Nom d'utilisateur Facebook",
-            wa_placeholder: "Numéro WhatsApp (ex. 250...)",
-            no_portfolio: "Aucun élément de portfolio pour le moment.",
-            no_history: "Aucune transaction pour le moment.",
-            wallet_title: "Portefeuille Baho",
-            wallet_balance: "Solde actuel :",
-            view_transactions: "Voir les transactions",
-            close: "Fermer",
-            copied: "Copié !",
-            profile_link_copied: "Lien du profil copié dans le presse-papiers.",
-            empty_list: "Personne pour le moment.",
-            verified: "Professionnel vérifié"
+            verified: "Inzobere yemejwe",
+            part_of_community: "Umwe mu muryango wa Baho Health.",
+            success: "Byagenze neza",
+            profile_updated: "Profile yahinduwe neza",
+            error: "Ikosa"
         }
+        // fr: { ... } – wongeramo nyuma
     };
 
-    let currentLang = 'en'; // default
-
-    function t(key) {
-        return translations[currentLang][key] || translations['en'][key] || key;
-    }
+    const t = (key) => translations[currentLang]?.[key] || translations.en[key] || key;
 
     function applyLanguage() {
         document.querySelectorAll('[data-i18n]').forEach(el => {
-            const key = el.getAttribute('data-i18n');
+            const key = el.dataset.i18n;
             if (key) el.textContent = t(key);
         });
 
-        // Placeholders & dynamic text
-        document.getElementById('edit-name').placeholder = t('edit_name_placeholder');
-        document.getElementById('edit-bio').placeholder = t('edit_bio_placeholder');
-        document.getElementById('edit-fb').placeholder = t('fb_placeholder');
-        document.getElementById('edit-wa').placeholder = t('wa_placeholder');
+        // Dynamic placeholders
+        const editName = document.getElementById('edit-name');
+        const editBio = document.getElementById('edit-bio');
+        const editFb = document.getElementById('edit-fb');
+        const editWa = document.getElementById('edit-wa');
+
+        if (editName) editName.placeholder = t('edit_name_placeholder');
+        if (editBio) editBio.placeholder = t('edit_bio_placeholder');
+        if (editFb) editFb.placeholder = t('fb_placeholder');
+        if (editWa) editWa.placeholder = t('wa_placeholder');
     }
 
     // =========================================================================
-    //                           MAIN LOGIC
+    // 4. CORE FUNCTIONS (modular)
     // =========================================================================
-
-    const urlParams = new URLSearchParams(window.location.search);
-    let targetUid = urlParams.get('id');
-    let currentUser = null;
-    let isOwner = false;
-    let profileData = null;
-
-    onAuthStateChanged(auth, (user) => {
-        if (!user) {
-            window.location.href = "auth.html";
-            return;
-        }
-        currentUser = user;
-        if (!targetUid) targetUid = user.uid;
-        isOwner = (user.uid === targetUid);
-
-        if (isOwner) {
-            document.getElementById('edit-section').classList.remove('d-none');
-            document.getElementById('token-display').classList.remove('d-none');
-        }
-
-        loadProfileData();
-        loadPortfolio();
-        loadTransactionHistory();
-    });
 
     async function loadProfileData() {
         onSnapshot(doc(db, "profiles", targetUid), (snap) => {
@@ -366,10 +322,11 @@
 
             profileData = snap.data();
 
-            // Set user language preference
+            // Apply user language preference
             currentLang = profileData.lang || 'en';
             applyLanguage();
 
+            // Name + verified badge
             document.getElementById('profile-name').innerHTML = `
                 ${profileData.name || "Baho Member"}
                 ${profileData.isVerified ? '<i class="fas fa-check-decagram text-primary ms-1" title="' + t('verified') + '"></i>' : ''}
@@ -387,25 +344,33 @@
                 document.getElementById('token-balance').textContent = profileData.tokens.toLocaleString();
             }
 
-            // Verified badge next to avatar
             if (profileData.isVerified) {
                 document.getElementById('verified-badge').classList.remove('d-none');
             }
 
-            // Social links
-            const socialContainer = document.getElementById('social-links');
-            socialContainer.innerHTML = '';
-            if (profileData.fb) {
-                socialContainer.innerHTML += `<a href="https://facebook.com/${profileData.fb}" target="_blank" class="social-icon text-primary"><i class="fab fa-facebook-f"></i></a>`;
-            }
-            if (profileData.wa) {
-                socialContainer.innerHTML += `<a href="https://wa.me/${profileData.wa}" target="_blank" class="social-icon text-success"><i class="fab fa-whatsapp"></i></a>`;
-            }
-            if (profileData.ig) {
-                socialContainer.innerHTML += `<a href="https://instagram.com/${profileData.ig}" target="_blank" class="social-icon text-danger"><i class="fab fa-instagram"></i></a>`;
-            }
-
+            renderSocialLinks();
             renderActionButtons();
+        });
+    }
+
+    function renderSocialLinks() {
+        const container = document.getElementById('social-links');
+        container.innerHTML = '';
+
+        const links = [
+            { field: 'fb', icon: 'facebook-f', color: 'primary', base: 'https://facebook.com/' },
+            { field: 'wa', icon: 'whatsapp', color: 'success', base: 'https://wa.me/' },
+            { field: 'ig', icon: 'instagram', color: 'danger', base: 'https://instagram.com/' }
+        ];
+
+        links.forEach(({ field, icon, color, base }) => {
+            if (profileData[field]) {
+                container.innerHTML += `
+                    <a href="${base}${profileData[field]}" target="_blank" class="social-icon text-${color}">
+                        <i class="fab fa-${icon}"></i>
+                    </a>
+                `;
+            }
         });
     }
 
@@ -436,23 +401,24 @@
         }
     }
 
-    window.toggleEditMode = () => {
-        const editSec = document.getElementById('edit-section');
-        if (editSec.classList.contains('d-none')) {
-            editSec.classList.remove('d-none');
+    function toggleEditMode() {
+        const section = document.getElementById('edit-section');
+        if (section.classList.contains('d-none')) {
+            section.classList.remove('d-none');
             document.getElementById('edit-name').value = profileData.name || '';
             document.getElementById('edit-bio').value = profileData.bio || '';
             document.getElementById('edit-lang').value = profileData.lang || 'en';
             document.getElementById('edit-fb').value = profileData.fb || '';
             document.getElementById('edit-wa').value = profileData.wa || '';
-            applyLanguage(); // Refresh edit labels if needed
+            applyLanguage();
         } else {
-            editSec.classList.add('d-none');
+            section.classList.add('d-none');
         }
-    };
+    }
 
-    window.saveChanges = async () => {
+    async function saveChanges() {
         if (!isOwner) return;
+
         try {
             const newLang = document.getElementById('edit-lang').value;
 
@@ -465,7 +431,6 @@
                 updatedAt: serverTimestamp()
             });
 
-            // Immediately apply new language
             currentLang = newLang;
             applyLanguage();
 
@@ -474,12 +439,35 @@
         } catch (err) {
             Swal.fire(t("error"), err.message, "error");
         }
-    };
+    }
 
-    // ... (ibindi bintu byose by'ibanze nk' toggleFollow, shareProfile, loadPortfolio, etc. biracyari nk'uko byari bimeze)
+    // ... (ibindi functions nk' toggleFollow, shareProfile, loadPortfolio, etc. ziracyari nk'uko zari – zikomeje kuba modular)
 
-    // Apply initial language after profile loads (in case of guest viewing)
-    loadProfileData().then(() => applyLanguage());
+    // =========================================================================
+    // 5. INITIALIZATION
+    // =========================================================================
+    onAuthStateChanged(auth, (user) => {
+        if (!user) {
+            window.location.href = "auth.html";
+            return;
+        }
+
+        currentUser = user;
+        if (!targetUid) targetUid = user.uid;
+        isOwner = (user.uid === targetUid);
+
+        if (isOwner) {
+            document.getElementById('edit-section').classList.remove('d-none');
+            document.getElementById('token-display').classList.remove('d-none');
+        }
+
+        loadProfileData();
+        loadPortfolio();
+        loadTransactionHistory();
+    });
+
+    // Initial language apply (in case of guest view or delay)
+    applyLanguage();
 </script>
 </body>
 </html>
