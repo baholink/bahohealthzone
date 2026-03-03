@@ -1,13 +1,13 @@
 // =========================================================================
-// SERVICE WORKER - Baho Health Zone (v1.1.2 - March 2026)
+// SERVICE WORKER - Baho Health Zone (v1.1.3 - March 2026)
 // =========================================================================
 
-const CACHE_NAME = 'baho-app-v1.1.2';
+const CACHE_NAME = 'baho-app-v1.1.3';
 const OFFLINE_PAGE = '/offline.html'; // ← shyiramo offline.html muri root
 
-// All static assets (pages, icons, manifest, etc.)
-const localAssets = [
-  '/',                        // index.html
+// Static assets (pages, icons, manifest, etc.)
+const STATIC_ASSETS = [
+  '/',
   '/index.html',
   '/auth.html',
   '/education-hub.html',
@@ -23,22 +23,19 @@ const localAssets = [
   '/ncp.html',
   '/tools.html',
   '/mentor-dashboard.html',
-  '/offline.html'             // ← offline fallback page
+  '/offline.html'
 ];
 
-// Quiz pages (1 → 100)
-const quizAssets = [];
+// Quiz pages (quiz1.html → quiz100.html)
 for (let i = 1; i <= 100; i++) {
-  quizAssets.push(`/quiz/quiz${i}.html`);
+  STATIC_ASSETS.push(`/quiz/quiz${i}.html`);
 }
-
-const STATIC_ASSETS = [...localAssets, ...quizAssets];
 
 // =========================================================================
 // INSTALL: Cache all static assets
 // =========================================================================
-self.addEventListener('install', (event) => {
-  console.log('[SW] Installing v1.1.2...');
+self.addEventListener('install', event => {
+  console.log('[SW v1.1.3] Installing...');
 
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -62,8 +59,8 @@ self.addEventListener('install', (event) => {
 // =========================================================================
 // ACTIVATE: Clean old caches & claim clients
 // =========================================================================
-self.addEventListener('activate', (event) => {
-  console.log('[SW] Activating v1.1.2...');
+self.addEventListener('activate', event => {
+  console.log('[SW v1.1.3] Activating...');
 
   event.waitUntil(
     caches.keys()
@@ -83,35 +80,37 @@ self.addEventListener('activate', (event) => {
 });
 
 // =========================================================================
-// FETCH: Cache-first for static, network-first for dynamic + offline fallback
+// FETCH: Intelligent caching strategy
 // =========================================================================
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
-  // 1. Skip non-GET requests and external domains we don't control
+  // Skip non-GET requests
   if (event.request.method !== 'GET') return;
-  if (url.hostname.includes('google') || 
-      url.hostname.includes('firestore') || 
-      url.hostname.includes('firebase') || 
+
+  // Skip external APIs (Firebase, Google, etc.) - always network
+  if (url.hostname.includes('firebase') || 
+      url.hostname.includes('google') || 
       url.hostname.includes('gstatic') || 
-      url.hostname.includes('googleapis')) {
-    return; // Let them go through the network
+      url.hostname.includes('googleapis') ||
+      url.hostname.includes('cdnjs.cloudflare.com')) {
+    return; // Network only
   }
 
   event.respondWith(
     caches.match(event.request)
       .then(cachedResponse => {
-        // Cache hit → return cached version immediately (fast)
+        // 1. Cache hit → return immediately (fast offline/static)
         if (cachedResponse) {
-          console.log('[SW] Cache hit:', event.request.url);
+          console.log('[SW Cache Hit]', event.request.url);
           return cachedResponse;
         }
 
-        // No cache → try network
+        // 2. No cache → try network
         return fetch(event.request)
           .then(networkResponse => {
-            // Only cache successful GET requests
-            if (networkResponse && networkResponse.status === 200 && event.request.method === 'GET') {
+            // Cache successful responses (only GET, 200)
+            if (networkResponse && networkResponse.status === 200) {
               const responseClone = networkResponse.clone();
               caches.open(CACHE_NAME)
                 .then(cache => cache.put(event.request, responseClone))
@@ -120,53 +119,61 @@ self.addEventListener('fetch', (event) => {
             return networkResponse;
           })
           .catch(() => {
-            // Network failed → return offline fallback
-            console.log('[SW] Offline fallback for:', event.request.url);
+            // Network failed → return offline fallback page
+            console.log('[SW Offline Fallback]', event.request.url);
             return caches.match(OFFLINE_PAGE)
-              .then(response => response || new Response(
-                '<h1>Offline</h1><p>No internet connection. Please check your network.</p>',
-                { status: 503, headers: { 'Content-Type': 'text/html' } }
-              ));
+              .then(response => {
+                return response || new Response(
+                  '<h1>Offline</h1><p>No internet connection. Please connect and try again.</p>',
+                  { 
+                    status: 503,
+                    statusText: 'Service Unavailable',
+                    headers: { 'Content-Type': 'text/html' }
+                  }
+                );
+              });
           });
       })
   );
 });
 
 // =========================================================================
-// PUSH NOTIFICATIONS
+// PUSH NOTIFICATIONS (improved)
 // =========================================================================
 self.addEventListener('push', event => {
-  let data = {
+  let payload = {
     title: 'Baho Health Zone',
     body: 'Ubutumwa bushya bwabonetse!',
     icon: '/icons/icon-192.png',
-    badge: '/icons/icon-72.png'
+    badge: '/icons/icon-72.png',
+    vibrate: [200, 100, 200]
   };
 
-  try {
-    if (event.data) {
-      data = event.data.json();
+  if (event.data) {
+    try {
+      payload = { ...payload, ...event.data.json() };
+    } catch (e) {
+      payload.body = event.data.text() || payload.body;
     }
-  } catch (e) {
-    console.warn('[SW] Invalid push payload:', e);
   }
 
   const options = {
-    body: data.body || data.message,
-    icon: data.icon || '/icons/icon-192.png',
-    badge: data.badge || '/icons/icon-72.png',
-    data: { url: data.url || '/notifications.html' },
-    vibrate: [200, 100, 200],
-    tag: 'baho-notification'
+    body: payload.body,
+    icon: payload.icon,
+    badge: payload.badge,
+    vibrate: payload.vibrate,
+    data: { url: payload.url || '/notifications.html' },
+    tag: 'baho-notification-' + Date.now(), // unique tag to avoid stacking
+    renotify: true
   };
 
   event.waitUntil(
-    self.registration.showNotification(data.title, options)
+    self.registration.showNotification(payload.title, options)
   );
 });
 
 // =========================================================================
-// NOTIFICATION CLICK → open app or specific page
+// NOTIFICATION CLICK → open specific page or app
 // =========================================================================
 self.addEventListener('notificationclick', event => {
   event.notification.close();
@@ -176,14 +183,32 @@ self.addEventListener('notificationclick', event => {
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true })
       .then(clientList => {
+        // Focus existing tab if open
         for (const client of clientList) {
-          if (client.url === urlToOpen && 'focus' in client) {
+          if (client.url.includes(urlToOpen) && 'focus' in client) {
             return client.focus();
           }
         }
+        // Otherwise open new window/tab
         if (clients.openWindow) {
           return clients.openWindow(urlToOpen);
         }
       })
   );
 });
+
+// =========================================================================
+// BACKGROUND SYNC (for offline messages/posts)
+// =========================================================================
+self.addEventListener('sync', event => {
+  if (event.tag === 'sync-offline-messages') {
+    event.waitUntil(syncOfflineMessages());
+  }
+});
+
+async function syncOfflineMessages() {
+  // Implement if you have IndexedDB offline queue
+  // For now: placeholder
+  console.log('[SW] Background sync triggered - offline messages');
+  // Example: send queued messages to Firestore
+}
