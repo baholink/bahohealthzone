@@ -2,7 +2,7 @@
 // SERVICE WORKER - Baho Health Zone (v1.1.3 - March 2026)
 // =========================================================================
 
-const CACHE_NAME = 'baho-app-v1.1.3';
+const CACHE_NAME = 'baho-app-v1.1.4';
 const OFFLINE_PAGE = '/offline.html'; // ← shyiramo offline.html muri root
 
 // Static assets (pages, icons, manifest, etc.)
