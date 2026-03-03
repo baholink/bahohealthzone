@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho-H-Zone | Injira / Andikisha</title>
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com https://accounts.google.com;
+                   script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://apis.google.com;
+                   style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com;
+                   img-src 'self' data: blob: https://*.googleusercontent.com https://upload.wikimedia.org;
+                   connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://www.gstatic.com wss://*.firebaseio.com;
+                   font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com;
+                   frame-src https://*.firebaseapp.com https://accounts.google.com;">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root { --baho-blue: #0062ff; --baho-green: #198754; --soft-bg: #f8f9fa; }
+        body {
+            margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(-45deg, #e3f2fd, #f0f4f8, #ffffff, #e3f2fd);
+            background-size: 400% 400%; animation: moveGradient 15s ease infinite;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        @keyframes moveGradient { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        .auth-card {
+            background: rgba(255,255,255,0.92); backdrop-filter: blur(16px);
+            border-radius: 28px; padding: 40px 32px; width: 100%; max-width: 460px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.08); border: 1px solid rgba(255,255,255,0.7);
+            text-align: center;
+        }
+        .auth-input {
+            border-radius: 12px; padding: 14px 16px; border: 1.5px solid #e0e0e0;
+            margin-bottom: 16px; width: 100%; font-size: 15px; transition: all 0.25s;
+        }
+        .auth-input:focus {
+            border-color: var(--baho-blue); box-shadow: 0 0 0 3px rgba(0,98,255,0.12); outline: none;
+        }
+        .btn-main {
+            background: var(--baho-blue); color: white; border: none;
+            border-radius: 12px; padding: 14px; width: 100%; font-weight: 600;
+            transition: all 0.25s;
+        }
+        .btn-main:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,98,255,0.3); }
+        .toggle-link { color: var(--baho-blue); cursor: pointer; font-weight: 600; }
+        .social-btn {
+            border: 1px solid #d0d0d0; background: white; border-radius: 12px;
+            padding: 12px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px;
+        }
+        .social-btn:hover { background: #f8f9fa; }
+        .validator-box { display: none; text-align: left; padding: 16px; background: #fff; border-radius: 12px; margin: 12px 0; border: 1px solid #eee; }
+        .v-item { font-size: 13px; color: #777; display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+        .v-item i { font-size: 16px; }
+        .v-item.passed { color: var(--baho-green); }
+    </style>
+</head>
+<body>
+
+<div class="auth-card">
+    <img src="icons/icon-192.png" alt="Baho" style="width: 72px; margin-bottom: 16px;">
+    <h4 id="auth-title" class="fw-bold mb-2">Murakaza neza muri Baho</h4>
+    <p id="auth-subtitle" class="text-muted mb-4" style="font-size: 14px;">Ubuzima bwawe, umuryango wawe</p>
+
+    <div id="auth-form">
+        <div id="signup-fields" style="display:none;">
+            <input type="text" id="full-name" class="auth-input" placeholder="Amazina yose (Full Name)" required>
+            <select id="user-role" class="auth-input" required>
+                <option value="" disabled selected>Hitamo icyo uri cyo...</option>
+                <option value="user">Umukiliya / Umurwayi</option>
+                <option value="student">Umunyeshuri w'ubuvuzi</option>
+                <option value="nurse">Umuganga / Umubyaza / Umupolisi w'ubuvuzi</option>
+                <option value="doctor">Muganga</option>
+                <option value="clinic">Ikigo nderabuzima / Ivuriro</option>
+                <option value="hospital">Ibitaro</option>
+                <option value="pharmacy">Ipapuro ry'imiti</option>
+            </select>
+        </div>
+
+        <input type="email" id="email" class="auth-input" placeholder="Imeli yawe (Email)" required>
+        
+        <div class="position-relative mb-3">
+            <input type="password" id="password" class="auth-input" placeholder="Ijambobanga" required>
+            <i class="fa fa-eye position-absolute" id="toggle-pass" style="right:18px; top:50%; transform:translateY(-50%); color:#aaa; cursor:pointer;"></i>
+        </div>
+
+        <div id="signup-confirm" style="display:none;">
+            <input type="password" id="confirm-password" class="auth-input" placeholder="Subiramo ijambobanga" required>
+            <div class="form-check text-start mb-3 small">
+                <input class="form-check-input" type="checkbox" id="terms-check" required>
+                <label class="form-check-label" for="terms-check">
+                    Nemeza <a href="terms.html" class="toggle-link">Amategeko</a> na <a href="privacy.html" class="toggle-link">Politiki y'Ubumenyetso</a>
+                </label>
+            </div>
+        </div>
+
+        <div class="text-end mb-4" id="forgot-password-container">
+            <span class="toggle-link small" id="forgot-btn">Wibagiwe ijambobanga?</span>
+        </div>
+
+        <div id="validator" class="validator-box">
+            <div id="v-length" class="v-item"><i class="fa fa-circle"></i> Ijambo rigira nibura inyuguti 8</div>
+            <div id="v-upper"  class="v-item"><i class="fa fa-circle"></i> Hari inyuguti nini imwe</div>
+            <div id="v-number" class="v-item"><i class="fa fa-circle"></i> Hari umubare umwe</div>
+        </div>
+
+        <button class="btn-main" id="submit-btn">Komeza</button>
+    </div>
+
+    <div class="my-4 d-flex align-items-center">
+        <hr class="flex-grow-1"><span class="mx-3 text-muted small">cyangwa</span><hr class="flex-grow-1">
+    </div>
+
+    <button class="social-btn mb-4" id="google-btn">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="22" alt="Google">
+        Injira na Google
+    </button>
+
+    <div class="small mt-3">
+        <span id="toggle-text">Nturi umunyamuryango wa Baho?</span>
+        <span class="toggle-link ms-1" id="toggle-btn">Andikisha konti</span>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import {
+        getAuth,
+        signInWithEmailAndPassword,
+        createUserWithEmailAndPassword,
+        GoogleAuthProvider,
+        signInWithPopup,
+        updateProfile,
+        sendPasswordResetEmail,
+        sendEmailVerification
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, updateDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    let isLogin = true;
+
+    // Toggle password visibility
+    document.getElementById('toggle-pass').onclick = function() {
+        const pass = document.getElementById('password');
+        pass.type = pass.type === 'password' ? 'text' : 'password';
+        this.classList.toggle('fa-eye');
+        this.classList.toggle('fa-eye-slash');
+    };
+
+    // Toggle login / signup
+    document.getElementById('toggle-btn').onclick = () => {
+        isLogin = !isLogin;
+        document.getElementById('auth-title').innerText = isLogin ? 'Murakaza neza muri Baho' : 'Andikisha konti nshya';
+        document.getElementById('signup-fields').style.display = isLogin ? 'none' : 'block';
+        document.getElementById('signup-confirm').style.display = isLogin ? 'none' : 'block';
+        document.getElementById('forgot-password-container').style.display = isLogin ? 'block' : 'none';
+        document.getElementById('validator').style.display = 'none';
+        document.getElementById('toggle-btn').innerText = isLogin ? 'Andikisha konti' : 'Injira';
+        document.getElementById('toggle-text').innerText = isLogin ? 'Nturi umunyamuryango?' : 'Uhari konti?';
+    };
+
+    // Password strength validator (signup only)
+    document.getElementById('password').oninput = function() {
+        if (isLogin) return;
+        document.getElementById('validator').style.display = 'block';
+        const val = this.value;
+        document.getElementById('v-length').className = `v-item ${val.length >= 8 ? 'passed' : ''}`;
+        document.getElementById('v-upper').className  = `v-item ${/[A-Z]/.test(val) ? 'passed' : ''}`;
+        document.getElementById('v-number').className = `v-item ${/[0-9]/.test(val) ? 'passed' : ''}`;
+    };
+
+    // Forgot password
+    document.getElementById('forgot-btn').onclick = async () => {
+        const email = document.getElementById('email').value.trim();
+        if (!email) return Swal.fire('Hitamo', 'Andika imeli yawe mbere', 'info');
+
+        try {
+            await sendPasswordResetEmail(auth, email);
+            Swal.fire('Byagenze neza!', 'Reba muri imeli yawe kugira ngo uhindure ijambobanga.', 'success');
+        } catch (err) {
+            let msg = err.message;
+            if (msg.includes('user-not-found')) msg = 'Imeli yawe ntabwo iri muri sisitemu.';
+            Swal.fire('Ikibazo', msg, 'error');
+        }
+    };
+
+    // Main auth function
+    async function completeAuth(user, fullName = null, selectedRole = "user") {
+        try {
+            const userRef = doc(db, "profiles", user.uid);
+            const snap = await getDoc(userRef);
+            const sid = "sid_" + Math.random().toString(36).substring(2, 14);
+
+            if (!snap.exists()) {
+                // New user – create profile
+                const isProfessional = selectedRole !== "user";
+                await setDoc(userRef, {
+                    uid: user.uid,
+                    name: fullName || user.displayName || "Umukiliya wa Baho",
+                    email: user.email,
+                    photoURL: user.photoURL || null,
+                    role: "user",                // default – changed later if verified
+                    requestedRole: isProfessional ? selectedRole : null,
+                    status: isProfessional ? "pending" : "active",
+                    createdAt: serverTimestamp(),
+                    lastSessionId: sid,
+                    lastLogin: serverTimestamp(),
+                    emailVerified: user.emailVerified || false
+                });
+
+                // Send verification email if not Google sign-in
+                if (!user.providerData.some(p => p.providerId === 'google.com')) {
+                    await sendEmailVerification(user);
+                }
+            } else {
+                // Existing user – update session
+                await updateDoc(userRef, {
+                    lastSessionId: sid,
+                    lastLogin: serverTimestamp(),
+                    emailVerified: user.emailVerified || false
+                });
+            }
+
+            localStorage.setItem("active_sid", sid);
+            window.location.href = "index.html";
+        } catch (err) {
+            console.error("Profile save error:", err);
+            Swal.fire('Ikibazo', 'Konti yashyizweho ariko hari ikibazo cyo kuyibika. Gerageza nanone.', 'warning');
+        }
+    }
+
+    // Submit button (login or signup)
+    document.getElementById('submit-btn').onclick = async () => {
+        const email    = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+
+        if (!email || !password) {
+            return Swal.fire('Hitamo', 'Uzuza imeli n'ijambobanga', 'warning');
+        }
+
+        try {
+            if (isLogin) {
+                // Login
+                const res = await signInWithEmailAndPassword(auth, email, password);
+                await completeAuth(res.user);
+            } else {
+                // Signup
+                const name  = document.getElementById('full-name').value.trim();
+                const role  = document.getElementById('user-role').value;
+                const confirmPass = document.getElementById('confirm-password').value;
+
+                if (!name) return Swal.fire('Hitamo', 'Andika amazina yawe yose', 'warning');
+                if (!role) return Swal.fire('Hitamo', 'Hitamo icyo uri cyo', 'warning');
+                if (password !== confirmPass) return Swal.fire('Ikibazo', "Ijambobanga ryibanye ryose ryanditse ntirihuye", 'error');
+                if (!document.getElementById('terms-check').checked) {
+                    return Swal.fire('Hitamo', 'Emera amategeko n'ubumenyetso bwa privacy', 'warning');
+                }
+
+                const res = await createUserWithEmailAndPassword(auth, email, password);
+                await updateProfile(res.user, { displayName: name });
+                await completeAuth(res.user, name, role);
+            }
+        } catch (err) {
+            let msg = err.message;
+            if (msg.includes('email-already-in-use')) msg = "Iyi meli isanzwe ikoreshwa. Gerageza kujya mu kwibuka cyangwa ukoreshe Google.";
+            else if (msg.includes('weak-password')) msg = "Ijambobanga riri hasi. Hitamo ijambo rikomeye (nibura 8, inyuguti nini n'umubare).";
+            else if (msg.includes('invalid-email')) msg = "Imeli si nziza. Reba neza.";
+            else if (msg.includes('user-not-found') || msg.includes('wrong-password')) msg = "Imeli cyangwa ijambobanga si byo. Gerageza nanone.";
+            Swal.fire('Ikibazo cyo kwinjira', msg, 'error');
+        }
+    };
+
+    // Google Sign In
+    document.getElementById('google-btn').onclick = async () => {
+        try {
+            const res = await signInWithPopup(auth, provider);
+            // For Google users, we ask role after first login if needed
+            await completeAuth(res.user);
+        } catch (err) {
+            let msg = err.message;
+            if (msg.includes('popup-closed-by-user')) msg = "Google popup yafunzwe. Gerageza nanone.";
+            Swal.fire('Ikibazo', msg, 'error');
+        }
+    };
+</script>
+</body>
+</html>
