@@ -31,6 +31,9 @@
         .nav-icon { font-size: 1.8rem; color: var(--gray); transition: color 0.2s; }
         .nav-icon.active { color: var(--primary); }
         .loading-skeleton { height: 140px; background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%); background-size: 200%; animation: loading 1.6s infinite; border-radius: 12px; }
+        .activity-item { background: white; border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .donate-btn { background: #28a745; color: white; border: none; border-radius: 50px; padding: 12px 30px; font-weight: 600; box-shadow: 0 4px 12px rgba(40,167,69,0.3); }
+        .donate-btn:hover { background: #218838; transform: translateY(-2px); }
         @keyframes loading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
     </style>
 </head>
@@ -43,10 +46,10 @@
             <h5 class="fw-bold mb-0 text-primary">Baho Health Zone</h5>
         </div>
         <div class="d-flex gap-4 align-items-center">
-            <i class="fas fa-bell fs-4 text-secondary position-relative" onclick="location.href='notifications.html'">
+            <i class="fas fa-bell fs-4 text-secondary position-relative" onclick="location.href='notifications.html'" style="cursor: pointer;">
                 <span id="notif-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger small d-none">0</span>
             </i>
-            <img id="nav-avatar" src="https://ui-avatars.com/api/?name=User&background=0062ff&color=fff" class="rounded-circle shadow-sm" width="42" alt="Profile" onclick="location.href='profile.html'">
+            <img id="nav-avatar" src="https://ui-avatars.com/api/?name=User&background=0062ff&color=fff" class="rounded-circle shadow-sm" width="42" alt="Profile" onclick="location.href='profile.html'" style="cursor: pointer;">
         </div>
     </nav>
 
@@ -58,11 +61,12 @@
             <div class="d-flex justify-content-center gap-3 flex-wrap">
                 <button class="btn btn-light px-4 py-2 fw-bold" onclick="location.href='education-hub.html'">Continue Learning</button>
                 <button class="btn btn-outline-light px-4 py-2 fw-bold" onclick="location.href='health-hub.html'">Find Expert</button>
+                <button class="btn donate-btn" onclick="location.href='donate.html'">Support Free Access <i class="fas fa-heart ms-1"></i></button>
             </div>
         </div>
     </section>
 
-    <!-- Quick Stats (real data from Firestore) -->
+    <!-- Quick Stats (real data) -->
     <section class="container my-5">
         <div class="row g-4 text-center">
             <div class="col-6 col-md-3">
@@ -95,6 +99,22 @@
                     <small class="text-muted">Jobs Applied</small>
                 </div>
             </div>
+        </div>
+    </section>
+
+    <!-- Recent Activity -->
+    <section class="container mb-5">
+        <h5 class="fw-bold mb-4">Recent Activity</h5>
+        <div id="recent-activity" class="list-group">
+            <div class="activity-item list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>Completed Quiz #12</strong>
+                    <small class="text-muted d-block">Nursing Fundamentals - 85%</small>
+                </div>
+                <small class="text-muted">2 hours ago</small>
+            </div>
+            <!-- More items loaded dynamically -->
+            <div class="text-center text-muted py-4 loading">Loading recent activity...</div>
         </div>
     </section>
 
@@ -143,11 +163,11 @@
         <i class="fas fa-user nav-icon" onclick="location.href='profile.html'"></i>
     </nav>
 
-    <!-- Real Firebase + Firestore logic -->
+    <!-- Real Firebase logic -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFirestore, doc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
@@ -162,41 +182,73 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        // Protect page & load real data
         onAuthStateChanged(auth, (user) => {
             if (!user) {
                 window.location.replace("auth.html");
                 return;
             }
 
-            // Update avatar & name
+            // Avatar & Name
             const name = user.displayName?.split(" ")[0] || "User";
             document.getElementById("user-firstname").textContent = name;
 
             const avatar = user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0062ff&color=fff`;
             document.getElementById("nav-avatar").src = avatar;
 
-            // Real-time Firestore listener for profile data
+            // Real-time profile data
             onSnapshot(doc(db, "profiles", user.uid), (docSnap) => {
                 if (docSnap.exists()) {
                     const data = docSnap.data();
 
-                    // Update stats with real data (fallback to 0 if missing)
                     document.getElementById("quiz-progress").textContent = data.quizProgress || "0%";
                     document.getElementById("lessons-completed").textContent = data.lessonsCompleted || "0";
                     document.getElementById("mentor-connections").textContent = data.mentorConnections || "0";
                     document.getElementById("job-applications").textContent = data.jobApplications || "0";
-
-                    // Optional: tokens & PRO status (if you still want to show)
-                    // document.getElementById("tokens").textContent = data.tokens || "0";
-                    // if (data.isPro) { /* show PRO badge */ }
-                } else {
-                    console.warn("No profile found for user:", user.uid);
-                    Swal.fire("Profile Missing", "Please complete your profile setup.", "warning");
                 }
-            }, (error) => {
-                console.error("Firestore error:", error);
-                Swal.fire("Error", "Could not load your dashboard data.", "error");
+            });
+
+            // Real-time unread notifications count
+            const q = query(
+                collection(db, "notifications"),
+                where("userId", "==", user.uid),
+                where("read", "==", false)
+            );
+            onSnapshot(q, (snap) => {
+                const count = snap.size;
+                const badge = document.getElementById("notif-count");
+                if (count > 0) {
+                    badge.textContent = count > 9 ? "9+" : count;
+                    badge.classList.remove("d-none");
+                } else {
+                    badge.classList.add("d-none");
+                }
+            });
+
+            // Recent activity (example: last 5 actions)
+            const activityQ = query(
+                collection(db, "user_activity"),
+                where("userId", "==", user.uid),
+                orderBy("timestamp", "desc"),
+                limit(5)
+            );
+            onSnapshot(activityQ, (snap) => {
+                const container = document.getElementById("recent-activity");
+                container.innerHTML = "";
+                if (snap.empty) {
+                    container.innerHTML = '<p class="text-center text-muted py-4">No recent activity yet.</p>';
+                    return;
+                }
+                snap.forEach(doc => {
+                    const act = doc.data();
+                    container.innerHTML += `
+                        <div class="activity-item list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>${act.action || "Activity"}</strong>
+                                <small class="text-muted d-block">${act.details || ""}</small>
+                            </div>
+                            <small class="text-muted">${new Date(act.timestamp?.toDate()).toLocaleString()}</small>
+                        </div>`;
+                });
             });
         });
     </script>
