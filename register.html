@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Baho Health Zone - Kwiyandikisha</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="container">
+    <h1>Kwiyandikisha kuri Baho Health Zone</h1>
+    <p>Shyiramo email na password. Foto ni optional ku ntangiriro.</p>
+
+    <form id="signupForm">
+      <input type="email"    id="email"    placeholder="Email yawe" required>
+      <input type="password" id="password" placeholder="Password (ibice 6+)" required minlength="6">
+      <label for="profilePic">Foto ya Profile / License (optional):</label>
+      <input type="file" id="profilePic" accept="image/*">
+      <button type="submit">Kwiyandikisha</button>
+    </form>
+
+    <div id="errorMsg" class="message"></div>
+    <div id="successMsg" class="message"></div>
+  </div>
+
+  <!-- Scripts – type="module" is important -->
+  <script type="module">
+    import { auth } from './js/firebase-config.js';
+    import { createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+    import { uploadToImgur } from './js/imgur-upload.js';
+    import { showMessage, clearForm } from './js/utils.js';
+
+    const form       = document.getElementById('signupForm');
+    const errorMsg   = document.getElementById('errorMsg');
+    const successMsg = document.getElementById('successMsg');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      showMessage('errorMsg',   '');
+      showMessage('successMsg', '');
+
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const file     = document.getElementById('profilePic').files[0];
+
+      try {
+        // 1. Create Firebase user
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // 2. Upload image if provided
+        let photoUrl = null;
+        if (file) {
+          photoUrl = await uploadToImgur(file);
+        }
+
+        // Success feedback
+        let msg = `Byagenze neza! Warangije kwiyandikisha.<br>UID: ${user.uid}`;
+        if (photoUrl) {
+          msg += `<br>Foto: <a href="${photoUrl}" target="_blank">Reba hano</a>`;
+        }
+        showMessage('successMsg', msg, false);
+
+        // Optional: clear form or redirect
+        // clearForm('signupForm');
+        // setTimeout(() => window.location.href = '/dashboard.html', 2000);
+
+      } catch (error) {
+        let errMsg = 'Habaye ikibazo. Gerageza nanone.';
+        if (error.code === 'auth/email-already-in-use') {
+          errMsg = 'Iyi email imaze gukoreshwa.';
+        } else if (error.code === 'auth/weak-password') {
+          errMsg = 'Password yoroshye cyane (gerageza ibice 6+).';
+        } else if (error.code === 'auth/invalid-email') {
+          errMsg = 'Email si nziza.';
+        } else {
+          errMsg += ` (${error.message})`;
+        }
+        showMessage('errorMsg', errMsg);
+        console.error(error);
+      }
+    });
+  </script>
+
+</body>
+</html>
