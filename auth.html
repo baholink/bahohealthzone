@@ -6,14 +6,16 @@
     <title>Baho Health Zone | Sign In / Sign Up</title>
     <meta name="description" content="Sign in or create an account on Baho Health Zone – your health, your community. Health education, quizzes, mentors, and jobs.">
     
-    <!-- CSP remains the same -->
-    <meta http-equiv="Content-Security-Policy"
-          content="default-src 'self' https://*.firebaseio.com https://*.googleapis.com https://accounts.google.com;
-                   script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://apis.google.com;
-                   style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com;
-                   img-src 'self' data: blob: https://*.googleusercontent.com https://i.imgur.com https://upload.wikimedia.org;
-                   connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://www.gstatic.com wss://*.firebaseio.com;
-                   font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com;">
+    <!-- Enhanced CSP – more restrictive but still functional -->
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'self';
+        script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://apis.google.com;
+        style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com;
+        img-src 'self' data: blob: https://*.googleusercontent.com https://i.imgur.com https://upload.wikimedia.org;
+        connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://www.gstatic.com wss://*.firebaseio.com;
+        font-src 'self' https://fonts.gstatic.com;
+        frame-src https://*.firebaseapp.com https://accounts.google.com;
+    ">
     
     <link rel="icon" type="image/png" href="icons/icon-192.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
@@ -21,27 +23,122 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
-        /* Same beautiful style as before – no change needed */
-        :root { --primary: #0062ff; --primary-dark: #004ecc; --success: #198754; --light-bg: #f0f8ff; }
-        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-            background: linear-gradient(135deg, var(--light-bg), #e3f2fd, #ffffff); background-size: 200% 200%;
-            animation: gradientFlow 12s ease infinite; font-family: system-ui, -apple-system, sans-serif; }
-        @keyframes gradientFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-        .auth-card { background: rgba(255,255,255,0.97); backdrop-filter: blur(12px); border-radius: 24px; padding: 40px 32px;
-            width: 100%; max-width: 460px; box-shadow: 0 12px 40px rgba(0,98,255,0.15); border: 1px solid rgba(0,98,255,0.1); text-align: center; }
-        .logo-img { width: 80px; height: 80px; margin-bottom: 20px; border-radius: 50%; object-fit: contain; background: white; padding: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-        .auth-input { border-radius: 12px; padding: 14px 16px; border: 1.5px solid #d0e0ff; margin-bottom: 16px; width: 100%; font-size: 15px; transition: all 0.25s; }
-        .auth-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(0,98,255,0.15); outline: none; }
-        .btn-main { background: var(--primary); color: white; border: none; border-radius: 12px; padding: 14px; width: 100%; font-weight: 600; transition: all 0.25s; }
-        .btn-main:hover { background: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,98,255,0.3); }
-        .toggle-link { color: var(--primary); cursor: pointer; font-weight: 600; }
-        .toggle-link:hover { text-decoration: underline; }
-        .social-btn { border: 1px solid #d0d0d0; background: white; border-radius: 12px; padding: 12px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; transition: background 0.2s; }
-        .social-btn:hover { background: #f8f9fa; }
-        .validator-box { display: none; text-align: left; padding: 16px; background: #f8f9fa; border-radius: 12px; margin: 12px 0; border: 1px solid #e0e0e0; }
-        .v-item { font-size: 13px; color: #777; display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+        :root {
+            --primary: #0062ff;
+            --primary-dark: #004ecc;
+            --success: #198754;
+            --light-bg: #f0f8ff;
+            --gray: #6c757d;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--light-bg), #e3f2fd, #ffffff);
+            background-size: 200% 200%;
+            animation: gradientFlow 15s ease infinite;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .auth-card {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(16px);
+            border-radius: 24px;
+            padding: 48px 36px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 20px 50px rgba(0, 98, 255, 0.18);
+            border: 1px solid rgba(0, 98, 255, 0.08);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        .auth-card:hover { transform: translateY(-4px); }
+        .logo-img {
+            width: 90px;
+            height: 90px;
+            margin-bottom: 24px;
+            border-radius: 50%;
+            object-fit: contain;
+            background: white;
+            padding: 10px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+        }
+        .auth-input {
+            border-radius: 12px;
+            padding: 14px 18px;
+            border: 1.5px solid #d0e0ff;
+            margin-bottom: 18px;
+            width: 100%;
+            font-size: 16px;
+            transition: all 0.25s ease;
+        }
+        .auth-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(0,98,255,0.15);
+            outline: none;
+        }
+        .btn-main {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            width: 100%;
+            font-weight: 600;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        .btn-main:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,98,255,0.35);
+        }
+        .toggle-link {
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+        .toggle-link:hover { color: var(--primary-dark); text-decoration: underline; }
+        .social-btn {
+            border: 1px solid #d0d0d0;
+            background: white;
+            border-radius: 12px;
+            padding: 12px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: all 0.2s;
+        }
+        .social-btn:hover { background: #f8f9fa; border-color: #aaa; }
+        .validator-box {
+            display: none;
+            text-align: left;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin: 12px 0;
+            border: 1px solid #e0e0e0;
+        }
+        .v-item {
+            font-size: 13px;
+            color: var(--gray);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
         .v-item.passed { color: var(--success); }
         .v-item i { font-size: 10px; }
+        .small { font-size: 0.875rem; }
     </style>
 </head>
 <body>
@@ -49,14 +146,14 @@
 <div class="auth-card">
     <img src="icons/icon-192.png" alt="Baho Health Zone Logo" class="logo-img">
     <h4 id="auth-title" class="fw-bold mb-2">Welcome to Baho Health Zone</h4>
-    <p id="auth-subtitle" class="text-muted mb-4" style="font-size: 14px;">Your Health, Your Community – lessons, quizzes, mentors & jobs.</p>
+    <p id="auth-subtitle" class="text-muted mb-4 small">Your Health, Your Community – lessons, quizzes, mentors & jobs.</p>
 
     <div id="auth-form">
         <div id="signup-fields" style="display:none;">
-            <input type="text" id="full-name" class="auth-input" placeholder="Your full name" required>
+            <input type="text" id="full-name" class="auth-input" placeholder="Your full name" required autocomplete="name">
             
             <div class="mb-3 text-start">
-                <label class="form-label small fw-bold">Preferred Language</label>
+                <label class="form-label small fw-bold" for="preferred-lang">Preferred Language</label>
                 <select id="preferred-lang" class="form-select auth-input" required>
                     <option value="en" selected>English</option>
                     <option value="rw">Ikinyarwanda</option>
@@ -65,7 +162,7 @@
             </div>
 
             <div class="mb-3 text-start">
-                <label class="form-label small fw-bold">Your Role</label>
+                <label class="form-label small fw-bold" for="user-role">Your Role</label>
                 <select id="user-role" class="form-select auth-input" required>
                     <option value="" disabled selected>Select your role...</option>
                     <option value="user">General User / Patient</option>
@@ -82,12 +179,12 @@
         <input type="email" id="email" class="auth-input" placeholder="Your email" required autocomplete="email">
 
         <div class="position-relative mb-3">
-            <input type="password" id="password" class="auth-input" placeholder="Password" required autocomplete="new-password">
-            <i class="fa fa-eye position-absolute" id="toggle-pass" style="right:18px; top:50%; transform:translateY(-50%); color:#aaa; cursor:pointer;"></i>
+            <input type="password" id="password" class="auth-input" placeholder="Password" required autocomplete="new-password" minlength="10">
+            <i class="fa fa-eye fa-eye-slash position-absolute" id="toggle-pass" style="right:18px; top:50%; transform:translateY(-50%); color:var(--gray); cursor:pointer;"></i>
         </div>
 
         <div id="signup-confirm" style="display:none;">
-            <input type="password" id="confirm-password" class="auth-input" placeholder="Confirm password" required>
+            <input type="password" id="confirm-password" class="auth-input" placeholder="Confirm password" required autocomplete="new-password">
             <div class="form-check text-start mb-3 small mt-3">
                 <input class="form-check-input" type="checkbox" id="terms-check" required>
                 <label class="form-check-label" for="terms-check">
@@ -96,15 +193,15 @@
             </div>
         </div>
 
-        <div class="text-end mb-4" id="forgot-password-container">
-            <span class="toggle-link small" id="forgot-btn">Forgot password?</span>
+        <div class="text-end mb-4 small" id="forgot-password-container">
+            <span class="toggle-link" id="forgot-btn">Forgot password?</span>
         </div>
 
         <div id="validator" class="validator-box">
-            <div id="v-length" class="v-item"><i class="fa fa-circle"></i> At least 10 characters</div>
-            <div id="v-upper" class="v-item"><i class="fa fa-circle"></i> One uppercase letter</div>
-            <div id="v-number" class="v-item"><i class="fa fa-circle"></i> One number</div>
-            <div id="v-special" class="v-item"><i class="fa fa-circle"></i> One special character (!@#$% etc.)</div>
+            <div id="v-length" class="v-item"><i class="fa fa-circle"></i> <span>At least 10 characters</span></div>
+            <div id="v-upper" class="v-item"><i class="fa fa-circle"></i> <span>One uppercase letter</span></div>
+            <div id="v-number" class="v-item"><i class="fa fa-circle"></i> <span>One number</span></div>
+            <div id="v-special" class="v-item"><i class="fa fa-circle"></i> <span>One special character (!@#$% etc.)</span></div>
         </div>
 
         <button class="btn-main" id="submit-btn">Continue</button>
@@ -135,33 +232,43 @@
         initAuthListener
     } from './js/auth.js';
 
+    import { getUserLanguage, applyTranslations } from './js/i18n.js';
+
     let isLogin = true;
 
-    const titleEl     = document.getElementById('auth-title');
-    const subtitleEl  = document.getElementById('auth-subtitle');
-    const signupFields = document.getElementById('signup-fields');
-    const signupConfirm = document.getElementById('signup-confirm');
-    const forgotContainer = document.getElementById('forgot-password-container');
-    const toggleBtn   = document.getElementById('toggle-btn');
-    const toggleText  = document.getElementById('toggle-text');
-    const submitBtn   = document.getElementById('submit-btn');
-    const validator   = document.getElementById('validator');
-
-    // Toggle login/signup – update texts dynamically (English default)
-    toggleBtn.onclick = () => {
-        isLogin = !isLogin;
-        titleEl.textContent = isLogin ? "Welcome to Baho Health Zone" : "Create Your Account";
-        subtitleEl.textContent = isLogin ? "Your Health, Your Community" : "Start your health journey today";
-        signupFields.style.display = isLogin ? 'none' : 'block';
-        signupConfirm.style.display = isLogin ? 'none' : 'block';
-        forgotContainer.style.display = isLogin ? 'block' : 'none';
-        validator.style.display = 'none';
-        toggleText.textContent = isLogin ? "New to Baho Health Zone?" : "Already have an account?";
-        toggleBtn.textContent = isLogin ? "Create account" : "Sign in";
-        submitBtn.textContent = "Continue";
+    const elements = {
+        title: document.getElementById('auth-title'),
+        subtitle: document.getElementById('auth-subtitle'),
+        signupFields: document.getElementById('signup-fields'),
+        signupConfirm: document.getElementById('signup-confirm'),
+        forgotContainer: document.getElementById('forgot-password-container'),
+        toggleBtn: document.getElementById('toggle-btn'),
+        toggleText: document.getElementById('toggle-text'),
+        submitBtn: document.getElementById('submit-btn'),
+        validator: document.getElementById('validator')
     };
 
-    // Password toggle
+    // Apply language on load
+    auth.onAuthStateChanged(async (user) => {
+        const lang = await getUserLanguage(db, user);
+        applyTranslations(lang, 'auth');
+    });
+
+    // Toggle login/signup
+    elements.toggleBtn.onclick = () => {
+        isLogin = !isLogin;
+        elements.title.textContent = isLogin ? "Welcome to Baho Health Zone" : "Create Your Account";
+        elements.subtitle.textContent = isLogin ? "Your Health, Your Community" : "Start your health journey today";
+        elements.signupFields.style.display = isLogin ? 'none' : 'block';
+        elements.signupConfirm.style.display = isLogin ? 'none' : 'block';
+        elements.forgotContainer.style.display = isLogin ? 'block' : 'none';
+        elements.validator.style.display = 'none';
+        elements.toggleText.textContent = isLogin ? "New to Baho Health Zone?" : "Already have an account?";
+        elements.toggleBtn.textContent = isLogin ? "Create account" : "Sign in";
+        elements.submitBtn.textContent = "Continue";
+    };
+
+    // Password visibility toggle
     document.getElementById('toggle-pass').onclick = function() {
         const pass = document.getElementById('password');
         pass.type = pass.type === 'password' ? 'text' : 'password';
@@ -169,10 +276,10 @@
         this.classList.toggle('fa-eye-slash');
     };
 
-    // Password validator (English)
+    // Password strength validator
     document.getElementById('password').oninput = function() {
         if (isLogin) return;
-        validator.style.display = 'block';
+        elements.validator.style.display = 'block';
         const val = this.value;
         document.getElementById('v-length').className  = `v-item ${val.length >= 10 ? 'passed' : ''}`;
         document.getElementById('v-upper').className   = `v-item ${/[A-Z]/.test(val) ? 'passed' : ''}`;
@@ -180,8 +287,8 @@
         document.getElementById('v-special').className = `v-item ${/[!@#$%^&*(),.?":{}|<>]/.test(val) ? 'passed' : ''}`;
     };
 
-    // Submit
-    submitBtn.onclick = async () => {
+    // Submit handler
+    elements.submitBtn.onclick = async () => {
         const email    = document.getElementById('email').value.trim();
         const password = document.getElementById('password').value;
 
@@ -198,13 +305,14 @@
         }
     };
 
-    // Google & Forgot remain the same
     document.getElementById('google-btn').onclick = handleGoogleSignIn;
+
     document.getElementById('forgot-btn').onclick = () => {
         const email = document.getElementById('email').value.trim();
         handleForgotPassword(email);
     };
 
+    // Initialize auth state listener
     initAuthListener();
 </script>
 </body>
