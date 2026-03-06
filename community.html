@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Community Hub | Chat & Connect</title>
+
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com https://*.firebaseapp.com;
+                   script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com;
+                   style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com;
+                   img-src 'self' data: blob: https://ui-avatars.com https://img.youtube.com https://cdn-icons-png.flaticon.com https://via.placeholder.com https://*.googleusercontent.com;
+                   connect-src 'self' https://*.firebaseio.com https://*.googleapis.com wss://*.firebaseio.com;
+                   font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com;">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary: #0062ff;
+            --primary-dark: #004acc;
+            --light-bg: #f8f9fc;
+            --dark-bg: #0f172a;
+            --card-light: white;
+            --card-dark: #1e293b;
+            --text-light: #1e293b;
+            --text-dark: #e2e8f0;
+            --muted: #64748b;
+            --gold: #fbbf24;
+            --green: #198754;
+            --red: #ff3b30;
+            --transition: all 0.4s ease;
+        }
+
+        [data-bs-theme="dark"] {
+            --soft-bg: var(--dark-bg);
+            --card-bg: var(--card-dark);
+            --text-color: var(--text-dark);
+            --muted: #94a3b8;
+        }
+
+        body {
+            background: var(--soft-bg);
+            color: var(--text-color);
+            font-family: system-ui, -apple-system, sans-serif;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .header-section {
+            background: var(--card-light);
+            border-bottom: 1px solid rgba(0,0,0,0.08);
+            z-index: 1000;
+            flex-shrink: 0;
+            transition: var(--transition);
+        }
+
+        [data-bs-theme="dark"] .header-section {
+            background: var(--card-dark);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .nav-pills .nav-link {
+            border-radius: 999px;
+            font-weight: 600;
+            color: var(--muted);
+            font-size: 0.95rem;
+            padding: 10px 20px;
+            transition: var(--transition);
+        }
+
+        .nav-pills .nav-link.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        #main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #chat-window {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-bottom: 80px;
+        }
+
+        .msg {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 20px;
+            position: relative;
+            font-size: 15px;
+            line-height: 1.4;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .msg-in {
+            background: var(--card-light);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        [data-bs-theme="dark"] .msg-in {
+            background: #2d3748;
+        }
+
+        .msg-out {
+            background: var(--primary);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg-sender {
+            font-size: 0.8rem;
+            font-weight: 700;
+            opacity: 0.9;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .msg-time {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-top: 6px;
+            display: block;
+            text-align: right;
+        }
+
+        .bottom-bar {
+            background: var(--card-light);
+            border-top: 1px solid rgba(0,0,0,0.08);
+            padding: 12px 15px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        [data-bs-theme="dark"] .bottom-bar {
+            background: var(--card-dark);
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .input-box {
+            background: rgba(0,0,0,0.05);
+            border-radius: 999px;
+            flex: 1;
+            padding: 0 20px;
+        }
+
+        [data-bs-theme="dark"] .input-box {
+            background: rgba(255,255,255,0.08);
+        }
+
+        .input-box input {
+            border: none;
+            background: transparent;
+            width: 100%;
+            padding: 12px 0;
+            outline: none;
+            font-size: 1rem;
+            color: var(--text-color);
+        }
+
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+        }
+
+        .send-btn:hover {
+            background: var(--primary-dark);
+            transform: scale(1.1);
+        }
+
+        .user-card {
+            background: var(--card-light);
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.25s;
+            border: 1px solid transparent;
+        }
+
+        [data-bs-theme="dark"] .user-card {
+            background: var(--card-dark);
+        }
+
+        .user-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+            border-color: var(--primary);
+        }
+
+        .pulse-btn {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header-section p-3 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex align-items-center gap-3">
+            <a href="index.html" class="text-dark fs-4"><i class="fas fa-arrow-left"></i></a>
+            <div>
+                <h5 class="mb-0 fw-bold">Baho Community Hub</h5>
+                <small id="user-status" class="text-success"><i class="fas fa-circle me-1" style="font-size:8px;"></i> Connected</small>
+            </div>
+        </div>
+        <div id="admin-tools" class="d-none">
+            <button class="btn btn-sm btn-outline-danger" onclick="confirmResetChat()">
+                <i class="fas fa-trash-can"></i> Reset Chat
+            </button>
+        </div>
+    </div>
+
+    <ul class="nav nav-pills nav-fill bg-light rounded-pill p-1">
+        <li class="nav-item">
+            <button class="nav-link active w-100" id="tab-c" onclick="toggleView('c')">Public Chat</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link w-100" id="tab-p" onclick="toggleView('p')">Private Messages</button>
+        </li>
+    </ul>
+</div>
+
+<div id="main-content">
+    <!-- Public Chat View -->
+    <div id="comm-view" class="d-flex flex-column h-100">
+        <div id="chat-window" class="flex-grow-1 p-3"></div>
+    </div>
+
+    <!-- Private Messages View -->
+    <div id="priv-view" class="d-none p-3">
+        <div class="input-group mb-4">
+            <span class="input-group-text bg-white border-end-0 rounded-start-pill">
+                <i class="fas fa-search text-muted"></i>
+            </span>
+            <input type="text" id="user-search" class="form-control border-start-0 rounded-end-pill" placeholder="Search name, email...">
+        </div>
+        <div id="users-list" class="list-group"></div>
+    </div>
+</div>
+
+<!-- Message Input Bar -->
+<div id="chat-input-container" class="bottom-bar shadow-lg">
+    <div class="input-box">
+        <input type="text" id="msg-input" placeholder="Type your message..." autocomplete="off">
+    </div>
+    <button class="send-btn" id="send-btn">
+        <i class="fas fa-paper-plane"></i>
+    </button>
+</div>
+
+<script type="module">
+    // =========================================================================
+    // IMPORTS
+    // =========================================================================
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+        getFirestore, collection, addDoc, onSnapshot, query, orderBy, limit, serverTimestamp,
+        doc, getDoc, getDocs, writeBatch, deleteDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23",
+        measurementId: "G-E47GN9H5GJ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let currentUser = null;
+    let userProfile = { name: "User", photoURL: "" };
+    let allUsers = [];
+
+    // =========================================================================
+    // AUTH & INIT
+    // =========================================================================
+    onAuthStateChanged(auth, async (user) => {
+        if (!user) return location.href = "auth.html";
+
+        currentUser = user;
+
+        // Load user profile
+        const profileSnap = await getDoc(doc(db, "profiles", user.uid));
+        if (profileSnap.exists()) {
+            userProfile = profileSnap.data();
+        }
+
+        // Show admin tools
+        if (user.email === "rupaaime@gmail.com" || userProfile.isAdmin === true) {
+            document.getElementById('admin-tools').classList.remove('d-none');
+        }
+
+        // Update status
+        document.getElementById('user-status').innerHTML = `<i class="fas fa-circle text-success me-1" style="font-size:8px;"></i> Online`;
+
+        // Load data
+        loadPublicMessages();
+        loadPrivateUsers();
+    });
+
+    // =========================================================================
+    // DARK MODE (consistent with other pages)
+    // =========================================================================
+    function initTheme() {
+        const saved = localStorage.getItem('theme') ||
+                      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-bs-theme', saved);
+    }
+
+    initTheme();
+
+    // =========================================================================
+    // PUBLIC CHAT
+    // =========================================================================
+    function loadPublicMessages() {
+        const q = query(collection(db, "community_messages"), orderBy("timestamp", "asc"), limit(100));
+        onSnapshot(q, snapshot => {
+            const window = document.getElementById('chat-window');
+            window.innerHTML = "";
+
+            snapshot.forEach(docSnap => {
+                const m = docSnap.data();
+                const isMine = m.senderId === auth.currentUser.uid;
+                const time = m.timestamp ? new Date(m.timestamp.seconds * 1000).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '';
+
+                const msgDiv = document.createElement('div');
+                msgDiv.className = `msg ${isMine ? 'msg-out' : 'msg-in'}`;
+                msgDiv.innerHTML = `
+                    <small class="msg-sender">
+                        <a href="profile.html?id=${m.senderId}" style="color:inherit;text-decoration:none;">
+                            ${isMine ? 'You' : (m.senderName || 'User')}
+                        </a>
+                    </small>
+                    ${m.text}
+                    <span class="msg-time">${time}</span>
+                `;
+
+                window.appendChild(msgDiv);
+            });
+
+            scrollToBottom();
+        }, err => {
+            console.error("Public chat error:", err);
+            document.getElementById('chat-window').innerHTML = '<p class="text-danger text-center py-5">Error loading messages</p>';
+        });
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('msg-input');
+        const text = input.value.trim();
+        if (!text) return;
+
+        input.value = "";
+
+        try {
+            await addDoc(collection(db, "community_messages"), {
+                text,
+                senderId: auth.currentUser.uid,
+                senderName: userProfile.name || "User",
+                timestamp: serverTimestamp()
+            });
+        } catch (err) {
+            Swal.fire('Error', 'Failed to send message: ' + err.message, 'error');
+        }
+    }
+
+    // =========================================================================
+    // PRIVATE MESSAGES USERS LIST
+    // =========================================================================
+    function loadPrivateUsers() {
+        onSnapshot(collection(db, "profiles"), async snap => {
+            allUsers = [];
+            const promises = [];
+
+            snap.forEach(userDoc => {
+                if (userDoc.id === auth.currentUser.uid) return;
+
+                const u = userDoc.data();
+                const chatId = [auth.currentUser.uid, userDoc.id].sort().join('_');
+
+                const lastMsgQuery = query(collection(db, "private_chats", chatId, "messages"), orderBy("timestamp", "desc"), limit(1));
+                promises.push(getDocs(lastMsgQuery).then(lastSnap => {
+                    let last = { text: "No messages yet", timestamp: 0, unread: false };
+                    if (!lastSnap.empty) {
+                        const lm = lastSnap.docs[0].data();
+                        last = {
+                            text: lm.text,
+                            timestamp: lm.timestamp?.seconds || 0,
+                            unread: lm.senderId !== auth.currentUser.uid && !lm.read
+                        };
+                    }
+                    allUsers.push({ ...u, id: userDoc.id, lastMsg: last });
+                }));
+            });
+
+            await Promise.all(promises);
+            renderPrivateUsers(allUsers);
+        });
+    }
+
+    function renderPrivateUsers(users) {
+        const container = document.getElementById('users-list');
+        container.innerHTML = "";
+
+        users.sort((a, b) => b.lastMsg.timestamp - a.lastMsg.timestamp);
+
+        users.forEach(u => {
+            const unread = u.lastMsg.unread;
+            const img = u.photoURL || `https://ui-avatars.com/api/?name=${u.name || 'User'}`;
+
+            container.innerHTML += `
+                <div class="user-card ${unread ? 'bg-primary-subtle' : ''}" onclick="location.href='private-chat.html?with=${u.id}'">
+                    <img src="${img}" class="rounded-circle me-3" width="52" height="52">
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1 fw-bold ${unread ? 'text-primary' : ''}">${u.name || 'User'}</h6>
+                            <small class="text-muted">${u.lastMsg.timestamp ? new Date(u.lastMsg.timestamp * 1000).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : ''}</small>
+                        </div>
+                        <small class="text-muted text-truncate d-block">
+                            ${u.lastMsg.text.substring(0, 60)}${u.lastMsg.text.length > 60 ? '...' : ''}
+                        </small>
+                    </div>
+                    ${unread ? '<span class="badge bg-primary rounded-pill">New</span>' : ''}
+                </div>`;
+        });
+    }
+
+    // =========================================================================
+    // UTILITIES
+    // =========================================================================
+    function scrollToBottom() {
+        const content = document.getElementById('main-content');
+        content.scrollTo({ top: content.scrollHeight, behavior: 'smooth' });
+    }
+
+    function toggleView(view) {
+        const isPublic = view === 'c';
+        document.getElementById('comm-view').classList.toggle('d-none', !isPublic);
+        document.getElementById('priv-view').classList.toggle('d-none', isPublic);
+        document.getElementById('chat-input-container').classList.toggle('d-none', !isPublic);
+        document.getElementById('tab-c').classList.toggle('active', isPublic);
+        document.getElementById('tab-p').classList.toggle('active', !isPublic);
+
+        if (!isPublic) renderPrivateUsers(allUsers);
+    }
+
+    window.confirmResetChat = async () => {
+        const result = await Swal.fire({
+            title: 'Reset Public Chat?',
+            text: 'This will delete ALL public messages. This action cannot be undone.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ff3b30',
+            confirmButtonText: 'Yes, Delete Everything'
+        });
+
+        if (result.isConfirmed) {
+            try {
+                const batch = writeBatch(db);
+                const messages = await getDocs(collection(db, "community_messages"));
+                messages.forEach(m => batch.delete(m.ref));
+                await batch.commit();
+                Swal.fire('Chat Reset', 'All public messages deleted.', 'success');
+            } catch (err) {
+                Swal.fire('Error', err.message, 'error');
+            }
+        }
+    };
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    document.getElementById('send-btn').onclick = sendMessage;
+    document.getElementById('msg-input').addEventListener('keypress', e => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    document.getElementById('user-search').oninput = e => {
+        const term = e.target.value.toLowerCase().trim();
+        if (!term) return renderPrivateUsers(allUsers);
+
+        const filtered = allUsers.filter(u => 
+            (u.name || '').toLowerCase().includes(term) ||
+            (u.email || '').toLowerCase().includes(term)
+        );
+        renderPrivateUsers(filtered);
+    };
+</script>
+</body>
+</html>
