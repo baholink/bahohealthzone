@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Details | Baho Health Hub</title>
+
+    <!-- Baho icons -->
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary: #0062ff;
+            --primary-dark: #004acc;
+            --bg: #f8f9fc;
+            --card-bg: white;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --gold: #f39c12;
+            --save: #ff9800;
+            --verified: #00c853;
+            --shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+        body {
+            background: var(--bg);
+            font-family: system-ui, -apple-system, sans-serif;
+            color: var(--text-dark);
+            padding-bottom: 120px;
+        }
+        .hero-card {
+            background: white;
+            padding: 40px 20px;
+            border-radius: 0 0 40px 40px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            position: relative;
+        }
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.07);
+            color: #333;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+        .back-btn:hover {
+            background: rgba(0,0,0,0.12);
+            transform: translateX(-3px);
+        }
+        .save-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 1.8rem;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .save-btn.active {
+            color: var(--save);
+        }
+        .company-logo-lg {
+            width: 95px;
+            height: 95px;
+            border-radius: 25px;
+            object-fit: cover;
+            margin-bottom: 15px;
+            border: 4px solid white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .badge-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 15px;
+        }
+        .badge-custom {
+            background: #f1f5f9;
+            color: #475569;
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            margin: 30px 0 15px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+        }
+        .section-title i {
+            color: var(--primary);
+            margin-right: 10px;
+        }
+        .content-box {
+            background: white;
+            border-radius: 24px;
+            padding: 25px;
+            line-height: 1.8;
+            color: #475569;
+            border: 1px solid rgba(0,0,0,0.02);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+        .fixed-bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 18px 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 12px;
+            box-shadow: 0 -8px 25px rgba(0,0,0,0.05);
+            z-index: 1000;
+        }
+        .btn-main {
+            flex: 2;
+            border-radius: 16px;
+            font-weight: 700;
+            padding: 14px;
+            border: none;
+            transition: all 0.3s;
+        }
+        .btn-baho {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-external {
+            background: #0f172a;
+            color: white;
+            text-decoration: none;
+            text-align: center;
+        }
+        .btn-chat {
+            flex: 0.6;
+            border-radius: 16px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            color: #475569;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .share-btn-top {
+            background: #f1f5f9;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #475569;
+            margin-top: 15px;
+            transition: all 0.2s;
+        }
+        .share-btn-top:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="job-details-content">
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;"></div>
+            <p class="mt-3 text-muted">Loading job details...</p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc, deleteDoc, addDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const jobId = urlParams.get('id');
+        let currentUser = null;
+        let isSaved = false;
+        let jobOwnerId = null;
+
+        onAuthStateChanged(auth, async (user) => {
+            currentUser = user;
+            if (user && jobId) {
+                const saveRef = doc(db, "users", user.uid, "saved_jobs", jobId);
+                const saveSnap = await getDoc(saveRef);
+                isSaved = saveSnap.exists();
+            }
+            loadJobDetails();
+        });
+
+        async function loadJobDetails() {
+            if (!jobId) {
+                document.getElementById('job-details-content').innerHTML = `
+                    <div class="text-center py-5 text-danger">
+                        <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+                        <p>No job ID provided.</p>
+                    </div>`;
+                return;
+            }
+
+            try {
+                const docSnap = await getDoc(doc(db, "jobs", jobId));
+                if (docSnap.exists()) {
+                    const job = docSnap.data();
+                    jobOwnerId = job.jobOwnerId;
+                    renderDetails(job, jobId);
+                } else {
+                    document.getElementById('job-details-content').innerHTML = `
+                        <div class="text-center py-5 text-danger">
+                            <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+                            <p>Job not found or has been removed.</p>
+                        </div>`;
+                }
+            } catch (e) {
+                console.error("Error loading job:", e);
+                document.getElementById('job-details-content').innerHTML = `
+                    <div class="text-center py-5 text-danger">
+                        <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+                        <p>Error loading job details.</p>
+                    </div>`;
+            }
+        }
+
+        function renderDetails(job, id) {
+            const container = document.getElementById('job-details-content');
+            const method = job.appMethod || 'baho';
+            const recruiterId = job.jobOwnerId || job.postedBy || '';
+            const isVerified = job.isVerified === true;
+
+            container.innerHTML = `
+                <div class="hero-card">
+                    <a href="jobs.html" class="back-btn">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                    <i class="fa-bookmark ${isSaved ? 'fas active' : 'far'} save-btn" onclick="toggleSaveJob('${id}')"></i>
+
+                    <img src="${job.imageUrl || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(job.hospitalName || 'Job') + '&background=0062ff&color=fff'}" class="company-logo-lg">
+                    <h3 class="fw-bold mb-1">${job.title}</h3>
+                    <p class="text-primary fw-bold mb-0">${job.hospitalName}</p>
+
+                    ${isVerified ? '<span class="official-badge mt-2 d-inline-block">OFFICIAL JOB</span>' : ''}
+
+                    <button class="share-btn-top" onclick="shareJob('${job.title}', '${job.hospitalName}')">
+                        <i class="fas fa-share-alt me-1"></i> Share Job
+                    </button>
+
+                    <div class="badge-row">
+                        <span class="badge-custom"><i class="fas fa-map-marker-alt me-1"></i>${job.location || 'Rwanda'}</span>
+                        <span class="badge-custom"><i class="fas fa-clock me-1"></i>${job.type || 'Full-time'}</span>
+                        ${job.salary ? `<span class="badge-custom text-success"><i class="fas fa-money-bill-wave me-1"></i>${job.salary}</span>` : ''}
+                        ${job.deadline ? `<span class="badge-custom"><i class="fas fa-calendar-alt me-1"></i>Deadline: ${job.deadline}</span>` : ''}
+                        ${job.experience ? `<span class="badge-custom"><i class="fas fa-user-graduate me-1"></i>${job.experience}</span>` : ''}
+                    </div>
+                </div>
+
+                <div class="container mt-4">
+                    <h6 class="section-title"><i class="fas fa-info-circle"></i> Job Description & Requirements</h6>
+                    <div class="content-box">
+                        ${job.description ? job.description.replace(/\n/g, '<br>') : 'No description provided.'}
+                    </div>
+
+                    <h6 class="section-title mt-5"><i class="fas fa-check-square"></i> How to Apply</h6>
+                    <div class="content-box">
+                        <p class="mb-3">
+                            <strong>Application Method:</strong> 
+                            ${method === 'baho' ? 'Apply directly via Baho App' : 
+                              method === 'external' ? 'Apply via external website' : 
+                              'Both Baho App and external link'}
+                        </p>
+                        ${job.externalLink ? `
+                            <a href="${job.externalLink}" target="_blank" class="btn btn-outline-primary w-100 mb-3">
+                                <i class="fas fa-external-link-alt me-2"></i> Apply on Website
+                            </a>` : ''}
+                    </div>
+                </div>
+
+                <div class="fixed-bottom-bar">
+                    ${currentUser && recruiterId && recruiterId !== currentUser.uid ? `
+                        <button class="btn-chat" onclick="contactRecruiter('${recruiterId}')">
+                            <i class="fas fa-comment-dots fa-lg"></i>
+                        </button>` : ''}
+                    
+                    ${(method === 'baho' || method === 'both') ? `
+                        <button class="btn-main btn-baho shadow-sm" onclick="applyViaBaho('${id}', '${job.title}', '${recruiterId}')">
+                            Apply with Baho
+                        </button>` : ''}
+
+                    ${(method === 'external' || method === 'both') && job.externalLink ? `
+                        <a href="${job.externalLink}" target="_blank" class="btn-main btn-external shadow-sm">
+                            Apply Externally <i class="fas fa-external-link-alt ms-1"></i>
+                        </a>` : ''}
+                </div>
+            `;
+        }
+
+        // ──────────────────────────────────────────────
+        // Save / Unsave Job
+        // ──────────────────────────────────────────────
+        window.toggleSaveJob = async (jobId) => {
+            if (!currentUser) {
+                Swal.fire('Login Required', 'Please sign in to save jobs.', 'warning');
+                return;
+            }
+
+            const saveRef = doc(db, "users", currentUser.uid, "saved_jobs", jobId);
+            const icon = document.querySelector('.save-btn');
+
+            try {
+                if (isSaved) {
+                    await deleteDoc(saveRef);
+                    isSaved = false;
+                    icon.classList.replace('fas', 'far');
+                    icon.classList.remove('active');
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Job Removed', showConfirmButton: false, timer: 1500 });
+                } else {
+                    await setDoc(saveRef, { savedAt: serverTimestamp(), jobId: jobId });
+                    isSaved = true;
+                    icon.classList.replace('far', 'fas');
+                    icon.classList.add('active');
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Job Saved', showConfirmButton: false, timer: 1500 });
+                }
+            } catch (err) {
+                console.error("Save error:", err);
+                Swal.fire('Error', 'Could not save job.', 'error');
+            }
+        };
+
+        // ──────────────────────────────────────────────
+        // Share Job
+        // ──────────────────────────────────────────────
+        window.shareJob = async (title, hospital) => {
+            const shareData = {
+                title: title,
+                text: `Check out this job: ${title} at ${hospital} on Baho Health Hub.`,
+                url: window.location.href
+            };
+
+            try {
+                if (navigator.share) {
+                    await navigator.share(shareData);
+                } else {
+                    await navigator.clipboard.writeText(window.location.href);
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Link Copied!', showConfirmButton: false, timer: 1500 });
+                }
+            } catch (err) {
+                console.log("Share error:", err);
+            }
+        };
+
+        // ──────────────────────────────────────────────
+        // Apply via Baho
+        // ──────────────────────────────────────────────
+        window.applyViaBaho = async (jobId, title, ownerId) => {
+            if (!currentUser) {
+                Swal.fire('Login Required', 'Please sign in to apply for jobs.', 'warning');
+                return;
+            }
+
+            if (ownerId === currentUser.uid) {
+                Swal.fire('Cannot Apply', 'You cannot apply to your own job posting.', 'info');
+                return;
+            }
+
+            const result = await Swal.fire({
+                title: 'Apply for this job?',
+                text: `Send your profile to "${title}"?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#0062ff'
+            });
+
+            if (!result.isConfirmed) return;
+
+            try {
+                const profileSnap = await getDoc(doc(db, "profiles", currentUser.uid));
+                const profile = profileSnap.exists() ? profileSnap.data() : {};
+
+                await addDoc(collection(db, "job_applications"), {
+                    jobId: jobId,
+                    jobTitle: title,
+                    jobOwnerId: ownerId,
+                    applicantUid: currentUser.uid,
+                    applicantName: profile.name || currentUser.displayName || currentUser.email.split('@')[0],
+                    status: 'pending',
+                    appliedAt: serverTimestamp()
+                });
+
+                Swal.fire('Success!', 'Your application has been sent.', 'success');
+            } catch (err) {
+                console.error("Apply error:", err);
+                Swal.fire('Error', 'Could not send application.', 'error');
+            }
+        };
+
+        // ──────────────────────────────────────────────
+        // Contact Recruiter
+        // ──────────────────────────────────────────────
+        window.contactRecruiter = (uid) => {
+            if (!uid || !currentUser) {
+                Swal.fire('Info', 'Cannot start chat at this time.', 'info');
+                return;
+            }
+            location.href = `private-chat.html?uid=${uid}`;
+        };
+    </script>
+</body>
+</html>
