@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Hub | Master Feed</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { background: #f8fafc; font-family: 'Plus Jakarta Sans', sans-serif; padding-bottom: 100px; }
+        
+        /* Navigation */
+        .header-app { background: white; padding: 15px; position: sticky; top: 0; z-index: 1000; box-shadow: 0 1px 15px rgba(0,0,0,0.05); }
+        
+        /* Card Styling */
+        .post-card { background: white; border-radius: 24px; padding: 20px; margin-bottom: 20px; border: 1px solid #f1f5f9; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+        .post-avatar { width: 48px; height: 48px; border-radius: 16px; object-fit: cover; border: 2px solid #f8fafc; }
+        .post-image { width: 100%; border-radius: 20px; margin-top: 15px; object-fit: cover; max-height: 450px; cursor: pointer; }
+        
+        /* Category Badges */
+        .badge-premium { background: linear-gradient(45deg, #fbbf24, #f59e0b); color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; }
+        .badge-mentor { background: #0062ff; color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; }
+        .badge-pharmacy { background: #10b981; color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; }
+        .badge-gym { background: #8b5cf6; color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; }
+
+        /* Highlights */
+        .pro-border { border: 2px solid #fbbf24 !important; background: #fffdf5; }
+        .mentor-border { border-left: 6px solid #0062ff !important; }
+
+        /* Filter Buttons Active State */
+        .filter-btn.active { background-color: #0f172a !important; color: white !important; border-color: #0f172a !important; }
+
+        /* Action Buttons */
+        .action-btn { flex: 1; border: none; background: none; padding: 10px; font-size: 13px; font-weight: 600; color: #64748b; border-radius: 12px; transition: 0.2s; }
+        .action-btn:hover { background: #f1f5f9; color: #0062ff; }
+        .action-btn.liked { color: #ef4444; }
+        .action-btn.liked i { font-weight: 900; }
+
+        .search-bar { background: #f1f5f9; border: none; border-radius: 15px; padding: 10px 15px; width: 100%; font-size: 14px; outline: none; transition: 0.3s; }
+        .search-bar:focus { background: #e2e8f0; box-shadow: 0 0 0 2px #cbd5e1; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        /* FAB */
+        .fab-add { position: fixed; bottom: 30px; right: 25px; width: 60px; height: 60px; background: #0062ff; color: white; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 10px 25px rgba(0, 98, 255, 0.4); z-index: 1001; transition: 0.3s; }
+        .fab-add:active { transform: scale(0.9); }
+    </style>
+</head>
+<body>
+
+    <div class="header-app">
+        <div class="container d-flex justify-content-between align-items-center">
+            <h4 class="fw-bold mb-0 text-primary" onclick="location.reload()" style="cursor:pointer">Baho Hub</h4>
+            <a href="profile.html"><img id="header-user-img" src="" style="width: 40px; height:40px; border-radius: 14px; object-fit: cover;"></a>
+        </div>
+        <div class="container mt-3 px-2">
+            <div class="relative">
+                <i class="fas fa-search absolute left-4 top-3.5 text-slate-400"></i>
+                <input type="text" id="search-input" class="search-bar ps-11" placeholder="Shakisha amakuru, mentors, cyangwa posts...">
+            </div>
+        </div>
+    </div>
+
+    <div class="container mt-3">
+        <div class="d-flex gap-2 overflow-x-auto no-scrollbar pb-2">
+            <button id="filter-all" onclick="filterFeed('all')" class="filter-btn active btn btn-white bg-white border btn-sm rounded-pill px-4 text-dark shadow-sm">All</button>
+            <button id="filter-health" onclick="filterFeed('health')" class="filter-btn btn btn-white bg-white border btn-sm rounded-pill px-4 text-dark shadow-sm">Health Hub</button>
+            <button id="filter-normal" onclick="filterFeed('normal')" class="filter-btn btn btn-white bg-white border btn-sm rounded-pill px-4 text-dark shadow-sm">Feed</button>
+        </div>
+    </div>
+
+    <div class="container mt-3" style="max-width: 600px;" id="feed-container">
+        <div class="text-center py-5" id="loader">
+            <div class="spinner-border text-primary"></div>
+            <p class="text-muted mt-2 small font-bold">Loading...</p>
+        </div>
+    </div>
+
+    <a href="add-post.html" class="fab-add"><i class="fas fa-plus"></i></a>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, query, orderBy, doc, getDoc, updateDoc, increment, setDoc, deleteDoc, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+       const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23",
+        measurementId: "G-E47GN9H5GJ"
+    };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentFilter = 'all';
+        let allPostsData = [];
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const snap = await getDoc(doc(db, "profiles", user.uid));
+                document.getElementById('header-user-img').src = snap.exists() ? snap.data().photoURL : `https://ui-avatars.com/api/?name=${user.displayName}`;
+                initFeed();
+            } else { window.location.href = "auth.html"; }
+        });
+
+        function initFeed() {
+            const qPosts = query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(25));
+            const qEdu = query(collection(db, "health_education"), orderBy("createdAt", "desc"), limit(20));
+
+            onSnapshot(qPosts, (snapP) => {
+                onSnapshot(qEdu, (snapE) => {
+                    allPostsData = [];
+                    snapP.forEach(d => allPostsData.push({ id: d.id, ...d.data(), type: 'normal' }));
+                    snapE.forEach(d => allPostsData.push({ id: d.id, ...d.data(), type: 'health' }));
+                    
+                    allPostsData.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                    renderFeed(allPostsData);
+                });
+            });
+        }
+
+        function renderFeed(data) {
+            const container = document.getElementById('feed-container');
+            const loader = document.getElementById('loader');
+            if(loader) loader.style.display = 'none';
+            container.innerHTML = "";
+
+            data.forEach(item => {
+                if (currentFilter !== 'all' && item.type !== currentFilter) return;
+                const card = (item.type === 'health') ? createHealthCard(item) : createNormalCard(item);
+                container.appendChild(card);
+            });
+        }
+
+        function createHealthCard(item) {
+            const isPro = item.isPro === true;
+            const role = (item.authorRole || "mentor").toLowerCase();
+            let badgeStyle = isPro ? "badge-premium" : "badge-mentor";
+            if(!isPro && role.includes("pharmacy")) badgeStyle = "badge-pharmacy";
+            if(!isPro && role.includes("gym")) badgeStyle = "badge-gym";
+
+            const div = document.createElement('div');
+            div.className = `post-card ${isPro ? 'pro-border' : 'mentor-border'}`;
+            div.innerHTML = `
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="d-flex align-items-center">
+                        <img src="${item.authorPhoto || 'https://ui-avatars.com/api/?name=B'}" class="post-avatar me-3">
+                        <div>
+                            <h6 class="mb-0 fw-bold flex items-center" style="font-size:14px;">
+                                ${item.authorName} 
+                                <i class="fas fa-check-circle ${isPro ? 'text-warning' : 'text-primary'} ms-1.5 cursor-pointer p-1" onclick="window.handleVerifyInquiry()"></i>
+                            </h6>
+                            <small class="text-muted" style="font-size:10px;">Baho Specialist</small>
+                        </div>
+                    </div>
+                    <span class="${badgeStyle}">${isPro ? 'PRO MEMBER' : role.toUpperCase()}</span>
+                </div>
+                <h5 class="fw-bold text-slate-800 mb-2" style="font-size:16px; line-height:1.4;">${item.title}</h5>
+                <p class="text-slate-600 mb-3" style="font-size:13.5px; line-height:1.6;">${item.description || item.content?.substring(0, 100) + '...'}</p>
+                ${item.image ? `<img src="${item.image}" class="post-image shadow-sm" onclick="location.href='edu-details.html?id=${item.id}'">` : ''}
+                <div class="mt-4 d-flex justify-content-between align-items-center">
+                    <span class="text-slate-400 font-bold" style="font-size:11px;"><i class="fas fa-eye me-1"></i> ${item.views || 0} views</span>
+                    <button class="btn btn-sm btn-primary rounded-xl px-4 font-black text-[11px]" onclick="location.href='edu-details.html?id=${item.id}'">FULL...</button>
+                </div>
+            `;
+            return div;
+        }
+
+      function createNormalCard(post) {
+    // Reba niba ari we wayanditse CYANGWA niba ari Admin (rupaaime@gmail.com)
+    const isAdmin = auth.currentUser && auth.currentUser.email === "rupaaime@gmail.com";
+    const isOwner = auth.currentUser && post.userId === auth.currentUser.uid;
+    const canManage = isOwner || isAdmin; 
+
+    const div = document.createElement('div');
+    div.className = "post-card relative";
+    div.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div class="d-flex align-items-center">
+                <img src="${post.userPhoto || 'https://ui-avatars.com/api/?name='+post.userName}" class="post-avatar me-3" onclick="location.href='profile.html?id=${post.userId}'">
+                <div>
+                    <h6 class="mb-0 fw-bold" style="font-size:14px;">
+                        ${post.userName} 
+                        ${isAdmin && post.userId === auth.currentUser.uid ? '<span class="badge bg-danger ms-1" style="font-size:8px;">ADMIN</span>' : ''}
+                    </h6>
+                    <small class="text-muted" style="font-size:10px;">Community Feed</small>
+                </div>
+            </div>
+            
+            ${canManage ? `
+            <div class="dropdown">
+                <button class="btn border-0 p-0 text-slate-400" type="button" data-bs-toggle="dropdown">
+                    <i class="fas fa-ellipsis-v"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-xl mt-2">
+                    ${isOwner ? `<li><a class="dropdown-item py-2 small fw-bold text-slate-600" href="#" onclick="window.editPost('${post.id}', \`${post.content.replace(/`/g, '\\`')}\`)"><i class="fas fa-edit me-2 text-primary"></i> Edit Post</a></li>` : ''}
+                    ${isAdmin && !isOwner ? `<li><span class="dropdown-item disabled small text-muted font-bold"><i class="fas fa-shield-alt me-2"></i> Admin Mode</span></li>` : ''}
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item py-2 small fw-bold text-danger" href="#" onclick="window.deletePost('${post.id}')"><i class="fas fa-trash-alt me-2"></i> Delete</a></li>
+                </ul>
+            </div>
+            ` : ''}
+        </div>
+    
+
+        <div class="text-slate-700" style="font-size:14.5px; white-space: pre-wrap; line-height:1.6;">${post.content}</div>
+        ${post.image ? `<img src="${post.image}" class="post-image shadow-sm" onclick="location.href='post-details.html?id=${post.id}'">` : ''}
+        
+        <div class="d-flex justify-content-between mt-4 px-2 text-slate-400 font-bold" style="font-size:11px;">
+            <span><i class="fas fa-heart text-danger me-1"></i> <span id="like-count-${post.id}">${post.likes || 0}</span> Likes</span>
+            <span class="cursor-pointer" onclick="location.href='post-details.html?id=${post.id}'"><i class="far fa-comment me-1"></i> Comments</span>
+        </div>
+
+        <div class="d-flex border-top mt-2 pt-1 gap-1">
+            <button class="action-btn" id="like-btn-${post.id}" onclick="window.handleLike('${post.id}')">
+                <i class="far fa-heart me-1"></i> Like
+            </button>
+            <button class="action-btn" onclick="location.href='post-details.html?id=${post.id}'">
+                <i class="far fa-comment me-1"></i> Comment
+            </button>
+            <button class="action-btn" onclick="window.sharePost('${post.id}')">
+                <i class="far fa-share-square me-1"></i> Share
+            </button>
+        </div>
+    `;
+    listenToLikeStatus(post.id);
+    return div;
+}
+
+        // Logic - Filter Buttons Toggle
+        window.filterFeed = (type) => {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('filter-' + type).classList.add('active');
+            renderFeed(allPostsData);
+        };
+
+        // Search
+        document.getElementById('search-input').oninput = (e) => {
+            const val = e.target.value.toLowerCase();
+            const filtered = allPostsData.filter(p => 
+                (p.content?.toLowerCase().includes(val)) || 
+                (p.title?.toLowerCase().includes(val)) || 
+                (p.authorName?.toLowerCase().includes(val)) ||
+                (p.userName?.toLowerCase().includes(val))
+            );
+            renderFeed(filtered);
+        };
+
+        window.handleLike = async (postId) => {
+            const uid = auth.currentUser.uid;
+            const likeRef = doc(db, "posts", postId, "likedBy", uid);
+            const postRef = doc(db, "posts", postId);
+            const snap = await getDoc(likeRef);
+            if(snap.exists()) {
+                await deleteDoc(likeRef);
+                await updateDoc(postRef, { likes: increment(-1) });
+            } else {
+                await setDoc(likeRef, { active: true });
+                await updateDoc(postRef, { likes: increment(1) });
+            }
+        };
+
+        function listenToLikeStatus(postId) {
+            onSnapshot(doc(db, "posts", postId, "likedBy", auth.currentUser.uid), (snap) => {
+                const btn = document.getElementById(`like-btn-${postId}`);
+                if(btn) btn.classList.toggle('liked', snap.exists());
+            });
+            onSnapshot(doc(db, "posts", postId), (snap) => {
+                const count = document.getElementById(`like-count-${postId}`);
+                if(count && snap.exists()) count.innerText = snap.data().likes || 0;
+            });
+        }
+
+        window.handleVerifyInquiry = async () => {
+            const { value: result } = await Swal.fire({
+                title: 'Baho Verification Hub',
+                html: `
+                    <div class="text-start space-y-3" style="font-size: 13px;">
+                        <div class="p-3 border rounded-xl bg-yellow-50">
+                            <b class="text-yellow-700">Verified Pro (Gold)</b><br>
+                            Gurira badge muri Shop ufungure "Premium Access".
+                        </div>
+                        <div class="p-3 border rounded-xl bg-blue-50">
+                            <b class="text-blue-700">Mentor / Institution (Blue)</b><br>
+                            Saba kuba Mentor cyangwa kwandikisha ikigo.
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                showDenyButton: true,
+                confirmButtonText: 'Sura Shop',
+                denyButtonText: 'Saba kuba Mentor',
+                confirmButtonColor: '#fbbf24',
+                denyButtonColor: '#0062ff'
+            });
+            if (result) window.location.href = "shop.html";
+            else if (result === false) window.location.href = "apply-mentor.html";
+        };
+
+        window.sharePost = (id) => {
+            navigator.share({ title: 'Baho Post', url: window.location.origin + '/post-details.html?id=' + id }).catch(()=>{});
+        };
+
+        // Function yo Gusiba Post
+window.deletePost = async (postId) => {
+    const isAdmin = auth.currentUser.email === "rupaaime@gmail.com";
+    
+    const result = await Swal.fire({
+        title: 'Gusiba iyi Post?',
+        text: isAdmin ? "Ugiye gusiba iyi post nk'umuyobozi (Admin)!" : "ntishobora Kugarurwa!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Yego, Isibe!',
+        cancelButtonText: 'Hagarika'
+    });
+
+    if (result.isConfirmed) {
+        try {
+            await deleteDoc(doc(db, "posts", postId));
+            Swal.fire({
+                title: 'Byasibwe!',
+                text: isAdmin ? 'Post yasibwe .' : 'Post yawe yasibwe.',
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false
+            });
+        } catch (error) {
+            Swal.fire('Error', 'Ntabwo ukwiriye gusiba iyi post cyangwa hari ikibazo cya network.', 'error');
+        }
+    }
+};
+
+// Function yo Guhindura (Edit) Post
+window.editPost = async (postId, currentContent) => {
+    const { value: newContent } = await Swal.fire({
+        title: 'Hindura Post yawe',
+        input: 'textarea',
+        inputValue: currentContent,
+        inputAttributes: {
+            'aria-label': 'Andika hano...',
+            'style': 'height: 150px; border-radius: 15px; font-size: 14px;'
+        },
+        showCancelButton: true,
+        confirmButtonText: 'Update',
+        confirmButtonColor: '#0062ff',
+        inputValidator: (value) => {
+            if (!value) return 'Uzuza byose!';
+        }
+    });
+
+    if (newContent) {
+        try {
+            await updateDoc(doc(db, "posts", postId), {
+                content: newContent,
+                updatedAt: serverTimestamp() // Optional: ushobora kongeramo "updated" field
+            });
+            Swal.fire({
+                title: 'Byahindutse!',
+                icon: 'success',
+                timer: 1500,
+                showConfirmButton: false
+            });
+        } catch (error) {
+            Swal.fire('Error', 'Guhindura ntibyashobotse.', 'error');
+        }
+    }
+};
+    </script>
+</body>
+</html>
