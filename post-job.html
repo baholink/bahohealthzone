@@ -117,13 +117,16 @@
             margin-bottom: 25px;
             border: 1px solid #bae6fd;
         }
+        .v-info.success {
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+        }
         .v-info i {
             font-size: 2rem;
-            color: var(--primary);
             margin-right: 15px;
         }
+        .v-info.success i { color: #059669; }
         .v-info small {
-            color: #0369a1;
             font-weight: 600;
             line-height: 1.4;
         }
@@ -190,7 +193,7 @@
 
                 <div id="external-link-container" style="display: none; margin-top: 15px;">
                     <label class="label-custom">Official Application Link *</label>
-                    <input type="url" id="external-link" class="form-control" placeholder="https://hospital.com/careers/job123">
+                    <input type="url" id="external-link" class="form-control" placeholder="https://hospital.com/careers/job123" required>
                 </div>
             </div>
 
@@ -239,7 +242,6 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
 
-        const ADMIN_EMAIL = "rupaaime@gmail.com"; // Change to your real admin email
         const urlParams = new URLSearchParams(window.location.search);
         const editId = urlParams.get('edit');
 
@@ -267,29 +269,23 @@
 
         function showVerifiedStatus(verified) {
             const box = document.getElementById('v-status-box');
-            if (verified) {
-                box.innerHTML = `
-                    <div class="v-info" style="background: #ecfdf5; border-color: #a7f3d0;">
-                        <i class="fas fa-check-circle" style="color: #059669;"></i>
-                        <small style="color: #065f46;">
-                            Your account is verified. This job post will appear as <b>OFFICIAL</b> with a badge.
-                        </small>
-                    </div>`;
-            } else {
-                box.innerHTML = `
-                    <div class="v-info" style="cursor:pointer;" onclick="location.href='apply-professional.html'">
-                        <i class="fas fa-shield-alt text-warning" style="font-size: 2rem;"></i>
-                        <small class="text-dark">
-                            Your account is not verified yet. <b class="text-primary">Apply for Verified Badge</b> to build trust and get priority visibility.
-                        </small>
-                    </div>`;
-            }
+            box.innerHTML = verified ? `
+                <div class="v-info success">
+                    <i class="fas fa-check-circle"></i>
+                    <small>Your account is verified. This job post will appear as <b>OFFICIAL</b> with a badge.</small>
+                </div>
+            ` : `
+                <div class="v-info" style="cursor:pointer;" onclick="location.href='apply-professional.html'">
+                    <i class="fas fa-shield-alt text-warning"></i>
+                    <small>Your account is not verified yet. <b class="text-primary">Apply for Verified Badge</b> to build trust and get priority visibility.</small>
+                </div>
+            `;
         }
 
         function toggleExternalLink() {
             const method = document.getElementById('app-method').value;
-            document.getElementById('external-link-container').style.display = 
-                (method === 'external' || method === 'both') ? 'block' : 'none';
+            const container = document.getElementById('external-link-container');
+            container.style.display = (method === 'external' || method === 'both') ? 'block' : 'none';
         }
 
         async function prepareEditMode(id) {
@@ -312,6 +308,8 @@
                     document.getElementById('image-url').value = d.imageUrl || '';
                     document.getElementById('description').value = d.description || '';
                     toggleExternalLink();
+                } else {
+                    Swal.fire('Not Found', 'Job not found or access denied.', 'error');
                 }
             } catch (err) {
                 Swal.fire('Error', 'Could not load job data.', 'error');
@@ -332,7 +330,7 @@
                 salary: document.getElementById('salary').value.trim(),
                 deadline: document.getElementById('deadline').value,
                 experience: document.getElementById('experience').value.trim(),
-                imageUrl: document.getElementById('image-url').value.trim() || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(document.getElementById('hospital-name').value || 'Job'),
+                imageUrl: document.getElementById('image-url').value.trim() || '',
                 description: document.getElementById('description').value.trim(),
                 jobOwnerId: currentUserUid,
                 isVerified: isUserVerified,
@@ -342,6 +340,11 @@
             // Validation
             if (!jobData.title || !jobData.hospitalName || !jobData.description) {
                 Swal.fire('Required Fields', 'Please fill in Job Title, Hospital Name, and Description.', 'error');
+                btn.disabled = false;
+                return;
+            }
+            if ((jobData.appMethod === 'external' || jobData.appMethod === 'both') && !jobData.externalLink) {
+                Swal.fire('Required Field', 'Please provide the external application link when selecting External or Both.', 'error');
                 btn.disabled = false;
                 return;
             }
