@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Health Hub | Your Digital Health Directory</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --baho-blue: #0d6efd;
+            --baho-blue-dark: #0a58ca;
+            --baho-gold: #f39c12;
+            --bg: #f8f9fc;
+            --card-bg: white;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --shadow: 0 6px 20px rgba(0,0,0,0.08);
+        }
+        body {
+            background: var(--bg);
+            color: var(--text-dark);
+            font-family: system-ui, -apple-system, sans-serif;
+            padding-bottom: 80px;
+        }
+        .token-header {
+            background: linear-gradient(135deg, var(--baho-blue), var(--baho-blue-dark));
+            color: white;
+            padding: 20px 15px;
+            border-radius: 0 0 40px 40px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+        .balance-box {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 18px;
+            border-radius: 50px;
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        .search-wrapper {
+            position: relative;
+            margin-top: -30px;
+            z-index: 10;
+            padding: 0 15px;
+        }
+        .search-wrapper input {
+            border-radius: 50px;
+            padding: 16px 20px 16px 55px;
+            border: none;
+            box-shadow: var(--shadow);
+            font-size: 1.05rem;
+        }
+        .search-wrapper i {
+            position: absolute;
+            left: 30px;
+            top: 18px;
+            color: #888;
+            font-size: 1.3rem;
+        }
+        .category-scroll {
+            display: flex;
+            overflow-x: auto;
+            gap: 14px;
+            padding: 15px 15px;
+            scrollbar-width: none;
+        }
+        .category-scroll::-webkit-scrollbar { display: none; }
+        .cat-item {
+            min-width: 100px;
+            background: var(--card-bg);
+            padding: 14px 10px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+        .cat-item:hover, .cat-item.active {
+            border-color: var(--baho-blue);
+            color: var(--baho-blue);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(13,110,253,0.15);
+        }
+        .cat-item i { font-size: 1.6rem; margin-bottom: 6px; }
+        .hub-card {
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: all 0.3s;
+            border: none;
+        }
+        .hub-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+        }
+        .hub-img {
+            height: 160px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+        .verified-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(255,255,255,0.95);
+            color: var(--baho-blue);
+            padding: 5px 10px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .status-pill {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            font-size: 0.75rem;
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-weight: 700;
+            color: white;
+        }
+        .price-tag {
+            color: var(--baho-gold);
+            font-weight: 800;
+            font-size: 1.1rem;
+        }
+        .hub-info {
+            padding: 16px;
+        }
+        .hub-name {
+            font-weight: 700;
+            font-size: 1.05rem;
+            margin-bottom: 6px;
+        }
+        .hub-location {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="token-header shadow">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div onclick="location.href='dashboard.html'" style="cursor:pointer">
+                <h4 class="fw-bold mb-0"><i class="fas fa-chevron-left me-2"></i> Health Hub</h4>
+                <p class="small mb-0 opacity-75">Your Digital Health Directory</p>
+            </div>
+            <div class="balance-box text-center">
+                <span id="user-tokens" class="h6 fw-bold mb-0">... 🪙</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Search -->
+        <div class="search-wrapper">
+            <i class="fas fa-search"></i>
+            <input type="text" id="hubSearch" class="form-control" placeholder="Search hospitals, doctors, pharmacies..." onkeyup="filterHub()">
+        </div>
+
+        <!-- Smart Banner -->
+        <div id="smart-banner-container" class="mt-4 px-2">
+            <div class="text-center p-4"><div class="spinner-border text-primary"></div> Loading status...</div>
+        </div>
+
+        <!-- Categories -->
+        <div class="category-scroll" id="cat-container">
+            <div class="cat-item active" data-type="all"><i class="fas fa-th-large"></i><small>All</small></div>
+            <div class="cat-item" data-type="hospital"><i class="fas fa-hospital"></i><small>Hospitals</small></div>
+            <div class="cat-item" data-type="doctor"><i class="fas fa-user-md"></i><small>Doctors</small></div>
+            <div class="cat-item" data-type="pharmacy"><i class="fas fa-pills"></i><small>Pharmacy</small></div>
+            <div class="cat-item" data-type="gym"><i class="fas fa-dumbbell"></i><small>Gym</small></div>
+            <div class="cat-item" data-type="shop"><i class="fas fa-shopping-basket"></i><small>Shops</small></div>
+            <div class="cat-item" data-type="clinic"><i class="fas fa-clinic-medical"></i><small>Clinics</small></div>
+        </div>
+
+        <!-- Listings Grid -->
+        <div class="row mt-3 g-3 px-2" id="hub-listings">
+            <div class="text-center py-5 w-100">
+                <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, query, where, onSnapshot, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let currentCategory = 'all';
+        let allListings = [];
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                location.href = "auth.html";
+                return;
+            }
+
+            // Update tokens
+            onSnapshot(doc(db, "profiles", user.uid), (snap) => {
+                const profile = snap.exists() ? snap.data() : {};
+                document.getElementById('user-tokens').innerText = (profile.tokens || 0).toLocaleString() + " 🪙";
+                updateSmartBanner(profile, user);
+            });
+
+            loadHubContent();
+        });
+
+        function updateSmartBanner(profile, user) {
+            const container = document.getElementById('smart-banner-container');
+            const ADMIN_EMAIL = "admin@bahohealthhub.rw"; // Change to your real admin email
+
+            const isAdmin = user && user.email === ADMIN_EMAIL;
+            const providerRoles = ['hospital', 'doctor', 'pharmacy', 'gym', 'shop', 'nurse', 'mentor', 'clinic'];
+            const isProfessional = profile && providerRoles.includes(profile.role);
+
+            if (isAdmin || isProfessional) {
+                container.innerHTML = `
+                    <div class="smart-banner-box p-3 d-flex align-items-center justify-content-between shadow" style="background: linear-gradient(135deg, var(--baho-blue), var(--baho-blue-dark)); color: white; border-radius: 20px;">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-white rounded-circle p-3 me-3 text-primary d-flex align-items-center justify-content-center" style="width:55px; height:55px;">
+                                <i class="fas ${isAdmin ? 'fa-user-shield' : 'fa-chart-line'} fa-2x"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-1">${isAdmin ? 'Admin Portal' : 'Provider Dashboard'}</h5>
+                                <p class="small mb-0 opacity-90">Manage your services or view requests here.</p>
+                            </div>
+                        </div>
+                        <button class="btn btn-light btn-lg rounded-pill px-5 fw-bold shadow" onclick="location.href='${isAdmin ? 'admin.html' : 'provider-dashboard.html'}'">
+                            Go to Dashboard
+                        </button>
+                    </div>`;
+            } else {
+                container.innerHTML = `
+                    <div class="smart-banner-box p-3 d-flex align-items-center justify-content-between shadow-sm" style="border-left: 6px solid var(--baho-blue);">
+                        <div style="max-width: 65%;">
+                            <h5 class="fw-bold mb-1">Want to become a Partner?</h5>
+                            <p class="small text-muted mb-0">Register as a specialist or facility to offer services in Health Hub.</p>
+                        </div>
+                        <button class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow" onclick="location.href='apply-partner.html'">
+                            Apply Now
+                        </button>
+                    </div>`;
+            }
+        }
+
+        function loadHubContent() {
+            const hubRoles = ['hospital', 'doctor', 'pharmacy', 'gym', 'shop', 'clinic', 'nurse', 'mentor'];
+            const q = query(collection(db, "profiles"), where("isVerified", "==", true));
+            onSnapshot(q, (snap) => {
+                allListings = snap.docs
+                    .map(d => ({ id: d.id, ...d.data() }))
+                    .filter(item => hubRoles.includes(item.role));
+                renderListings();
+            });
+        }
+
+        function renderListings() {
+            const container = document.getElementById('hub-listings');
+            const search = document.getElementById('hubSearch').value.toLowerCase();
+            container.innerHTML = "";
+
+            let filtered = allListings.filter(item =>
+                (item.hubServiceName || item.name || "").toLowerCase().includes(search) ||
+                (item.specialty || "").toLowerCase().includes(search)
+            );
+
+            if (currentCategory !== 'all') {
+                filtered = filtered.filter(item => item.role === currentCategory);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-12 text-center py-5">
+                        <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No results found in this category.</p>
+                    </div>`;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const statusColor = item.hubStatus === 'Available' ? 'bg-success' : item.hubStatus === 'Busy' ? 'bg-warning' : 'bg-danger';
+                const statusText = item.hubStatus || 'Visit';
+
+                container.innerHTML += `
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <div class="hub-card h-100" onclick="location.href='profile.html?id=${item.id}'" style="cursor:pointer;">
+                            <div class="hub-img" style="background-image: url('${item.photoURL || 'https://ui-avatars.com/api/?name='+ (item.hubServiceName || item.name) +'&background=0d6efd&color=fff'}')">
+                                <span class="verified-badge"><i class="fas fa-check-circle me-1"></i> Verified</span>
+                                <span class="status-pill ${statusColor}">${statusText}</span>
+                            </div>
+                            <div class="hub-info">
+                                <h6 class="hub-name text-truncate">${item.hubServiceName || item.name}</h6>
+                                <p class="hub-location small mb-2"><i class="fas fa-map-marker-alt me-1"></i>${item.residence || item.location || 'Kigali'}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="price-tag">${item.hubPrice ? item.hubPrice.toLocaleString() + ' RWF' : 'Consult Free'}</span>
+                                    <i class="fas fa-chevron-right text-muted"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        // Category filter
+        document.querySelectorAll('.cat-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.cat-item').forEach(c => c.classList.remove('active'));
+                item.classList.add('active');
+                currentCategory = item.getAttribute('data-type');
+                renderListings();
+            });
+        });
+
+        // Search filter
+        window.filterHub = () => renderListings();
+    </script>
+</body>
+</html>
