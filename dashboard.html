@@ -35,6 +35,8 @@
         .donate-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(40,167,69,0.4); }
         .admin-btn { background: linear-gradient(135deg, #dc3545, #c82333); color: white; border: none; border-radius: 50px; padding: 12px 30px; font-weight: 700; box-shadow: 0 4px 15px rgba(220,53,69,0.3); transition: all 0.3s; }
         .admin-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(220,53,69,0.4); }
+        .logout-btn { background: #6c757d; color: white; border: none; border-radius: 50px; padding: 10px 20px; font-weight: 600; transition: all 0.3s; }
+        .logout-btn:hover { background: #5a6268; }
         .bottom-nav { position: fixed; bottom: 0; width: 100%; background: white; border-top: 1px solid #eee; display: flex; justify-content: space-around; padding: 12px 0; box-shadow: 0 -4px 15px rgba(0,0,0,0.06); z-index: 1000; }
         .nav-icon { font-size: 1.8rem; color: var(--gray); transition: color 0.2s; }
         .nav-icon.active { color: var(--primary); }
@@ -56,6 +58,7 @@
                 <span id="notif-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger small d-none">0</span>
             </i>
             <img id="nav-avatar" src="https://ui-avatars.com/api/?name=User&background=0062ff&color=fff" class="rounded-circle shadow-sm" width="42" alt="Profile" onclick="location.href='profile.html'" style="cursor:pointer;">
+            <button class="logout-btn" onclick="logoutUser()">Logout</button>
         </div>
     </nav>
 
@@ -144,7 +147,6 @@
             Quick Access
         </h5>
         <div class="row g-4">
-            <!-- Free Education & Quizzes -->
             <div class="col-md-3">
                 <div class="card border-0 shadow-sm h-100">
                     <div class="card-body text-center p-5">
@@ -161,8 +163,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Verified Mentors -->
             <div class="col-md-3">
                 <div class="card border-0 shadow-sm h-100">
                     <div class="card-body text-center p-5">
@@ -179,8 +179,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Medical Tools (no login) -->
             <div class="col-md-3">
                 <div class="card border-0 shadow-sm h-100">
                     <div class="card-body text-center p-5">
@@ -197,8 +195,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Videos (no login) -->
             <div class="col-md-3">
                 <div class="card border-0 shadow-sm h-100">
                     <div class="card-body text-center p-5">
@@ -215,8 +211,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Health Jobs & Careers -->
             <div class="col-md-3">
                 <div class="card border-0 shadow-sm h-100">
                     <div class="card-body text-center p-5">
@@ -257,18 +251,18 @@
     <!-- Firebase & Real Data Logic -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
         import { getFirestore, doc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-       const firebaseConfig = {
-  apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-  authDomain: "bahohealthzone-6b910.firebaseapp.com",
-  projectId: "bahohealthzone-6b910",
-  storageBucket: "bahohealthzone-6b910.firebasestorage.app",
-  messagingSenderId: "932152774042",
-  appId: "1:932152774042:web:8b4bb34584d9b28dffbe23",
-  measurementId: "G-E47GN9H5GJ"
-};
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
@@ -295,6 +289,16 @@
             switchLanguage(saved);
         });
 
+        // Logout function
+        function logoutUser() {
+            signOut(auth).then(() => {
+                localStorage.removeItem('baho_lang');
+                window.location.href = 'index.html';
+            }).catch((error) => {
+                console.error("Logout failed:", error);
+            });
+        }
+
         // Auth & Real Data
         onAuthStateChanged(auth, (user) => {
             if (!user) {
@@ -303,7 +307,7 @@
             }
 
             // Avatar & Name (real name from Firebase)
-            const name = user.displayName?.split(" ")[0] || "User";
+            const name = user.displayName?.split(" ")[0] || user.email?.split("@")[0] || "User";
             document.getElementById("user-firstname").textContent = name;
 
             const avatar = user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0062ff&color=fff`;
