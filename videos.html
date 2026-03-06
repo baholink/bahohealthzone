@@ -1,255 +1,23 @@
 <!DOCTYPE html>
-<html lang="rw">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Amavideo | Baho Health Hub</title>
-
-    <link rel="icon" href="icons/icon-192.png" type="image/png">
-    <link rel="apple-touch-icon" href="icons/icon-192.png">
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-    <style>
-        :root {
-            --primary: #0062ff;
-            --primary-dark: #004acc;
-            --bg: #f8f9fc;
-            --card: white;
-            --text: #1e293b;
-            --muted: #64748b;
-            --gold: #f39c12;
-            --shadow: 0 6px 20px rgba(0,0,0,0.08);
-        }
-        body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; min-height: 100vh; padding-bottom: 80px; }
-        .hero {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: white;
-            padding: 70px 20px 50px;
-            text-align: center;
-            border-radius: 0 0 35px 35px;
-            box-shadow: 0 10px 35px rgba(0,98,255,0.25);
-            position: relative;
-        }
-        .back-btn {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(255,255,255,0.25);
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 1.2rem;
-            transition: all 0.3s;
-        }
-        .back-btn:hover { background: rgba(255,255,255,0.45); transform: translateX(-3px); }
-        .search-box {
-            background: rgba(255,255,255,0.15);
-            border-radius: 50px;
-            padding: 0 16px;
-            margin: 20px 0 30px;
-        }
-        .search-box input {
-            background: transparent;
-            border: none;
-            color: white;
-            width: 100%;
-            padding: 12px;
-            outline: none;
-        }
-        .search-box input::placeholder { color: rgba(255,255,255,0.7); }
-        .video-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 20px;
-            padding: 0 16px;
-        }
-        .video-card {
-            background: var(--card);
-            border-radius: 20px;
-            overflow: hidden;
-            box-shadow: var(--shadow);
-            transition: all 0.3s;
-            cursor: pointer;
-        }
-        .video-card:hover { transform: translateY(-6px); box-shadow: 0 16px 40px rgba(0,98,255,0.15); }
-        .thumb {
-            position: relative;
-            height: 180px;
-            background: #000;
-        }
-        .thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-        .play-overlay {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 4rem;
-            color: rgba(255,255,255,0.8);
-        }
-        .info {
-            padding: 16px;
-        }
-        .title {
-            font-weight: 700;
-            font-size: 1.1rem;
-            margin-bottom: 6px;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
-        .meta {
-            font-size: 0.85rem;
-            color: var(--muted);
-        }
-        .meta span { margin-right: 12px; }
-        .cat-pill {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            margin-top: 8px;
-        }
-        .cat-hygiene { background: #e3f2fd; color: #1976d2; }
-        .cat-nutrition { background: #e8f5e9; color: #388e3c; }
-        .cat-workout { background: #fff3e0; color: #f57c00; }
-        .cat-medical { background: #ffebee; color: #d32f2f; }
-        .cat-other { background: #f3e5f5; color: #7b1fa2; }
-        .empty {
-            text-align: center;
-            padding: 100px 20px;
-            color: var(--muted);
-        }
-        .empty i { font-size: 5rem; opacity: 0.6; margin-bottom: 20px; }
-    </style>
-</head>
-<body>
-
-    <div class="hero">
-        <a href="health-hub.html" class="back-btn">
-            <i class="fas fa-chevron-left"></i>
-        </a>
-        <h2 class="fw-bold mb-2">Amavideo y'Ubuzima</h2>
-        <p class="lead opacity-90 mb-0">Amasomo, amakuru n'ibiganiro by'ubuzima bwa buri munsi</p>
-    </div>
-
-    <div class="container">
-        <div class="search-box">
-            <i class="fas fa-search text-white me-2"></i>
-            <input type="text" id="search" placeholder="Shakisha amavideo...">
-        </div>
-
-        <div class="video-grid" id="videos"></div>
-
-        <div class="empty d-none" id="empty">
-            <i class="far fa-video"></i>
-            <h5 class="mt-4 fw-bold">Nta mavideo ahari</h5>
-            <p class="text-muted">Reba nyuma cyangwa ushyiremo umwe!</p>
-        </div>
-    </div>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-        import { getFirestore, collection, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-        const config = {
-            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-            authDomain: "bahohealthzone-6b910.firebaseapp.com",
-            projectId: "bahohealthzone-6b910",
-            storageBucket: "bahohealthzone-6b910.appspot.com",
-            messagingSenderId: "932152774042",
-            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
-        };
-
-        const app = initializeApp(config);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-
-        onAuthStateChanged(auth, user => {
-            if (!user) location.href = "auth.html";
-            loadVideos();
-        });
-
-        function loadVideos() {
-            const grid = document.getElementById('videos');
-            const empty = document.getElementById('empty');
-
-            onSnapshot(query(collection(db, "videos"), orderBy("createdAt", "desc")), snap => {
-                if (snap.empty) {
-                    grid.innerHTML = '';
-                    empty.classList.remove('d-none');
-                    return;
-                }
-
-                empty.classList.add('d-none');
-                let html = '';
-                snap.forEach(doc => {
-                    const v = doc.data();
-                    const cat = v.category?.toLowerCase() || 'other';
-                    html += `
-                        <div class="video-card" onclick="location.href='video-player.html?id=${doc.id}'">
-                            <div class="thumb">
-                                <img src="https://img.youtube.com/vi/${getYTId(v.url)}/hqdefault.jpg" alt="${v.title}">
-                                <div class="play-overlay"><i class="fas fa-play-circle"></i></div>
-                            </div>
-                            <div class="info">
-                                <h6 class="title">${v.title}</h6>
-                                <div class="meta">
-                                    <span><i class="fas fa-eye me-1"></i>${v.views || 0}</span>
-                                    <span><i class="fas fa-user me-1"></i>${v.ownerName || 'Baho'}</span>
-                                </div>
-                                <span class="cat-pill cat-${cat}">${v.category || 'Other'}</span>
-                            </div>
-                        </div>`;
-                });
-                grid.innerHTML = html;
-            });
-        }
-
-        function getYTId(url) {
-            const match = url.match(/(?:youtu\.be\/|youtube\.com(?:\/embed\/|\/v\/|\/watch\?v=|\/watch\?.+&v=))([\w-]{11})/);
-            return match ? match[1] : 'dQw4w9WgXcQ';
-        }
-    </script>
-</body>
-</html>
-
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-   <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Videos | Baho Health Hub</title>
 
-    <!-- Baho icons -->
     <link rel="icon" href="icons/icon-192.png" type="image/png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
 
     <style>
         :root { --primary: #0062ff; --heart: #ff2d55; --bg: #f4f7fb; }
-        body { background-color: var(--bg); font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg); font-family: 'Inter', sans-serif; overflow-x: hidden; }
         
-        .video-card { background: white; border-radius: 20px; overflow: hidden; margin-bottom: 25px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); position: relative; border: none; transition: 0.3s; }
-        .thumb-area { position: relative; height: 200px; background: #000; cursor: pointer; }
+        .video-card { background: white; border-radius: 20px; overflow: hidden; margin-bottom: 25px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); position: relative; border: none; transition: 0.3s; height: 100%; }
+        .thumb-area { position: relative; height: 180px; background: #000; cursor: pointer; }
         .thumb-area img { width: 100%; height: 100%; object-fit: cover; opacity: 0.9; }
         .access-tag { position: absolute; top: 12px; right: 12px; padding: 6px 14px; border-radius: 50px; font-weight: 800; font-size: 11px; z-index: 5; }
         
@@ -264,6 +32,7 @@
         .mention { color: var(--primary); font-weight: bold; cursor: pointer; text-decoration: none; }
 
         .category-scroller { display: flex; overflow-x: auto; gap: 10px; padding: 15px 0; scrollbar-width: none; }
+        .category-scroller::-webkit-scrollbar { display: none; }
         .cat-pill { white-space: nowrap; padding: 8px 22px; border-radius: 50px; background: white; border: 1px solid #ddd; cursor: pointer; font-size: 13px; font-weight: 600; }
         .cat-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
 
@@ -278,7 +47,7 @@
             <a class="navbar-brand fw-bold text-primary" href="index.html">BAHO HUB</a>
             <div class="d-flex align-items-center gap-3">
                 <div id="my-tokens" class="badge bg-primary rounded-pill px-3 py-2">0 🪙</div>
-                <img id="my-photo" src="https://via.placeholder.com/40" class="user-avatar" onclick="window.location.href='profile.html'">
+                <img id="my-photo" src="https://via.placeholder.com/40" class="user-avatar" style="cursor:pointer" onclick="window.location.href='profile.html'">
             </div>
         </div>
     </nav>
@@ -305,7 +74,7 @@
             </button>
         </div>
 
-        <div class="row" id="video-list">
+        <div class="row g-3" id="video-list">
             <div class="text-center p-5"><div class="spinner-border text-primary"></div></div>
         </div>
     </div>
@@ -314,7 +83,7 @@
         <div class="sticky-top bg-white p-3 border-bottom d-flex justify-content-between align-items-center">
             <button class="btn btn-light rounded-circle" onclick="closePlayer()"><i class="fas fa-times"></i></button>
             <h6 id="playing-title" class="fw-bold mb-0 text-truncate px-2">Video Title</h6>
-            <button class="btn btn-outline-primary rounded-pill px-3" id="share-overlay-btn"><i class="fas fa-share-alt"></i> Share</button>
+            <button class="btn btn-outline-primary rounded-pill px-3" id="share-overlay-btn" onclick="shareVideo()"><i class="fas fa-share-alt"></i> Share</button>
         </div>
 
         <div id="player-container" style="width: 100%; aspect-ratio: 16/9; background: #000;"></div>
@@ -356,30 +125,30 @@
     </div>
 
     <script type="module">
-       import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, doc, onSnapshot, collection, addDoc, updateDoc, increment, getDoc, setDoc, serverTimestamp, deleteDoc, query, orderBy, where, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-      
-    const firebaseConfig = {
-        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-        authDomain: "bahohealthzone-6b910.firebaseapp.com",
-        projectId: "bahohealthzone-6b910",
-        storageBucket: "bahohealthzone-6b910.firebasestorage.app",
-        messagingSenderId: "932152774042",
-        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23",
-        measurementId: "G-E47GN9H5GJ"
-    };
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
 
         const ADMIN_EMAIL = "rupaaime@gmail.com";
         let myData = null, allVideos = [], savedIds = new Set(), currentCat = 'All', activeVId = null, allUsers = [];
 
         onAuthStateChanged(auth, async (user) => {
             if (!user) { window.location.href="auth.html"; return; }
+            
+            // 1. Get User Profile
             onSnapshot(doc(db, "profiles", user.uid), (snap) => {
                 myData = snap.data() || {};
                 document.getElementById('my-tokens').innerText = (myData.tokens || 0) + ' 🪙';
@@ -388,10 +157,13 @@
                     document.getElementById('upload-section').classList.remove('d-none');
                 }
             });
+
+            // 2. Get Saved Videos
             onSnapshot(collection(db, "profiles", user.uid, "savedVideos"), (snap) => {
                 savedIds = new Set(snap.docs.map(d => d.id));
                 renderVideos();
             });
+
             loadVideos();
             fetchAllUsers();
         });
@@ -408,15 +180,24 @@
             });
         }
 
+        // --- GLOBAL FUNCTIONS (Needed for HTML onclick) ---
+
         window.renderVideos = () => {
             const list = document.getElementById('video-list');
             const searchInput = document.getElementById('searchInput').value.toLowerCase();
-            let filtered = allVideos.filter(v => v.title.toLowerCase().includes(searchInput));
+            let filtered = allVideos.filter(v => (v.title || "").toLowerCase().includes(searchInput));
+            
             if(currentCat === 'Saved') filtered = filtered.filter(v => savedIds.has(v.id));
             else if(currentCat !== 'All') filtered = filtered.filter(v => v.category === currentCat);
 
+            if(filtered.length === 0) {
+                list.innerHTML = `<div class="text-center p-5 text-muted">No videos found.</div>`;
+                return;
+            }
+
             list.innerHTML = filtered.map(v => {
-                const isOwnerOrAdmin = (auth.currentUser.uid === v.ownerId || auth.currentUser.email === ADMIN_EMAIL);
+                const isOwnerOrAdmin = (auth.currentUser && (auth.currentUser.uid === v.ownerId || auth.currentUser.email === ADMIN_EMAIL));
+                const ytid = extractId(v.url);
                 return `
                 <div class="col-lg-4 col-md-6">
                     <div class="video-card">
@@ -427,18 +208,18 @@
                         </div>
                         ${isOwnerOrAdmin ? `
                         <div class="position-absolute top-0 end-0 m-2 d-flex gap-2" style="z-index:10">
-                            <button class="action-btn text-primary" onclick="editVideo('${v.id}', '${v.title}')"><i class="fas fa-edit"></i></button>
+                            <button class="action-btn text-primary" onclick="editVideo('${v.id}', '${v.title.replace(/'/g, "\\'")}')"><i class="fas fa-edit"></i></button>
                             <button class="action-btn text-danger" onclick="deleteVideo('${v.id}')"><i class="fas fa-trash"></i></button>
                         </div>` : ''}
                         <div class="thumb-area" onclick="handleWatch('${v.id}')">
                             <span class="access-tag badge ${v.cost===0?'bg-success':'bg-danger'} text-white">${v.cost===0?'FREE':v.cost+' 🪙'}</span>
-                            <img src="https://img.youtube.com/vi/${extractId(v.url)}/mqdefault.jpg">
+                            <img src="https://img.youtube.com/vi/${ytid}/mqdefault.jpg" onerror="this.src='https://via.placeholder.com/400x200?text=Video+Thumbnail'">
                         </div>
                         <div class="p-3 d-flex align-items-center">
                             <img src="${v.ownerPhoto || 'https://via.placeholder.com/40'}" class="user-avatar me-2 border shadow-sm">
                             <div class="overflow-hidden">
                                 <h6 class="fw-bold mb-0 text-truncate">${v.title}</h6>
-                                <div class="small text-muted">@${v.ownerName} • ${v.views || 0} views</div>
+                                <div class="small text-muted">@${v.ownerName || 'Baho'} • ${v.views || 0} views</div>
                             </div>
                         </div>
                     </div>
@@ -450,14 +231,28 @@
             const v = allVideos.find(x => x.id === vId);
             const user = auth.currentUser;
             if (v.cost === 0 || user.uid === v.ownerId || user.email === ADMIN_EMAIL) { openPlayer(vId); return; }
+            
             const access = await getDoc(doc(db, "profiles", user.uid, "videoAccess", vId));
             if (access.exists()) { openPlayer(vId); return; }
-            const res = await Swal.fire({ title: 'Unlock Lesson', text: `Cost: ${v.cost} tokens`, showCancelButton: true, confirmButtonColor: '#0062ff' });
-            if (res.isConfirmed && (myData.tokens || 0) >= v.cost) {
-                await updateDoc(doc(db, "profiles", user.uid), { tokens: increment(-v.cost) });
-                await setDoc(doc(doc(db, "profiles", user.uid), "videoAccess", vId), { paidAt: serverTimestamp() });
-                openPlayer(vId);
-            } else if (res.isConfirmed) Swal.fire('Error', 'Insufficient tokens!', 'error');
+            
+            const res = await Swal.fire({ 
+                title: 'Unlock Lesson', 
+                text: `This lesson costs ${v.cost} tokens. Continue?`, 
+                icon: 'info',
+                showCancelButton: true, 
+                confirmButtonText: 'Unlock Now',
+                confirmButtonColor: '#0062ff' 
+            });
+
+            if (res.isConfirmed) {
+                if ((myData.tokens || 0) >= v.cost) {
+                    await updateDoc(doc(db, "profiles", user.uid), { tokens: increment(-v.cost) });
+                    await setDoc(doc(db, "profiles", user.uid, "videoAccess", vId), { paidAt: serverTimestamp() });
+                    openPlayer(vId);
+                } else {
+                    Swal.fire('Error', 'Insufficient tokens!', 'error');
+                }
+            }
         };
 
         window.openPlayer = async (vId) => {
@@ -467,6 +262,7 @@
             document.getElementById('owner-name').innerText = v.ownerName;
             document.getElementById('owner-photo').src = v.ownerPhoto || 'https://via.placeholder.com/40';
             
+            // Real-time listener for this specific video
             onSnapshot(doc(db, "videos", vId), (snap) => {
                 const data = snap.data();
                 if(data){
@@ -476,7 +272,7 @@
             });
 
             const ytId = extractId(v.url);
-            document.getElementById('player-container').innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${ytId}?autoplay=1&mute=0&rel=0" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            document.getElementById('player-container').innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
             document.getElementById('videoOverlay').style.display = 'flex';
             
             const likeDoc = await getDoc(doc(db, "videos", vId, "likes", auth.currentUser.uid));
@@ -502,14 +298,14 @@
             }
         };
 
-        // COMMENT LOGIC (With Delete Functionality)
         function loadComments(vId) {
-            onSnapshot(query(collection(db, "videos", vId, "comments"), orderBy("at", "desc")), (snap) => {
+            const q = query(collection(db, "videos", vId, "comments"), orderBy("at", "desc"));
+            onSnapshot(q, (snap) => {
                 document.getElementById('comment-count').innerText = snap.size;
                 document.getElementById('comments-list').innerHTML = snap.docs.map(d => {
                     const c = d.data();
                     const isAuthor = (auth.currentUser.uid === c.userId || auth.currentUser.email === ADMIN_EMAIL);
-                    const text = c.text.replace(/@(\w+)/g, '<a href="javascript:void(0)" class="mention" onclick="goByName(\'$1\')">@$1</a>');
+                    const text = (c.text || "").replace(/@(\w+)/g, '<a href="javascript:void(0)" class="mention" onclick="goByName(\'$1\')">@$1</a>');
                     return `
                     <div class="d-flex mb-3 align-items-start">
                         <img src="${c.userPhoto || 'https://via.placeholder.com/30'}" class="user-avatar me-2 shadow-sm" style="width:32px;height:32px">
@@ -529,20 +325,22 @@
             const input = document.getElementById('commentInput');
             if (!input.value.trim() || !activeVId) return;
             await addDoc(collection(db, "videos", activeVId, "comments"), {
-                text: input.value, userId: auth.currentUser.uid, userName: myData.name || 'Anonymous', userPhoto: myData.photoURL || '', at: serverTimestamp()
+                text: input.value, 
+                userId: auth.currentUser.uid, 
+                userName: myData.name || 'Anonymous', 
+                userPhoto: myData.photoURL || '', 
+                at: serverTimestamp()
             });
             input.value = "";
         };
 
         window.deleteComment = async (vId, commentId) => {
-            const res = await Swal.fire({ title: 'Delete Comment?', text: "You won't be able to revert this!", icon: 'warning', showCancelButton: true, confirmButtonColor: '#ff2d55' });
+            const res = await Swal.fire({ title: 'Delete Comment?', icon: 'warning', showCancelButton: true });
             if (res.isConfirmed) {
                 await deleteDoc(doc(db, "videos", vId, "comments", commentId));
-                Swal.fire('Deleted!', 'Comment has been removed.', 'success');
             }
         };
 
-        // VIDEO EDIT & DELETE
         window.editVideo = async (id, currentTitle) => {
             const { value: newTitle } = await Swal.fire({
                 title: 'Edit Video Title',
@@ -552,19 +350,82 @@
             });
             if (newTitle) {
                 await updateDoc(doc(db, "videos", id), { title: newTitle });
-                Swal.fire('Updated!', 'Title changed successfully.', 'success');
             }
         };
 
         window.deleteVideo = async (id) => {
-            const res = await Swal.fire({ title: 'Delete Video?', text: "All data including comments/likes will be lost!", icon: 'warning', showCancelButton: true, confirmButtonColor: '#ff2d55' });
+            const res = await Swal.fire({ title: 'Delete Video?', text: "This action cannot be undone!", icon: 'warning', showCancelButton: true });
             if (res.isConfirmed) {
                 await deleteDoc(doc(db, "videos", id));
-                Swal.fire('Deleted!', 'Video has been removed.', 'success');
             }
         };
 
-        // MENTIONS LOGIC
+        window.closePlayer = () => { 
+            document.getElementById('videoOverlay').style.display='none'; 
+            document.getElementById('player-container').innerHTML=""; 
+            activeVId = null; 
+        };
+
+        window.filterBy = (cat, el) => { 
+            currentCat = cat; 
+            document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active')); 
+            el.classList.add('active'); 
+            renderVideos(); 
+        };
+
+        window.toggleSave = async (id) => {
+            const ref = doc(db, "profiles", auth.currentUser.uid, "savedVideos", id);
+            if (savedIds.has(id)) {
+                await deleteDoc(ref);
+            } else {
+                await setDoc(ref, { savedAt: serverTimestamp() });
+            }
+        };
+
+        window.showUploadModal = async () => {
+            const { value: v } = await Swal.fire({
+                title: 'Publish Lesson',
+                html: `
+                <input id="sw-t" class="swal2-input" placeholder="Title">
+                <input id="sw-u" class="swal2-input" placeholder="YouTube Link">
+                <input id="sw-c" type="number" class="swal2-input" placeholder="Token Cost (0 for free)">
+                <select id="sw-cat" class="swal2-input">
+                    <option value="Hygiene">Hygiene</option><option value="Nutrition">Nutrition</option>
+                    <option value="Workout">Workout</option><option value="Medical">Medical</option>
+                    <option value="Other">Other</option>
+                </select>`,
+                preConfirm: () => [
+                    document.getElementById('sw-t').value, 
+                    document.getElementById('sw-u').value, 
+                    document.getElementById('sw-c').value, 
+                    document.getElementById('sw-cat').value
+                ]
+            });
+            if(v && v[0] && v[1]) {
+                await addDoc(collection(db, "videos"), {
+                    title: v[0], url: v[1], cost: parseInt(v[2]) || 0, category: v[3],
+                    ownerId: auth.currentUser.uid, ownerName: myData.name || 'User', ownerPhoto: myData.photoURL || '',
+                    views: 0, likes: 0, createdAt: serverTimestamp()
+                });
+                Swal.fire('Success', 'Video published!', 'success');
+            }
+        };
+
+        // Helpers
+        function extractId(url) {
+            if(!url) return "dQw4w9WgXcQ";
+            const m = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/);
+            return (m && m[2].length === 11) ? m[2] : "dQw4w9WgXcQ";
+        }
+
+        function renderRelated(cat, id) {
+            const related = allVideos.filter(rv => rv.category === cat && rv.id !== id);
+            document.getElementById('related-videos').innerHTML = related.length ? related.map(rv => `
+                <div class="cat-pill bg-white border" onclick="openPlayer('${rv.id}')">${rv.title}</div>
+            `).join('') : '<small class="text-muted">No related lessons</small>';
+        }
+
+        // Mention Logic
         const commentInput = document.getElementById('commentInput');
         const mentionDropdown = document.getElementById('mention-dropdown');
         commentInput.addEventListener('input', (e) => {
@@ -592,57 +453,13 @@
             commentInput.focus();
         };
 
-        window.goByName = async (name) => {
-            const q = query(collection(db, "profiles"), where("name", "==", name));
-            const snap = await getDocs(q);
-            if(!snap.empty) window.location.href = `profile.html?uid=${snap.docs[0].id}`;
-        };
-
-        window.goProfile = (uid) => window.location.href = `profile.html?uid=${uid}`;
-
-        // UTILITIES
-        function extractId(url) { 
-            const m = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/); 
-            return (m && m[2].length === 11) ? m[2] : "dQw4w9WgXcQ"; 
-        }
-        window.closePlayer = () => { document.getElementById('videoOverlay').style.display='none'; document.getElementById('player-container').innerHTML=""; activeVId = null; };
-        window.filterBy = (cat, el) => { currentCat = cat; document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active')); el.classList.add('active'); renderVideos(); };
-        window.toggleSave = async (id) => {
-            const ref = doc(db, "profiles", auth.currentUser.uid, "savedVideos", id);
-            if (savedIds.has(id)) await deleteDoc(ref);
-            else await setDoc(ref, { savedAt: serverTimestamp() });
-        };
-
-        window.showUploadModal = async () => {
-            const { value: v } = await Swal.fire({
-                title: 'Publish Lesson',
-                html: `
-                <input id="sw-t" class="swal2-input" placeholder="Title">
-                <input id="sw-u" class="swal2-input" placeholder="YouTube Link">
-                <input id="sw-c" type="number" class="swal2-input" placeholder="Token Cost">
-                <select id="sw-cat" class="swal2-input">
-                    <option value="Hygiene">Hygiene</option><option value="Nutrition">Nutrition</option>
-                    <option value="Workout">Workout</option><option value="Medical">Medical</option>
-                    <option value="Other">Other</option>
-                </select>`,
-                preConfirm: () => [document.getElementById('sw-t').value, document.getElementById('sw-u').value, document.getElementById('sw-c').value, document.getElementById('sw-cat').value]
-            });
-            if(v && v[0] && v[1]) {
-                await addDoc(collection(db, "videos"), {
-                    title: v[0], url: v[1], cost: parseInt(v[2]) || 0, category: v[3],
-                    ownerId: auth.currentUser.uid, ownerName: myData.name || 'User', ownerPhoto: myData.photoURL || '',
-                    views: 0, likes: 0, createdAt: serverTimestamp()
-                });
-                Swal.fire('Success', 'Video published!', 'success');
+        window.shareVideo = () => {
+            if (navigator.share) {
+                navigator.share({ title: 'Baho Health Hub', url: window.location.href });
+            } else {
+                Swal.fire('Link Copied', window.location.href, 'success');
             }
         };
-
-        function renderRelated(cat, id) {
-            const related = allVideos.filter(rv => rv.category === cat && rv.id !== id);
-            document.getElementById('related-videos').innerHTML = related.length ? related.map(rv => `
-                <div class="cat-pill bg-white border" onclick="openPlayer('${rv.id}')">${rv.title}</div>
-            `).join('') : '<small class="text-muted">No related lessons</small>';
-        }
     </script>
 </body>
 </html>
