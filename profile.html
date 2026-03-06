@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Baho Health Zone | Professional Profile</title>
+    <title>Baho Health Hub | Professional Profile</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -31,6 +31,10 @@
         .social-btn:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
         .edit-card { background: white; border-radius: 30px; padding: 30px; border: 1px solid #e2e8f0; box-shadow: 0 8px 25px rgba(0,0,0,0.06); }
         .portfolio-img { width: 100%; border-radius: 16px; margin-top: 12px; object-fit: cover; max-height: 280px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .logout-btn { background: #dc3545; color: white; border: none; border-radius: 50px; padding: 10px 20px; font-weight: 600; transition: all 0.3s; }
+        .logout-btn:hover { background: #c82333; }
+        .admin-btn { background: linear-gradient(135deg, #dc3545, #c82333); color: white; border: none; border-radius: 50px; padding: 10px 20px; font-weight: 600; box-shadow: 0 4px 15px rgba(220,53,69,0.3); transition: all 0.3s; }
+        .admin-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(220,53,69,0.4); }
     </style>
 </head>
 <body>
@@ -40,9 +44,18 @@
             <a href="index.html" class="text-white bg-white bg-opacity-25 rounded-circle p-3" style="width:48px; height:48px; display:flex; align-items:center; justify-content:center; font-size:1.4rem;">
                 <i class="fas fa-chevron-left"></i>
             </a>
-            <div id="owner-tools" class="d-none">
+            <div id="owner-tools" class="d-flex gap-3">
+                <!-- Edit Profile Button -->
                 <button class="btn btn-light btn-sm rounded-pill px-4 fw-bold shadow" onclick="toggleEdit()">
                     <i class="fas fa-cog me-1"></i> Edit Profile
+                </button>
+                <!-- Admin Panel Button (shown only if admin) -->
+                <button id="adminBtn" class="admin-btn btn-sm d-none" onclick="location.href='admin.html'">
+                    Admin Panel <i class="fas fa-tools ms-1"></i>
+                </button>
+                <!-- Logout Button -->
+                <button class="logout-btn btn-sm" onclick="logoutUser()">
+                    Logout <i class="fas fa-sign-out-alt ms-1"></i>
                 </button>
             </div>
         </div>
@@ -66,7 +79,7 @@
                 </div>
             </div>
 
-            <!-- Donation Badge (replaces tokens) -->
+            <!-- Donation Badge -->
             <div id="donation-box" class="d-none mt-2 mb-4">
                 <div class="donation-badge shadow" onclick="location.href='donate.html'">
                     <i class="fas fa-heart me-1 text-danger"></i> 
@@ -151,7 +164,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
         import { getFirestore, doc, onSnapshot, updateDoc, collection, query, where, getDocs, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -219,12 +232,11 @@
                 if (profileData.wa) { waLink.classList.remove('d-none'); waLink.href = `https://wa.me/${profileData.wa}`; }
                 if (profileData.linkedin) { liLink.classList.remove('d-none'); liLink.href = profileData.linkedin; }
 
-                // Donation count & crown (verified by admin)
+                // Donation count & crown
                 const donationBox = document.getElementById('donation-box');
                 donationBox.classList.remove('d-none');
                 document.getElementById('u-donations').textContent = profileData.totalDonations || 0;
 
-                // Crown only if admin verified
                 const crown = document.getElementById('donor-crown');
                 if (profileData.donationVerified) {
                     crown.classList.remove('d-none');
@@ -278,30 +290,43 @@
             }
         }
 
-        // Follow toggle (same as before)
-        async function toggleFollow() {
-            // ... (keep your existing toggleFollow logic)
-        }
-
-        // Message, viewPortfolio, toggleEdit, saveProfile, showQRCode, etc. — keep your existing functions
-
-        // Donation badge click (optional - view donation history or leaderboard)
-        function showDonationInfo() {
+        // Logout function (now fully working)
+        function logoutUser() {
             Swal.fire({
-                title: "Your Donation Impact",
-                html: `You have donated <strong>${profileData.totalDonations || 0} RWF</strong> to keep Baho Health Zone free for all.<br><br>Thank you for being a supporter! ❤️`,
-                icon: "success",
-                confirmButtonText: "Donate More",
+                title: 'Logout?',
+                text: 'Ushaka gusohoka muri konti yawe?',
+                icon: 'question',
                 showCancelButton: true,
-                cancelButtonText: "Close"
-            }).then(res => {
-                if (res.isConfirmed) location.href = "donate.html";
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yego, Sohoka',
+                cancelButtonText: 'Oya'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    signOut(auth)
+                        .then(() => {
+                            // Clear all local data
+                            localStorage.clear();
+
+                            Swal.fire({
+                                title: 'Byagenze neza!',
+                                text: 'Warasohotse. Turakubona vuba!',
+                                icon: 'success',
+                                timer: 2000,
+                                showConfirmButton: false
+                            }).then(() => {
+                                window.location.href = 'index.html';
+                            });
+                        })
+                        .catch((error) => {
+                            console.error("Logout failed:", error);
+                            Swal.fire('Ikibazo!', 'Byanze gusohoka. Gerageza nanone.', 'error');
+                        });
+                }
             });
         }
 
-        // Admin verification (only admin can see/verify donor crown)
-        // This is backend logic (Firestore rules or admin dashboard)
-        // For now, assume admin sets donationVerified: true when confirmed
+        // ... (keep all other functions: loadProfile, renderActionButtons, toggleFollow, startMessage, viewPortfolio, toggleEdit, saveProfile, showQRCode, showDonationInfo, etc.)
     </script>
 </body>
 </html>
