@@ -1,806 +1,563 @@
 <!DOCTYPE html>
 <html lang="en">
- 
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css">
-  <style>
-  /* Style the header */
-.header {
-  padding: 5px 10px;
-  background: #555;
-  color: #f1f1f1;
-}
-
-/* Page content */
-.content {
-  padding: 16px;
-}
-
-/* The sticky class is added to the header with JS when it reaches its scroll position */
-.sticky {
-  position: fixed;
-  top: 0;
-  width: 100%
-}
-
-/* Add some top padding to the page content to prevent sudden quick movement (as the header gets a new position at the top of the page (position:fixed and top:0) */
-.sticky + .content {
-  padding-top: 100px;
-}
-  
-  div.scrollmenu {
-  background-color: #333;
-  overflow: auto;
-  white-space: nowrap;
-}
-
-div.scrollmenu a {
-  display: inline-block;
-  color: white;
-  text-align: center;
-  padding: 10px;
-  text-decoration: none;
-}
-div.scrollmenu a:hover {
-  background-color: #777;}
-  
-  
-  body {
-transition: 1.5s;
-}
-.night-toggle {
-width: 33px;
-height: 33px;
-right: 20px;
-top: 20px;
-position: absolute;
-}
-.night-toggle:hover{
-  cursor: pointer;
-}
-.moon {
-  background-color: orange;
-  box-shadow: -6px 1px 0 3px #275e8e;
-  border-left:3px solid #27476D;
-  border-radius:50%;
-  width: 20px;
-  height: 20px;
-  margin-left:8px;
-  margin-top:0px;
-  transition: 2s;
-}
-.sun {
-  background-color: #fdd462;
-  box-shadow: 2px 0px 0px 1px #D19C29;
-  border-radius:50%;
-  width: 26px;
-  height: 26px;
-  transition: 2s;
-}
-
-/* ----- optional ----- */
-.break {
-  flex-basis: 100%;
-  height: 0;
-}
-.opt {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content:center;
-  font-family: sans-serif;
-  margin-top:5%;
-  text-align:center;
-}
-  
-  
-  
-  html {
-    box-sizing: border-box;
-}
-*,
-*:before,
-*:after {
-    box-sizing: inherit;
-}
-body {
-    font-family: sans-serif;
-    padding: 1rem;
-    background-color: lightgreen;
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
     
-}
-.quiz,
-.choices {
-    list-style-type: none;
-    padding: 0;
-}
-.choices li {
-    margin-bottom: 5px;
-}
-.choices label {
-    display: flex;
-    align-items: center;
-}
-.choices label,
-input[type="radio"] {
-    cursor: pointer;
-}
-input[type="radio"] {
-    margin-right: 8px;
-}
-.view-results {
-    padding: 1rem;
-    cursor: pointer;
-    font-size: inherit;
-    color: white;
-    background: teal;
-    border-radius: px;
-    margin-right: 5px;
-}
-  button{ 
-                color:#fff;
-                background: #ff6699;
-                
-                border: none;
-                font-weight: bold;
-                font-size: inherit;
-                
-               
-  border: none;
-  color: black;
-  padding: 10px 20px;
-  text-align: center;
-  text-decoration: none;
-  display: inline-block;
-  margin: 4px 2px;
-  cursor: pointer;
-  border-radius: 16px;
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; top: 0 !important; }
+        
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
 
-      }
-.my-results {
-    padding: 1rem;
-    border: 1px solid goldenrod;
-}
-  
-  #top-navigation a#logo 
-  {background-color:### 49C9D3; 
-    padding: 1.65em 2em; /*top-bottom left-right */margin-top: -5px; 
-    position:relative;
-    font-family: 'sans-serif';
-}
-  
-  footer .footer-content {
-	padding: 2% 3%;
-	background: rgb(100,100,100);
-	display: flex;
-	flex-direction: row;
-	justify-content: space-between;
-}
-footer .footer-content div {
-	width: 45%;
-	padding: 0 1%;
-	display: flex;
-	flex-direction: column;
-}
-#copyright {
-	padding: 2%;
-	color: #fff;
-	background: #000;
-	text-align: center;
-}
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .lang-selector { display: flex; gap: 5px; background: #f1f5f9; padding: 4px; border-radius: 12px; }
+        .lang-btn { padding: 6px 10px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 11px; font-weight: 800; color: #64748b; }
+        .lang-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
 
-  .timer{
-    color: brack;
-font-size:20px;
-font-weight: bolder;
-border:1px solid white;
-padding:20px;
-border-radius:20%;
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        
+        /* Hidden images by default */
+        .q-img { display: none; width: 100%; max-height: 350px; object-fit: contain; margin-bottom: 15px; border-radius: 10px; background: #f8fafc; }
+        
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .review-mode .q-img { display: block; } /* Show images only in review mode */
+        
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .ref-link { display: inline-block; margin-top: 10px; color: var(--primary); text-decoration: none; font-weight: 600; }
+        
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div class="lang-selector">
+            <button class="lang-btn" id="btn-en" onclick="changeLang('en')">EN</button>
+            <button class="lang-btn" id="btn-fr" onclick="changeLang('fr')">FR</button>
+            <button class="lang-btn" id="btn-sw" onclick="changeLang('sw')">SW</button>
+            <button class="lang-btn" id="btn-rw" onclick="changeLang('rw')">RW</button>
+        </div>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    // --- 1. LANGUAGE PERSISTENCE ---
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'en,fr,sw,rw', autoDisplay: false}, 'google_translate_element');
+        setTimeout(() => {
+            const savedLang = localStorage.getItem('preferredLang') || 'en';
+            changeLang(savedLang);
+        }, 1000);
     }
-  
-  </style/>
-<div class="header" id="myHeader">
-     R-HEALTHzone
-<div class="scrollmenu">
-  <a href="go:HOME">Home</a>
-  <a href="go:QUIZ">Quiz</a>  
-  <a href="go:CHAT">Chat</a>
-  <a href="go:TOOLS">Tools</a>
-  <a href="go:TOPIC">Topic</a>
-  <a href="http://action_profile">profile</a>
-  <a href="go:ABOUT">About</a>  
-  <a href="go:CONTACT">Contact</a>
-  <a href="#custom">More...</a>
-  
-</div>
-</div>
-  <script>
-// When the user scrolls the page, execute myFunction
-window.onscroll = function() {myFunction()};
 
-// Get the header
-var header = document.getElementById("myHeader");
-
-// Get the offset position of the navbar
-var sticky = header.offsetTop;
-
-// Add the sticky class to the header when you reach its scroll position. Remove "sticky" when you leave the scroll position
-function myFunction() {
-  if (window.pageYOffset > sticky) {
-    header.classList.add("sticky");
-  } else {
-    header.classList.remove("sticky");
-  }
-}
-</script>
- 
-    <p>
-       You need Internet to Translate this page in
-        your preferred language:
-    </p>
- 
-    <div id="google_translate_element"></div>
- 
-    <script type="text/javascript">
-        function googleTranslateElementInit() {
-            new google.translate.TranslateElement(
-                {pageLanguage: 'en'},
-                'google_translate_element'
-            );
+    function changeLang(langCode) {
+        const selectField = document.querySelector("select.goog-te-combo");
+        if (selectField) {
+            selectField.value = langCode;
+            selectField.dispatchEvent(new Event('change'));
+            localStorage.setItem('preferredLang', langCode);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + langCode).classList.add('active');
+        } else {
+            setTimeout(() => changeLang(langCode), 500);
         }
-    </script>
- 
-    <script type="text/javascript"
-            src=
-"https://translate.google.com/translate_a/element.js?
-cb=googleTranslateElementInit">
-    </script>
-
-<h5>Help Us if you got this App Us helpfull ,
-  we are Non profit, Give us a tip >100 RWF</h5><a href="tel:*182*8*1*128779*500%23"> <button>Donate 100 RWF</button></a>
-<body>
-  <div class="night-toggle" onClick="switchMode()">
-  <div id="moon" class="moon"></div>
-</div>
-
-<!-- optional -->
-<div class="opt">
-  <div class="break"></div>
-</div>
-
-  
-  <div class="timer"></div>
-</body>
-<li> Part 13</li>
-<button> 
-<b>you should ansuer and observe your scole Before view <u>ANSUERED PAPER</u></b></button>
-<div></div>
-<h3>this is multiple choise question that can help you to peform well
-  It contain 20 question, try it in 20 minuts
-</h3>
-<i>Choose the letter corresponding to the BEST answer (1 mark each)</i>
-<div></div>
-_______________________
-<class="quiz">
-    <h4>1. "The nurse prepares to examine a patient's abdomen. Identify the correct order of steps in the assessment of the abdomen. "</h4>
-        <ul class="choices">
-            <li> <label ><input type="radio" name="question0" value="A" /><span
-                >  Inspection, palpation, percussion, auscultation
-
-</span ></label></li>
-            <li> <label><input type="radio" name="question0" value="B" /><span
-                 > Inspection, percussion, auscultation, palpation
-</span></label></li>
-            <li> <label><input type="radio" name="question0" value="C" /><span
-               id="id0"   > Inspection, auscultation, percussion, palpation
-</span></label></li>
-            <li><label><input type="radio" name="question0" value="D" /><span
-                 >Auscultation, percussion, palpation</span></label ></li>
-        </ul>
-    </li>
-  ____________
-    <h4>2.  " In what situation should the nurse obtain a targeted or focused assessment? "</h4>
-        <ul class="choices">
-            <li><label><input type="radio" name="question1" value="A" /><span
-               > A patient denies a current health problem.
-</span></label></li>
-           <li><label><input type="radio" name="question1" value="B" /><span
-              id="id1"   >A patient reports a new symptom during the nurses  round.</span></label> </li>
-           <li><label><input type="radio" name="question1" value="C" /><span
-               > A previously identified problem should be reassessed.
-</span></label></li>
-           <li><label><input type="radio" name="question1" value="D" /><span
-               >A basic maintenance check is required.
-</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>3. " Nursing interventions aimed at promoting health in the elderly are mainly focused on:"</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question2" value="A" /><span
-                >Disease management.</span></label></li>
-            <li><label><input type="radio" name="question2" value="B" /><span
-                > Control the symptoms of the disease.
-</span></label></li>
-            <li> <label><input type="radio" name="question2" value="C" /><span
-               id="id2"  >Teach positive health behaviors.</span></label > </li>
-            <li><label><input type="radio" name="question2" value="D" /><span
-                >Teaching nutrition to improve longevity
-</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>4. "Pain is described as follows: "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question3" value="A" /><span
-              >A creation of a person s imagination.</span></label> </li>
-            <li><label ><input type="radio" name="question3" value="B" /><span
-             id="id3"   >  An unpleasant subjective experience.</span ></label > </li>
-            <li> <label ><input type="radio" name="question3" value="C" /><span
-              > A maladaptive response to a stimulus.</label></li>
-            <li> <label ><input type="radio" name="question3" value="D" /><span
-              >A neurological event resulting from the activation of nociceptors. </span ></label > </li>
-        </ul>
-    </li>
-__________
-<h4>5." An example of distraction to relieve pain is: "</h4>
-        <ul class="choices">
-            <li> <label ><input type="radio" name="question4" value="A" /><span
-                  > sleep with the patient.
-</span ></label></li>
-            <li> <label><input type="radio" name="question4" value="B" /><span
-                id="id4"  > The music.</span></label></li>
-            <li> <label><input type="radio" name="question4" value="C" /><span
-                >Exercise</span></label></li>
-            <li><label><input type="radio" name="question4" value="D" /><span
-               > Biofeedback</span></label ></li>
-        </ul>
-    </li>
-  ____________
-    <h4>6. " One of the nursing tasks related to pain is to: "</h4>
-        <ul class="choices">
-            <li><label><input type="radio" name="question5" value="A" /><span
-              > Leave the patient alone to rest.</span></label></li>
-           <li><label><input type="radio" name="question5" value="B" /><span
-              > Help the patient not appear to be in pain.</span></label> </li>
-           <li><label><input type="radio" name="question5" value="C" /><span
-              > Believe what the patient says about the pain.
-</span></label></li>
-           <li><label><input type="radio" name="question5" value="D" /><span
-            id="id5"  >Assume responsibility for eliminating the patient s pain.
- </span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>7. "A nurse believes that patients with the same type of tissue damage should experience the same amount of pain. This statement reflects: "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question6" value="A" /><span
-                 > A belief that will contribute to appropriate pain management.</span></label></li>
-            <li><label><input type="radio" name="question6" value="B" /><span
-                  >  A specific statement about the mechanisms of pain and an expected goal of pain treatment</span></label></li>
-            <li> <label><input type="radio" name="question6" value="C" /><span
-                 > A belief that will have no effect on the type of care provided to people with pain.</span></label > </li>
-            <li><label><input type="radio" name="question6" value="D" /><span
-                 id="id6"  > A lack of knowledge about pain mechanisms, which is likely to contribute to poor pain management.
-</span></label></li>
-        </ul>
-    </li>
-  ____________
-  <h4>8.  "Non-opioid analgesics suitable for mild pain relief include: "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question7" value="A" /><span
-                > Oxycodone </span></label> </li>
-            <li><label ><input type="radio" name="question7" value="B" /><span
-               id="id7"  > Ibuprofen (Advil).
-
-</span ></label > </li>
-            <li> <label ><input type="radio" name="question7" value="C" /><span
-               >  Lorazepam (Ativan).</span></label></li>
-            <li> <label ><input type="radio" name="question7" value="D" /><span
-                >  Acetaminophen (Tylenol).  </span ></label > </li>
-        </ul>
-    </li>
-  <h4>9. "An 80-year-old patient receives palliative care for heart failure. The main objective of his palliative care is to: "</h4>
-        <ul class="choices">
-            <li> <label ><input type="radio" name="question8" value="A" /><span
-              id="id8"   > Improve your quality of life.</span ></label></li>
-            <li> <label><input type="radio" name="question8" value="B" /><span
-                  > Evaluate its ability to adapt to the disease.</span></label></li>
-            <li> <label><input type="radio" name="question8" value="C" /><span
-                 >  Take the time to educate the patient and family about the disease</span></label></li>
-            <li><label><input type="radio" name="question8" value="D" /><span
-                >Focus on reducing the severity of disease symptoms.</span></label ></li>
-        </ul>
-    </li>
-  ____________
-    <h4>10.  " A father with an X-linked recessive disorder and a wife with a normal genotype will: "</h4>
-        <ul class="choices">
-            <li><label><input type="radio" name="question9" value="A" /><span
-                >Pass the carrier status to her male children.</span></label></li>
-           <li><label><input type="radio" name="question9" value="B" /><span
-                >Pass the carrier to all its children.
-</span></label> </li>
-           <li><label><input type="radio" name="question9" value="C" /><span
-                > Pass the carrier status to his daughters.
-</span></label></li>
-           <li><label><input type="radio" name="question9" value="D" /><span
-              id="id9" > Do not transmit the genetic mutation to any of his children.
-</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>11. " Immunization with an antigen gives which of the following acquired immunities? "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question10" value="A" /><span
-             id="id10"   >Active Acquired Immunity</span></label></li>
-            <li><label><input type="radio" name="question10" value="B" /><span
-               > Passive Acquired Immunity
-</span></label></li>
-            <li> <label><input type="radio" name="question10" value="C" /><span
-               > Innate immunity.</span></label > </li>
-            <li><label><input type="radio" name="question10" value="D" /><span
-              >Acquired active and passive immunity</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>12. "The reason newborn babies are protected from bacterial infections for the first six months of life is due to maternal transmission of:"</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question11" value="A" /><span
-               id="id11" > IgG
-</span></label> </li>
-            <li><label ><input type="radio" name="question11" value="B" /><span
-                > IgA</span ></label > </li>
-            <li> <label ><input type="radio" name="question11" value="C" /><span
-                 >IgM</span></label></li>
-            <li> <label ><input type="radio" name="question11" value="D" /><span
-                 >IgE </span ></label > </li>
-        </ul>
-    </li>
-  <h4>13. "  The nurse is made aware of the possibility of anaphylactic shock immediately after a patient has received penicillin intramuscularly by the development of "</h4>
-        <ul class="choices">
-             <li> <label ><input type="radio" name="question12" value="A" /><span
-               id="id12"   >Edema and itching at the injection site.</span ></label></li>
-            <li> <label><input type="radio" name="question12" value="B" /><span
-                 >Sneezing and itchy nose and eyes.</span></label></li>
-            <li> <label><input type="radio" name="question12" value="C" /><span
-                 >A wheal and flare reaction at the injection site.</span></label></li>
-            <li><label><input type="radio" name="question12" value="D" /><span
-               >Chest tightness and production of thick sputum </span></label ></li>
-        </ul>
-    </li>
-  ____________
-    <h4>14 "  Testing for HIV infection usually involves: "</h4>
-        <ul class="choices">
-            <li><label><input type="radio" name="question13" value="A" /><span
-                >Laboratory analysis of blood to detect HIV antigen.</span></label></li>
-           <li><label><input type="radio" name="question13" value="B" /><span
-                >Electrophoretic analysis of HIV antigen in plasma.</span></label> </li>
-           <li><label><input type="radio" name="question13" value="C" /><span
-              id="id13"   >Laboratory analysis of blood to detect HIV antibodies.</span></label></li>
-           <li><label><input type="radio" name="question13" value="D" /><span
-                > Lymphatic tissue analysis for the presence of HIV RNA. </span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>15. "Antiretroviral drugs are used to "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question14" value="A" /><span
-                > Cure acute HIV infection.</span></label></li>
-            <li><label><input type="radio" name="question14" value="B" /><span
-              id="id14"   > Decrease the amount of viral RNA.</span></label></li>
-            <li> <label><input type="radio" name="question14" value="C" /><span
-                 >Treat opportunistic diseases.
-</span></label > </li>
-            <li><label><input type="radio" name="question14" value="D" /><span
-                 > Decreases pain and symptoms of terminal illness.</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>16. " What is the most appropriate nursing intervention to help an HIV-infected patient adhere to a treatment regimen?  "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question15" value="A" /><span
-                 >Give a box of pills to the patient each week.</span></label> </li>
-            <li><label ><input type="radio" name="question15" value="B" /><span
-                > Give the patient a video and a brochure to watch and read at
-home</span ></label > </li>
-            <li> <label ><input type="radio" name="question15" value="C" /><span
-                > Tell the patient that the side effects of the drugs are 
-harmful but go away after a while.</span></label></li>
-            <li> <label ><input type="radio" name="question15" value="D" /><span
-                id="id15" >Assess the patient s routines and find cues for adherence appropriate to their situation.</span ></label > </li>
-        </ul>
-    </li>
- <h4>17.  "which  the statements below describes the pathogenesis of HIV infection:"</h4>
-        <ul class="choices">
-            <li> <label ><input type="radio" name="question16" value="A" /><span
-                 >The virus replicates primarily in B cells before spreading to CD4+ T cells
-</span ></label></li>
-            <li> <label><input type="radio" name="question16" value="B" /><span
-                 >Infection of monocytes can occur, but antibodies rapidly destroy these cells.
-</span></label></li>
-            <li> <label><input type="radio" name="question16" value="C" /><span
-                 id="id16">The immune system is primarily compromised by the widespread destruction of CD4+ T cells.</span></label></li>
-            <li><label><input type="radio" name="question16" value="D" /><span
-                  > A long period of dormancy develops during which HIV cannot be found in the blood and viral replication is low. </span></label ></li>
-        </ul>
-    </li>
-  ____________
-    <h4>18. "  What of the following advice nurse can give to the patient receiving radiotherapy or chemotherapy to encourage the patient. " </h4>
-        <ul class="choices">
-            <li><label><input type="radio" name="question17" value="A" /><span
-              > Effective contraceptive methods must be used for the rest of the patient s life. </span></label></li>
-           <li><label><input type="radio" name="question17" value="B" /><span
-                >if nausea and vomiting occur during treatment, the treatment plan will be changed. </span></label> </li>
-           <li><label><input type="radio" name="question17" value="C" /><span
-               id="id17"  >  After successful treatment, a return to the person s previous functional level can be expected.</span></label></li>
-           <li><label><input type="radio" name="question17" value="D" /><span
-                > the fatigue-depression-fatigue cycle that can occur during treatment can be reduced by limiting activity.</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>19. "  During postoperative care of a 76-year-old patient, the nurse carefully monitors the patient's entry and exit, knowing that the patient is at risk for fluid and electrolyte imbalance, primarily because: "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question18" value="A" /><span
-                 >Elderly people have a thirst-altering mechanism and need to be reminded to drink water.</span></label></li>
-            <li><label><input type="radio" name="question18" value="B" /><span
-                > older adults than in younger adults older adults than in younger adults.
-
-</span></label></li>
-            <li> <label><input type="radio" name="question18" value="C" /><span
-                > Older adults are more likely than younger adults to lose extracellular fluid during surgical procedures.
-
-</span></label > </li>
-            <li><label><input type="radio" name="question18" value="D" /><span
-                  id="id18"  > Small fluid losses are more important because body fluids make up only about 50% of body weight in older people.</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>20. "Which of the following manifestations should the nurse be aware of in a patient receiving a diuretic?"</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question19" value="A" /><span
-                >Restlessness</span></label> </li>
-            <li><label ><input type="radio" name="question19" value="B" /><span
-                >  Paresthesias and irritability</span ></label > </li>
-            <li> <label ><input type="radio" name="question19" value="C" /><span
-              id="id19"    > Weak, irregular pulse and weak muscle tone</span></label></li>
-            <li> <label ><input type="radio" name="question19" value="D" /><span
-                > Increased blood pressure and muscle spasms</span ></label > </li>
-        </ul>
-    </li>
-     </li>
-</ul>
-
-<button class="view-results" onclick="returnScore()",onclick="color()">View Result </button>
-<span id="myresults" class="my-results">Your Score</span>
-<button onclick="color();"> VIEW ANSUERED PAPER</button>
-
-
-
-<script>
-var answers = ["C", "B", "C", "B", "B", "D", "D", "B", "A", "D", 
-               "A", "A", "A", "C", "B", "D", "C", "C", "D", "C",],
-    tot = answers.length;
-function getCheckedValue(radioName) {
-    var radios = document.getElementsByName(radioName);
-    for (var y = 0; y < radios.length; y++)
-        if (radios[y].checked) return radios[y].value;
-}
-function getScore() {
-    var score = 0;
-    for (var i = 0; i < tot; i++)
-        if (getCheckedValue("question" + i) === answers[i]) score += 1;
-    return score;
-}
-function returnScore() {
-    document.getElementById("myresults").innerHTML =
-        "Score: " + getScore() + "/" + tot;
-    if (getScore() > 2) {
-        console.log("Bravo");
-    }
-}
-function color() {
-document.getElementById('id0').style.color = 'red';
-document.getElementById('id1').style.color = 'red';
-document.getElementById('id2').style.color = 'red';
-document.getElementById('id3').style.color = 'red';
-document.getElementById('id4').style.color = 'red';
-document.getElementById('id5').style.color = 'red';
-  document.getElementById('id6').style.color = 'red';
-document.getElementById('id7').style.color = 'red';
-document.getElementById('id8').style.color = 'red';
-document.getElementById('id9').style.color = 'red';
-document.getElementById('id10').style.color = 'red';
-document.getElementById('id11').style.color = 'red';
-  document.getElementById('id12').style.color = 'red';
-document.getElementById('id13').style.color = 'red';
-document.getElementById('id14').style.color = 'red';
-document.getElementById('id15').style.color = 'red';
-  document.getElementById('id16').style.color = 'red';
-document.getElementById('id17').style.color = 'red';
-document.getElementById('id18').style.color = 'red';
-document.getElementById('id19').style.color = 'red';
-document.getElementById('id20').style.color = 'red';
-     }
-
-var time=document.getElementsByClassName("timer")
- 
- var timings=1200;
- var i=0;
-     var myInterval = setInterval(Timeout, 1000);
-    function Timeout(){
-     
-        time[0].innerHTML=`${(timings*1200-i)%1200}`;
-         
-i++;
     }
 
+    // --- 2. FIREBASE & QUIZ ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+
+  const quizData = [
+{
+number: 1,
+question: "Lors de l’examen clinique de l’abdomen, quel est l’ordre correct des étapes de l’évaluation physique ?",
+options: [
+"Inspection, palpation, percussion, auscultation",
+"Inspection, percussion, auscultation, palpation",
+"Inspection, auscultation, percussion, palpation",
+"Auscultation, percussion, palpation"
+],
+answer: 2,
+image: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Abdominal_exam.jpg",
+referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK553214/",
+explanation: "L’évaluation de l’abdomen suit un ordre particulier différent des autres systèmes corporels. Habituellement l’examen physique suit l’ordre inspection, palpation, percussion puis auscultation. Cependant dans l’examen abdominal, l’auscultation doit être faite avant la palpation et la percussion. La raison est que la palpation et la percussion peuvent modifier les bruits intestinaux en stimulant le péristaltisme. Si l’infirmier palpe avant d’ausculter, les bruits intestinaux observés peuvent être artificiellement modifiés et l’évaluation clinique devient moins fiable."
+},
+
+{
+number: 2,
+question: "Dans quelle situation l’infirmier doit-il réaliser une évaluation ciblée (focused assessment) ?",
+options: [
+"Lorsqu’un patient nie tout problème de santé",
+"Lorsqu’un patient signale un nouveau symptôme",
+"Lorsqu’un problème ancien doit être réévalué",
+"Lors d’un contrôle de routine"
+],
+answer: 1,
+image: "https://upload.wikimedia.org/wikipedia/commons/2/2e/Nurse_patient_assessment.jpg",
+referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK539845/",
+explanation: "Une évaluation ciblée est réalisée lorsqu’un symptôme spécifique ou un problème particulier apparaît. Contrairement à l’évaluation complète qui examine tous les systèmes du corps, l’évaluation ciblée se concentre sur une zone précise ou un symptôme particulier. Lorsqu’un patient signale un nouveau symptôme, l’infirmier doit rapidement investiguer ce problème afin d’identifier sa cause et prévenir les complications."
+},
+
+{
+number: 3,
+question: "Les interventions infirmières visant la promotion de la santé chez les personnes âgées se concentrent principalement sur :",
+options: [
+"La gestion des maladies",
+"Le contrôle des symptômes",
+"L’enseignement de comportements favorables à la santé",
+"L’amélioration de la longévité uniquement par la nutrition"
+],
+answer: 2,
+image: "https://upload.wikimedia.org/wikipedia/commons/8/87/Elderly_health_promotion.jpg",
+referenceLink: "https://www.who.int/news-room/fact-sheets/detail/ageing-and-health",
+explanation: "La promotion de la santé chez les personnes âgées vise à maintenir l’autonomie et prévenir les maladies. Les infirmiers encouragent l’activité physique, l’alimentation équilibrée, la prévention des chutes et l’adhésion aux traitements. L’objectif principal est de maintenir la qualité de vie et la capacité fonctionnelle."
+},
+
+{
+number: 4,
+question: "Comment la douleur est-elle définie selon les principes modernes de la médecine ?",
+options: [
+"Une création de l’imagination",
+"Une expérience subjective désagréable",
+"Une simple réponse neurologique",
+"Une réaction exagérée à un stimulus"
+],
+answer: 1,
+image: "https://upload.wikimedia.org/wikipedia/commons/5/5f/Pain_scale.jpg",
+referenceLink: "https://www.iasp-pain.org/resources/terminology/",
+explanation: "La douleur est définie comme une expérience sensorielle et émotionnelle désagréable associée à une lésion réelle ou potentielle. Elle est subjective, ce qui signifie que seule la personne qui la ressent peut réellement l’évaluer. C’est pourquoi les professionnels de santé doivent toujours prendre au sérieux la description de la douleur par le patient."
+},
+
+{
+number: 5,
+question: "Quelle méthode représente un exemple de technique de distraction utilisée pour soulager la douleur ?",
+options: [
+"Dormir avec le patient",
+"La musique",
+"L’exercice intense",
+"Le biofeedback"
+],
+answer: 1,
+image: "https://upload.wikimedia.org/wikipedia/commons/0/0d/Music_therapy.jpg",
+referenceLink: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5435674/",
+explanation: "La distraction est une méthode non pharmacologique utilisée pour diminuer la perception de la douleur. Elle consiste à détourner l’attention du patient vers une autre activité comme écouter de la musique, regarder la télévision ou discuter. La musique est particulièrement efficace car elle diminue l’anxiété et influence la perception cérébrale de la douleur."
+},
+
+{
+number: 6,
+question: "Quelle est l’une des responsabilités importantes de l’infirmier dans la prise en charge de la douleur ?",
+options: [
+"Laisser le patient seul",
+"Aider le patient à cacher la douleur",
+"Croire ce que le patient dit à propos de sa douleur",
+"Éliminer totalement la douleur du patient"
+],
+answer: 2,
+image: "https://upload.wikimedia.org/wikipedia/commons/3/3f/Nurse_pain_assessment.jpg",
+referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK470286/",
+explanation: "La douleur étant subjective, l’infirmier doit toujours croire la description du patient. Le rôle infirmier est d’évaluer la douleur, administrer les traitements prescrits et surveiller leur efficacité. Il n’est pas toujours possible d’éliminer totalement la douleur mais il est essentiel de la soulager autant que possible."
+},
+
+{
+number: 7,
+question: "Une infirmière pense que tous les patients ayant la même lésion devraient ressentir la même intensité de douleur. Que reflète cette idée ?",
+options: [
+"Une bonne compréhension de la douleur",
+"Une théorie scientifique correcte",
+"Aucun impact sur les soins",
+"Un manque de connaissance des mécanismes de la douleur"
+],
+answer: 3,
+image: "https://upload.wikimedia.org/wikipedia/commons/9/98/Pain_management.jpg",
+referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK470286/",
+explanation: "La perception de la douleur varie énormément entre les individus en raison de facteurs biologiques, psychologiques et culturels. Deux personnes ayant la même lésion peuvent ressentir des niveaux de douleur très différents. Penser que la douleur devrait être identique reflète une mauvaise compréhension de la physiologie de la douleur."
+},
+
+{
+number: 8,
+question: "Quel médicament est un analgésique non opioïde utilisé pour traiter une douleur légère ?",
+options: [
+"Oxycodone",
+"Ibuprofène",
+"Lorazépam",
+"Morphine"
+],
+answer: 1,
+image: "https://upload.wikimedia.org/wikipedia/commons/4/46/Ibuprofen_tablets.jpg",
+referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK547742/",
+explanation: "L’ibuprofène est un anti-inflammatoire non stéroïdien utilisé pour traiter la douleur légère à modérée. Les opioïdes comme l’oxycodone ou la morphine sont réservés aux douleurs plus sévères. Le lorazépam est un anxiolytique et non un analgésique."
+},
+
+{
+number: 9,
+question: "Chez un patient de 80 ans recevant des soins palliatifs pour insuffisance cardiaque, quel est l’objectif principal des soins ?",
+options: [
+"Améliorer la qualité de vie",
+"Évaluer l’adaptation à la maladie",
+"Éduquer la famille",
+"Réduire uniquement les symptômes"
+],
+answer: 0,
+image: "https://upload.wikimedia.org/wikipedia/commons/6/6e/Palliative_care.jpg",
+referenceLink: "https://www.who.int/news-room/fact-sheets/detail/palliative-care",
+explanation: "Les soins palliatifs visent principalement à améliorer la qualité de vie des patients atteints de maladies graves. Ils incluent le contrôle de la douleur, le soutien psychologique et l’accompagnement du patient et de sa famille."
+},
+
+{
+number: 10,
+question: "Un père atteint d’une maladie récessive liée au chromosome X et une mère saine auront quel type de transmission génétique ?",
+options: [
+"Les fils seront porteurs",
+"Tous les enfants seront porteurs",
+"Les filles seront porteuses",
+"Aucun enfant ne sera porteur"
+],
+answer: 2,
+image: "https://upload.wikimedia.org/wikipedia/commons/6/6a/X-linked_recessive.svg",
+referenceLink: "https://medlineplus.gov/genetics/",
+explanation: "Dans les maladies récessives liées à l’X, le père transmet son chromosome X uniquement à ses filles et son chromosome Y à ses fils. Ainsi toutes les filles deviennent porteuses du gène muté alors que les fils ne reçoivent pas ce chromosome X du père."
+},
+
+{
+number: 11,
+question: "Quel type d’immunité est obtenu après une vaccination ?",
+options: [
+"Immunité acquise active",
+"Immunité acquise passive",
+"Immunité innée",
+"Immunité mixte"
+],
+answer: 0,
+image: "https://upload.wikimedia.org/wikipedia/commons/3/3f/Vaccine.jpg",
+referenceLink: "https://www.cdc.gov/vaccines/",
+explanation: "La vaccination stimule le système immunitaire afin qu’il produise ses propres anticorps contre un antigène spécifique. Cette réponse immunitaire est appelée immunité acquise active car l’organisme produit lui-même les anticorps."
+},
+
+{
+number: 12,
+question: "Pourquoi les nouveau-nés sont-ils protégés contre certaines infections durant les premiers mois de vie ?",
+options: [
+"IgG maternelles",
+"IgA",
+"IgM",
+"IgE"
+],
+answer: 0,
+image: "https://upload.wikimedia.org/wikipedia/commons/5/5a/Antibody_IgG.png",
+referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK27144/",
+explanation: "Les anticorps IgG maternels traversent le placenta pendant la grossesse et protègent le nouveau-né pendant les premiers mois de vie contre certaines infections bactériennes et virales."
+},
+
+{
+number: 13,
+question: "Quel signe peut indiquer rapidement un choc anaphylactique après une injection de pénicilline ?",
+options: [
+"Œdème et démangeaisons au site d’injection",
+"Éternuements",
+"Rougeur légère",
+"Toux productive"
+],
+answer: 0,
+image: "https://upload.wikimedia.org/wikipedia/commons/7/7f/Anaphylaxis.png",
+referenceLink: "https://www.cdc.gov/anaphylaxis/",
+explanation: "Le choc anaphylactique est une réaction allergique sévère et rapide. Les premiers signes peuvent inclure démangeaisons, œdème, urticaire et difficulté respiratoire. Une prise en charge immédiate est nécessaire."
+},
+
+{
+number: 14,
+question: "Le dépistage standard de l’infection par le VIH consiste principalement à :",
+options: [
+"Détecter l’antigène VIH",
+"Analyse électrophorétique",
+"Détecter les anticorps anti-VIH",
+"Analyse de l’ARN dans les ganglions"
+],
+answer: 2,
+image: "https://upload.wikimedia.org/wikipedia/commons/4/4c/HIV_test.jpg",
+referenceLink: "https://www.who.int/hiv/topics/testing/en/",
+explanation: "La plupart des tests de dépistage du VIH recherchent les anticorps produits par le système immunitaire contre le virus. Ces tests sont généralement effectués sur un échantillon de sang."
+},
+
+{
+number: 15,
+question: "Quel est l’objectif principal des médicaments antirétroviraux (ARV) ?",
+options: [
+"Guérir l’infection VIH",
+"Diminuer la quantité d’ARN viral",
+"Traiter toutes les infections opportunistes",
+"Supprimer la douleur"
+],
+answer: 1,
+image: "https://upload.wikimedia.org/wikipedia/commons/6/63/Antiretroviral_drugs.jpg",
+referenceLink: "https://www.who.int/hiv/topics/treatment/en/",
+explanation: "Les ARV ne guérissent pas le VIH mais ils réduisent la réplication virale dans l’organisme. Cela diminue la charge virale, améliore l’immunité et réduit le risque de transmission."
+},
+
+{
+number: 16,
+question: "Quelle stratégie aide le plus un patient VIH à suivre correctement son traitement ?",
+options: [
+"Donner simplement les médicaments",
+"Donner une brochure",
+"Minimiser les effets secondaires",
+"Évaluer la routine quotidienne du patient"
+],
+answer: 3,
+image: "https://upload.wikimedia.org/wikipedia/commons/5/56/HIV_care.jpg",
+referenceLink: "https://www.who.int/hiv/topics/adherence/en/",
+explanation: "Comprendre la routine quotidienne du patient permet d’intégrer la prise de médicaments dans ses habitudes de vie, améliorant ainsi l’adhérence thérapeutique."
+},
+
+{
+number: 17,
+question: "Quel mécanisme principal explique la progression de l’infection par le VIH ?",
+options: [
+"Destruction des lymphocytes B",
+"Destruction massive des lymphocytes CD4",
+"Destruction des globules rouges",
+"Absence totale de réplication virale"
+],
+answer: 1,
+image: "https://upload.wikimedia.org/wikipedia/commons/8/8a/HIV_replication_cycle.svg",
+referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK559119/",
+explanation: "Le VIH infecte principalement les lymphocytes CD4. La destruction progressive de ces cellules affaiblit le système immunitaire et expose le patient aux infections opportunistes."
+},
+
+{
+number: 18,
+question: "Quel message peut encourager un patient recevant chimiothérapie ou radiothérapie ?",
+options: [
+"Vous ne pourrez jamais reprendre une vie normale",
+"Vous devrez éviter toute activité",
+"Après traitement réussi, une récupération fonctionnelle est possible",
+"Les effets secondaires seront permanents"
+],
+answer: 2,
+image: "https://upload.wikimedia.org/wikipedia/commons/6/63/Chemotherapy.jpg",
+referenceLink: "https://www.cancer.gov/about-cancer/treatment/types/chemotherapy",
+explanation: "De nombreux patients peuvent reprendre une vie normale après un traitement réussi. L’encouragement et l’éducation sont essentiels pour soutenir les patients pendant la thérapie."
+},
+
+{
+number: 19,
+question: "Pourquoi les personnes âgées sont-elles plus à risque de déséquilibre hydrique après chirurgie ?",
+options: [
+"Elles boivent moins",
+"Elles ont moins de liquide corporel total",
+"Elles perdent plus de sang",
+"Elles mangent moins"
+],
+answer: 1,
+image: "https://upload.wikimedia.org/wikipedia/commons/3/37/Fluid_balance.jpg",
+referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK534841/",
+explanation: "Chez les personnes âgées, l’eau corporelle totale représente environ 50 % du poids corporel contre environ 60 % chez les adultes jeunes. Ainsi même de petites pertes de liquide peuvent provoquer des déséquilibres importants."
+},
+
+{
+number: 20,
+question: "Quel signe peut apparaître chez un patient recevant un diurétique ?",
+options: [
+"Agitation",
+"Paresthésies",
+"Pouls faible et irrégulier",
+"Hypertension"
+],
+answer: 2,
+image: "https://upload.wikimedia.org/wikipedia/commons/2/2c/Diuretics.jpg",
+referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK470316/",
+explanation: "Les diurétiques peuvent provoquer une perte de potassium (hypokaliémie). Cela peut entraîner faiblesse musculaire, arythmies cardiaques et pouls irrégulier."
+}
+];
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    ${data.image ? `<img src="${data.image}" class="q-img" id="img-${i}">` : ''}
+                    <div style="font-weight:700; margin-bottom:15px;">${i+1}. ${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">
+                        💡 <b>Explanation:</b> ${data.explanation}<br>
+                        ${data.reference ? `<a href="${data.reference}" target="_blank" class="ref-link">📖 Read Reference</a>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid, score: score, total: quizData.length,
+                percent: percent, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        
+        // Add class to show images and explanation
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 </script>
-<script>
-function switchMode() {
-  let moon = document.getElementById ("moon");
-    if(moon.className=="moon"){
-      moon.className="sun";
-      document.body.style.backgroundColor = "#141D26";
-      document.body.style.color = "#fff";
-    }
-  else {
-    moon.className ="moon";
-    document.body.style.backgroundColor = "#fff";
-    document.body.style.color = "#000";
-  }
-}
-</script>
 
-<footer>
-	  <div class="footer-content">
-	    <div>
-			 <p> <b>Reach us here:</b>
-			   <ul>
-			     <li>Phone: <a href="tel:+250780382909">Call </a></li>
-			     <li>Email: <a href="mailto:rhealthzone123@gmail.com">Send </a></li>
-			     <li>SMS: <a href="smsto:+250780382909">Send</a></li>
-			     <li>Website: <a href="www.rhealthzone.com">Web</a></li></li>
-			     <li>Location: <a href="#">Kigali, Rwanda</a></li>
-			   </ul>
-	    </div>
-	    <div>
-		     <h3>About us</h3>
-			 <p>Our Aim is to help a student Nurse &Midwife who wish to pass Exam, and other Related to Health</p>
-	    </div>
-	  </div>
-   <br>
-  <h2>Help Us if you got this App Us helpfull ,
-  we are Non profit, Give us a tip >100 RWF<a href="tel:*182*8*1*128779*500%23 "><button>Donate 500RWF</button></a></h2>
-  </br>
-	  <div id="copyright">
-		 Copyright © 2023 <a href="">R-HEALTHzone</a>. All rights reserved
-	  </div>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 
-desiner:<a href="http://bitly.ws/x8Ec">RUPA Aime</a>
-  under RBGroup
-	</footer>
-
-<!DOCTYPE html>
-<html>
-<head>
-  <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
-  <title></title>
-  
-  <style>
-@import url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.6.3/css/font-awesome.css);
-
-a, a:hover {
-  text-decoration: none;
-}
-
-.socialbtns, .socialbtns ul, .socialbtns li {
-  margin: 0;
-  padding: 5px;
-}
-
-.socialbtns li {
-    list-style: none outside none;
-    display: inline-block;
-}
-
-.socialbtns .fa {
-  width: 30px;
-    height: 40px;
-  color: #000;
-  background-color: #FFF;
-  border: 1px solid #000;
-  padding-top: 12px;
-  border-radius: 22px;
-  -moz-border-radius: 22px;
-  -webkit-border-radius: 22px;
-  -o-border-radius: 22px;
-}
-
-.socialbtns .fa:hover {
-  color: #ffffff;
-  background-color: #000;
-  border: 1px solid #000;
-}
-
-
-Resources
-
-</style>
-</head>
-<body>
-<br/>
-<div align="center" class="socialbtns">
-<ul>
-<li><a href="https://www.facebook.com/RHealthZone?mibextid=b06tZ0" class="fa fa-lg fa-facebook"></a> 
-</li>
-<li>  <a href="https://twitter.com/RHealthZone_?t=--Sss3PUb9cKUq6SgmZtdw&s=09" class="fa fa-lg fa-twitter"></a>
-</li>
-<li><a href="https://www.linkedin.com/company/r-healthzone/" class="fa fa-lg fa-linkedin"></a> 
-</li>
-<li> <a href="https://instagram.com/rhealthzone?igshid=MzNlNGNkZWQ4Mg==" class="fa fa-lg fa-instagram"></a>
-</li>
-<li><a href="https://youtube.com/@R-HEALTHzone" class="fa fa-lg fa-youtube"></a></li>
-</ul>
-</div>
 </body>
 </html>
-
-    
-<!DOCTYPE html>
-
-<html>
-<head>
-  <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
-  <title>back to top</title>
-  <style>
-  #myBtn {
-  display: none; /* Hidden by default */
-  position: fixed; /* Fixed/sticky position */
-  bottom: 20px; /* Place the button at the bottom of the page */
-  right: 30px; /* Place the button 30px from the right */
-  z-index: 99; /* Make sure it does not overlap */
-  border: none; /* Remove borders */
-  outline: none; /* Remove outline */
-  background-color: orange; /* Set a background color */
-  color: white; /* Text color */
-  cursor: pointer; /* Add a mouse pointer on hover */
-  padding: 15px; /* Some padding */
-  border-radius: 10px; /* Rounded corners */
-  font-size: 18px; /* Increase font size */
-}
-
-#myBtn:hover {
-  background-color: #555; /* Add a dark-grey background on hover */
-}
-  </style>
-</head>
-<body>
-  <button onclick="topFunction()" id="myBtn" title="Go to top">^</button>
-</body>
-<script>
-// Get the button:
-let mybutton = document.getElementById("myBtn");
-
-// When the user scrolls down 20px from the top of the document, show the button
-window.onscroll = function() {scrollFunction()};
-
-function scrollFunction() {
-  if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
-    mybutton.style.display = "block";
-  } else {
-    mybutton.style.display = "none";
-  }
-}
-
-// When the user clicks on the button, scroll to the top of the document
-function topFunction() {
-  document.body.scrollTop = 0; // For Safari
-  document.documentElement.scrollTop = 0; // For Chrome, Firefox, IE and Opera
-}
-</script>
-</html>
-    
-
