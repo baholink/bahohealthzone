@@ -1,843 +1,563 @@
-
 <!DOCTYPE html>
 <html lang="en">
- 
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css">
-  <style>
-  /* Style the header */
-.header {
-  padding: 5px 10px;
-  background: #555;
-  color: #f1f1f1;
-}
-
-/* Page content */
-.content {
-  padding: 16px;
-}
-
-/* The sticky class is added to the header with JS when it reaches its scroll position */
-.sticky {
-  position: fixed;
-  top: 0;
-  width: 100%
-}
-
-/* Add some top padding to the page content to prevent sudden quick movement (as the header gets a new position at the top of the page (position:fixed and top:0) */
-.sticky + .content {
-  padding-top: 100px;
-}
-  
-  div.scrollmenu {
-  background-color: #333;
-  overflow: auto;
-  white-space: nowrap;
-}
-
-div.scrollmenu a {
-  display: inline-block;
-  color: white;
-  text-align: center;
-  padding: 10px;
-  text-decoration: none;
-}
-div.scrollmenu a:hover {
-  background-color: #777;}
-  
-  
-  body {
-transition: 1.5s;
-}
-.night-toggle {
-width: 33px;
-height: 33px;
-right: 20px;
-top: 20px;
-position: absolute;
-}
-.night-toggle:hover{
-  cursor: pointer;
-}
-.moon {
-  background-color: orange;
-  box-shadow: -6px 1px 0 3px #275e8e;
-  border-left:3px solid #27476D;
-  border-radius:50%;
-  width: 20px;
-  height: 20px;
-  margin-left:8px;
-  margin-top:0px;
-  transition: 2s;
-}
-.sun {
-  background-color: #fdd462;
-  box-shadow: 2px 0px 0px 1px #D19C29;
-  border-radius:50%;
-  width: 26px;
-  height: 26px;
-  transition: 2s;
-}
-
-/* ----- optional ----- */
-.break {
-  flex-basis: 100%;
-  height: 0;
-}
-.opt {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content:center;
-  font-family: sans-serif;
-  margin-top:5%;
-  text-align:center;
-}
-  
-  
-  
-  html {
-    box-sizing: border-box;
-}
-*,
-*:before,
-*:after {
-    box-sizing: inherit;
-}
-body {
-    font-family: sans-serif;
-    padding: 1rem;
-    background-color: lightgreen;
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
     
-}
-.quiz,
-.choices {
-    list-style-type: none;
-    padding: 0;
-}
-.choices li {
-    margin-bottom: 5px;
-}
-.choices label {
-    display: flex;
-    align-items: center;
-}
-.choices label,
-input[type="radio"] {
-    cursor: pointer;
-}
-input[type="radio"] {
-    margin-right: 8px;
-}
-.view-results {
-    padding: 1rem;
-    cursor: pointer;
-    font-size: inherit;
-    color: white;
-    background: teal;
-    border-radius: px;
-    margin-right: 5px;
-}
-  button{ 
-                color:#fff;
-                background: #ff6699;
-                
-                border: none;
-                font-weight: bold;
-                font-size: inherit;
-                
-               
-  border: none;
-  color: black;
-  padding: 10px 20px;
-  text-align: center;
-  text-decoration: none;
-  display: inline-block;
-  margin: 4px 2px;
-  cursor: pointer;
-  border-radius: 16px;
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; top: 0 !important; }
+        
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
 
-      }
-.my-results {
-    padding: 1rem;
-    border: 1px solid goldenrod;
-}
-  
-  #top-navigation a#logo 
-  {background-color:### 49C9D3; 
-    padding: 1.65em 2em; /*top-bottom left-right */margin-top: -5px; 
-    position:relative;
-    font-family: 'sans-serif';
-}
-  
-  footer .footer-content {
-	padding: 2% 3%;
-	background: rgb(100,100,100);
-	display: flex;
-	flex-direction: row;
-	justify-content: space-between;
-}
-footer .footer-content div {
-	width: 45%;
-	padding: 0 1%;
-	display: flex;
-	flex-direction: column;
-}
-#copyright {
-	padding: 2%;
-	color: #fff;
-	background: #000;
-	text-align: center;
-}
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .lang-selector { display: flex; gap: 5px; background: #f1f5f9; padding: 4px; border-radius: 12px; }
+        .lang-btn { padding: 6px 10px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 11px; font-weight: 800; color: #64748b; }
+        .lang-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
 
-  .timer{
-    color: brack;
-font-size:20px;
-font-weight: bolder;
-border:1px solid white;
-padding:20px;
-border-radius:20%;
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        
+        /* Hidden images by default */
+        .q-img { display: none; width: 100%; max-height: 350px; object-fit: contain; margin-bottom: 15px; border-radius: 10px; background: #f8fafc; }
+        
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .review-mode .q-img { display: block; } /* Show images only in review mode */
+        
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .ref-link { display: inline-block; margin-top: 10px; color: var(--primary); text-decoration: none; font-weight: 600; }
+        
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div class="lang-selector">
+            <button class="lang-btn" id="btn-en" onclick="changeLang('en')">EN</button>
+            <button class="lang-btn" id="btn-fr" onclick="changeLang('fr')">FR</button>
+            <button class="lang-btn" id="btn-sw" onclick="changeLang('sw')">SW</button>
+            <button class="lang-btn" id="btn-rw" onclick="changeLang('rw')">RW</button>
+        </div>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    // --- 1. LANGUAGE PERSISTENCE ---
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'en,fr,sw,rw', autoDisplay: false}, 'google_translate_element');
+        setTimeout(() => {
+            const savedLang = localStorage.getItem('preferredLang') || 'en';
+            changeLang(savedLang);
+        }, 1000);
     }
-  
-  </style/>
-<div class="header" id="myHeader">
-     R-HEALTHzone
-<div class="scrollmenu">
-  <a href="go:HOME">Home</a>
-  <a href="go:QUIZ">Quiz</a>  
-  <a href="go:CHAT">Chat</a>
-  <a href="go:TOOLS">Tools</a>
-  <a href="go:TOPIC">Topic</a>
-  <a href="http://action_profile">profile</a>
-  <a href="go:ABOUT">About</a>  
-  <a href="go:CONTACT">Contact</a>
-  <a href="#custom">More...</a>
-  
-</div>
-</div>
-  <script>
-// When the user scrolls the page, execute myFunction
-window.onscroll = function() {myFunction()};
 
-// Get the header
-var header = document.getElementById("myHeader");
-
-// Get the offset position of the navbar
-var sticky = header.offsetTop;
-
-// Add the sticky class to the header when you reach its scroll position. Remove "sticky" when you leave the scroll position
-function myFunction() {
-  if (window.pageYOffset > sticky) {
-    header.classList.add("sticky");
-  } else {
-    header.classList.remove("sticky");
-  }
-}
-</script>
- 
-    <p>
-       You need Internet to Translate this page in
-        your preferred language:
-    </p>
- 
-    <div id="google_translate_element"></div>
- 
-    <script type="text/javascript">
-        function googleTranslateElementInit() {
-            new google.translate.TranslateElement(
-                {pageLanguage: 'en'},
-                'google_translate_element'
-            );
+    function changeLang(langCode) {
+        const selectField = document.querySelector("select.goog-te-combo");
+        if (selectField) {
+            selectField.value = langCode;
+            selectField.dispatchEvent(new Event('change'));
+            localStorage.setItem('preferredLang', langCode);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + langCode).classList.add('active');
+        } else {
+            setTimeout(() => changeLang(langCode), 500);
         }
-    </script>
- 
-    <script type="text/javascript"
-            src=
-"https://translate.google.com/translate_a/element.js?
-cb=googleTranslateElementInit">
-    </script>
-
-<h5>Help Us if you got this App Us helpfull ,
-  we are Non profit, Give us a tip >100 RWF</h5><a href="tel:*182*8*1*128779*500%23"> <button>Donate 100 RWF</button></a>
-<body>
-  <div class="night-toggle" onClick="switchMode()">
-  <div id="moon" class="moon"></div>
-</div>
-
-<!-- optional -->
-<div class="opt">
-  <div class="break"></div>
-</div>
-
-  
-  <div class="timer"></div>
-</body>
-<li> Part 12</li>
-<button> 
-<b>you should ansuer and observe your scole Before view <u>ANSUERED PAPER</u></b></button>
-<div></div>
-<h3>this is multiple choise question that can help you to peform well
-  It contain 20 question, try it in 20 minuts
-</h3>
-<i>Choose the letter corresponding to the BEST answer (1 mark each)</i>
-<div></div>
-_______________________
-<class="quiz">
-    <h4>1. " The sole function of the nurse is to help patients, sick or healthy, 
-      to perform those activities which contribute to health or
-      its recovery (or peaceful death), without assistance, if they had the strength, will, or
-      knowledge and to do so in a way that helps them gain independence as quickly as possible.
-      This statement sets out the nursing definition of the following nursing theorist."</h4>
-        <ul class="choices">
-            <li> <label ><input type="radio" name="question0" value="A" /><span
-                >  Nightngale
-
-</span ></label></li>
-            <li> <label><input type="radio" name="question0" value="B" /><span
-               id="id0"  > Henderson
-</span></label></li>
-            <li> <label><input type="radio" name="question0" value="C" /><span
-                 > Abderah
-</span></label></li>
-            <li><label><input type="radio" name="question0" value="D" /><span
-                 >Orems</span></label ></li>
-        </ul>
-    </li>
-  ____________
-    <h4>2.  " The alleviation of suffering through the diagnosis and
-      treatment of the human response is the central role of 
-      the following health provider "</h4>
-        <ul class="choices">
-            <li><label><input type="radio" name="question1" value="A" /><span
-             id="id1"  > Registered Nurse
-</span></label></li>
-           <li><label><input type="radio" name="question1" value="B" /><span
-               >general practitioner
-
- </span></label> </li>
-           <li><label><input type="radio" name="question1" value="C" /><span
-               > medical specialist
-</span></label></li>
-           <li><label><input type="radio" name="question1" value="D" /><span
-               >medical psychologist
-</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>3. " The essential role of nursing practice is:"</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question2" value="A" /><span
-                >Provide patient-centered physiological care </span></label></li>
-            <li><label><input type="radio" name="question2" value="B" /><span
-               id="id2"  > Provide holistic patient-centered care 
-</span></label></li>
-            <li> <label><input type="radio" name="question2" value="C" /><span
-                >Provide patient-centered spiritual care</span></label > </li>
-            <li><label><input type="radio" name="question2" value="D" /><span
-                >Provide patient-centred social care.
-
-</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>4. "The patient-centered model of care refers to: "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question3" value="A" /><span
-              >Health care Involve the patient in health care decision-making in the medical treatment of her illness</span></label> </li>
-            <li><label ><input type="radio" name="question3" value="B" /><span
-               >  Health care Involving the patient s care decisions in medical diagnosis and treatment</span ></label > </li>
-            <li> <label ><input type="radio" name="question3" value="C" /><span
-            id="id3"   > Healthcare Involvement of patients and caregivers in healthcare
-decision-making and management of patient care</label></li>
-            <li> <label ><input type="radio" name="question3" value="D" /><span
-              >Health care Involvement of the patient in decision-making regarding care during the surgical procedure for her illness </span ></label > </li>
-        </ul>
-    </li>
-__________
-<h4>5." Long-term care: patient care for a period longer than:"</h4>
-        <ul class="choices">
-            <li> <label ><input type="radio" name="question4" value="A" /><span
-                  > 10 days
-</span ></label></li>
-            <li> <label><input type="radio" name="question4" value="B" /><span
-                 > 15 days</span></label></li>
-            <li> <label><input type="radio" name="question4" value="C" /><span
-                >20 days
-</span></label></li>
-            <li><label><input type="radio" name="question4" value="D" /><span
-               id="id4" > 30 days</span></label ></li>
-        </ul>
-    </li>
-  ____________
-    <h4>6. " Critical thinking nursing refers to:
-"</h4>
-        <ul class="choices">
-            <li><label><input type="radio" name="question5" value="A" /><span
-              >Memorize a list of facts or the steps of a procedure</span></label></li>
-           <li><label><input type="radio" name="question5" value="B" /><span
-             id="id5"  > The ability to solve problems by making sense of information.
-
-</span></label> </li>
-           <li><label><input type="radio" name="question5" value="C" /><span
-              > Multidisciplinary teamwork
-</span></label></li>
-           <li><label><input type="radio" name="question5" value="D" /><span
-             >Assist the patient to achieve optimal independence </span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>7. "The nursing process (approach of nursing care) includes: "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question6" value="A" /><span
-                 > Two phases</span></label></li>
-            <li><label><input type="radio" name="question6" value="B" /><span
-                  >  Three phases
-</span></label></li>
-            <li> <label><input type="radio" name="question6" value="C" /><span
-                 > Four phases
-</span></label > </li>
-            <li><label><input type="radio" name="question6" value="D" /><span
-                 id="id6"  > Five phases
-</span></label></li>
-        </ul>
-    </li>
-  ____________
-  <h4>8.  "The nursing diagnosis phase of the nursing process refers to: "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question7" value="A" /><span
-                > Identify the patient s signs and symptoms
- </span></label> </li>
-            <li><label ><input type="radio" name="question7" value="B" /><span
-                > Writing of the general state of health of the patient
-
-</span ></label > </li>
-            <li> <label ><input type="radio" name="question7" value="C" /><span
-               id="id7" > Identify and identify human responses to actual or potential health problems or life processes</span></label></li>
-            <li> <label ><input type="radio" name="question7" value="D" /><span
-                > Identifying and labeling independent human patient actions or life processes </span ></label > </li>
-        </ul>
-    </li>
-  <h4>9. "When planning a phase of the nursing process, a nurse performs the following tasks:
-"</h4>
-        <ul class="choices">
-            <li> <label ><input type="radio" name="question8" value="A" /><span
-                > Make a nursing diagnosis</span ></label></li>
-            <li> <label><input type="radio" name="question8" value="B" /><span
-                  > Develop patient outcomes or goals and identify nursing interventions to
-achieve diagnosis</span></label></li>
-            <li> <label><input type="radio" name="question8" value="C" /><span
-                 > Develop patient outcomes or goals and identify nursing interventions
-
-to obtain subjective and objective data</span></label></li>
-            <li><label><input type="radio" name="question8" value="D" /><span
-                id="id8" >Develop patient outcomes or goals and identify nursing interventions to 
-achieve the outcomes</span></label ></li>
-        </ul>
-    </li>
-  ____________
-    <h4>10.  "During the assessment, one phase of the nursing process is for a nurse to: "</h4>
-        <ul class="choices">
-            <li><label><input type="radio" name="question9" value="A" /><span
-                >Determine if the patient s diagnosis was made as a result ofnursing interventions.</span></label></li>
-           <li><label><input type="radio" name="question9" value="B" /><span
-                >Whether the nursing interventions were performed
-</span></label> </li>
-           <li><label><input type="radio" name="question9" value="C" /><span
-                > Determines whether the patient s subjective and objective complaints
-have been alleviated
-</span></label></li>
-           <li><label><input type="radio" name="question9" value="D" /><span
-              id="id9" > Determines whether patient outcomes have been achieved as a result of
-nursing interventions.
-</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>11. "If a nurse predicted that within 24 hours the patient will be pain free. During her assessment after 24 hours, she found that the patient was still in pain, she proceeded as follows:"</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question10" value="A" /><span
-              >Documenting and calling the doctor to see a patient</span></label></li>
-            <li><label><input type="radio" name="question10" value="B" /><span
-               > Ask the patient why the pain persists and call a doctor
-</span></label></li>
-            <li> <label><input type="radio" name="question10" value="C" /><span
-               > Repeat procedures and call a doctor</span></label > </li>
-            <li><label><input type="radio" name="question10" value="D" /><span
-              id="id10"  >Review steps in the nursing process to determine why not </span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>12. "Nursing delegation is the transfer of authority or responsibility to unlicensed individuals to perform a nursing task in a given situation. The following task can be delegated EXCEPT"</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question11" value="A" /><span
-               id="id11" > Patient assessment
-</span></label> </li>
-            <li><label ><input type="radio" name="question11" value="B" /><span
-                > Routine vital signs in stable patients, diet
-</span ></label > </li>
-            <li> <label ><input type="radio" name="question11" value="C" /><span
-                 >assist patients at mealtimes,
-</span></label></li>
-            <li> <label ><input type="radio" name="question11" value="D" /><span
-                 >outpatient stable patients,
- </span ></label > </li>
-        </ul>
-    </li>
-  <h4>13. " To characterize the health status of the community, a nurse would use the following health measures EXCEPT: "</h4>
-        <ul class="choices">
-             <li> <label ><input type="radio" name="question12" value="A" /><span
-                >birth and death rates,</span ></label></li>
-            <li> <label><input type="radio" name="question12" value="B" /><span
-                 >Life expectancy and access to care</span></label></li>
-            <li> <label><input type="radio" name="question12" value="C" /><span
-                 >Morbidity and mortality rates
-</span></label></li>
-            <li><label><input type="radio" name="question12" value="D" /><span
-               id="id12"  >Families and their financial resources </span></label ></li>
-        </ul>
-    </li>
-  ____________
-    <h4>14 "  A nurse will ensure that health equity is achieved when: "</h4>
-        <ul class="choices">
-            <li><label><input type="radio" name="question13" value="A" /><span
-                >Every woman has the opportunity to realize her health potential and no one is disadvantaged.</span></label></li>
-           <li><label><input type="radio" name="question13" value="B" /><span
-                > Every man has the opportunity to realize his health potential and no one is disadvantaged.</span></label> </li>
-           <li><label><input type="radio" name="question13" value="C" /><span
-              id="id13"   >Every person has the opportunity to realize their health potential and no one is disadvantaged.</span></label></li>
-           <li><label><input type="radio" name="question13" value="D" /><span
-                > Every child has the opportunity to realize their health
-potential and no one is disadvantaged. </span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>15. "Nurses play an important role in reducing health disparities. An important mechanism for doing this is to: "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question14" value="A" /><span
-                >Discourage the use of evidence-based practice guidelines.</span></label></li>
-            <li><label><input type="radio" name="question14" value="B" /><span
-                >Insist that patients adhere to vision 2020 health guidelines
-</span></label></li>
-            <li> <label><input type="radio" name="question14" value="C" /><span
-                 >Teach patients how to use the Internet to find resources related to their health.
-</span></label > </li>
-            <li><label><input type="radio" name="question14" value="D" /><span
-                id="id14"  > Actively listen and build relationships with patients and their families</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>16. " During the course of care, the assessment (examination) of the patient is carried out:
-"</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question15" value="A" /><span
-                 >At the initial contact with the client to identify the nursing diagnosis </span></label> </li>
-            <li><label ><input type="radio" name="question15" value="B" /><span
-                >At initial contact with the client to identify nursing interventions
-</span ></label > </li>
-            <li> <label ><input type="radio" name="question15" value="C" /><span
-                > At initial contact with the client to identify nursing goals
-</span></label></li>
-            <li> <label ><input type="radio" name="question15" value="D" /><span
-                id="id15" >At initial contact with the client and continuously throughout the nursing process.</span ></label > </li>
-        </ul>
-    </li>
- <h4>17.  "To diagnose the human response (problems) of the patient, a nurse should do the following: "</h4>
-        <ul class="choices">
-            <li> <label ><input type="radio" name="question16" value="A" /><span
-                 >Physical examination and patient history
-</span ></label></li>
-            <li> <label><input type="radio" name="question16" value="B" /><span
-                 >Physical examination and knowledge of the medical diagnosis
-</span></label></li>
-            <li> <label><input type="radio" name="question16" value="C" /><span
-                 >Interview and know the medical diagnosis</span></label></li>
-            <li><label><input type="radio" name="question16" value="D" /><span
-                id="id16"  > Patient history, interview and physical examination</span></label ></li>
-        </ul>
-    </li>
-  ____________
-    <h4>18. "  A nurse uses a mnemonic (PQRST) for: " </h4>
-        <ul class="choices">
-            <li><label><input type="radio" name="question17" value="A" /><span
-              > Laboratory investigation</span></label></li>
-           <li><label><input type="radio" name="question17" value="B" /><span
-                >Imaging survey</span></label> </li>
-           <li><label><input type="radio" name="question17" value="C" /><span
-               id="id17"  >  Symptom investigation</span></label></li>
-           <li><label><input type="radio" name="question17" value="D" /><span
-                > diagnosis of the patient</span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>19. " The following method can detect symptoms of diseases in the patient."</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question18" value="A" /><span
-                 >palpation</span></label></li>
-            <li><label><input type="radio" name="question18" value="B" /><span
-                > auscultation
-
-</span></label></li>
-            <li> <label><input type="radio" name="question18" value="C" /><span
-                id="id18"  > maintenance
-
-</span></label > </li>
-            <li><label><input type="radio" name="question18" value="D" /><span
-                  > inspection </span></label></li>
-        </ul>
-    </li>
-  ____________
-        <h4>20. "The medical history and physical examination of the patient provide the nurse with information intended primarily to:
-a) 
-b) 
-c) 
-d)  "</h4>
-        <ul class="choices">
-            <li> <label><input type="radio" name="question19" value="A" /><span
-                >Diagnose a medical problem.</span></label> </li>
-            <li><label ><input type="radio" name="question19" value="B" /><span
-                >  Investigate a patient's signs and symptoms.
-</span ></label > </li>
-            <li> <label ><input type="radio" name="question19" value="C" /><span
-                > Classify the patient's subjective and objective data.
-</span></label></li>
-            <li> <label ><input type="radio" name="question19" value="D" /><span
-               id="id19"   > Identify nursing diagnoses and collaboration issues.</span ></label > </li>
-        </ul>
-    </li>
-     </li>
-</ul>
-
-<button class="view-results" onclick="returnScore()",onclick="color()">View Result </button>
-<span id="myresults" class="my-results">Your Score</span>
-<button onclick="color();"> VIEW ANSUERED PAPER</button>
-
-
-
-<script>
-var answers = ["B", "A", "B", "C", "D", "B", "D", "C", "D", "D", 
-               "D", "A", "D", "C", "D", "D", "D", "C", "C", "D",],
-    tot = answers.length;
-function getCheckedValue(radioName) {
-    var radios = document.getElementsByName(radioName);
-    for (var y = 0; y < radios.length; y++)
-        if (radios[y].checked) return radios[y].value;
-}
-function getScore() {
-    var score = 0;
-    for (var i = 0; i < tot; i++)
-        if (getCheckedValue("question" + i) === answers[i]) score += 1;
-    return score;
-}
-function returnScore() {
-    document.getElementById("myresults").innerHTML =
-        "Score: " + getScore() + "/" + tot;
-    if (getScore() > 2) {
-        console.log("Bravo");
-    }
-}
-function color() {
-document.getElementById('id0').style.color = 'red';
-document.getElementById('id1').style.color = 'red';
-document.getElementById('id2').style.color = 'red';
-document.getElementById('id3').style.color = 'red';
-document.getElementById('id4').style.color = 'red';
-document.getElementById('id5').style.color = 'red';
-  document.getElementById('id6').style.color = 'red';
-document.getElementById('id7').style.color = 'red';
-document.getElementById('id8').style.color = 'red';
-document.getElementById('id9').style.color = 'red';
-document.getElementById('id10').style.color = 'red';
-document.getElementById('id11').style.color = 'red';
-  document.getElementById('id12').style.color = 'red';
-document.getElementById('id13').style.color = 'red';
-document.getElementById('id14').style.color = 'red';
-document.getElementById('id15').style.color = 'red';
-  document.getElementById('id16').style.color = 'red';
-document.getElementById('id17').style.color = 'red';
-document.getElementById('id18').style.color = 'red';
-document.getElementById('id19').style.color = 'red';
-document.getElementById('id20').style.color = 'red';
-     }
-
-var time=document.getElementsByClassName("timer")
- 
- var timings=1200;
- var i=0;
-     var myInterval = setInterval(Timeout, 1000);
-    function Timeout(){
-     
-        time[0].innerHTML=`${(timings*1200-i)%1200}`;
-         
-i++;
     }
 
-</script>
-<script>
-function switchMode() {
-  let moon = document.getElementById ("moon");
-    if(moon.className=="moon"){
-      moon.className="sun";
-      document.body.style.backgroundColor = "#141D26";
-      document.body.style.color = "#fff";
-    }
-  else {
-    moon.className ="moon";
-    document.body.style.backgroundColor = "#fff";
-    document.body.style.color = "#000";
-  }
+    // --- 2. FIREBASE & QUIZ ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+
+   const quizData = [
+{
+numb: 1,
+question: "La citation suivante définit le rôle de l’infirmière : « aider le patient, malade ou en bonne santé, à accomplir les activités contribuant à la santé ou à la guérison qu’il ferait lui-même s’il en avait la force, la volonté ou les connaissances ». Quel théoricien a formulé cette définition ?",
+options: [
+"Florence Nightingale",
+"Virginia Henderson",
+"Faye Abdellah",
+"Dorothea Orem"
+],
+answer: 1,
+explanation: "Virginia Henderson est connue pour sa théorie des 14 besoins fondamentaux du patient. Elle définit le rôle infirmier comme l’aide apportée à la personne pour accomplir les activités contribuant à la santé ou à la guérison qu’elle accomplirait seule si elle en avait la capacité. Cette théorie met l’accent sur l’indépendance du patient. Florence Nightingale est surtout connue pour la théorie environnementale. Faye Abdellah a développé une approche centrée sur les problèmes infirmiers. Dorothea Orem a développé la théorie du self-care (auto-soins).",
+image: "https://upload.wikimedia.org/wikipedia/commons/8/8e/Virginia_Henderson_nurse.jpg",
+link: "https://nursing-theory.org/theories-and-models/henderson-nursing-theory.php"
+},
+
+{
+numb: 2,
+question: "L’allégement de la souffrance par le diagnostic et le traitement des réponses humaines est le rôle central de quel professionnel de santé ?",
+options: [
+"Infirmier diplômé (Registered Nurse)",
+"Médecin généraliste",
+"Médecin spécialiste",
+"Psychologue médical"
+],
+answer: 0,
+explanation: "Le rôle principal de l’infirmier diplômé consiste à identifier les réponses humaines aux problèmes de santé et à intervenir pour réduire la souffrance et améliorer la qualité de vie. Les médecins se concentrent principalement sur le diagnostic et le traitement des maladies. Les psychologues se concentrent sur les aspects psychologiques. L’infirmier adopte une approche globale centrée sur la personne et ses réponses physiques, psychologiques et sociales.",
+image: "https://upload.wikimedia.org/wikipedia/commons/7/7f/Nurse_with_patient.jpg",
+link: "https://www.icn.ch/nursing-policy/nursing-definitions"
+},
+
+{
+numb: 3,
+question: "Quel est le rôle essentiel de la pratique infirmière ?",
+options: [
+"Fournir uniquement des soins physiologiques",
+"Fournir des soins holistiques centrés sur le patient",
+"Fournir uniquement des soins spirituels",
+"Fournir uniquement des soins sociaux"
+],
+answer: 1,
+explanation: "Les soins infirmiers sont holistiques, ce qui signifie qu’ils prennent en compte la personne dans sa globalité : aspects physiques, psychologiques, sociaux et spirituels. Se concentrer uniquement sur un aspect limiterait la qualité des soins. Les soins holistiques permettent de répondre aux besoins complets du patient.",
+image: "https://upload.wikimedia.org/wikipedia/commons/3/36/Holistic_care_concept.jpg",
+link: "https://www.who.int/health-topics/people-centred-care"
+},
+
+{
+numb: 4,
+question: "Le modèle de soins centrés sur le patient signifie :",
+options: [
+"Le patient participe uniquement aux décisions médicales",
+"Le patient participe uniquement au diagnostic",
+"L’implication des patients et des soignants dans les décisions et la gestion des soins",
+"La participation du patient uniquement aux décisions chirurgicales"
+],
+answer: 2,
+explanation: "Les soins centrés sur le patient signifient que le patient et sa famille participent activement aux décisions concernant les soins. Cette approche améliore la satisfaction, la sécurité et les résultats cliniques. Les autres options limitent cette participation à un domaine spécifique.",
+image: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Patient_centered_care.jpg",
+link: "https://www.who.int/teams/integrated-health-services/clinical-services-and-systems/patient-centred-care"
+},
+
+{
+numb: 5,
+question: "Les soins de longue durée correspondent généralement à une prise en charge dépassant :",
+options: [
+"10 jours",
+"15 jours",
+"20 jours",
+"30 jours"
+],
+answer: 3,
+explanation: "Les soins de longue durée concernent les patients qui nécessitent un soutien prolongé en raison de maladies chroniques ou de limitations fonctionnelles. Dans de nombreux systèmes de santé, une hospitalisation ou un suivi supérieur à 30 jours est considéré comme des soins de longue durée.",
+image: "https://upload.wikimedia.org/wikipedia/commons/5/5f/Long_term_care_patient.jpg",
+link: "https://www.who.int/health-topics/long-term-care"
+},
+
+{
+numb: 6,
+question: "La pensée critique en soins infirmiers signifie :",
+options: [
+"Mémoriser des procédures",
+"La capacité d’analyser les informations et résoudre des problèmes",
+"Travail d’équipe uniquement",
+"Aider le patient à devenir indépendant"
+],
+answer: 1,
+explanation: "La pensée critique permet à l’infirmier d’analyser les informations, d’évaluer les données cliniques et de prendre des décisions sûres. Elle implique l’analyse, le raisonnement et le jugement clinique. Mémoriser des procédures ne suffit pas pour gérer les situations complexes en soins.",
+image: "https://upload.wikimedia.org/wikipedia/commons/2/20/Critical_thinking.jpg",
+link: "https://www.ncbi.nlm.nih.gov/books/NBK448137/"
+},
+
+{
+numb: 7,
+question: "Le processus de soins infirmiers comprend combien de phases ?",
+options: [
+"Deux",
+"Trois",
+"Quatre",
+"Cinq"
+],
+answer: 3,
+explanation: "Le processus de soins comprend cinq étapes : évaluation (assessment), diagnostic infirmier, planification, mise en œuvre (intervention) et évaluation. Ce processus permet d’organiser les soins de manière scientifique et systématique.",
+image: "https://upload.wikimedia.org/wikipedia/commons/9/97/Nursing_process_diagram.png",
+link: "https://www.nursingworld.org/practice-policy/workforce/what-is-nursing/"
+},
+
+{
+numb: 8,
+question: "La phase de diagnostic infirmier consiste à :",
+options: [
+"Identifier les signes et symptômes",
+"Décrire l’état général du patient",
+"Identifier les réponses humaines aux problèmes de santé",
+"Identifier les actions indépendantes du patient"
+],
+answer: 2,
+explanation: "Le diagnostic infirmier consiste à identifier les réponses humaines aux problèmes de santé réels ou potentiels. Par exemple : douleur aiguë, risque d’infection, anxiété. Cette étape se base sur l’analyse des données collectées lors de l’évaluation.",
+image: "https://upload.wikimedia.org/wikipedia/commons/6/6c/Nursing_diagnosis.jpg",
+link: "https://nanda.org/nanda-i-resources/"
+},
+
+{
+numb: 9,
+question: "Pendant la phase de planification du processus de soins, l’infirmier doit :",
+options: [
+"Établir le diagnostic",
+"Développer les objectifs et interventions pour atteindre le diagnostic",
+"Collecter des données subjectives",
+"Développer les objectifs et les interventions pour atteindre les résultats"
+],
+answer: 3,
+explanation: "La planification consiste à définir les objectifs du patient et à choisir les interventions infirmières nécessaires pour atteindre ces résultats. Le diagnostic est réalisé dans la phase précédente, et la collecte de données appartient à la phase d’évaluation.",
+image: "https://upload.wikimedia.org/wikipedia/commons/2/28/Nursing_care_plan.jpg",
+link: "https://www.registerednursing.org/nursing-process/"
+},
+
+{
+numb: 10,
+question: "Dans la phase d’évaluation du processus de soins, l’infirmier doit :",
+options: [
+"Vérifier si le diagnostic est correct",
+"Vérifier si les interventions ont été réalisées",
+"Vérifier si les symptômes ont disparu",
+"Déterminer si les résultats du patient ont été atteints"
+],
+answer: 3,
+explanation: "La phase d’évaluation consiste à comparer l’état du patient avec les objectifs fixés lors de la planification. Si les résultats ne sont pas atteints, le plan de soins doit être modifié.",
+image: "https://upload.wikimedia.org/wikipedia/commons/4/49/Patient_evaluation.jpg",
+link: "https://www.ncbi.nlm.nih.gov/books/NBK499937/"
+},
+
+{
+numb: 11,
+question: "Après 24 heures, une patiente souffre toujours de douleur malgré l’objectif fixé d’être sans douleur. Que doit faire l’infirmière ?",
+options: [
+"Appeler immédiatement le médecin",
+"Demander au patient pourquoi la douleur persiste",
+"Répéter les procédures",
+"Réviser toutes les étapes du processus de soins"
+],
+answer: 3,
+explanation: "Lorsque les objectifs ne sont pas atteints, l’infirmière doit réévaluer l’ensemble du processus de soins : les données collectées, le diagnostic, la planification et les interventions. Cela permet d’identifier la cause de l’échec et d’ajuster le plan de soins.",
+image: "https://upload.wikimedia.org/wikipedia/commons/1/1c/Pain_assessment.jpg",
+link: "https://www.who.int/publications/i/item/WHO-PSA-ANAESTHESIA-2019"
+},
+
+{
+numb: 12,
+question: "Parmi les tâches suivantes, laquelle ne peut pas être déléguée à un personnel non qualifié ?",
+options: [
+"L’évaluation du patient",
+"La prise des signes vitaux chez un patient stable",
+"Aider le patient à manger",
+"Soins de base chez un patient stable"
+],
+answer: 0,
+explanation: "L’évaluation clinique du patient nécessite un jugement professionnel et des compétences infirmières avancées. Les tâches simples comme aider à manger ou prendre les signes vitaux peuvent être déléguées si le patient est stable.",
+image: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Nurse_assessment.jpg",
+link: "https://www.ncsbn.org/delegation.htm"
+},
+
+{
+numb: 13,
+question: "Pour caractériser l’état de santé d’une communauté, quel indicateur n’est pas utilisé ?",
+options: [
+"Taux de naissance et de décès",
+"Espérance de vie",
+"Taux de morbidité et de mortalité",
+"Ressources financières des familles"
+],
+answer: 3,
+explanation: "Les indicateurs de santé communautaire incluent les taux de mortalité, de morbidité, l’espérance de vie et l’accès aux soins. Les ressources financières des familles peuvent influencer la santé mais ne sont pas un indicateur direct de l’état de santé de la population.",
+image: "https://upload.wikimedia.org/wikipedia/commons/8/86/Public_health_statistics.jpg",
+link: "https://www.who.int/data/gho"
+},
+
+{
+numb: 14,
+question: "L’équité en santé est atteinte lorsque :",
+options: [
+"Toutes les femmes ont la même chance d’atteindre leur potentiel de santé",
+"Tous les hommes ont la même chance d’atteindre leur potentiel de santé",
+"Chaque personne peut atteindre son potentiel de santé sans désavantage",
+"Chaque enfant peut atteindre son potentiel de santé"
+],
+answer: 2,
+explanation: "L’équité en santé signifie que chaque personne, indépendamment de son origine, de son sexe ou de sa situation socio-économique, a la possibilité d’atteindre le meilleur niveau de santé possible sans discrimination.",
+image: "https://upload.wikimedia.org/wikipedia/commons/1/1f/Health_equity.jpg",
+link: "https://www.who.int/health-topics/health-equity"
+},
+
+{
+numb: 15,
+question: "Pour réduire les inégalités en santé, les infirmiers doivent principalement :",
+options: [
+"Décourager les pratiques fondées sur les preuves",
+"Imposer strictement des règles",
+"Apprendre aux patients à utiliser internet",
+"Écouter activement et construire une relation de confiance"
+],
+answer: 3,
+explanation: "Une relation thérapeutique basée sur l’écoute et la confiance permet de comprendre les besoins du patient, ses barrières sociales et culturelles, et d’adapter les soins de manière équitable.",
+image: "https://upload.wikimedia.org/wikipedia/commons/4/4c/Nurse_patient_communication.jpg",
+link: "https://www.who.int/news-room/fact-sheets/detail/social-determinants-of-health"
+},
+
+{
+numb: 16,
+question: "L’évaluation du patient dans le processus de soins se fait :",
+options: [
+"Seulement au premier contact",
+"Seulement pour identifier les interventions",
+"Seulement pour définir les objectifs",
+"Au premier contact et tout au long des soins"
+],
+answer: 3,
+explanation: "L’évaluation est un processus continu. Les données doivent être réévaluées régulièrement afin d’adapter les soins aux changements de l’état du patient.",
+image: "https://upload.wikimedia.org/wikipedia/commons/2/2e/Patient_assessment.jpg",
+link: "https://www.ncbi.nlm.nih.gov/books/NBK499937/"
+},
+
+{
+numb: 17,
+question: "Pour diagnostiquer les réponses humaines d’un patient, l’infirmier doit utiliser :",
+options: [
+"Examen physique et histoire du patient",
+"Examen physique et diagnostic médical",
+"Interview et diagnostic médical",
+"Histoire du patient, interview et examen physique"
+],
+answer: 3,
+explanation: "Le diagnostic infirmier repose sur la collecte complète de données : histoire médicale, entretien avec le patient et examen physique. Cela permet d’identifier les réponses humaines aux problèmes de santé.",
+image: "https://upload.wikimedia.org/wikipedia/commons/5/56/Physical_examination.jpg",
+link: "https://nanda.org/"
+},
+
+{
+numb: 18,
+question: "Le moyen mnémotechnique PQRST est utilisé pour :",
+options: [
+"Les examens de laboratoire",
+"Les examens d’imagerie",
+"L’évaluation des symptômes (notamment la douleur)",
+"Le diagnostic médical"
+],
+answer: 2,
+explanation: "PQRST est un outil utilisé pour évaluer la douleur : P (provocation), Q (qualité), R (région/radiation), S (sévérité), T (temps). Il aide l’infirmier à recueillir des informations détaillées sur les symptômes du patient.",
+image: "https://upload.wikimedia.org/wikipedia/commons/4/48/Pain_assessment_scale.jpg",
+link: "https://www.iasp-pain.org/resources/"
+},
+
+{
+numb: 19,
+question: "Quelle méthode d’examen physique permet de détecter certains signes de maladie chez le patient ?",
+options: [
+"Palpation",
+"Auscultation",
+"Maintenance",
+"Inspection"
+],
+answer: 3,
+explanation: "L’inspection consiste à observer visuellement le patient pour détecter des anomalies comme une rougeur, une cyanose ou un gonflement. La palpation implique le toucher, l’auscultation consiste à écouter les sons internes du corps avec un stéthoscope.",
+image: "https://upload.wikimedia.org/wikipedia/commons/0/02/Clinical_inspection.jpg",
+link: "https://teachmeanatomy.info/skills/examinations/general-examination/"
+},
+
+{
+numb: 20,
+question: "L’histoire médicale et l’examen physique fournissent des informations principalement pour :",
+options: [
+"Diagnostiquer une maladie médicale",
+"Analyser les signes et symptômes",
+"Classer les données subjectives et objectives",
+"Identifier les diagnostics infirmiers et les problèmes de collaboration"
+],
+answer: 3,
+explanation: "Pour l’infirmier, l’histoire médicale et l’examen physique servent principalement à identifier les diagnostics infirmiers et les problèmes nécessitant une collaboration avec d’autres professionnels de santé. Le diagnostic médical est généralement établi par le médecin.",
+image: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Medical_history.jpg",
+link: "https://www.ncbi.nlm.nih.gov/books/NBK539845/"
 }
+];
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    ${data.image ? `<img src="${data.image}" class="q-img" id="img-${i}">` : ''}
+                    <div style="font-weight:700; margin-bottom:15px;">${i+1}. ${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">
+                        💡 <b>Explanation:</b> ${data.explanation}<br>
+                        ${data.reference ? `<a href="${data.reference}" target="_blank" class="ref-link">📖 Read Reference</a>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid, score: score, total: quizData.length,
+                percent: percent, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        
+        // Add class to show images and explanation
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 </script>
 
-<footer>
-	  <div class="footer-content">
-	    <div>
-			 <p> <b>Reach us here:</b>
-			   <ul>
-			     <li>Phone: <a href="tel:+250780382909">Call </a></li>
-			     <li>Email: <a href="mailto:rhealthzone123@gmail.com">Send </a></li>
-			     <li>SMS: <a href="smsto:+250780382909">Send</a></li>
-			     <li>Website: <a href="www.rhealthzone.com">Web</a></li></li>
-			     <li>Location: <a href="#">Kigali, Rwanda</a></li>
-			   </ul>
-	    </div>
-	    <div>
-		     <h3>About us</h3>
-			 <p>Our Aim is to help a student Nurse &Midwife who wish to pass Exam, and other Related to Health</p>
-	    </div>
-	  </div>
-   <br>
-  <h2>Help Us if you got this App Us helpfull ,
-  we are Non profit, Give us a tip >100 RWF<a href="tel:*182*8*1*128779*500%23 "><button>Donate 500RWF</button></a></h2>
-  </br>
-	  <div id="copyright">
-		 Copyright © 2023 <a href="">R-HEALTHzone</a>. All rights reserved
-	  </div>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 
-desiner:<a href="http://bitly.ws/x8Ec">RUPA Aime</a>
-  under RBGroup
-	</footer>
-
-<!DOCTYPE html>
-<html>
-<head>
-  <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
-  <title></title>
-  
-  <style>
-@import url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.6.3/css/font-awesome.css);
-
-a, a:hover {
-  text-decoration: none;
-}
-
-.socialbtns, .socialbtns ul, .socialbtns li {
-  margin: 0;
-  padding: 5px;
-}
-
-.socialbtns li {
-    list-style: none outside none;
-    display: inline-block;
-}
-
-.socialbtns .fa {
-  width: 30px;
-    height: 40px;
-  color: #000;
-  background-color: #FFF;
-  border: 1px solid #000;
-  padding-top: 12px;
-  border-radius: 22px;
-  -moz-border-radius: 22px;
-  -webkit-border-radius: 22px;
-  -o-border-radius: 22px;
-}
-
-.socialbtns .fa:hover {
-  color: #ffffff;
-  background-color: #000;
-  border: 1px solid #000;
-}
-
-
-Resources
-
-</style>
-</head>
-<body>
-<br/>
-<div align="center" class="socialbtns">
-<ul>
-<li><a href="https://www.facebook.com/RHealthZone?mibextid=b06tZ0" class="fa fa-lg fa-facebook"></a> 
-</li>
-<li>  <a href="https://twitter.com/RHealthZone_?t=--Sss3PUb9cKUq6SgmZtdw&s=09" class="fa fa-lg fa-twitter"></a>
-</li>
-<li><a href="https://www.linkedin.com/company/r-healthzone/" class="fa fa-lg fa-linkedin"></a> 
-</li>
-<li> <a href="https://instagram.com/rhealthzone?igshid=MzNlNGNkZWQ4Mg==" class="fa fa-lg fa-instagram"></a>
-</li>
-<li><a href="https://youtube.com/@R-HEALTHzone" class="fa fa-lg fa-youtube"></a></li>
-</ul>
-</div>
 </body>
 </html>
-
-    
-<!DOCTYPE html>
-
-<html>
-<head>
-  <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
-  <title>back to top</title>
-  <style>
-  #myBtn {
-  display: none; /* Hidden by default */
-  position: fixed; /* Fixed/sticky position */
-  bottom: 20px; /* Place the button at the bottom of the page */
-  right: 30px; /* Place the button 30px from the right */
-  z-index: 99; /* Make sure it does not overlap */
-  border: none; /* Remove borders */
-  outline: none; /* Remove outline */
-  background-color: orange; /* Set a background color */
-  color: white; /* Text color */
-  cursor: pointer; /* Add a mouse pointer on hover */
-  padding: 15px; /* Some padding */
-  border-radius: 10px; /* Rounded corners */
-  font-size: 18px; /* Increase font size */
-}
-
-#myBtn:hover {
-  background-color: #555; /* Add a dark-grey background on hover */
-}
-  </style>
-</head>
-<body>
-  <button onclick="topFunction()" id="myBtn" title="Go to top">^</button>
-</body>
-<script>
-// Get the button:
-let mybutton = document.getElementById("myBtn");
-
-// When the user scrolls down 20px from the top of the document, show the button
-window.onscroll = function() {scrollFunction()};
-
-function scrollFunction() {
-  if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
-    mybutton.style.display = "block";
-  } else {
-    mybutton.style.display = "none";
-  }
-}
-
-// When the user clicks on the button, scroll to the top of the document
-function topFunction() {
-  document.body.scrollTop = 0; // For Safari
-  document.documentElement.scrollTop = 0; // For Chrome, Firefox, IE and Opera
-}
-</script>
-</html>
-    
-
