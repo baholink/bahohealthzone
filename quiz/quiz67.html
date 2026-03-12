@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+  // ===== QUESTIONS 81–100 AVEC EXPLICATIONS ET IMAGES =====
+const quizData = [
+  {
+    number: 81,
+    question: "La complication la plus redoutable d’un ulcère gastro-duodénal est :",
+    options: [
+      "A. La perforation",
+      "B. L’hémorragie",
+      "C. La sténose",
+      "D. Le cancer gastrique"
+    ],
+    answer: 0,
+    explanation: "La perforation est la complication la plus grave d’un ulcère gastro-duodénal, car elle entraîne une péritonite généralisée avec risque vital. L’hémorragie est plus fréquente, mais la perforation est redoutable par sa gravité immédiate.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/3c/Perforated_duodenal_ulcer_Xray.jpg"
+  },
+  {
+    number: 82,
+    question: "Le traitement de première intention de l’hyperglycémie aiguë compliquée du diabète de type 1 est :",
+    options: [
+      "A. L’insuline IV",
+      "B. Les antidiabétiques oraux",
+      "C. Le régime hypoglucidique",
+      "D. Le glucagon"
+    ],
+    answer: 0,
+    explanation: "En cas de décompensation diabétique aiguë (acidocétose), l’insuline IV est le traitement de référence, associée au remplissage vasculaire et à la correction des troubles électrolytiques.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/0/06/Insulin_infusion_pump.jpg"
+  },
+  {
+    number: 83,
+    question: "Le signe radiologique classique de l’occlusion intestinale est :",
+    options: [
+      "A. Les images hydro-aériques",
+      "B. L’épanchement pleural",
+      "C. Les calcifications",
+      "D. Les opacités hilaires"
+    ],
+    answer: 0,
+    explanation: "Les images hydro-aériques (niveaux liquides et aériens) visibles sur les radiographies d’abdomen sans préparation sont caractéristiques d’une occlusion intestinale.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/9/9c/Intestinal_obstruction_Xray.jpg"
+  },
+  {
+    number: 84,
+    question: "La complication la plus fréquente de l’infarctus cérébral est :",
+    options: [
+      "A. L’œdème cérébral",
+      "B. L’hémorragie méningée",
+      "C. L’hydrocéphalie",
+      "D. La méningite"
+    ],
+    answer: 0,
+    explanation: "L’œdème cérébral est la complication la plus fréquente de l’infarctus cérébral, aggravant le déficit neurologique et pouvant conduire à une herniation cérébrale fatale.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/8/8b/Cerebral_edema_CT.jpg"
+  },
+  {
+    number: 85,
+    question: "La principale cause de mort subite chez le jeune sportif est :",
+    options: [
+      "A. L’infarctus du myocarde",
+      "B. La cardiomyopathie hypertrophique",
+      "C. La myocardite",
+      "D. La fibrillation auriculaire"
+    ],
+    answer: 1,
+    explanation: "La cardiomyopathie hypertrophique, souvent d’origine génétique, est la principale cause de mort subite chez le jeune sportif, en raison du risque d’arythmies ventriculaires.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/3d/Hypertrophic_cardiomyopathy.jpg"
+  },
+  {
+    number: 86,
+    question: "Le traitement de première intention de l’œdème de Quincke laryngé est :",
+    options: [
+      "A. L’adrénaline IM",
+      "B. Les antihistaminiques",
+      "C. Les corticoïdes",
+      "D. La trachéotomie"
+    ],
+    answer: 0,
+    explanation: "L’adrénaline IM est le traitement de première intention d’un œdème de Quincke laryngé menaçant, car elle réduit rapidement l’œdème et prévient l’asphyxie. La trachéotomie est envisagée en dernier recours si obstruction complète.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/f/f2/Epinephrine_auto_injector.jpg"
+  },
+  {
+    number: 87,
+    question: "La complication la plus fréquente de l’appendicite aiguë est :",
+    options: [
+      "A. L’abcès appendiculaire",
+      "B. La péritonite généralisée",
+      "C. La septicémie",
+      "D. La fistule digestive"
+    ],
+    answer: 0,
+    explanation: "L’abcès appendiculaire est la complication la plus fréquente de l’appendicite aiguë. La péritonite survient secondairement en cas de perforation non prise en charge.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/c/c4/Appendicitis_ultrasound.jpg"
+  },
+  {
+    number: 88,
+    question: "Le traitement de première intention d’une crise hypertensive sévère est :",
+    options: [
+      "A. L’amiodarone",
+      "B. Le furosémide",
+      "C. Les antihypertenseurs IV (nicardipine, labétalol)",
+      "D. Les bêtabloquants oraux"
+    ],
+    answer: 2,
+    explanation: "Une urgence hypertensive avec retentissement viscéral nécessite une baisse progressive mais rapide de la PA avec des antihypertenseurs IV (nicardipine, labétalol, urapidil).",
+    image: "https://upload.wikimedia.org/wikipedia/commons/f/f9/Nicardipine.png"
+  },
+  {
+    number: 89,
+    question: "La cause la plus fréquente de l’ictère néonatal pathologique est :",
+    options: [
+      "A. L’hémolyse néonatale (incompatibilité Rh ou ABO)",
+      "B. L’infection néonatale",
+      "C. L’atrésie des voies biliaires",
+      "D. L’hypothyroïdie congénitale"
+    ],
+    answer: 0,
+    explanation: "L’incompatibilité fœto-maternelle Rhésus ou ABO est la cause principale d’ictère pathologique néonatal, pouvant conduire à un kernictérus si non traité.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/7/7c/Neonatal_jaundice.jpg"
+  },
+  {
+    number: 90,
+    question: "Le traitement de première intention de l’hypoglycémie sévère avec troubles de conscience est :",
+    options: [
+      "A. Glucose IV",
+      "B. Insuline IV",
+      "C. Glucagon oral",
+      "D. Sérum physiologique"
+    ],
+    answer: 0,
+    explanation: "Le traitement urgent d’une hypoglycémie sévère est l’administration de glucose hypertonique par voie intraveineuse. Le glucagon IM est une alternative en cas d’impossibilité d’accès veineux.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/6/69/Glucose_solution_IV.jpg"
+  },
+  {
+    number: 91,
+    question: "Le signe clinique principal d’un épanchement pleural liquidien est :",
+    options: [
+      "A. Diminution du murmure vésiculaire",
+      "B. Toux sèche",
+      "C. Hémoptysie",
+      "D. Fièvre"
+    ],
+    answer: 0,
+    explanation: "Un épanchement pleural liquidien se manifeste par une diminution ou abolition du murmure vésiculaire, une matité à la percussion et une dyspnée.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/4/40/Pleural_effusion_Xray.jpg"
+  },
+  {
+    number: 92,
+    question: "La cause la plus fréquente de la pancréatite chronique est :",
+    options: [
+      "A. La lithiase biliaire",
+      "B. L’alcoolisme chronique",
+      "C. L’hypertriglycéridémie",
+      "D. Les causes génétiques"
+    ],
+    answer: 1,
+    explanation: "L’alcoolisme chronique est la principale cause de pancréatite chronique, responsable de douleurs abdominales récidivantes et d’insuffisance pancréatique exocrine.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/f/f3/Pancreatitis_CT.jpg"
+  },
+  {
+    number: 93,
+    question: "La complication la plus fréquente du syndrome néphrotique est :",
+    options: [
+      "A. L’infection",
+      "B. La thrombose veineuse",
+      "C. L’hypertension",
+      "D. L’insuffisance cardiaque"
+    ],
+    answer: 1,
+    explanation: "L’hypercoagulabilité induite par le syndrome néphrotique expose à un risque accru de thrombose veineuse (notamment thrombose de la veine rénale).",
+    image: "https://upload.wikimedia.org/wikipedia/commons/6/60/Nephrotic_syndrome.png"
+  },
+  {
+    number: 94,
+    question: "Le traitement de première intention d’un infarctus du myocarde avec sus-décalage du ST est :",
+    options: [
+      "A. La thrombolyse ou l’angioplastie primaire",
+      "B. Les bêtabloquants seuls",
+      "C. Les nitrés sublinguaux seuls",
+      "D. L’aspirine seule"
+    ],
+    answer: 0,
+    explanation: "Le traitement spécifique d’un infarctus du myocarde avec sus-décalage du ST est la reperfusion coronaire en urgence : angioplastie primaire (gold standard) ou thrombolyse en l’absence de plateau technique.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/8/8c/PCI_stent.jpg"
+  },
+  {
+    number: 95,
+    question: "La complication la plus fréquente d’une broncho-pneumopathie chronique obstructive (BPCO) est :",
+    options: [
+      "A. L’hypertension artérielle",
+      "B. L’insuffisance respiratoire chronique",
+      "C. La tuberculose",
+      "D. Le cancer bronchique"
+    ],
+    answer: 1,
+    explanation: "La BPCO évolue vers une insuffisance respiratoire chronique par destruction progressive du parenchyme pulmonaire et obstruction bronchique.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/b/bb/COPD_Xray.jpg"
+  },
+  {
+    number: 96,
+    question: "Le traitement spécifique d’une intoxication aux morphiniques est :",
+    options: [
+      "A. Flumazénil",
+      "B. Naloxone",
+      "C. Adrénaline",
+      "D. Atropine"
+    ],
+    answer: 1,
+    explanation: "La naloxone est l’antidote spécifique des intoxications aux morphiniques. Elle antagonise rapidement leurs effets dépressifs respiratoires et neurologiques.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/3e/Naloxone_structure.png"
+  },
+  {
+    number: 97,
+    question: "Le signe clinique le plus caractéristique d’une thrombophlébite superficielle est :",
+    options: [
+      "A. Corde veineuse indurée, rouge et douloureuse",
+      "B. Dyspnée brutale",
+      "C. Oedème diffus du membre",
+      "D. Fièvre élevée"
+    ],
+    answer: 0,
+    explanation: "La thrombophlébite superficielle se manifeste par une veine indurée, douloureuse et rouge, palpée en cordon. Elle est bénigne mais peut évoluer vers une TVP.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/b/b7/Superficial_thrombophlebitis.jpg"
+  },
+  {
+    number: 98,
+    question: "La complication la plus fréquente d’un cathéter urinaire prolongé est :",
+    options: [
+      "A. La septicémie",
+      "B. La cystite infectieuse",
+      "C. L’urétrite",
+      "D. La lithiase vésicale"
+    ],
+    answer: 1,
+    explanation: "L’infection urinaire (cystite) est la complication la plus fréquente des sondes urinaires prolongées. Elle peut évoluer vers une pyélonéphrite ou une septicémie.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/e/e0/Urinary_catheter.jpg"
+  },
+  {
+    number: 99,
+    question: "La principale cause d’hémorragie méningée chez le sujet âgé est :",
+    options: [
+      "A. Traumatisme crânien",
+      "B. Rupture d’anévrisme",
+      "C. Malformation artérioveineuse",
+      "D. Tumeur cérébrale"
+    ],
+    answer: 0,
+    explanation: "Chez le sujet âgé, l’hémorragie méningée est le plus souvent due à un traumatisme crânien, favorisé par l’atrophie cérébrale et la fragilité vasculaire.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/2/2f/CT_subdural_hematoma.jpg"
+  },
+  {
+    number: 100,
+    question: "Le traitement de première intention d’un état de mal asthmatique est :",
+    options: [
+      "A. Les bêtabloquants",
+      "B. Les corticoïdes IV + bronchodilatateurs β2 inhalés",
+      "C. Les antibiotiques",
+      "D. L’adrénaline seule"
+    ],
+    answer: 1,
+    explanation: "L’état de mal asthmatique est une urgence vitale nécessitant l’administration de β2-mimétiques inhalés répétés, associés rapidement à des corticoïdes IV pour contrôler l’inflammation. L’oxygène et la ventilation assistée peuvent être nécessaires.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/6/6c/Inhaler_demo.jpg"
+  }
+];
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

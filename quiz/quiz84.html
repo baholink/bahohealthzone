@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+const quizData   = [
+  {
+    number: 421,
+    question: "Le diagnostic infirmier chez un patient hospitalisé pour pneumonie est la difficulté de respirer liée à la douleur et la fatigue, manifestée par des sécrétions épaisses. Quel sera le résultat attendu pour ce client ?",
+    options: [
+      "Client tolère la marche dans salle d’hospitalisation",
+      "La saturation en oxygène est 90% et plus",
+      "Les poumons sont clairs à l’auscultation",
+      "Le patient respire superficiellement avant de tousser pour minimiser la douleur"
+    ],
+    answer: 1,
+    explanation: "Le résultat attendu est une saturation en oxygène ≥90%, ce qui traduit une oxygénation adéquate après soins."
+  },
+  {
+    number: 422,
+    question: "L’infirmière K a élaboré un plan de soins infirmiers pour un client immunodéprimé hospitalisé et a mentionné : « le client restera exempt d’infection pendant son séjour à l’hôpital ». Cela signifie :",
+    options: [
+      "Diagnostic infirmier",
+      "Résultat escompté",
+      "Objectif à court terme",
+      "Objectif à long terme"
+    ],
+    answer: 1,
+    explanation: "Il s’agit d’un résultat escompté, car il décrit l’état attendu du patient après interventions."
+  },
+  {
+    number: 423,
+    question: "L’hypertension est déclarée chez un adulte si la tension artérielle est toujours supérieure à :",
+    options: [
+      "110/80 mmHg",
+      "140/90 mmHg",
+      "120/90 mmHg",
+      "120/80 mmHg"
+    ],
+    answer: 1,
+    explanation: "Le seuil diagnostique de l’hypertension artérielle est ≥140/90 mmHg."
+  },
+  {
+    number: 424,
+    question: "Parmi ces affirmations sur la tuberculose, laquelle est correcte ?",
+    options: [
+      "Les personnes exposées à la tuberculose développent toujours la maladie",
+      "Le risque est maximal dans les 2 premières années après infection",
+      "Chaque personne infectée développera la maladie active",
+      "La tuberculose ne se transmet pas entre contacts proches"
+    ],
+    answer: 1,
+    explanation: "Le risque de développer la tuberculose est le plus élevé dans les deux premières années suivant l’infection."
+  },
+  {
+    number: 425,
+    question: "Les manifestations cliniques typiques du diabète de type 1 sont :",
+    options: [
+      "Polyurie, polydipsie, perte de poids",
+      "Polyurie, polyphagie, prise de poids",
+      "Polyurie, polydipsie, polyphagie, prise de poids",
+      "Polyurie, polyphagie, perte de poids"
+    ],
+    answer: 0,
+    explanation: "Le diabète de type 1 se manifeste classiquement par polyurie, polydipsie et amaigrissement."
+  },
+  {
+    number: 426,
+    question: "Parmi ces signes, lequel n’est PAS typique du diabète de type 2 ?",
+    options: [
+      "Infections récurrentes",
+      "Troubles visuels",
+      "Pression artérielle basse",
+      "Guérison prolongée des plaies"
+    ],
+    answer: 2,
+    explanation: "L’hypotension artérielle n’est pas une manifestation du diabète de type 2."
+  },
+  {
+    number: 427,
+    question: "L’infection due spécifiquement au streptocoque β-hémolytique du groupe A est associée à :",
+    options: [
+      "Insuffisance rénale aiguë",
+      "Syndrome néphrotique",
+      "Insuffisance rénale chronique",
+      "Glomérulonéphrite aiguë"
+    ],
+    answer: 3,
+    explanation: "Une glomérulonéphrite aiguë post-streptococcique peut survenir après une infection par streptocoque du groupe A."
+  },
+  {
+    number: 428,
+    question: "Lequel n’est PAS un signe d’insuffisance cardiaque ?",
+    options: [
+      "Œdème",
+      "Perte de poids",
+      "Toux",
+      "Dyspnée d’effort"
+    ],
+    answer: 1,
+    explanation: "L’insuffisance cardiaque provoque plutôt une prise de poids (rétention hydrique) que l’inverse."
+  },
+  {
+    number: 429,
+    question: "Sur quoi se base la gravité de l’insuffisance rénale chronique ?",
+    options: [
+      "Débit urinaire",
+      "Taux de filtration glomérulaire",
+      "Quantité de liquide bue par jour",
+      "Degré d’altération mentale"
+    ],
+    answer: 1,
+    explanation: "La sévérité de l’insuffisance rénale est déterminée par le taux de filtration glomérulaire (DFG)."
+  },
+  {
+    number: 430,
+    question: "Quelle est la cause la plus probable d’une urée sanguine élevée ?",
+    options: [
+      "Antécédent d’insuffisance rénale",
+      "Apport insuffisant en protéines",
+      "Urée diminuée dans les urines",
+      "Absence de destruction tissulaire"
+    ],
+    answer: 0,
+    explanation: "L’augmentation de l’urée est typiquement liée à une insuffisance rénale ou à une atteinte rénale chronique."
+  },
+  {
+    number: 431,
+    question: "Deux maladies responsables de la MPOC sont :",
+    options: [
+      "Tuberculose et épanchement pleural",
+      "Pneumonie et pleurésie",
+      "Bronchite chronique et emphysème",
+      "Asthme et atélectasie"
+    ],
+    answer: 2,
+    explanation: "La bronchite chronique et l’emphysème sont les deux principales causes de MPOC."
+  },
+  {
+    number: 432,
+    question: "Laquelle n’est PAS une cause d’obstruction des voies respiratoires dans l’asthme ?",
+    options: [
+      "Sécrétions épaisses",
+      "Épaississement bronchique",
+      "Contraction musculaire bronchique",
+      "Destruction alvéolaire"
+    ],
+    answer: 3,
+    explanation: "La destruction alvéolaire est observée dans l’emphysème, pas dans l’asthme."
+  },
+  {
+    number: 433,
+    question: "Le signe le plus fiable d’un arrêt cardiaque est :",
+    options: [
+      "Arrêt respiratoire",
+      "Absence de pouls",
+      "Mydriase",
+      "Bruits cardiaques inaudibles"
+    ],
+    answer: 1,
+    explanation: "L’absence de pouls carotidien est le signe clinique le plus fiable d’un arrêt cardiaque."
+  },
+  {
+    number: 434,
+    question: "Un patient récemment hypoglycémique présente une glycémie de 80-90 mg/dl. Quelle interprétation donner ?",
+    options: [
+      "C’est un bon niveau de glucose",
+      "Il faut augmenter l’insuline",
+      "C’est trop bas vu l’hypoglycémie récente, il faut ajuster l’alimentation",
+      "Prendre seulement la moitié de la dose d’insuline"
+    ],
+    answer: 0,
+    explanation: "Une glycémie entre 80 et 90 mg/dl est normale. Il n’y a pas lieu de modifier l’insuline sans avis médical."
+  },
+  {
+    number: 435,
+    question: "Comment définir la rétention urinaire ?",
+    options: [
+      "Incapacité d’uriner malgré une vessie pleine",
+      "Débit urinaire élevé avec grande quantité",
+      "Absence d’urine dans la vessie",
+      "Augmentation de la fréquence des mictions"
+    ],
+    answer: 0,
+    explanation: "La rétention urinaire est l’incapacité d’évacuer l’urine alors que la vessie est pleine."
+  },
+  {
+    number: 436,
+    question: "Fatigue, anorexie, fièvre légère, sueurs nocturnes et perte de poids évoquent :",
+    options: [
+      "Pneumonie",
+      "Tuberculose",
+      "Paludisme",
+      "Tuberculose associée au VIH"
+    ],
+    answer: 1,
+    explanation: "Ces symptômes sont typiques de la tuberculose pulmonaire."
+  },
+  {
+    number: 437,
+    question: "Une baisse importante de GR, GB et plaquettes correspond à :",
+    options: [
+      "Hémolyse",
+      "Leucopénie",
+      "Pancytopénie",
+      "Thrombocytose"
+    ],
+    answer: 2,
+    explanation: "La pancytopénie désigne la diminution simultanée des trois lignées sanguines."
+  },
+  {
+    number: 438,
+    question: "Cause de l’ictère hémolytique post-transfusionnel :",
+    options: [
+      "Maladie hépatique",
+      "Parasite du paludisme",
+      "Obstacle biliaire",
+      "Destruction accrue des globules rouges"
+    ],
+    answer: 3,
+    explanation: "L’ictère hémolytique résulte de la destruction massive des globules rouges avec augmentation de la bilirubine indirecte."
+  },
+  {
+    number: 439,
+    question: "Laquelle n’est PAS un signe d’obstruction de l’intestin grêle ?",
+    options: [
+      "Déshydratation",
+      "Douleur ondulée",
+      "Émission de selles sanglantes",
+      "Vomissements"
+    ],
+    answer: 2,
+    explanation: "Les selles sanglantes sont plus fréquentes dans l’occlusion colique que dans l’occlusion du grêle."
+  },
+  {
+    number: 440,
+    question: "Quel sang peut recevoir un patient du groupe O+ ?",
+    options: [
+      "O+, A+, A-, AB+",
+      "A-, AB-, O+, A+",
+      "A+, O+, O-, A-",
+      "A+, O+, O-, AB-"
+    ],
+    answer: 2,
+    explanation: "Un receveur O+ peut recevoir du sang O+ et O-, mais pas des groupes A, B ou AB."
+  }
+];
+  
+  
+  
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical Amélioré (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block; margin:10px auto;}
+    .exp-link{margin-top:12px; font-size:15px; font-weight:600;}
+    .exp-link a{color:var(--primary); text-decoration:underline;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical Amélioré (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    const quizData = [
+      {
+        number: 1,
+        question: "Parmi les interventions suivantes, laquelle n’est PAS appropriée chez un patient présentant une insuffisance respiratoire aiguë avec sonde endotrachéale ?",
+        options: [
+          "S’assurer que l’oxygène est réchauffé et humidifié",
+          "Aspirer les voies respiratoires puis effectuer les soins bucco-dentaires",
+          "Aspirer la sonde endotrachéale avec l’équipement d’aspiration buccale",
+          "Bien positionner la sonde d’aspiration afin d’éviter toute traction"
+        ],
+        answer: 2,
+        explanation: "L’aspiration endotrachéale doit obligatoirement utiliser un système fermé stérile pour prévenir les pneumonies associées à la ventilation mécanique (VAP). Utiliser le matériel d’aspiration buccale introduit des bactéries pathogènes de la bouche vers les voies respiratoires inférieures, augmentant drastiquement le risque d’infection nosocomiale.",
+        image: "https://mederen.com/uploads/catalog/airway/closed-suction/smartline/scheme.jpg",
+        reference: "https://www.aarc.org/wp-content/uploads/2014/08/aarc_cpg_endotracheal_suctioning.pdf"
+      },
+      {
+        number: 2,
+        question: "Lequel des actes suivants ne reflète PAS la valeur professionnelle de la dignité humaine ?",
+        options: [
+          "Planifier les soins en collaboration avec le patient",
+          "Informer le patient sur sa maladie",
+          "Signaler une erreur commise par un collègue compétent",
+          "Individualiser les soins infirmiers"
+        ],
+        answer: 2,
+        explanation: "La dignité humaine repose sur le respect de l’autonomie, la confidentialité, l’information claire et la participation du patient. Le signalement d’erreur relève plutôt de la sécurité des soins et de la responsabilité collective, non directement de la dignité individuelle du patient.",
+        image: "https://sabercollege.edu/wp-content/uploads/2023/01/patient_Dignity.webp",
+        reference: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4377527/"
+      },
+      {
+        number: 3,
+        question: "Une perfusion de Dextrose 5% est prescrite à 125 ml/h avec une tubulure de 10 gouttes/ml. Quel est le débit ?",
+        options: [
+          "10–11 gouttes/min",
+          "12–13 gouttes/min",
+          "20–21 gouttes/min",
+          "22–24 gouttes/min"
+        ],
+        answer: 2,
+        explanation: "Formule : (125 ml/h × 10 gouttes/ml) ÷ 60 = 1250 ÷ 60 = 20,83 ≈ 21 gouttes/min. Ce calcul précis évite les complications liées à une administration trop rapide ou trop lente.",
+        image: "https://cdn.lecturio.com/assets/IV-drip-rate.jpg",
+        reference: "https://www.mometrix.com/academy/calculations-of-drip-rates/"
+      },
+      {
+        number: 4,
+        question: "Une ordonnance prescrit 40 mg d’ATB toutes les 8 heures. Le médicament est dosé à 10 mg/ml. Quelle est la dose quotidienne correcte ?",
+        options: [
+          "4 ml",
+          "12 ml",
+          "6 ml",
+          "8 ml"
+        ],
+        answer: 1,
+        explanation: "Dose par prise : 40 mg ÷ 10 mg/ml = 4 ml. 3 prises/jour → 12 ml/jour. Une erreur peut causer résistance ou toxicité.",
+        image: "https://cdn.ps.emap.com/wp-content/uploads/sites/3/2017/10/E0A89M.jpg",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK493162/"
+      },
+      {
+        number: 5,
+        question: "La position orthopnéique est principalement indiquée chez :",
+        options: [
+          "Patients avec problèmes vertébraux",
+          "Patients avec stase veineuse",
+          "Patients avec lésions cérébrales",
+          "Patients souffrant de détresse respiratoire"
+        ],
+        answer: 3,
+        explanation: "Cette position facilite l’expansion thoracique et réduit la pression abdominale sur le diaphragme, soulageant la dyspnée dans l’insuffisance cardiaque ou l’œdème pulmonaire.",
+        image: "https://d16qt3wv6xm098.cloudfront.net/IuzOcZlvSZCorezahnr8gm85TrqJNuIm/_.png",
+        reference: "https://www.osmosis.org/answers/orthopneic-position"
+      },
+      {
+        number: 6,
+        question: "Chez un patient malnutri nécessitant une transfusion, le produit le plus indiqué est :",
+        options: [
+          "Sang total",
+          "Plasma",
+          "Plaquettes",
+          "Concentré de globules rouges"
+        ],
+        answer: 3,
+        explanation: "Le concentré de globules rouges corrige l’anémie fréquente en malnutrition sans risque de surcharge volémique.",
+        image: "https://www.verywellhealth.com/thmb/dhv70gWgDQELDsyR3blcClH1vFU=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/VWH-GettyImages-482145647-895b57efd44d431185f7d0bc88613187.jpg",
+        reference: "https://www.who.int/publications/i/item/9789241546096"
+      },
+      {
+        number: 7,
+        question: "Un patient sous masque facial à 5 L/min doit manger. Quelle est la meilleure intervention infirmière ?",
+        options: [
+          "Passer à une canule nasale à 6 L/min",
+          "Faire manger le patient avec le masque",
+          "Demander une prescription pour canule nasale à 5 L/min",
+          "Retirer le masque sans avis médical"
+        ],
+        answer: 2,
+        explanation: "La canule nasale permet l’alimentation orale tout en maintenant une oxygénation adéquate (prescription médicale requise).",
+        image: "https://easyoxygen.com.au/cdn/shop/articles/bb9ddec343ab8192a73252ace1225b97_600x.jpg?v=1570084487",
+        reference: "https://www.inogen.com/blog/choosing-nasal-cannula-vs-portable-oxygen-mask/"
+      },
+      {
+        number: 8,
+        question: "Une perfusion intraveineuse infiltre. Quelle action doit être faite en premier ?",
+        options: [
+          "Surélever le membre",
+          "Arrêter immédiatement la perfusion",
+          "Déboucher le cathéter",
+          "Appliquer une compresse chaude"
+        ],
+        answer: 1,
+        explanation: "Arrêter immédiatement la perfusion limite les dommages tissulaires, surtout avec produits vésicants.",
+        image: "https://i.pinimg.com/736x/15/dc/7f/15dc7fc9af12f9a5754db4ad92b07c65.jpg",
+        reference: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8721785/"
+      },
+      {
+        number: 9,
+        question: "Quel signe indique le besoin d’aspirer les sécrétions chez un patient intubé ?",
+        options: [
+          "Le patient ne parle pas",
+          "Aspiration faite il y a 2 heures",
+          "Toux avec expectoration",
+          "Crépitations à l’auscultation"
+        ],
+        answer: 3,
+        explanation: "Les crépitations indiquent une accumulation de sécrétions risquant d’obstruer les voies aériennes. L’aspiration doit être basée sur signes cliniques, non systématique.",
+        image: "https://figures.semanticscholar.org/e3aa1caba56b3590c0a4f71439c3a3e33d648d4b/2-Table1-1.png",
+        reference: "https://www.aarc.org/wp-content/uploads/2014/08/aarc_cpg_endotracheal_suctioning.pdf"
+      },
+      {
+        number: 10,
+        question: "Avant de réaliser un test VIH, l’information la plus importante à recueillir est :",
+        options: [
+          "Le nombre de partenaires sexuels",
+          "La date probable d’exposition",
+          "La répétition obligatoire du test",
+          "Les mesures de prévention"
+        ],
+        answer: 1,
+        explanation: "La période fenêtre rend un test négatif possible malgré infection récente. Connaître la date permet d’interpréter et planifier un retest.",
+        image: "https://i-base.info/guides/wp-content/uploads/2020/01/testing-graphic-fig-11-online.png",
+        reference: "https://www.cdc.gov/hiv/testing/index.html"
+      },
+      {
+        number: 11,
+        question: "Le cerveau subit des lésions irréversibles après combien de temps d’hypoxie ?",
+        options: [
+          "2–4 minutes",
+          "4–6 minutes",
+          "6–8 minutes",
+          "8–10 minutes"
+        ],
+        answer: 1,
+        explanation: "Après 4-6 minutes sans oxygène, les neurones commencent à mourir de façon irréversible. RCP immédiate essentielle.",
+        image: "https://media.springernature.com/lw685/springer-static/image/art%3A10.1007%2Fs00134-021-06548-2/MediaObjects/134_2021_6548_Fig3_HTML.png",
+        reference: "https://www.headway.org.uk/about-brain-injury/individuals/types-of-brain-injury/hypoxic-and-anoxic-brain-injury/"
+      },
+      {
+        number: 12,
+        question: "Quelle condition entraîne une baisse de la tension artérielle ?",
+        options: [
+          "Augmentation de la viscosité sanguine",
+          "Diminution du volume sanguin",
+          "Rigidité des artérioles",
+          "Vasoconstriction intense"
+        ],
+        answer: 1,
+        explanation: "L’hypovolémie réduit le retour veineux et le débit cardiaque → hypotension.",
+        image: "https://410medical.com/app/uploads/2021/02/Pathophysiology-of-Hypovolemic-Shock.jpg",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK513297/"
+      },
+      {
+        number: 13,
+        question: "La filtration sanguine a lieu principalement dans :",
+        options: [
+          "Tubule proximal",
+          "Anse de Henlé",
+          "Glomérule",
+          "Tubule distal"
+        ],
+        answer: 2,
+        explanation: "La filtration glomérulaire produit 180 L/jour d’ultrafiltrat sous pression hydrostatique.",
+        image: "https://books.lib.uoguelph.ca/app/uploads/sites/13/2020/09/Untitled_Artwork-1.png",
+        reference: "https://teachmephysiology.com/urinary-system/nephron/glomerular-filtration/"
+      },
+      {
+        number: 14,
+        question: "Quels sont les trois types de tissus musculaires ?",
+        options: [
+          "Squelettique, digestif, vasculaire",
+          "Lisse, cardiaque, squelettique",
+          "Strié, lisse, tendineux",
+          "Cardiaque, osseux, squelettique"
+        ],
+        answer: 1,
+        explanation: "Squelettique (volontaire strié), cardiaque (involontaire strié), lisse (involontaire non strié).",
+        image: "https://www.sciencelearn.org.nz/_next/image?url=https%3A%2F%2Fwww.datocms-assets.com%2F117510%2F1722387917-types-of-muscle-tissue20161111-16640-1c2x74o.jpg%3Fw%3D1840%26h%3D1231.5930388219545&w=1920&q=85",
+        reference: "https://histologyguide.com/slidebox/04-muscle-tissue.html"
+      },
+      {
+        number: 15,
+        question: "Comment administrer gentamicine et pénicilline procaïne prescrites ensemble ?",
+        options: [
+          "Gentamicine IV et pénicilline IM",
+          "Mélanger dans la même seringue",
+          "Administrer sans rinçage",
+          "Changer la prescription"
+        ],
+        answer: 0,
+        explanation: "Incompatibilité physico-chimique → administration séparée obligatoire.",
+        image: "https://static.elsevier.es/multimedia/21735727/0000004400000002/v1_202002280724/S2173572719302139/v1_202002280724/en/main.assets/gr2.jpeg",
+        reference: "https://www.drugs.com/drug-interactions/gentamicin-with-penicillin-g-procaine-1168-0-196-2379.html"
+      },
+      {
+        number: 16,
+        question: "Un patient TB reste positif après 6 mois et oublie ses médicaments. Quelle action est prioritaire ?",
+        options: [
+          "Consultation quotidienne",
+          "Témoignage d’un patient guéri",
+          "Renforcer l’éducation",
+          "Mettre en place la thérapie sous observation directe"
+        ],
+        answer: 3,
+        explanation: "La DOT (Directly Observed Therapy) garantit l’adhésion et prévient la résistance (recommandation OMS).",
+        image: "https://www.cdc.gov/mmwr/volumes/72/wr/social-media/mm7212a4_TBvDOT_IMAGE_24March2023_1200x675.jpg",
+        reference: "https://www.who.int/publications/i/item/9789240056831"
+      },
+      {
+        number: 17,
+        question: "Quel énoncé montre une bonne compréhension de l’usage des antibiotiques ?",
+        options: [
+          "Un jour suffit pour guérir",
+          "Antibiotique pour la grippe",
+          "Garder des comprimés restants",
+          "Suivre toute la prescription"
+        ],
+        answer: 3,
+        explanation: "Terminer le traitement complet prévient la résistance bactérienne.",
+        image: "https://lookaside.fbsbx.com/lookaside/crawler/media/?media_id=10161000270235534",
+        reference: "https://www.cdc.gov/antibiotic-use/core-elements/index.html"
+      },
+      {
+        number: 18,
+        question: "Quel est le meilleur traitement actuel de l’amibiase intestinale ?",
+        options: [
+          "Tinidazole",
+          "Métronidazole",
+          "Mébendazole",
+          "Ceftriaxone"
+        ],
+        answer: 1,
+        explanation: "Métronidazole est l’amoebicide tissulaire de référence (suivi souvent d’un agent luminal).",
+        image: "https://m3p.healio.com/~/media/images/news/print/infectious-disease-news/2018/03_march/amerbiasis_table_hires.jpg",
+        reference: "https://www.cdc.gov/parasites/amebiasis/health_professionals/index.html"
+      },
+      {
+        number: 19,
+        question: "Un test de Mantoux est considéré négatif si l’induration mesure :",
+        options: [
+          "5–6 mm",
+          "0–4 mm",
+          "7–8 mm",
+          "9 mm"
+        ],
+        answer: 1,
+        explanation: "Interprétation CDC : <5 mm négatif en général ; seuils plus élevés selon facteurs de risque.",
+        image: "https://www.cdc.gov/tb/media/images/Mantoux_TB_Skin_Test_Poster_1200x675.png",
+        reference: "https://www.cdc.gov/tb/hcp/testing-diagnosis/tuberculin-skin-test.html"
+      },
+      {
+        number: 20,
+        question: "Concernant le test rapide VIH, que doit expliquer l’infirmier(ère) ?",
+        options: [
+          "Il mesure la charge virale",
+          "Le résultat est définitif en 5 minutes",
+          "Un test de confirmation est nécessaire si positif",
+          "Il détecte les résistances aux ARV"
+        ],
+        answer: 2,
+        explanation: "Résultat positif rapide = présomptif → confirmation obligatoire par algorithme CDC.",
+        image: "https://cdn.hiv.uw.edu/doc/321-2/cdc-aphl-recommended-laboratory-testing-algorithm-diagnosis-hiv-infection.jpg",
+        reference: "https://stacks.cdc.gov/view/cdc/50872"
+      }
+    ];
+
+    // Render questions
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt, i) => `
+            <li><label><input type="radio" name="q\( {idx}" value=" \){i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+   // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form = document.getElementById("quizForm");
+    form.addEventListener("submit", e => { e.preventDefault(); submitQuiz(); });
+
+    function submitQuiz() {
+      clearTimeout(timerId);
+      let score = 0;
+      const blocks = document.getElementsByClassName("question-block");
+      quizData.forEach((q, i) => {
+        const chosen = (new FormData(form)).get("q" + i);
+        const items = blocks[i].querySelectorAll("li");
+
+        if (chosen != null && Number(chosen) === q.answer) {
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if (chosen != null) { items[Number(chosen)].classList.add("wrong"); }
+          items[q.answer].classList.add("correct");
+        }
+
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp => inp.disabled = true);
+
+        // Explication + image + lien direct
+        const exp = document.createElement("div");
+        exp.className = "explanation";
+        exp.innerHTML = `
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}" alt="Illustration" loading="lazy"></div>
+          <div class="exp-link">🔗 Source & lecture approfondie : <a href="${q.reference}" target="_blank" rel="noopener">Cliquez ici pour lire l'article complet</a></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent = `Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset & autres fonctions (inchangées)
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el => el.classList.remove("correct", "wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp => inp.disabled = false);
+      document.querySelectorAll(".explanation").forEach(el => el.remove());
+      totalTime = quizData.length * 60;
+      timeEl.textContent = "20:00";
+      timerId = setTimeout(tick, 1000);
+      document.getElementById("result").textContent = "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // Dark mode & Translate (inchangées)
+    const modeBtn = document.getElementById("modeToggle");
+    modeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      modeBtn.textContent = document.body.classList.contains("dark") ? "☀️ Light Mode" : "🌙 Dark Mode";
+      try { localStorage.setItem("prefersDark", document.body.classList.contains("dark") ? "1" : "0"); } catch (e) {}
+    });
+    try { if (localStorage.getItem("prefersDark") === "1") { document.body.classList.add("dark"); modeBtn.textContent = "☀️ Light Mode"; } } catch (e) {}
+
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        { pageLanguage: 'fr', includedLanguages: 'fr,en,rw' },
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit = googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

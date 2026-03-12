@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+  // ===== QUESTIONS 121–140 AVEC EXPLICATIONS ET IMAGES (VERSION FRANÇAISE) =====
+const quizData = [
+  {
+    number: 121,
+    question: "Quel est l’organe principalement atteint dans la néphrite ?",
+    options: [
+      "A. Foie",
+      "B. Rein",
+      "C. Pancréas",
+      "D. Rate"
+    ],
+    answer: 1,
+    explanation: "La néphrite correspond à une inflammation du rein, généralement au niveau des glomérules (glomérulonéphrite). Elle se manifeste par une hématurie, une protéinurie, un œdème et parfois une hypertension. Le foie est atteint dans l’hépatite, le pancréas dans la pancréatite, et la rate dans la splénomégalie.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Nephritis_kidney.jpg"
+  },
+  {
+    number: 122,
+    question: "Quel est l’agent causal de la tuberculose ?",
+    options: [
+      "A. Mycobacterium leprae",
+      "B. Mycobacterium tuberculosis",
+      "C. Mycoplasma pneumoniae",
+      "D. Corynebacterium diphtheriae"
+    ],
+    answer: 1,
+    explanation: "La tuberculose est causée par *Mycobacterium tuberculosis*, un bacille acido-alcoolo-résistant (BAAR). Elle atteint principalement les poumons mais peut toucher d’autres organes (tuberculose extra-pulmonaire). Mycobacterium leprae cause la lèpre, Mycoplasma pneumoniae la pneumonie atypique, et Corynebacterium diphtheriae la diphtérie.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/0/09/Mycobacterium_tuberculosis.jpg"
+  },
+  {
+    number: 123,
+    question: "Quelle est la principale fonction des globules rouges ?",
+    options: [
+      "A. Défense immunitaire",
+      "B. Transport de l’oxygène",
+      "C. Coagulation",
+      "D. Production d’hormones"
+    ],
+    answer: 1,
+    explanation: "Les globules rouges (érythrocytes) transportent l’oxygène des poumons vers les tissus grâce à l’hémoglobine, et ramènent le CO₂ vers les poumons. Les globules blancs assurent la défense immunitaire, les plaquettes participent à la coagulation, et les hormones sont produites par des glandes endocrines.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/3e/Erythrocytes.png"
+  },
+  {
+    number: 124,
+    question: "Quelle vitamine est appelée la vitamine du soleil ?",
+    options: [
+      "A. Vitamine A",
+      "B. Vitamine B12",
+      "C. Vitamine C",
+      "D. Vitamine D"
+    ],
+    answer: 3,
+    explanation: "La vitamine D est surnommée la « vitamine du soleil » car elle est synthétisée par la peau sous l’action des rayons UV. Elle est essentielle pour la minéralisation osseuse. La vitamine A intervient dans la vision, la B12 dans l’hématopoïèse, et la C dans la synthèse du collagène.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/9/9e/Vitamin_D2.png"
+  },
+  {
+    number: 125,
+    question: "Quelle hormone est sécrétée par les cellules bêta du pancréas ?",
+    options: [
+      "A. Insuline",
+      "B. Glucagon",
+      "C. Adrénaline",
+      "D. Cortisol"
+    ],
+    answer: 0,
+    explanation: "Les cellules bêta des îlots de Langerhans du pancréas sécrètent l’insuline, qui diminue la glycémie en favorisant le stockage du glucose. Les cellules alpha sécrètent le glucagon, la médullosurrénale sécrète l’adrénaline, et le cortex surrénalien sécrète le cortisol.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/5/55/Insulin_hexamer.jpg"
+  },
+  {
+    number: 126,
+    question: "Quel est le principal symptôme d’une anémie sévère ?",
+    options: [
+      "A. Douleur abdominale",
+      "B. Dyspnée d’effort",
+      "C. Polyurie",
+      "D. Ictère"
+    ],
+    answer: 1,
+    explanation: "La dyspnée d’effort est un signe majeur d’anémie sévère, liée à la diminution de la capacité de transport de l’oxygène par le sang. L’ictère survient dans les anémies hémolytiques, la douleur abdominale et la polyurie ne sont pas typiques.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/5/55/Anemia_symptoms.png"
+  },
+  {
+    number: 127,
+    question: "Quel est l’agent pathogène responsable du paludisme ?",
+    options: [
+      "A. Trypanosoma cruzi",
+      "B. Plasmodium spp.",
+      "C. Leishmania donovani",
+      "D. Toxoplasma gondii"
+    ],
+    answer: 1,
+    explanation: "Le paludisme est causé par des parasites du genre *Plasmodium* (falciparum, vivax, ovale, malariae), transmis par la piqûre de moustiques *Anopheles*. Trypanosoma cruzi cause la maladie de Chagas, Leishmania donovani la leishmaniose viscérale, et Toxoplasma gondii la toxoplasmose.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/b/b5/Plasmodium_falciparum_infected_cells.jpg"
+  },
+  {
+    number: 128,
+    question: "Quelle partie du cœur pompe le sang vers les poumons ?",
+    options: [
+      "A. Oreillette gauche",
+      "B. Ventricule droit",
+      "C. Ventricule gauche",
+      "D. Oreillette droite"
+    ],
+    answer: 1,
+    explanation: "Le ventricule droit propulse le sang désoxygéné dans les artères pulmonaires vers les poumons pour l’oxygénation. Le ventricule gauche envoie le sang oxygéné dans l’aorte et le reste du corps.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/4/45/Heart_right_ventricle.png"
+  },
+  {
+    number: 129,
+    question: "Quel est l’organe cible principal de l’hormone thyroxine (T4) ?",
+    options: [
+      "A. Système nerveux",
+      "B. Tous les tissus de l’organisme",
+      "C. Cœur uniquement",
+      "D. Foie uniquement"
+    ],
+    answer: 1,
+    explanation: "La thyroxine agit sur presque toutes les cellules du corps, augmentant le métabolisme basal et la consommation d’oxygène. Elle stimule aussi la croissance et le développement, notamment du système nerveux central.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/8/80/Thyroxine-3D.png"
+  },
+  {
+    number: 130,
+    question: "Quelle est la fonction principale des leucocytes ?",
+    options: [
+      "A. Transport d’oxygène",
+      "B. Immunité et défense de l’organisme",
+      "C. Coagulation sanguine",
+      "D. Régulation hormonale"
+    ],
+    answer: 1,
+    explanation: "Les leucocytes (globules blancs) assurent la défense immunitaire contre les agents infectieux. Les érythrocytes transportent l’oxygène, les plaquettes interviennent dans la coagulation, et la régulation hormonale dépend des glandes endocrines.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/e/e5/Leukocyte_types.png"
+  },
+  {
+    number: 131,
+    question: "Quel minéral est essentiel pour la formation des dents et des os ?",
+    options: [
+      "A. Fer",
+      "B. Calcium",
+      "C. Sodium",
+      "D. Potassium"
+    ],
+    answer: 1,
+    explanation: "Le calcium est essentiel pour la formation des os et des dents, ainsi que pour la contraction musculaire et la coagulation sanguine. Le fer est nécessaire à l’hémoglobine, le sodium et le potassium régulent l’équilibre hydrique et l’excitabilité cellulaire.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/9/9e/Calcium-xtal-3D.png"
+  },
+  {
+    number: 132,
+    question: "Quelle structure transporte les ovules de l’ovaire vers l’utérus ?",
+    options: [
+      "A. Trompe de Fallope",
+      "B. Vagin",
+      "C. Col de l’utérus",
+      "D. Endomètre"
+    ],
+    answer: 0,
+    explanation: "Les trompes de Fallope transportent les ovocytes libérés par l’ovaire jusqu’à l’utérus. La fécondation a lieu dans l’ampoule de la trompe. Le vagin est l’organe de la copulation, le col est l’entrée de l’utérus, et l’endomètre est la muqueuse utérine.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/7/70/Fallopian_tubes.jpg"
+  },
+  {
+    number: 133,
+    question: "Quelle hormone est sécrétée par les glandes surrénales en réponse au stress ?",
+    options: [
+      "A. Insuline",
+      "B. Cortisol",
+      "C. Thyroxine",
+      "D. Ocytocine"
+    ],
+    answer: 1,
+    explanation: "Le cortisol est l’hormone majeure sécrétée par le cortex surrénalien en réponse au stress. Il augmente la glycémie, mobilise les réserves énergétiques et a un effet anti-inflammatoire. L’insuline diminue la glycémie, la thyroxine régule le métabolisme, et l’ocytocine agit sur l’utérus et la lactation.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/5/55/Cortisol_structure.png"
+  },
+  {
+    number: 134,
+    question: "Quel type de sang est considéré comme donneur universel ?",
+    options: [
+      "A. O négatif",
+      "B. AB positif",
+      "C. A positif",
+      "D. B négatif"
+    ],
+    answer: 0,
+    explanation: "Le groupe O négatif est le donneur universel car ses globules rouges ne portent pas d’antigènes A, B ou Rh, évitant toute réaction immunitaire chez le receveur. En revanche, AB positif est le receveur universel.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/2/26/ABO_blood_type.svg"
+  },
+  {
+    number: 135,
+    question: "Quel est l’organe responsable de la filtration du sang et de la production d’urine ?",
+    options: [
+      "A. Rein",
+      "B. Foie",
+      "C. Rate",
+      "D. Poumons"
+    ],
+    answer: 0,
+    explanation: "Le rein filtre le sang au niveau des glomérules, éliminant les déchets et produisant l’urine. Le foie détoxifie et métabolise, la rate détruit les globules rouges usés, et les poumons assurent les échanges gazeux.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Kidney_structure.png"
+  },
+  {
+    number: 136,
+    question: "Quelle est la fonction de l’hémoglobine ?",
+    options: [
+      "A. Transport du glucose",
+      "B. Transport de l’oxygène",
+      "C. Production d’anticorps",
+      "D. Régulation hormonale"
+    ],
+    answer: 1,
+    explanation: "L’hémoglobine, contenue dans les globules rouges, fixe l’oxygène dans les poumons et le transporte vers les tissus. Elle ramène également une partie du CO₂ vers les poumons. Elle ne transporte pas le glucose, ne produit pas d’anticorps et ne régule pas les hormones.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/5/5e/Hemoglobin.png"
+  },
+  {
+    number: 137,
+    question: "Quelle maladie est causée par une carence en iode ?",
+    options: [
+      "A. Rachitisme",
+      "B. Crétinisme et goitre",
+      "C. Pellagre",
+      "D. Scorbut"
+    ],
+    answer: 1,
+    explanation: "La carence en iode entraîne un goitre (augmentation du volume de la thyroïde) et chez l’enfant, un retard mental appelé crétinisme. Le rachitisme est lié à la vitamine D, la pellagre à la niacine, et le scorbut à la vitamine C.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/9/9b/Goitre_patient.jpg"
+  },
+  {
+    number: 138,
+    question: "Quelle structure cardiaque empêche le reflux du sang vers le ventricule gauche après la systole ?",
+    options: [
+      "A. Valve tricuspide",
+      "B. Valve mitrale",
+      "C. Valve aortique",
+      "D. Valve pulmonaire"
+    ],
+    answer: 2,
+    explanation: "La valve aortique empêche le reflux du sang de l’aorte vers le ventricule gauche pendant la diastole. La valve mitrale empêche le reflux vers l’oreillette gauche, et la tricuspide empêche le reflux vers l’oreillette droite.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/f/f8/Heart_valves_diagram.png"
+  },
+  {
+    number: 139,
+    question: "Quelle cellule est la principale productrice d’anticorps ?",
+    options: [
+      "A. Lymphocytes T",
+      "B. Lymphocytes B plasmocytes",
+      "C. Macrophages",
+      "D. Neutrophiles"
+    ],
+    answer: 1,
+    explanation: "Les lymphocytes B se différencient en plasmocytes, qui produisent et sécrètent des anticorps. Les lymphocytes T participent à l’immunité cellulaire, les macrophages phagocytent les agents pathogènes, et les neutrophiles assurent une défense rapide contre les bactéries.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/39/Plasma_cell.png"
+  },
+  {
+    number: 140,
+    question: "Quelle est la principale cause de la polyurie dans le diabète sucré ?",
+    options: [
+      "A. Diminution de l’ADH",
+      "B. Glycosurie osmotique",
+      "C. Hypercalcémie",
+      "D. Atteinte rénale chronique"
+    ],
+    answer: 1,
+    explanation: "Dans le diabète sucré, l’excès de glucose dans le sang dépasse le seuil de réabsorption rénale, entraînant une glycosurie. Celle-ci provoque une diurèse osmotique, responsable de la polyurie. La diminution de l’ADH cause un diabète insipide, pas sucré.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/6/67/Diabetes_polyuria_scheme.png"
+  }
+];
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

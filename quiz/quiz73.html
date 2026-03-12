@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+const quizData  = [
+  {
+    number: 201,
+    question: "L’infirmière a pour fonction unique d’aider les patients, malades ou en bonne santé, à accomplir les activités qui contribuent à la santé ou à son rétablissement (ou à la mort paisible), sans aide, s’ils avaient la force, la volonté ou les connaissances nécessaires— et de le faire de manière à les aider à acquérir leur indépendance le plus rapidement possible. Cette déclaration énonce la définition infirmière du théoricien infirmier suivant.",
+    options: ["Nightngale", "Henderson", "Abderah", "Orems"],
+    answer: 1,
+    explanation: "Henderson définit l'infirmière comme celle qui aide les patients à accomplir les activités contribuant à la santé ou au rétablissement, et à acquérir leur indépendance le plus rapidement possible."
+  },
+  {
+    number: 202,
+    question: "L'atténuation de la souffrance par le diagnostic et le traitement de la réponse humaine est le rôle central du prestataire de santé suivant",
+    options: ["Infirmière autorisée", "médecin généraliste", "médecin spécialiste", "psychologue médecin"],
+    answer: 0,
+    explanation: "Le rôle central de l’infirmière est de réduire la souffrance en diagnostiquant et en traitant les réponses humaines aux problèmes de santé."
+  },
+  {
+    number: 203,
+    question: "Le rôle essentiel de la pratique infirmière est:",
+    options: ["Fournir des soins physiologiques centrés sur le patient", "Fournir des soins holistiques centrés sur le patient", "Fournir des soins spirituels centrés sur le patient", "Fournir des soins sociaux centrés sur le patient"],
+    answer: 1,
+    explanation: "La pratique infirmière est centrée sur le patient de manière holistique, intégrant les aspects physiques, psychologiques et sociaux."
+  },
+  {
+    number: 204,
+    question: "Le modèle de soins centré sur le patient fait référence à:",
+    options: [
+      "Soins de santé Impliquer la patiente dans la prise de décision en matière de soins de santé dans le traitement médical de sa maladie",
+      "Soins de santé Impliquant les décisions du patient en matière de soins dans le diagnostic et le traitement médicaux",
+      "Soins de santé Participation des patients et des soignants à la prise de décisions en matière de soins et à la gestion des soins du patient",
+      "Soins de santé Implication de la patiente dans la prise de décision en matière de soins lors de la procédure chirurgicale de sa maladie"
+    ],
+    answer: 2,
+    explanation: "Le modèle centré sur le patient implique la participation active du patient et des soignants dans les décisions et la gestion des soins."
+  },
+  {
+    number: 205,
+    question: "Soins de longue durée: soins aux patients pendant une période supérieure à:",
+    options: ["10 jours", "15 jours", "20 jours", "30 jours", "25 jours"],
+    answer: 3,
+    explanation: "Les soins de longue durée concernent une prise en charge dépassant 30 jours."
+  },
+  {
+    number: 206,
+    question: "Les soins infirmiers utilisant la pensée critique se réfèrent à:",
+    options: [
+      "Mémoriser une liste de faits ou les étapes d'une procédure",
+      "La capacité de résoudre des problèmes en donnant un sens à l'information",
+      "Travail en équipe multidisciplinaire",
+      "Aider la patiente à atteindre son indépendance optimale"
+    ],
+    answer: 1,
+    explanation: "La pensée critique en soins infirmiers consiste à analyser les informations et résoudre des problèmes, pas seulement mémoriser."
+  },
+  {
+    number: 207,
+    question: "Le processus infirmier (démarche des soins infirmier) comprend:",
+    options: ["Deux phases", "Trois phases", "Quatre phases", "Cinq phases", "Six phases", "Sept phases"],
+    answer: 3,
+    explanation: "La démarche des soins infirmiers comprend cinq phases : évaluation, diagnostic, planification, intervention et évaluation."
+  },
+  {
+    number: 208,
+    question: "La phase de diagnostic infirmier du démarche des soins infirmier fait référence à",
+    options: [
+      "Identifier les signes et les symptômes du patient",
+      "Rédaction de l’état de santé général du patient",
+      "Identifier et identifier les réactions humaines aux problèmes de santé ou aux processus de la vie réels ou potentiels",
+      "Identifier et étiqueter les actions indépendantes du patient humain ou les processus de la vie"
+    ],
+    answer: 2,
+    explanation: "Le diagnostic infirmier consiste à identifier les réactions humaines aux problèmes de santé réels ou potentiels."
+  },
+  {
+    number: 209,
+    question: "Lors de la planification d’une phase du démarche des soins infirmier une infirmière effectue les tâches suivantes:",
+    options: [
+      "Faire un diagnostic infirmier",
+      "Développer les résultats ou les objectifs du patient et identifier les interventions infirmières pour réaliser le diagnostic",
+      "Développer les résultats ou les objectifs du patient et identifier les interventions infirmières permettant d'obtenir des données subjectives et objectives",
+      "Développer les résultats ou les objectifs du patient et identifier les interventions infirmières pour atteindre les résultats"
+    ],
+    answer: 3,
+    explanation: "La planification consiste à définir les objectifs et identifier les interventions nécessaires pour atteindre ces résultats."
+  },
+  {
+    number: 210,
+    question: "Au cours de l’évaluation, une phase du démarche des soins infirmier consiste pour une infirmière à:",
+    options: [
+      "Détermine si le diagnostic du patient a été établi à la suite d'interventions infirmières",
+      "Si les interventions infirmières ont été effectuées",
+      "Détermine si les plaintes subjectives et objectives du patient ont été allégées",
+      "Détermine si les résultats pour le patient ont été atteints à la suite d'interventions infirmières"
+    ],
+    answer: 3,
+    explanation: "L’évaluation vérifie si les résultats planifiés ont été atteints suite aux interventions infirmières."
+  },
+  {
+    number: 211,
+    question: "Si une infirmière a prévu que dans un délai de 24 heures, la patiente sera libérée de la douleur. Lors de son évaluation après 24 heures, elle a constaté que la patiente avait toujours mal à la douleur, elle procédait comme suit:",
+    options: [
+      "Documenter et appeler le médecin pour qu'il vienne voir un patient",
+      "Demander au patient pourquoi la douleur persiste et appeler un médecin",
+      "Répéter les interventions et appeler un médecin",
+      "Réviser des étapes du processus de soins infirmiers pour déterminer pourquoi pas"
+    ],
+    answer: 3,
+    explanation: "Si les objectifs ne sont pas atteints, l’infirmière doit réviser les étapes du processus pour ajuster les interventions."
+  },
+  {
+    number: 212,
+    question: "La délégation en soins infirmiers consiste au transfert de l’autorité ou de la responsabilité à des personnes sans licence d’assistance pour effectuer une tâche infirmière dans une situation donnée. La tâche suivante peut être déléguée SAUF",
+    options: ["Évaluation du patient", "Signes vitaux de routine chez les patients stables, alimentation", "Assister les patients au moment des repas", "Ambulatoire des patients stables"],
+    answer: 0,
+    explanation: "L’évaluation du patient est une responsabilité de l’infirmière et ne peut pas être déléguée."
+  },
+  {
+    number: 213,
+    question: "Pour caractériser l'état de santé de la communauté, une infirmière se baserait sur les mesures de santé suivantes SAUF :",
+    options: ["Taux de natalité et de mortalité", "Espérance de vie et accès aux soins", "Taux de morbidité et de mortalité", "Les familles et leurs ressources financières"],
+    answer: 3,
+    explanation: "Les mesures de santé communautaire se basent sur les statistiques et indicateurs de santé, pas sur les ressources financières des familles."
+  },
+  {
+    number: 214,
+    question: "Une infirmière s’assurera que l’équité en matière de santé est atteinte lorsque:",
+    options: [
+      "Chaque femme a la possibilité de réaliser son potentiel de santé et personne n'est défavorisé",
+      "Chaque homme a la possibilité de réaliser son potentiel de santé et personne n'est défavorisé",
+      "Chaque personne a la possibilité de réaliser son potentiel de santé et personne n'est défavorisé",
+      "Chaque enfant a la possibilité de réaliser son potentiel de santé et personne n'est défavorisé"
+    ],
+    answer: 2,
+    explanation: "L’équité en santé concerne toutes les personnes, sans discrimination de sexe ou d’âge."
+  },
+  {
+    number: 215,
+    question: "Les infirmières jouent un rôle important dans la réduction des disparités en matière de santé. Un mécanisme important pour ce faire consiste à:",
+    options: [
+      "Décourager l'utilisation de directives de pratique factuelles",
+      "Insistez pour que les patients adhèrent aux directives de santé aux vision 2020",
+      "Apprenez aux patients à utiliser Internet pour trouver des ressources en rapport avec leur santé",
+      "Écouter activement et établir des relations avec les patients et leurs familles"
+    ],
+    answer: 3,
+    explanation: "Écouter activement et établir des relations avec les patients et leurs familles permet de réduire les disparités et de promouvoir la santé."
+  },
+  {
+    number: 216,
+    question: "Au cours des soins, l'évaluation (examen) du patient est effectuée:",
+    options: [
+      "Au contact initial avec le client pour identifier le diagnostic infirmier",
+      "Au contact initial avec le client pour identifier les interventions infirmières",
+      "Au contact initial avec le client pour identifier les objectifs infirmiers",
+      "Au contact initial avec le client et continuellement tout au long du processus de soins infirmiers"
+    ],
+    answer: 3,
+    explanation: "L’évaluation est continue tout au long du processus de soins pour ajuster les interventions."
+  },
+  {
+    number: 217,
+    question: "Pour diagnostiquer la réponse humaine (problèmes) du patient, une infirmière doit procéder comme suit:",
+    options: ["Examen physique et historique du patient", "Examen physique et connaissance du diagnostic médical", "Interviewer et connaître le diagnostic médical", "Antécédents du patient, entretien et examen physique"],
+    answer: 3,
+    explanation: "Le diagnostic infirmier repose sur les antécédents, l’entretien et l’examen physique."
+  },
+  {
+    number: 218,
+    question: "Une infirmière utilise un mnémonique (PQRST) pour:",
+    options: ["Enquête de laboratoire", "Enquête d'imagerie", "Enquête sur les symptômes", "Diagnostic du patient"],
+    answer: 2,
+    explanation: "PQRST est utilisé pour interroger sur les symptômes (Provoque, Qualité, Région, Sévérité, Temps)."
+  },
+  {
+    number: 219,
+    question: "La méthode suivante permet de détecter les symptômes de maladies chez le patient.",
+    options: ["Palpation", "Auscultation", "Entretien", "Inspection"],
+    answer: 2,
+    explanation: "L’entretien permet de recueillir les symptômes rapportés par le patient."
+  },
+  {
+    number: 220,
+    question: "Les antécédents médicaux et l'examen physique du patient fournissent à l'infirmière des informations destinées principalement à:",
+    options: ["Diagnostiquer un problème médical", "Étudier les signes et les symptômes d’un patient", "Classer les données subjectives et objectives du patient", "Identifier les diagnostics infirmiers et les problèmes de collaboration"],
+    answer: 3,
+    explanation: "Ces informations permettent à l’infirmière d’identifier les diagnostics infirmiers et les problèmes de collaboration avec le patient."
+  }
+];
+  
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

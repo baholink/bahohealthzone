@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical Amélioré (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block; margin:10px auto;}
+    .exp-link{margin-top:12px; font-size:15px; font-weight:600;}
+    .exp-link a{color:var(--primary); text-decoration:underline;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical Amélioré (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    const quizData = [
+  {
+    number: 21,
+    question: "Quelle est la meilleure intervention initiale chez un patient déshydraté par vomissements, diarrhée et transpiration excessive ?",
+    options: [
+      "Perfusion de sérum physiologique",
+      "Solution de réhydratation orale (SRO)",
+      "Perfusion de glucose 5%",
+      "Repos au lit sans hydratation"
+    ],
+    answer: 1,
+    explanation: "La SRO est le traitement de première ligne recommandé par l'OMS pour la réhydratation orale dans la déshydratation modérée, car elle corrige efficacement les pertes hydro-électrolytiques sans risque de surcharge.",
+    image: "https://www.who.int/images/default-source/imported/ors-packets.tmb-1920v.jpg?sfvrsn=8b0e5c8_1",
+    reference: "https://www.who.int/publications/i/item/9789241596879"
+  },
+  {
+    number: 22,
+    question: "Après retrait d’une sonde urinaire à demeure, un patient présente une distension vésicale sans émission d’urine. Quelle est l’intervention infirmière prioritaire ?",
+    options: [
+      "Massage sus-pubien",
+      "Palpation et percussion de la vessie",
+      "Administration d’un antispasmodique",
+      "Pose immédiate d’un nouveau cathéter"
+    ],
+    answer: 1,
+    explanation: "La priorité est d’évaluer la rétention urinaire par palpation/percussion pour confirmer la distension vésicale avant toute autre intervention, évitant ainsi des complications comme la rupture vésicale.",
+    image: "https://www.nursingtimes.net/Journals/2013/10/11/v/s/k/021013-Bladder-palpable.jpg",
+    reference: "https://www.nursingtimes.net/clinical-archive/continence/managing-urinary-retention-15-03-2007/"
+  },
+  {
+    number: 23,
+    question: "Un patient n’émet plus d’urine avec une sonde à demeure en place. Quelle est l’action prioritaire de l’infirmière ?",
+    options: [
+      "Vérifier si la tubulure est coudée ou obstruée",
+      "Augmenter le débit de perfusion",
+      "Changer immédiatement la sonde",
+      "Administrer un diurétique"
+    ],
+    answer: 0,
+    explanation: "La cause la plus fréquente d’absence d’urine avec sonde en place est un coude ou une obstruction de la tubulure ; vérifier et corriger cela est la première étape avant des mesures invasives.",
+    image: "https://www.bd.com/assets/images/products/continence/kinked-foley-catheter.jpg",
+    reference: "https://www.ncbi.nlm.nih.gov/books/NBK562271/"
+  },
+  {
+    number: 24,
+    question: "Quel volume de solution est recommandé pour un lavement évacuateur chez un adulte ?",
+    options: [
+      "250-500 ml",
+      "500-1000 ml",
+      "1000-1500 ml",
+      "Plus de 1500 ml"
+    ],
+    answer: 1,
+    explanation: "Le volume standard pour un lavement évacuateur chez l’adulte est de 500 à 1000 ml afin de distendre le côlon sans risque excessif de distension ou de perforation.",
+    image: "https://nursekey.com/wp-content/uploads/2016/07/enema-volume.jpg",
+    reference: "https://nursekey.com/enema-administration/"
+  },
+  {
+    number: 25,
+    question: "Une ordonnance prescrit 180 mg d’un médicament disponible à 900 mg dans 5 ml. Quel volume administrer ?",
+    options: [
+      "0.5 ml",
+      "1 ml",
+      "2 ml",
+      "5 ml"
+    ],
+    answer: 1,
+    explanation: "Formule : (Dose prescrite / Concentration) = Volume → 180 mg / (900 mg / 5 ml) = 180 × 5 / 900 = 1 ml.",
+    image: "https://www.mometrix.com/academy/wp-content/uploads/2019/07/Dosage-Calculation-Formula-Method.jpg",
+    reference: "https://www.ncbi.nlm.nih.gov/books/NBK493162/"
+  },
+  {
+    number: 26,
+    question: "Quel est le traitement de première intention de l’anémie pernicieuse ?",
+    options: [
+      "Acide folique oral",
+      "Injections de vitamine B12",
+      "Fer oral",
+      "Transfusion sanguine"
+    ],
+    answer: 1,
+    explanation: "L’anémie pernicieuse est due à un déficit en facteur intrinsèque empêchant l’absorption de B12 ; le traitement est une supplémentation parentérale (IM) à vie.",
+    image: "https://www.mayoclinic.org/-/media/kcms/gbs/patient-consumer/images/2013/11/15/17/41/an00069_-ds00569_-my01596_im03911_r7_vitaminb12shotthu_jpg.jpg",
+    reference: "https://www.mayoclinic.org/diseases-conditions/vitamin-deficiency-anemia/symptoms-causes/syc-20355025"
+  },
+  {
+    number: 27,
+    question: "Quel est le traitement de première ligne d’une crise aiguë de goutte ?",
+    options: [
+      "Allopurinol",
+      "Colchicine ou AINS (ex. ibuprofène)",
+      "Corticostéroïdes IV",
+      "Diurétiques"
+    ],
+    answer: 1,
+    explanation: "La colchicine ou les AINS (comme ibuprofène) sont recommandés en première intention pour soulager rapidement l’inflammation aiguë ; l’allopurinol est pour la prévention à long terme.",
+    image: "https://www.arthritis.org/sites/default/files/styles/grid_square/public/images/gout-treatment.jpg",
+    reference: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10268528/"
+  },
+  {
+    number: 28,
+    question: "Quel est l’effet principal de la digoxine dans l’insuffisance cardiaque ?",
+    options: [
+      "Effet inotrope négatif",
+      "Effet inotrope positif",
+      "Effet chronotrope positif",
+      "Effet vasodilatateur"
+    ],
+    answer: 1,
+    explanation: "La digoxine exerce un effet inotrope positif en augmentant la contractilité myocardique via l’inhibition de la Na+/K+ ATPase.",
+    image: "https://www.ncbi.nlm.nih.gov/books/NBK556025/figure/article-52648.image.f1/",
+    reference: "https://www.ncbi.nlm.nih.gov/books/NBK556025/"
+  },
+  {
+    number: 29,
+    question: "Une perfusion de 2 litres doit être administrée en 12 heures avec une tubulure de 10 gouttes/ml. Quel est le débit en gouttes/min ?",
+    options: [
+      "17-18 gouttes/min",
+      "27-28 gouttes/min",
+      "33-34 gouttes/min",
+      "50 gouttes/min"
+    ],
+    answer: 1,
+    explanation: "Formule : (Volume ml/h × facteur gouttes/ml) / 60 = (2000/12 × 10)/60 ≈ 27,78 gouttes/min ≈ 28 gouttes/min.",
+    image: "https://cdn.lecturio.com/assets/IV-drip-rate.jpg",
+    reference: "https://www.mometrix.com/academy/calculations-of-drip-rates/"
+  },
+  {
+    number: 30,
+    question: "Quel conseil principal donner à un patient sous métronidazole ?",
+    options: [
+      "Prendre avec de l’alcool pour meilleure absorption",
+      "Éviter l’alcool pendant et 48h après",
+      "Prendre avec du lait",
+      "Aucun conseil particulier"
+    ],
+    answer: 1,
+    explanation: "Risque de réaction disulfiram-like (nausées, vomissements) avec l’alcool ; éviter pendant le traitement et 48h après.",
+    image: "https://www.drugs.com/images/buttons/no-alcohol.png",
+    reference: "https://www.ncbi.nlm.nih.gov/books/NBK493162/"
+  },
+  {
+    number: 31,
+    question: "Quel est l’effet secondaire majeur de la morphine à surveiller après un infarctus du myocarde ?",
+    options: [
+      "Hypertension",
+      "Dépression respiratoire et hypotension",
+      "Tachycardie",
+      "Hyperthermie"
+    ],
+    answer: 1,
+    explanation: "La morphine peut causer dépression respiratoire et hypotension, particulièrement chez les patients post-IDM avec fonction cardiaque altérée.",
+    image: "https://www.ncbi.nlm.nih.gov/books/NBK526115/figure/article-52648.image.f2/",
+    reference: "https://www.ncbi.nlm.nih.gov/books/NBK526115/"
+  },
+  {
+    number: 32,
+    question: "Quel signe clinique est typique d’une candidose orale chez un patient VIH avancé ?",
+    options: [
+      "Plaques blanches adhérentes (muguet)",
+      "Ulcères douloureux",
+      "Gingivite nécrosante",
+      "Leucoplasie chevelue"
+    ],
+    answer: 0,
+    explanation: "Le muguet (thrush) est la forme la plus fréquente de candidose orale chez les patients VIH avec CD4 <200 ; plaques blanches grattables.",
+    image: "https://www.cdc.gov/fungal/images/oral-thrush.jpg",
+    reference: "https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-opportunistic-infections/candidiasis"
+  },
+  {
+    number: 33,
+    question: "Quelle est la particularité du paludisme à Plasmodium vivax ou ovale ?",
+    options: [
+      "Pas de rechute possible",
+      "Rechutes dues aux hypnozoïtes hépatiques",
+      "Résistance systématique à la chloroquine",
+      "Transmission uniquement par transfusion"
+    ],
+    answer: 1,
+    explanation: "Ces espèces forment des hypnozoïtes dormants dans le foie, responsables de rechutes des mois/années après l’infection initiale.",
+    image: "https://www.cdc.gov/malaria/images/about/life_cycle.jpg",
+    reference: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5039400/"
+  },
+  {
+    number: 34,
+    question: "Quelle est la durée typique de la fenêtre sérologique pour les anticorps VIH ?",
+    options: [
+      "1-2 jours",
+      "2-4 semaines",
+      "6-12 semaines",
+      "Plus de 6 mois"
+    ],
+    answer: 2,
+    explanation: "La plupart des personnes développent des anticorps détectables dans les 3-12 semaines après infection (fenêtre sérologique).",
+    image: "https://i-base.info/guides/wp-content/uploads/2020/01/testing-graphic-fig-11-online.png",
+    reference: "https://www.cdc.gov/hiv/testing/index.html"
+  },
+  {
+    number: 35,
+    question: "Quelle mesure infirmière prioritaire pour un patient avec tétanos ?",
+    options: [
+      "Exposition à la lumière vive",
+      "Chambre sombre et calme",
+      "Stimulation sensorielle fréquente",
+      "Position en Trendelenburg"
+    ],
+    answer: 1,
+    explanation: "Le tétanos provoque une hypersensibilité aux stimuli ; une chambre sombre et calme réduit les risques de spasmes.",
+    image: "https://www.msf.org/sites/msf.org/files/2020-06/tetanus-patient.jpg",
+    reference: "https://medicalguidelines.msf.org/en/viewport/CG/english/tetanus-16689919.html"
+  },
+  {
+    number: 36,
+    question: "Quel est le régime recommandé par l’OMS pour une rechute de tuberculose sensible ?",
+    options: [
+      "Régime court de 4 mois",
+      "Régime standard de 6 mois (2HRZE/4HR)",
+      "Régime avec streptomycine",
+      "Traitement de 9 mois minimum"
+    ],
+    answer: 1,
+    explanation: "Pour les rechutes de TB sensible, l’OMS recommande le régime standard de 6 mois utilisé pour les nouveaux cas.",
+    image: "https://www.who.int/images/default-source/health-topics/tuberculosis/tb-treatment.jpg",
+    reference: "https://www.who.int/publications/i/item/9789240048126"
+  },
+  {
+    number: 37,
+    question: "Quel signe clinique est évocateur d’une méningite ?",
+    options: [
+      "Signe de Babinski positif",
+      "Signe de Brudzinski positif",
+      "Signe de Lasègue négatif",
+      "Réflexe cutané abdominal présent"
+    ],
+    answer: 1,
+    explanation: "Le signe de Brudzinski (flexion passive du cou provoquant flexion des hanches/genoux) indique une irritation méningée.",
+    image: "https://medlineplus.gov/ency/images/ency/fullsize/19069.jpg",
+    reference: "https://medlineplus.gov/ency/imagepages/19069.htm"
+  },
+  {
+    number: 38,
+    question: "Quel est le nom médical des verrues génitales causées par HPV ?",
+    options: [
+      "Herpès génital",
+      "Condylomata acuminata",
+      "Molluscum contagiosum",
+      "Syphilis primaire"
+    ],
+    answer: 1,
+    explanation: "Les verrues génitales (souvent indolores) sont appelées condylomata acuminata, causées par HPV à bas risque (6/11).",
+    image: "https://www.cdc.gov/std/hpv/images/genital-warts.jpg",
+    reference: "https://www.ncbi.nlm.nih.gov/books/NBK441884/"
+  },
+  {
+    number: 39,
+    question: "Quel mécanisme de défense psychologique consiste à refuser la réalité d’une situation stressante ?",
+    options: [
+      "Projection",
+      "Déni",
+      "Rationalisation",
+      "Sublimation"
+    ],
+    answer: 1,
+    explanation: "Le déni est un mécanisme primitif où la personne refuse d’accepter une réalité douloureuse pour éviter l’anxiété.",
+    image: "https://www.verywellmind.com/thmb/Defense-Mechanisms-2795960/denial.jpg",
+    reference: "https://www.ncbi.nlm.nih.gov/books/NBK559106/"
+  },
+  {
+    number: 40,
+    question: "Selon la théorie de Peplau, quels sont les éléments clés de la relation infirmière-patient ?",
+    options: [
+      "Autorité et obéissance",
+      "Confiance, respect et empathie",
+      "Distance professionnelle stricte",
+      "Focus uniquement sur les tâches techniques"
+    ],
+    answer: 1,
+    explanation: "Peplau insiste sur la confiance mutuelle, le respect et l’empathie comme base de la relation thérapeutique.",
+    image: "https://www.nursing-theory.org/images/hildegard-peplau.jpg",
+    reference: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5831243/"
+  }
+];
+
+    // Render questions
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt, i) => `
+            <li><label><input type="radio" name="q\( {idx}" value=" \){i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+   // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form = document.getElementById("quizForm");
+    form.addEventListener("submit", e => { e.preventDefault(); submitQuiz(); });
+
+    function submitQuiz() {
+      clearTimeout(timerId);
+      let score = 0;
+      const blocks = document.getElementsByClassName("question-block");
+      quizData.forEach((q, i) => {
+        const chosen = (new FormData(form)).get("q" + i);
+        const items = blocks[i].querySelectorAll("li");
+
+        if (chosen != null && Number(chosen) === q.answer) {
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if (chosen != null) { items[Number(chosen)].classList.add("wrong"); }
+          items[q.answer].classList.add("correct");
+        }
+
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp => inp.disabled = true);
+
+        // Explication + image + lien direct
+        const exp = document.createElement("div");
+        exp.className = "explanation";
+        exp.innerHTML = `
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}" alt="Illustration" loading="lazy"></div>
+          <div class="exp-link">🔗 Source & lecture approfondie : <a href="${q.reference}" target="_blank" rel="noopener">Cliquez ici pour lire l'article complet</a></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent = `Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset & autres fonctions (inchangées)
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el => el.classList.remove("correct", "wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp => inp.disabled = false);
+      document.querySelectorAll(".explanation").forEach(el => el.remove());
+      totalTime = quizData.length * 60;
+      timeEl.textContent = "20:00";
+      timerId = setTimeout(tick, 1000);
+      document.getElementById("result").textContent = "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // Dark mode & Translate (inchangées)
+    const modeBtn = document.getElementById("modeToggle");
+    modeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      modeBtn.textContent = document.body.classList.contains("dark") ? "☀️ Light Mode" : "🌙 Dark Mode";
+      try { localStorage.setItem("prefersDark", document.body.classList.contains("dark") ? "1" : "0"); } catch (e) {}
+    });
+    try { if (localStorage.getItem("prefersDark") === "1") { document.body.classList.add("dark"); modeBtn.textContent = "☀️ Light Mode"; } } catch (e) {}
+
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        { pageLanguage: 'fr', includedLanguages: 'fr,en,rw' },
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit = googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

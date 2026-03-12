@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+const quizData = [
+  {
+    number: 301,
+    question: "Les patients avec quelles maladies sont traités avec des injections de vitamine B-12 ?",
+    options: ["Paralysie de Bell", "Maladie de Crohn", "Diabète sucré", "Maladie de Graves", "Anémie pernicieuse"],
+    answer: 4,
+    explanation: "L’anémie pernicieuse est due à une carence en vitamine B12 causée par l'incapacité de l'estomac à produire le facteur intrinsèque nécessaire à l'absorption de B12. Les injections sont nécessaires pour corriger cette carence."
+  },
+  {
+    number: 302,
+    question: "Quelle affirmation n’EST PAS correcte concernant l’insuffisance cardiaque systolique gauche ?",
+    options: [
+      "Les signes et symptômes incluent dyspnée, toux persistante, orthopnée et prise de poids.",
+      "Il est important de surveiller votre poids quotidien, consommation de liquides et de sel.",
+      "Une insuffisance cardiaque gauche peut entraîner une insuffisance cardiaque droite si non traitée.",
+      "Ce type d’insuffisance cardiaque crée une pression dans les veines hépatiques et entraîne un œdème périphérique."
+    ],
+    answer: 3,
+    explanation: "L'insuffisance cardiaque gauche provoque un œdème pulmonaire et non un œdème périphérique, qui est typique de l'insuffisance cardiaque droite."
+  },
+  {
+    number: 303,
+    question: "Quels signes ne sont PAS typiques de l’insuffisance cardiaque droite ?",
+    options: ["Distension veineuse jugulaire", "Toux persistante", "Gain de poids", "Crackles", "Nocturie", "Orthopnée"
+    ],
+    answer: 5,
+    explanation: "Les signes typiques de l'insuffisance cardiaque droite incluent distension veineuse jugulaire, gain de poids, œdème périphérique et parfois nocturie. La toux, crackles et orthopnée sont plus typiques de l’insuffisance cardiaque gauche."
+  },
+  {
+    number: 304,
+    question: "Quel type d’insuffisance cardiaque se caractérise par un ventricule trop raide incapable de se remplir correctement ?",
+    options: [
+      "Dysfonctionnement systolique ventriculaire gauche",
+      "Dysfonctionnement du côté droit ventriculaire gauche",
+      "Dysfonctionnement diastolique ventriculaire droit",
+      "Dysfonctionnement diastolique ventriculaire gauche"
+    ],
+    answer: 3,
+    explanation: "Le dysfonctionnement diastolique gauche implique un ventricule gauche rigide, entraînant une accumulation de sang dans les poumons et provoquant un essoufflement."
+  },
+  {
+    number: 305,
+    question: "Le patient avec insuffisance cardiaque gauche a de la difficulté à respirer. Quelle est l’intervention la plus appropriée ?",
+    options: [
+      "Encourager à tousser et respirer profondément",
+      "Position Semi-Fowler/semi-assise",
+      "Assister le patient en position High Fowler/assise",
+      "Thérapie par percussion thoracique"
+    ],
+    answer: 2,
+    explanation: "La position High Fowler/assise favorise l'expansion pulmonaire maximale, diminue la congestion pulmonaire et facilite la respiration chez le patient en insuffisance cardiaque gauche."
+  },
+  {
+    number: 306,
+    question: "Quel symptôme est un signe tardif d’insuffisance cardiaque ?",
+    options: ["Essoufflement", "Orthopnée", "Œdème", "Expectorations teintées de sang mousseux"],
+    answer: 3,
+    explanation: "L’expectoration de sang mousseux est un signe tardif et grave d’insuffisance cardiaque gauche, indiquant un œdème pulmonaire avancé."
+  },
+  {
+    number: 307,
+    question: "Quels médicaments sont de première intention mais peuvent provoquer une toux persistante ?",
+    options: ["Bêta-bloquants", "Vasodilatateurs", "Antagonistes des récepteurs de l’angiotensine II", "Inhibiteurs de l'enzyme de conversion de l'angiotensine"],
+    answer: 3,
+    explanation: "Les IEC (inhibiteurs de l'ECA) réduisent la charge cardiaque et favorisent la diurèse, mais un effet secondaire fréquent est la toux persistante."
+  },
+  {
+    number: 308,
+    question: "Dans quelle classification se situe 120/80 mmHg ?",
+    options: ["Normal", "Préhypertenseur", "Hypertensive 3", "Optima"],
+    answer: 0,
+    explanation: "Une pression artérielle de 120/80 est considérée normale selon les recommandations de l'OMS."
+  },
+  {
+    number: 309,
+    question: "Classification de la pression artérielle 130-139 / 85-89 ?",
+    options: ["Hypertensive 1", "Préhypertenseur", "Normal", "Hypertensive 3"],
+    answer: 1,
+    explanation: "Selon les directives, 130-139/85-89 correspond à la préhypertension (ou hypertension de stade 1 selon certaines classifications)."
+  },
+  {
+    number: 310,
+    question: "Si votre tension artérielle est 145/95, classification :",
+    options: ["Hypertensive 1", "Préhypertenseur", "Normal", "Hypertension 2"],
+    answer: 3,
+    explanation: "145/95 mmHg correspond à une hypertension de stade 2 (ou hypertensive 2)."
+  },
+  {
+    number: 311,
+    question: "Pendant la systole, les ventricules se contractent, provoquant :",
+    options: [
+      "Les quatre valves cardiaques à fermer",
+      "Les quatre valves cardiaques à ouvrir",
+      "Les valves AV à fermer et les valves semi-lunaires à ouvrir",
+      "Les valves AV à ouvrir et les valves semi-lunaires à fermer"
+    ],
+    answer: 2,
+    explanation: "Lors de la systole ventriculaire, les valves atrioventriculaires (mitrale et tricuspide) se ferment, tandis que les valves semi-lunaires (aortique et pulmonaire) s'ouvrent pour éjecter le sang."
+  },
+  {
+    number: 312,
+    question: "La pression que le ventricule doit générer pour surmonter la pression dans l'aorte est :",
+    options: ["Volume systolique", "Contractilité", "Précharge", "Postcharge"],
+    answer: 3,
+    explanation: "La postcharge est la résistance que le ventricule doit surmonter pour éjecter le sang dans l'aorte."
+  },
+  {
+    number: 313,
+    question: "La couche du cœur responsable de la contraction est :",
+    options: ["Myocarde", "Endocarde", "Péricarde", "Épicarde"],
+    answer: 0,
+    explanation: "Le myocarde est le muscle cardiaque responsable des contractions qui pompent le sang."
+  },
+  {
+    number: 314,
+    question: "Pour évaluer la distension de la veine jugulaire, le patient doit être positionné :",
+    options: [
+      "Assis droit",
+      "Allongé sur le dos",
+      "Allongé sur le dos, tête surélevée de 30 à 45 degrés",
+      "Couché sur le côté gauche"
+    ],
+    answer: 2,
+    explanation: "La distension veineuse jugulaire est mieux observée lorsque le patient est semi-allongé avec la tête surélevée de 30 à 45°."
+  },
+  {
+    number: 315,
+    question: "Le temps de remplissage capillaire normal est :",
+    options: ["15 secondes", "7 à 10 secondes", "4 à 6 secondes", "1 à 3 secondes"],
+    answer: 3,
+    explanation: "Un temps de remplissage capillaire normal est de 1 à 3 secondes, indiquant une bonne perfusion périphérique."
+  },
+  {
+    number: 316,
+    question: "Quel test normalise la mesure du temps de prothrombine (PT) pour surveiller l'anticoagulation orale ?",
+    options: [
+      "Temps de thrombine plasmatique",
+      "INR (International Normalized Ratio)",
+      "Temps partiel de thromboplastine",
+      "Temps de saignement activé"
+    ],
+    answer: 1,
+    explanation: "L'INR standardise le PT pour évaluer efficacement l'effet des anticoagulants oraux comme la warfarine."
+  },
+  {
+    number: 317,
+    question: "Le test le plus spécifique pour les dommages du myocarde est :",
+    options: ["CK", "Troponine I", "CK-MB", "Myoglobine"],
+    answer: 1,
+    explanation: "La troponine I est hautement spécifique pour la détection d'un infarctus du myocarde, plus que la CK-MB ou la myoglobine."
+  },
+  {
+    number: 318,
+    question: "Le processus de soins infirmiers est utilisé pour :",
+    options: [
+      "Fournir une approche systémique, organisée et complète pour répondre aux besoins des clients",
+      "Encourager la famille à prendre des décisions",
+      "Augmenter la participation des professionnels alliés",
+      "Aucune réponse"
+    ],
+    answer: 0,
+    explanation: "La démarche infirmière offre une méthode structurée pour évaluer, planifier, mettre en œuvre et évaluer les soins de manière systématique."
+  },
+  {
+    number: 319,
+    question: "Les données objectives peuvent inclure :",
+    options: [
+      "Douleur à la poitrine",
+      "vertige",
+      "Évaluation de la pression artérielle",
+      "Aucune de ces réponses"
+    ],
+    answer: 1,
+    explanation: "Les données objectives sont mesurables ou observables, comme la pression artérielle, le pouls, la température, contrairement aux plaintes subjectives comme douleur ou vertige."
+  },
+  {
+    number: 320,
+    question: "Selon la hiérarchie des besoins de Maslow, le niveau le plus élevé est :",
+    options: [
+      "Besoins physiologiques",
+      "Sécurité et sûreté",
+      "Appartenance, affection, estime de soi",
+      "Réalisation de soi"
+    ],
+    answer: 3,
+    explanation: "La réalisation de soi se situe au sommet de la pyramide de Maslow, représentant le développement du potentiel personnel après la satisfaction des besoins physiologiques, de sécurité, d’appartenance et d’estime."
+  }
+];
+  
+  
+  
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

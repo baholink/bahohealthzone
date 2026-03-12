@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+const quizData  = [
+  {
+    number: 221,
+    question: "L’infirmière se prépare à examiner l’abdomen d’un patient. Identifiez le bon ordre des étapes dans l'évaluation de l'abdomen.",
+    options: ["Inspection, palpation, percussion, auscultation", "Inspection, percussion, auscultation, palpation", "Inspection, auscultation, percussion, palpation", "Auscultation, percussion, palpation"],
+    answer: 2,
+    explanation: "L'ordre correct pour l'examen abdominal est : Inspection (observer l'abdomen), Auscultation (écouter les bruits intestinaux avant de perturber avec la palpation), Percussion (évaluer la densité des organes et la présence de gaz), puis Palpation (palper pour détecter masses, sensibilité ou organes hypertrophiés). Palper ou percuter avant d'écouter peut modifier les sons intestinaux."
+  },
+  {
+    number: 222,
+    question: "Dans quelle situation l'infirmière devrait-elle obtenir une évaluation ciblée ou focalisée?",
+    options: [
+      "Un patient nie un problème de santé actuel",
+      "Un patient signale un nouveau symptôme pendant le tour des infirmiers",
+      "Un problème identifié précédemment doit être réévalué",
+      "Un examen de maintenance de base est requis"
+    ],
+    answer: 1,
+    explanation: "Une évaluation ciblée est effectuée lorsqu'un patient présente un nouveau symptôme ou problème. Cela permet de se concentrer sur la zone spécifique et de collecter rapidement les données pertinentes."
+  },
+  {
+    number: 223,
+    question: "Les interventions infirmières destinées à la promotion de la santé chez les personnes âgées sont principalement axées sur:",
+    options: ["Gestion des maladies", "Contrôler les symptômes de la maladie", "Enseigner des comportements de santé positifs", "Enseigner la nutrition pour améliorer la longévité"],
+    answer: 2,
+    explanation: "La promotion de la santé vise à enseigner et encourager des comportements positifs pour prévenir la maladie et améliorer le bien-être général, plutôt que simplement traiter ou contrôler les maladies existantes."
+  },
+  {
+    number: 224,
+    question: "La douleur est décrite comme suit:",
+    options: ["Une création de l’imagination d’une personne", "Une expérience subjective désagréable", "Une réponse inadaptée à un stimulus", "Un événement neurologique résultant de l'activation de nocicepteurs"],
+    answer: 1,
+    explanation: "La douleur est une expérience subjective désagréable associée à une lésion réelle ou potentielle. Elle est perçue individuellement et ne se limite pas à des événements neurologiques objectivables."
+  },
+  {
+    number: 225,
+    question: "Un exemple de distraction pour soulager la douleur est:",
+    options: ["Dormir avec le patient", "La musique", "Exercice", "Biofeedback"],
+    answer: 1,
+    explanation: "La musique est une technique de distraction qui détourne l'attention du patient de la douleur. L'exercice et le biofeedback sont également utiles, mais la question demande un exemple classique de distraction simple."
+  },
+  {
+    number: 226,
+    question: "L’une des tâches infirmières liées à la douleur consiste à:",
+    options: ["Laissez le patient seul pour se reposer", "Aidez le patient à ne pas sembler souffrir", "Croyez ce que le patient dit à propos de la douleur", "Assumer la responsabilité d’éliminer la douleur du patient"],
+    answer: 2,
+    explanation: "Les infirmières doivent croire et évaluer la douleur rapportée par le patient. La douleur est subjective; le patient est la source la plus fiable pour son intensité et sa localisation."
+  },
+  {
+    number: 227,
+    question: "Une infirmière estime que les patients présentant le même type de lésion tissulaire devraient ressentir la même quantité de douleur. Cette déclaration reflète:",
+    options: [
+      "Une croyance qui contribuera à une gestion appropriée de la douleur",
+      "Une déclaration précise sur les mécanismes de la douleur et un objectif attendu du traitement de la douleur",
+      "Une conviction qui n'aura aucun effet sur le type de soins fournis aux personnes souffrant de douleur",
+      "Un manque de connaissances sur les mécanismes de la douleur, ce qui est susceptible de contribuer à une gestion médiocre de la douleur"
+    ],
+    answer: 3,
+    explanation: "La douleur est subjective et varie selon l'individu. Croire que tous ressentent la même douleur peut conduire à une gestion inadéquate et reflète un manque de compréhension des mécanismes de la douleur."
+  },
+  {
+    number: 228,
+    question: "Les analgésiques non opioïdes appropriés pour soulager la douleur légère incluent:",
+    options: ["Oxycodone", "Ibuprofène (Advil)", "Lorazépam (Ativan)", "Acétaminophène (Tylenol)"],
+    answer: 1,
+    explanation: "Les AINS comme l'ibuprofène et l'acétaminophène sont efficaces pour la douleur légère. Oxycodone est un opioïde, Lorazépam est un anxiolytique et ne traite pas directement la douleur."
+  },
+  {
+    number: 229,
+    question: "Une patiente de 80 ans reçoit des soins palliatifs pour insuffisance cardiaque. L’objectif principal de ses soins palliatifs est de:",
+    options: [
+      "Améliorer sa qualité de vie",
+      "Évaluer sa capacité d'adaptation à la maladie",
+      "Prendre le temps de renseigner le patient et sa famille sur la maladie",
+      "Se concentrer sur la réduction de la gravité des symptômes de la maladie"
+    ],
+    answer: 0,
+    explanation: "Les soins palliatifs visent avant tout à améliorer la qualité de vie, en gérant la douleur et les symptômes, et en soutenant le patient et sa famille."
+  },
+  {
+    number: 230,
+    question: "Un père souffrant d'un trouble récessif lié à l'X et une épouse de génotype normal vont:",
+    options: [
+      "Passer l'état de transporteur à ses enfants de sexe masculin",
+      "Passer le transporteur à tous ses enfants",
+      "Passer l'état de transporteur à ses filles",
+      "Ne pas transmettre la mutation génétique à l'un de ses enfants"
+    ],
+    answer: 3,
+    explanation: "Les pères transmettent le chromosome X à leurs filles et le Y à leurs fils. Si le père est atteint et la mère normale, les fils ne seront pas atteints et les filles seront porteuses, donc la mutation n'est pas transmise aux fils."
+  },
+  {
+    number: 231,
+    question: "Une immunisation avec un antigène donne laquelle des immunités acquises suivantes?",
+    options: ["Immunité Acquise Active", "Immunité Acquise Passive", "L'immunité innée", "Immunité acquise active et passive"],
+    answer: 0,
+    explanation: "L’administration d’un antigène stimule le système immunitaire à produire des anticorps et des cellules mémoire, conférant une immunité acquise active."
+  },
+  {
+    number: 232,
+    question: "La raison pour laquelle les nouveau-nés sont protégés des infections bactériennes pendant les six premiers mois de leur vie est due à la transmission maternelle de:",
+    options: ["IgG", "IgA", "IgM", "IgE"],
+    answer: 0,
+    explanation: "Les anticorps IgG traversent le placenta et confèrent une immunité passive transitoire aux nouveau-nés contre les infections bactériennes."
+  },
+  {
+    number: 233,
+    question: "L’infirmière est informée de l’éventualité d’un choc anaphylactique immédiatement après qu’un patient ait reçu de la pénicilline par voie intramusculaire par le développement de:",
+    options: [
+      "Oedème et démangeaisons au site d'injection",
+      "Éternuements et démangeaisons du nez et des yeux",
+      "Une réaction papule et flare au site d'injection",
+      "Oppression thoracique et production de crachats épais"
+    ],
+    answer: 0,
+    explanation: "Un choc anaphylactique peut commencer par des symptômes locaux comme œdème et démangeaisons, avant d'évoluer vers des symptômes systémiques graves."
+  },
+  {
+    number: 234,
+    question: "Le dépistage de l'infection par le VIH implique généralement à:",
+    options: [
+      "Analyse en laboratoire du sang pour détecter l'antigène du VIH",
+      "Analyse électrophorétique de l'antigène du VIH dans le plasma",
+      "Analyse en laboratoire du sang pour détecter les anticorps anti-VIH",
+      "Analyse des tissus lymphatiques pour la présence d'ARN du VIH"
+    ],
+    answer: 2,
+    explanation: "Le dépistage initial du VIH repose sur la détection des anticorps anti-VIH dans le sang."
+  },
+  {
+    number: 235,
+    question: "Les médicaments antirétroviraux sont utilisés pour:",
+    options: [
+      "Guérir l'infection aiguë par le VIH",
+      "Diminuer la quantité d'ARN viral",
+      "Traiter les maladies opportunistes",
+      "Diminuer la douleur et les symptômes de la maladie en phase terminale"
+    ],
+  answer: 1,
+    explanation: "Les antirétroviraux (ARV) ne guérissent pas le VIH mais réduisent la charge virale (ARN viral), ralentissent la progression de la maladie et permettent au système immunitaire de fonctionner plus efficacement."
+  },
+  {
+    number: 236,
+    question: "Quelle est l'intervention infirmière la plus appropriée pour aider un patient infecté par le VIH à adhérer à un schéma thérapeutique?",
+    options: [
+      "Donner une boîte à pilules pour le patient chaque semaine",
+      "Donner au patient une vidéo et une brochure à visionner et à lire à la maison",
+      "Dire à la patiente que les effets secondaires des médicaments sont nocifs mais qu’ils disparaissent après un certain temps",
+      "Évaluer les routines du patient et trouver des indices d’adhérence adaptés à sa situation"
+    ],
+    answer: 3,
+    explanation: "L’adhérence au traitement est améliorée lorsque l’infirmière évalue les routines quotidiennes du patient et adapte les interventions à sa situation. Les solutions génériques comme les vidéos ou boîtes à pilules peuvent aider mais ne tiennent pas compte des spécificités individuelles."
+  },
+  {
+    number: 237,
+    question: "Quel énoncé décrit la pathogenèse de l’infection par le VIH:",
+    options: [
+      "Le virus se réplique principalement dans les cellules B avant de se propager aux cellules T CD4 +",
+      "L'infection des monocytes peut se produire, mais les anticorps détruisent rapidement ces cellules",
+      "Le système immunitaire est principalement compromis par la destruction généralisée des cellules T CD4 +",
+      "Une longue période de dormance se développe pendant laquelle le VIH ne peut pas être trouvé dans le sang et la réplication virale est faible"
+    ],
+    answer: 2,
+    explanation: "Le VIH détruit principalement les cellules T CD4 +, compromettant le système immunitaire. Les autres énoncés sont incorrects: la réplication initiale est dans les lymphocytes T, pas les B, et la dormance n’est pas le mécanisme principal de la pathogénèse."
+  },
+  {
+    number: 238,
+    question: "Quel conseil l’infirmière peut-elle donner à un patient recevant une radiothérapie ou une chimiothérapie pour l’encourager:",
+    options: [
+      "Des méthodes contraceptives efficaces doivent être utilisées pendant le reste de la vie de la patiente",
+      "Si des nausées et des vomissements surviennent pendant le traitement, le plan de traitement sera modifié",
+      "Après un traitement réussi, on peut s’attendre à un retour au niveau fonctionnel antérieur de la personne",
+      "Le cycle de fatigue-dépression-fatigue qui peut survenir pendant le traitement peut être réduit en limitant l'activité"
+    ],
+    answer: 2,
+    explanation: "Il est réaliste et encourageant d’informer le patient que, après un traitement réussi, il est possible de récupérer un niveau fonctionnel proche de la normale. Les autres options sont soit incorrectes, soit incomplètes pour la motivation."
+  },
+  {
+    number: 239,
+    question: "Pendant les soins postopératoires d’un patient âgé de 76 ans, l’infirmière surveille attentivement l’entrée et la sortie du patient, sachant que le patient présente un risque de déséquilibre hydrique et électrolytique, principalement parce que:",
+    options: [
+      "Les personnes âgées ont un mécanisme altérant la soif et ont besoin de rappeler de boire de l'eau",
+      "L'eau représente un pourcentage plus élevé du poids corporel chez les adultes plus âgés que chez les adultes plus jeunes",
+      "Les adultes plus âgés sont plus susceptibles que les adultes plus jeunes de perdre du liquide extracellulaire lors d'interventions chirurgicales",
+      "Les petites pertes de liquide sont plus importantes car les liquides corporels ne représentent qu'environ 50% du poids corporel chez les personnes âgées"
+    ],
+    answer: 3,
+    explanation: "Chez les personnes âgées, la proportion de liquide corporel total est réduite (~50%), donc même de petites pertes de liquide peuvent provoquer un déséquilibre hydrique significatif. Les autres options sont des facteurs contributifs mais moins déterminants."
+  },
+  {
+    number: 240,
+    question: "Dans les manifestations suivantes, de quoi l’infirmière doit-elle être attentive chez un patient recevant un diurétique ?",
+    options: [
+      "Agitation",
+      "Paresthésies et irritabilité",
+      "Pouls faible et irrégulier et faible tonus musculaire",
+      "Augmentation de la pression artérielle et des spasmes musculaires"
+    ],
+    answer: 2,
+    explanation: "Les diurétiques peuvent provoquer des déséquilibres électrolytiques (hypokaliémie, hyponatrémie) entraînant un pouls faible et irrégulier et une faiblesse musculaire. Les autres symptômes sont moins directement liés à l'effet principal des diurétiques."
+  }
+];
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+  // ===== QUESTIONS 101–120 AVEC EXPLICATIONS ET IMAGES (VERSION FRANÇAISE) =====
+const quizData = [
+  {
+    number: 101,
+    question: "Quelle carence en vitamine provoque le rachitisme chez l’enfant ?",
+    options: [
+      "A. Vitamine A",
+      "B. Vitamine C",
+      "C. Vitamine D",
+      "D. Vitamine K"
+    ],
+    answer: 2,
+    explanation: "Le rachitisme est dû à une carence en vitamine D, essentielle à l’absorption du calcium et du phosphore. Chez l’enfant, cela entraîne une minéralisation osseuse défectueuse, des jambes arquées et des déformations osseuses. La carence en vitamine A provoque la cécité nocturne, celle en vitamine C provoque le scorbut, et celle en vitamine K entraîne des troubles de la coagulation.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/7/7f/Rickets_bowed_legs.jpg"
+  },
+  {
+    number: 102,
+    question: "Le groupe sanguin receveur universel est :",
+    options: [
+      "A. O négatif",
+      "B. O positif",
+      "C. AB positif",
+      "D. AB négatif"
+    ],
+    answer: 2,
+    explanation: "Les individus de groupe AB Rh positif sont considérés comme receveurs universels car leur plasma ne contient pas d’anticorps anti-A ni anti-B, et ils peuvent recevoir du sang Rh positif ou négatif. En revanche, le groupe O négatif est le donneur universel, car ses globules rouges n’expriment pas les antigènes A, B ou Rh.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/2/26/ABO_blood_type.svg"
+  },
+  {
+    number: 103,
+    question: "Quelle partie du néphron est principalement responsable de la réabsorption du glucose ?",
+    options: [
+      "A. Anse de Henle",
+      "B. Tube contourné proximal",
+      "C. Tube contourné distal",
+      "D. Tube collecteur"
+    ],
+    answer: 1,
+    explanation: "Le glucose est presque totalement réabsorbé dans le tube contourné proximal (TCP) grâce aux transporteurs sodium-glucose. Normalement, le glucose ne doit pas apparaître dans les urines. Une glycosurie survient quand la glycémie dépasse le seuil rénal (comme dans le diabète sucré).",
+    image: "https://upload.wikimedia.org/wikipedia/commons/8/80/Nephron_structure.png"
+  },
+  {
+    number: 104,
+    question: "Quel nerf crânien est atteint dans la paralysie de Bell ?",
+    options: [
+      "A. Nerf trijumeau",
+      "B. Nerf facial",
+      "C. Nerf vague",
+      "D. Nerf glossopharyngien"
+    ],
+    answer: 1,
+    explanation: "La paralysie de Bell correspond à une paralysie faciale unilatérale idiopathique due à une atteinte du nerf facial (VII). Le patient présente une impossibilité de fermer l’œil, un affaissement de la commissure labiale et une perte du goût sur les deux tiers antérieurs de la langue. Le nerf trijumeau contrôle la sensibilité mais pas les mouvements du visage.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/0/09/Facial_nerve_pathways.png"
+  },
+  {
+    number: 105,
+    question: "Quelle immunoglobuline traverse le placenta pour conférer une immunité passive au fœtus ?",
+    options: [
+      "A. IgA",
+      "B. IgE",
+      "C. IgG",
+      "D. IgM"
+    ],
+    answer: 2,
+    explanation: "L’IgG est le seul anticorps capable de traverser le placenta, protégeant le nouveau-né durant ses premiers mois de vie. L’IgA est sécrétée dans le lait maternel, l’IgM est le premier anticorps produit lors d’une réponse primaire, et l’IgE intervient dans les réactions allergiques.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/8/8e/Immunoglobulin_G.png"
+  },
+  {
+    number: 106,
+    question: "Quel bruit du cœur correspond à la fermeture des valves mitrale et tricuspide ?",
+    options: [
+      "A. S1",
+      "B. S2",
+      "C. S3",
+      "D. S4"
+    ],
+    answer: 0,
+    explanation: "Le premier bruit du cœur (S1) est causé par la fermeture des valves auriculo-ventriculaires (mitrale et tricuspide) au début de la systole ventriculaire. Le S2 correspond à la fermeture des valves aortique et pulmonaire. Les S3 et S4 sont des bruits pathologiques associés respectivement à l’insuffisance cardiaque et à une rigidité ventriculaire.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/d/d4/Phonocardiogram_S1_S2.png"
+  },
+  {
+    number: 107,
+    question: "Quelle hormone augmente la glycémie ?",
+    options: [
+      "A. Insuline",
+      "B. Glucagon",
+      "C. Calcitonine",
+      "D. Aldostérone"
+    ],
+    answer: 1,
+    explanation: "Le glucagon, sécrété par les cellules alpha du pancréas, élève la glycémie en stimulant la glycogénolyse et la néoglucogenèse. L’insuline a un effet inverse (diminue la glycémie), la calcitonine agit sur le métabolisme du calcium et l’aldostérone régule l’équilibre sodium-eau.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/c/c2/Glucagon_structure.png"
+  },
+  {
+    number: 108,
+    question: "L’onde P de l’ECG correspond à :",
+    options: [
+      "A. La dépolarisation ventriculaire",
+      "B. La dépolarisation auriculaire",
+      "C. La repolarisation ventriculaire",
+      "D. La repolarisation auriculaire"
+    ],
+    answer: 1,
+    explanation: "L’onde P correspond à la dépolarisation auriculaire (activation électrique des oreillettes). Le complexe QRS reflète la dépolarisation ventriculaire et l’onde T la repolarisation ventriculaire. La repolarisation auriculaire est masquée par le complexe QRS.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/3f/ECG_PQRST.png"
+  },
+  {
+    number: 109,
+    question: "Quelle maladie est causée par une carence en dopamine dans la substance noire ?",
+    options: [
+      "A. Maladie d’Alzheimer",
+      "B. Maladie de Parkinson",
+      "C. Chorée de Huntington",
+      "D. Sclérose en plaques"
+    ],
+    answer: 1,
+    explanation: "La maladie de Parkinson résulte d’une dégénérescence des neurones dopaminergiques de la substance noire. Elle se manifeste par un tremblement de repos, une rigidité, une akinésie/bradykinésie et une instabilité posturale. Alzheimer est lié aux dépôts de bêta-amyloïde, Huntington à un excès relatif de dopamine, et la SEP à une démyélinisation.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/0/0a/Parkinson_disease_brain.png"
+  },
+  {
+    number: 110,
+    question: "Quelle vitamine est essentielle à la coagulation sanguine ?",
+    options: [
+      "A. Vitamine A",
+      "B. Vitamine C",
+      "C. Vitamine D",
+      "D. Vitamine K"
+    ],
+    answer: 3,
+    explanation: "La vitamine K est indispensable à la synthèse hépatique des facteurs de coagulation II, VII, IX et X. Sa carence entraîne des troubles hémorragiques. La vitamine A est importante pour la vision, la vitamine C pour la synthèse du collagène, et la vitamine D pour le métabolisme osseux.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/9/9a/Vitamin_K1.png"
+  },
+  {
+    number: 111,
+    question: "Quel est le stimulateur naturel du cœur (pacemaker) ?",
+    options: [
+      "A. Nœud auriculo-ventriculaire (AV)",
+      "B. Fibres de Purkinje",
+      "C. Nœud sinusal (SA)",
+      "D. Faisceau de His"
+    ],
+    answer: 2,
+    explanation: "Le nœud sinusal (SA), situé dans l’oreillette droite, génère l’influx électrique qui règle la fréquence cardiaque. Il impose un rythme de 60–100 battements/minute. Le nœud AV, le faisceau de His et les fibres de Purkinje peuvent servir de stimulateurs secondaires mais avec des rythmes plus lents.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/e/e5/Conduction_system_of_the_heart.png"
+  },
+  {
+    number: 112,
+    question: "Quel lobe du cerveau est responsable de la vision ?",
+    options: [
+      "A. Lobe frontal",
+      "B. Lobe pariétal",
+      "C. Lobe temporal",
+      "D. Lobe occipital"
+    ],
+    answer: 3,
+    explanation: "Le lobe occipital, situé à l’arrière du cerveau, contient le cortex visuel primaire qui traite les informations visuelles. Le lobe frontal commande les fonctions motrices, le lobe pariétal traite la sensibilité, et le lobe temporal gère l’audition et la mémoire.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/6/6e/Brain_lobes.png"
+  },
+  {
+    number: 113,
+    question: "Quels vaisseaux sanguins transportent le sang oxygéné des poumons vers le cœur ?",
+    options: [
+      "A. Artères pulmonaires",
+      "B. Veines pulmonaires",
+      "C. Aorte",
+      "D. Veine cave supérieure"
+    ],
+    answer: 1,
+    explanation: "Les veines pulmonaires transportent le sang oxygéné des poumons vers l’oreillette gauche du cœur. Les artères pulmonaires, à l’inverse, conduisent le sang désoxygéné du ventricule droit vers les poumons.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/7/77/Pulmonary_circulation_diagram.png"
+  },
+  {
+    number: 114,
+    question: "Quelle maladie est provoquée par une carence en vitamine B1 (thiamine) ?",
+    options: [
+      "A. Pellagre",
+      "B. Béribéri",
+      "C. Scorbut",
+      "D. Rachitisme"
+    ],
+    answer: 1,
+    explanation: "La carence en thiamine (vitamine B1) entraîne le béribéri, qui peut se présenter sous forme sèche (neuropathie périphérique, fonte musculaire) ou humide (insuffisance cardiaque avec œdèmes). La pellagre est due à une carence en niacine, le scorbut à une carence en vitamine C et le rachitisme à une carence en vitamine D.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/b/b9/Beriberi_patient.jpg"
+  },
+  {
+    number: 115,
+    question: "Quel organe produit la bile ?",
+    options: [
+      "A. Pancréas",
+      "B. Foie",
+      "C. Vésicule biliaire",
+      "D. Estomac"
+    ],
+    answer: 1,
+    explanation: "Le foie produit la bile, qui facilite la digestion et l’absorption des graisses. La vésicule biliaire se contente de stocker et de libérer la bile, tandis que le pancréas produit des enzymes digestives et du bicarbonate.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/6/61/Biliary_system.png"
+  },
+  {
+    number: 116,
+    question: "Quelle structure relie le pharynx à l’estomac ?",
+    options: [
+      "A. Larynx",
+      "B. Œsophage",
+      "C. Trachée",
+      "D. Bronches"
+    ],
+    answer: 1,
+    explanation: "L’œsophage est un tube musculaire reliant le pharynx à l’estomac et assurant le transport des aliments par péristaltisme. La trachée et les bronches appartiennent à l’appareil respiratoire, tandis que le larynx contient les cordes vocales.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/4/49/Esophagus.png"
+  },
+  {
+    number: 117,
+    question: "Quel composant sanguin est responsable de la coagulation ?",
+    options: [
+      "A. Globules rouges",
+      "B. Globules blancs",
+      "C. Plaquettes",
+      "D. Plasma"
+    ],
+    answer: 2,
+    explanation: "Les plaquettes (thrombocytes) assurent la coagulation sanguine en formant un clou plaquettaire et en libérant des facteurs de coagulation. Les globules rouges transportent l’oxygène, les globules blancs combattent les infections, et le plasma véhicule les nutriments et hormones.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/6/65/Platelet.jpg"
+  },
+  {
+    number: 118,
+    question: "Quelle glande est appelée la « glande maîtresse » de l’organisme ?",
+    options: [
+      "A. Glande thyroïde",
+      "B. Hypophyse",
+      "C. Glandes surrénales",
+      "D. Pancréas"
+    ],
+    answer: 1,
+    explanation: "L’hypophyse est appelée la glande maîtresse car elle contrôle la sécrétion de nombreuses autres glandes endocrines (thyroïde, surrénales, gonades). Elle comporte un lobe antérieur et un lobe postérieur sécrétant des hormones différentes.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/8/80/Pituitary_gland.png"
+  },
+  {
+    number: 119,
+    question: "Quel organe est principalement atteint lors d’une hépatite ?",
+    options: [
+      "A. Rein",
+      "B. Foie",
+      "C. Pancréas",
+      "D. Rate"
+    ],
+    answer: 1,
+    explanation: "L’hépatite est une inflammation du foie, souvent causée par des virus (hépatite A, B, C), l’alcool ou une réaction auto-immune. Elle se manifeste par un ictère, une fatigue et une élévation des enzymes hépatiques.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/5/57/Hepatitis_B_virus.jpg"
+  },
+  {
+    number: 120,
+    question: "Quelle valve empêche le reflux du sang du ventricule gauche vers l’oreillette gauche ?",
+    options: [
+      "A. Valve aortique",
+      "B. Valve pulmonaire",
+      "C. Valve mitrale",
+      "D. Valve tricuspide"
+    ],
+    answer: 2,
+    explanation: "La valve mitrale (ou bicuspide) empêche le reflux du sang vers l’oreillette gauche pendant la contraction du ventricule gauche. La valve aortique empêche le reflux vers le ventricule gauche, et la tricuspide empêche le reflux vers l’oreillette droite.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/f/f8/Heart_valves_diagram.png"
+  }
+];
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+const quizData   = [
+  {
+    number: 441,
+    question: "Parmi les interventions ci-dessous l’une n’est pas appropriée au patient ayant une insuffisance respiratoire aiguë portant une sonde endo-trachéale. Laquelle ?",
+    options: [
+      "S’assurer que l’oxygène est réchauffé et humidifié",
+      "Aspirer les voies respiratoires, puis de la bouche et les soins bucco-dentaires",
+      "Aspirer la sonde endo-trachéale avec l’équipement d’aspiration buccale",
+      "Bien placer la sonde d’aspiration afin qu’il ne tire pas sur la sonde endo-trachéale"
+    ],
+    answer: 2,
+    explanation: "Il est incorrect d’aspirer la sonde endo-trachéale avec le matériel d’aspiration buccale car cela augmente le risque d’infection croisée."
+  },
+  {
+    number: 442,
+    question: "L’une des actes suivants ne décrit pas la valeur professionnelle de la dignité humaine",
+    options: [
+      "Un(e) infirmier(ère) planifie les soins en collaboration avec son client",
+      "Un(e) infirmier(ère) fournie des informations au client au sujet de sa maladie",
+      "Un(e) infirmier(ère) signale une erreur commise par un collègue compétent(e)",
+      "Un(e) infirmier(ère) planifie les soins infirmiers individualisés pour ces clients"
+    ],
+    answer: 2,
+    explanation: "Signaler une erreur commise par un collègue relève de la sécurité et de l’éthique, mais ce n’est pas directement un acte décrivant la dignité humaine."
+  },
+  {
+    number: 443,
+    question: "Le médecin a prescrit Dextrose 5% en IV dans une solution de Ringer Lactate à 125ml/h. La trousse de perfusion fournit 10 gouttes/ml. Calculer le débit à goutte à goutte.",
+    options: ["10 à 11", "12 à 13", "20 à 21", "22 à 24"],
+    answer: 2,
+    explanation: "Débit = 125 ml × 10 gttes/ml ÷ 60 min ≈ 21 gttes/min → entre 20 et 21."
+  },
+  {
+    number: 444,
+    question: "Madame BTM a une ordonnance de 40 mg d’ATB toutes les 8h. Médicament disponible : 10mg/ml. Calculer la dose quotidienne correcte.",
+    options: ["4 ml", "12 ml", "6 ml", "8 ml"],
+    answer: 1,
+    explanation: "40 mg ÷ 10 = 4 ml par dose. 3 doses/jour → 12 ml/jour."
+  },
+  {
+    number: 445,
+    question: "La position orthopnéique est utilisée par :",
+    options: [
+      "Les patients avec problèmes de la colonne vertébrale",
+      "Patient avec stase veineuse",
+      "Patients avec lésions cérébrales",
+      "Patients souffrant de problèmes respiratoires"
+    ],
+    answer: 3,
+    explanation: "La position orthopnéique aide à améliorer la respiration chez les patients souffrant de détresse respiratoire."
+  },
+  {
+    number: 446,
+    question: "Un patient avec malnutrition, le médecin prescrit une transfusion. Quelle est la meilleure prescription ?",
+    options: ["Du sang total", "Du plasma", "Des plaquettes", "Du concentré globulaire"],
+    answer: 3,
+    explanation: "Chez un patient malnutri, l’indication est de corriger l’anémie par du concentré globulaire."
+  },
+  {
+    number: 447,
+    question: "Un patient sous oxygène avec masque facial à 5L/min est capable de manger. Quelle intervention est préconisée au moment des repas ?",
+    options: [
+      "Changer le masque à une canule nasale de 6L/min ou plus",
+      "Demander au patient de garder le masque en mangeant",
+      "Obtenir l’ordre médical pour une canule nasale à 5L/minute",
+      "Obtenir l’ordre médical pour enlever le masque au repos"
+    ],
+    answer: 0,
+    explanation: "Il est recommandé de remplacer temporairement par des lunettes nasales (≥6 L/min) pendant les repas."
+  },
+  {
+    number: 448,
+    question: "Un patient a une perfusion intraveineuse. Si la perfusion infiltre, l’infirmier(ère) devrait d’abord :",
+    options: [
+      "Soulever le site d’injection",
+      "Stopper la perfusion",
+      "Essayer de déboucher le cathéter",
+      "Appliquer un linge chaud et humide"
+    ],
+    answer: 1,
+    explanation: "La première action est d’arrêter immédiatement la perfusion pour éviter d’aggraver l’infiltration."
+  },
+  {
+    number: 449,
+    question: "Quel signe indique le besoin d’aspirer les sécrétions d’un client intubé ?",
+    options: [
+      "Le client ne peut pas parler",
+      "Le client a été aspiré dans les deux dernières heures",
+      "Le client tousse et a un crachat épais",
+      "L’infirmière ausculte des crépitations"
+    ],
+    answer: 2,
+    explanation: "La toux avec crachats épais est l’indication directe d’une aspiration."
+  },
+  {
+    number: 450,
+    question: "Un client arrive à la clinique et demande le test de VIH. Qu’est-ce qui est important avant de faire le test ?",
+    options: [
+      "Demander au client d’identifier ses partenaires",
+      "Déterminer quand l’exposition a eu lieu",
+      "Expliquer que les résultats doivent être répétés",
+      "Discuter des mesures de prévention de la transmission"
+    ],
+    answer: 3,
+    explanation: "L’éducation et la prévention sont essentielles avant le dépistage."
+  },
+  {
+    number: 451,
+    question: "Le cerveau est sensible à l’hypoxie et subira des lésions irréversibles après combien de minutes ?",
+    options: ["2 à 4", "4 à 6", "6 à 8", "8 à 10"],
+    answer: 1,
+    explanation: "Les lésions cérébrales irréversibles apparaissent généralement après 4 à 6 minutes d’hypoxie."
+  },
+  {
+    number: 452,
+    question: "Laquelle des conditions entraîne une baisse de la tension artérielle ?",
+    options: [
+      "Augmentation de la viscosité sanguine",
+      "Diminution du volume sanguin",
+      "Diminution de l’élasticité artériolaire",
+      "Contraction intense des artères"
+    ],
+    answer: 1,
+    explanation: "L’hypovolémie est une cause classique d’hypotension artérielle."
+  },
+  {
+    number: 453,
+    question: "La filtration se produit dans quelle partie du néphron ?",
+    options: [
+      "Tubule proximal",
+      "Anse de Henlé",
+      "Glomérule",
+      "A et C sont correctes"
+    ],
+    answer: 2,
+    explanation: "La filtration glomérulaire se déroule au niveau du glomérule."
+  },
+  {
+    number: 454,
+    question: "Les trois types de tissus musculaires sont :",
+    options: [
+      "Squelettique, digestif, vasculaires",
+      "Lisse, cardiaque, squelettique",
+      "Squelettique, lisse, strié",
+      "Cardiaque, squelettique, tendineuse"
+    ],
+    answer: 1,
+    explanation: "Les muscles du corps humain sont : squelettiques, lisses et cardiaques."
+  },
+  {
+    number: 455,
+    question: "Un patient avec infection à Staphylococcus aureus reçoit Gentamycine et Pénicilline procaïne. Que fait l’infirmier ?",
+    options: [
+      "Administrer la Gentamycine IV et la Pénicilline IM",
+      "Mélanger les deux dans la même seringue",
+      "Administrer la Gentamycine, rincer, puis la Pénicilline",
+      "Demander un changement de prescription"
+    ],
+    answer: 2,
+    explanation: "Il faut administrer séparément, en rinçant la voie IV après la Gentamycine avant d’administrer la Pénicilline."
+  },
+  {
+    number: 456,
+    question: "Un patient tuberculeux a encore des cultures positives après 6 mois, il oublie souvent ses médicaments. Quelle est la meilleure action ?",
+    options: [
+      "Lui demander de venir chaque jour à la clinique",
+      "Recourir à un patient guéri pour témoigner",
+      "Plus de sessions d’éducation",
+      "Organiser une thérapie sous observation directe (DOT)"
+    ],
+    answer: 3,
+    explanation: "La DOT (Directly Observed Therapy) est la meilleure stratégie pour améliorer l’adhérence."
+  },
+  {
+    number: 457,
+    question: "Quel énoncé montre que le patient a compris la prévention de la résistance aux antibiotiques ?",
+    options: [
+      "Je serai guéri après un jour de traitement",
+      "Je veux un antibiotique pour ma grippe",
+      "Je garde des comprimés pour plus tard",
+      "Je suivrai les instructions pour prendre l’antibiotique"
+    ],
+    answer: 3,
+    explanation: "Respecter la prescription est essentiel pour prévenir la résistance."
+  },
+  {
+    number: 458,
+    question: "Le meilleur médicament pour traiter l’amibiase intestinale est :",
+    options: ["Tinidazole", "Métronidazole", "Mebendazole", "Ceftriaxone"],
+    answer: 1,
+    explanation: "Le métronidazole est le traitement de choix de l’amibiase intestinale."
+  },
+  {
+    number: 459,
+    question: "Le test cutané de Mantoux est considéré insignifiant si l’induration est de :",
+    options: ["5 à 6 mm", "0 à 4 mm", "7 à 8 mm", "9 mm"],
+    answer: 1,
+    explanation: "Une induration de 0 à 4 mm est considérée négative."
+  },
+  {
+    number: 460,
+    question: "Le test rapide d’anticorps anti-VIH : que faut-il expliquer au client ?",
+    options: [
+      "Il mesure la charge virale en nombres",
+      "En 5 minutes le client sait s’il est positif",
+      "Si le test est positif, un autre test de confirmation est nécessaire",
+      "Il teste les mutations de résistance aux ARV"
+    ],
+    answer: 2,
+    explanation: "Un test rapide positif doit toujours être confirmé par un autre test sanguin."
+  }
+];
+  
+  
+  
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

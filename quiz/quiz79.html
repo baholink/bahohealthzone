@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+const quizData  = [
+  {
+    number: 321,
+    question: "Tous les signes suivants sont des signes physiques d’une mauvaise nutrition, sauf :",
+    options: [
+      "Carie dentaire, aspect marbré (fluorose), mal positionné",
+      "Fragile, dépigmenté, facile à plumer; cheveux fins et clairsemés",
+      "Langue - d'aspect rouge foncé; papilles superficielles présentes",
+      "Spongieux, saignent facilement, rougeurs marginales, gencives en récession"
+    ],
+    answer: 2,
+    explanation: "Une langue rouge foncée avec papilles superficielles est normale ou peut refléter certaines variations physiologiques. Les autres signes indiquent clairement une carence nutritionnelle."
+  },
+  {
+    number: 322,
+    question: "Le développement d'une infection se produit dans un cycle qui dépend de la présence de tous les éléments suivants sauf :",
+    options: [
+      "Agent causal, un portail d'entrée",
+      "Source de croissance de l'agent pathogène",
+      "Travailleur de la santé",
+      "Un portail de sortie, un mode de transmission, un hôte susceptible"
+    ],
+    answer: 2,
+    explanation: "Un travailleur de la santé n'est pas nécessaire pour qu'une infection se développe. Le cycle infectieux nécessite agent, hôte susceptible, source, porte d’entrée, porte de sortie et mode de transmission."
+  },
+  {
+    number: 323,
+    question: "Tous les éléments suivants sont des précautions standard essentielles utilisées dans les soins de tous les patients, sauf :",
+    options: [
+      "Hygiène des mains",
+      "Élimination incorrecte des objets tranchants et des déchets",
+      "Équipement de protection individuelle",
+      "Techniques d'asepsie"
+    ],
+    answer: 1,
+    explanation: "L'élimination correcte des objets tranchants et des déchets est essentielle ; 'incorrecte' est évidemment une erreur. Les autres mesures sont des précautions standard."
+  },
+  {
+    number: 324,
+    question: "Quelle est la voie d'administration appropriée pour l'insuline?",
+    options: [
+      "Intramusculaire",
+      "Intradermique",
+      "Sous-cutané",
+      "Intraveineux"
+    ],
+    answer: 2,
+    explanation: "L'insuline est administrée sous-cutanée pour permettre une absorption lente et continue. Les autres voies peuvent provoquer des effets indésirables ou une absorption trop rapide."
+  },
+  {
+    number: 325,
+    question: "Quelle déclaration décrit le mieux la représentation graphique par source ?",
+    options: [
+      "Sépare le dossier médical selon la discipline",
+      "Organise la documentation autour des problèmes du patient",
+      "Met en évidence les préoccupations, problèmes et points forts du patient",
+      "Est conçu pour rationaliser la documentation"
+    ],
+    answer: 0,
+    explanation: "La documentation par source organise les informations selon la discipline (infirmière, médecin, physiothérapie, etc.), contrairement aux dossiers centrés sur les problèmes ou les flux narratifs."
+  },
+  {
+    number: 327,
+    question: "Quel est le sens de PRN?",
+    options: [
+      "Quand conseillé",
+      "Quand nécessaire",
+      "Immédiatement",
+      "Maintenant"
+    ],
+    answer: 1,
+    explanation: "PRN (pro re nata) signifie 'au besoin' ou 'quand nécessaire', utilisé pour les médicaments qui ne sont pas à horaire fixe."
+  },
+  {
+    number: 328,
+    question: "Le principal objectif de la documentation est le suivant, sauf :",
+    options: [
+      "À la communication",
+      "Au remboursement",
+      "À l'assurance de la qualité",
+      "Pour assurer le confort"
+    ],
+    answer: 3,
+    explanation: "La documentation vise la communication, la qualité et le suivi des soins, ainsi que le remboursement. Le confort du patient est un objectif de soins, pas de documentation."
+  },
+  {
+    number: 329,
+    question: "Que faire si une infirmière oublie de documenter un changement de pansement?",
+    options: [
+      "Remplissez un rapport d’événement avant de partir",
+      "Ne rien faire; la prochaine infirmière documentera",
+      "Écris la note du changement de pansement dans une note antérieure",
+      "Faites une entrée tardive en plus des notes narratives"
+    ],
+    answer: 3,
+    explanation: "La pratique correcte est de faire une entrée tardive (late entry) pour documenter ce qui a été fait sans falsifier les notes antérieures."
+  },
+  {
+    number: 330,
+    question: "Quelle découverte pourrait amener l’infirmière à suspecter une altération nutritionnelle?",
+    options: [
+      "Yeux clairs",
+      "Cheveux brillants",
+      "Ongles striés",
+      "Conjonctive moite"
+    ],
+    answer: 2,
+    explanation: "Les ongles striés, cassants ou décolorés sont des signes de malnutrition. Yeux clairs, cheveux brillants et conjonctive moite sont généralement normaux."
+  },
+  {
+    number: 331,
+    question: "Quelle vitamine est la meilleure pour la vue?",
+    options: [
+      "Vitamine C",
+      "Vitamine A",
+      "Vitamine B6",
+      "Vitamine B12"
+    ],
+    answer: 1,
+    explanation: "La vitamine A est essentielle pour la santé de la rétine et la vision nocturne. Une carence peut causer la xérophtalmie et la cécité nocturne."
+  },
+  {
+    number: 332,
+    question: "Calcul de la dose d’halopéridol : 2,5 mg à administrer; concentration 5 mg/mL.",
+    options: [
+      "2 ml",
+      "5 ml",
+      "0,5 ml",
+      "12,5 ml"
+    ],
+    answer: 2,
+    explanation: "Utilisez la formule : Dose à donner (mL) = dose prescrite / concentration. 2,5 mg ÷ 5 mg/mL = 0,5 mL."
+  },
+  {
+    number: 333,
+    question: "Pour évaluer le patient immobilisé, se concentrer sur :",
+    options: [
+      "Amplitude de mouvement",
+      "Tolérance d'activité",
+      "Alignement du corps",
+      "État psychologique"
+    ],
+    answer: 0,
+    explanation: "L'amplitude de mouvement est cruciale pour détecter la perte de mobilité due à l'immobilité. Les autres éléments sont importants mais secondaires."
+  },
+  {
+    number: 334,
+    question: "Changements musculo-squelettiques dus à l'immobilité :",
+    options: [
+      "Diminuer l'endurance musculaire, la force et la masse",
+      "Modification du métabolisme calcique avec excès de calcium et calculs rénaux",
+      "Altération du calcium, des fluides et des électrolytes",
+      "Aucune de ces réponses"
+    ],
+    answer: 0,
+    explanation: "L'immobilité entraîne principalement une perte de masse et de force musculaire; le métabolisme calcique est également affecté mais secondaire."
+  },
+  {
+    number: 335,
+    question: "Le massage non verbal est un mode de communication qui comprend tous les éléments sauf :",
+    options: [
+      "Tonalité et hauteur de voix",
+      "Expression faciale",
+      "Le geste",
+      "Le toucher"
+    ],
+    answer: 0,
+    explanation: "La tonalité de la voix est un élément verbal ou para-verbal, pas non verbal. Les gestes, expressions faciales et le toucher sont non verbaux."
+  },
+  {
+    number: 336,
+    question: "Interventions infirmières indépendantes pour patients immobilisés, sauf :",
+    options: [
+      "Exercices ROM actifs ou passifs, repositionnement et ADL",
+      "Exercices de respiration profonde et toux toutes les 2 heures",
+      "Exercices de respiration diaphragmatique et hydratation accrue",
+      "Prise de poids sur table inclinable, nutrition parentérale totale et vitamines"
+    ],
+    answer: 3,
+    explanation: "Les interventions indépendantes incluent ROM, repositionnement, ADL, et respiration. La nutrition parentérale et la table inclinable sont des interventions collaboratives."
+  },
+  {
+    number: 337,
+    question: "Instrument placé contre la poitrine pour écouter les bruits pulmonaires et cardiaques :",
+    options: [
+      "Stéthoscope",
+      "Otoscope",
+      "Tensiomètre",
+      "Télescope"
+    ],
+    answer: 0,
+    explanation: "Le stéthoscope est utilisé pour ausculter les poumons et le cœur. L'otoscope sert aux oreilles, le tensiomètre pour la tension, et le télescope n’est pas pertinent."
+  },
+  {
+    number: 338,
+    question: "Mécanisme responsable d’une gastrite aiguë :",
+    options: [
+      "L'alcool excessif cause la lésion de la muqueuse gastrique",
+      "Infection surtout H. pylori est responsable",
+      "Prendre plus d'épices induit la destruction de la muqueuse",
+      "Déséquilibre entre facteurs agressifs et défensifs de la muqueuse"
+    ],
+    answer: 3,
+    explanation: "La gastrite aiguë survient lorsque les facteurs agressifs (acide, H. pylori, alcool) dépassent les défenses protectrices de la muqueuse gastrique."
+  },
+  {
+    number: 339,
+    question: "Produit chimique protégeant la muqueuse gastrique :",
+    options: [
+      "Histamines",
+      "Cytokines",
+      "Prostaglandines",
+      "HCl"
+    ],
+    answer: 2,
+    explanation: "Les prostaglandines stimulent la production de mucus et de bicarbonate, protégeant la muqueuse de l'acide gastrique."
+  },
+  {
+    number: 340,
+    question: "Conditions physiopathologiques de l’ulcère gastrique (sélectionnez tout) :",
+    options: [
+      "H. pylori stimule la gastrine → hypersécrétion acide",
+      "Tabagisme stimule la gastrine → hypersécrétion acide",
+      "Diminution de la synthèse de prostaglandines par libération d’histamine",
+      "Utilisation de médicaments ulcérogènes",
+      "All Above"
+    ],
+    answer: 4,
+    explanation: "Tous ces facteurs contribuent aux ulcères gastriques : infection par H. pylori, tabac, inhibition des prostaglandines (protectrices)et médicaments ulcérogènes (AINS, corticostéroïdes)."
+  }
+];
+  
+  
+  
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

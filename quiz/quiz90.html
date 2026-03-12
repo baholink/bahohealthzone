@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; top: 0 !important; }
+        
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
+
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .lang-selector { display: flex; gap: 5px; background: #f1f5f9; padding: 4px; border-radius: 12px; }
+        .lang-btn { padding: 6px 10px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 11px; font-weight: 800; color: #64748b; }
+        .lang-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        
+        /* Hidden images by default */
+        .q-img { display: none; width: 100%; max-height: 350px; object-fit: contain; margin-bottom: 15px; border-radius: 10px; background: #f8fafc; }
+        
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .review-mode .q-img { display: block; } /* Show images only in review mode */
+        
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .ref-link { display: inline-block; margin-top: 10px; color: var(--primary); text-decoration: none; font-weight: 600; }
+        
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div class="lang-selector">
+            <button class="lang-btn" id="btn-en" onclick="changeLang('en')">EN</button>
+            <button class="lang-btn" id="btn-fr" onclick="changeLang('fr')">FR</button>
+            <button class="lang-btn" id="btn-sw" onclick="changeLang('sw')">SW</button>
+            <button class="lang-btn" id="btn-rw" onclick="changeLang('rw')">RW</button>
+        </div>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    // --- 1. LANGUAGE PERSISTENCE ---
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'en,fr,sw,rw', autoDisplay: false}, 'google_translate_element');
+        setTimeout(() => {
+            const savedLang = localStorage.getItem('preferredLang') || 'en';
+            changeLang(savedLang);
+        }, 1000);
+    }
+
+    function changeLang(langCode) {
+        const selectField = document.querySelector("select.goog-te-combo");
+        if (selectField) {
+            selectField.value = langCode;
+            selectField.dispatchEvent(new Event('change'));
+            localStorage.setItem('preferredLang', langCode);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + langCode).classList.add('active');
+        } else {
+            setTimeout(() => changeLang(langCode), 500);
+        }
+    }
+
+    // --- 2. FIREBASE & QUIZ ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    const quizData = [
+  {
+    number: 1,
+    question: "Quelle est la cause principale de l’anémie chez les patients atteints du VIH avancé ?",
+    options: [
+      "Déshydratation",
+      "Suppression médullaire et infections opportunistes",
+      "Excès de globules rouges",
+      "Hyperactivité thyroïdienne"
+    ],
+    answer: 1,
+    image: "https://example.com/images/anemie_vih.jpg",
+    referenceLink: "https://www.who.int/hiv/topics/anemia/en/",
+    explanation: "Chez les patients VIH avancés, l’anémie est souvent due à la suppression de la moelle osseuse par le virus, aux infections opportunistes et aux médicaments ARV. La déshydratation n’entraîne pas une anémie vraie, l’excès de globules rouges correspond à une polyglobulie, et l’hyperthyroïdie n’est pas la cause principale dans ce contexte."
+  },
+  {
+    number: 2,
+    question: "Quel est le principal mécanisme d’action des antirétroviraux (ARV) ?",
+    options: [
+      "Détruire directement les bactéries",
+      "Bloquer la réplication du VIH",
+      "Stimuler la production de globules rouges",
+      "Augmenter la glycémie"
+    ],
+    answer: 1,
+    image: "https://example.com/images/arv.jpg",
+    referenceLink: "https://www.who.int/hiv/topics/treatment/en/",
+    explanation: "Les ARV agissent en inhibant différentes étapes de la réplication du VIH (transcriptase inverse, protéase, intégrase). Ils ne détruisent pas les bactéries, n’augmentent pas la glycémie et ne stimulent pas directement l’érythropoïèse."
+  },
+  {
+    number: 3,
+    question: "Quel est le signe clinique majeur d’une infection opportuniste pulmonaire chez un patient VIH ?",
+    options: [
+      "Douleur abdominale",
+      "Dyspnée progressive",
+      "Polyurie",
+      "Vision floue"
+    ],
+    answer: 1,
+    image: "https://example.com/images/pneumonie_vih.jpg",
+    referenceLink: "https://www.cdc.gov/hiv/basics/livingwithhiv/opportunisticinfections.html",
+    explanation: "La dyspnée progressive est un signe clé d’infections opportunistes pulmonaires comme la pneumocystose. Les douleurs abdominales, polyurie ou troubles visuels ne sont pas les signes principaux d’atteinte pulmonaire liée au VIH."
+  },
+  {
+    number: 4,
+    question: "Quel examen est le plus utile pour suivre l’efficacité du traitement ARV ?",
+    options: [
+      "Numération globulaire",
+      "Charge virale VIH",
+      "Radiographie thoracique",
+      "Analyse d’urine"
+    ],
+    answer: 1,
+    image: "https://example.com/images/charge_virale.jpg",
+    referenceLink: "https://www.who.int/publications/i/item/9789241549684",
+    explanation: "La charge virale mesure directement la réplication du VIH et permet d’évaluer l’efficacité du traitement ARV. La NFS, la radiographie et l’analyse d’urine ne reflètent pas spécifiquement le contrôle virologique."
+  },
+  {
+    number: 5,
+    question: "Quel est l’objectif principal de la prophylaxie par cotrimoxazole chez les patients VIH ?",
+    options: [
+      "Prévenir les infections opportunistes",
+      "Guérir le VIH",
+      "Augmenter l’appétit",
+      "Réduire la douleur"
+    ],
+    answer: 0,
+    image: "https://example.com/images/cotrimoxazole.jpg",
+    referenceLink: "https://www.who.int/publications/i/item/9789241549950",
+    explanation: "Le cotrimoxazole est utilisé pour prévenir les infections opportunistes comme la pneumocystose et certaines infections bactériennes. Il ne guérit pas le VIH et n’a pas d’effet direct sur l’appétit ou la douleur."
+  },
+  {
+    number: 6,
+    question: "Quel est le principal mode de transmission du VIH dans le monde ?",
+    options: [
+      "Transmission respiratoire",
+      "Transmission sexuelle non protégée",
+      "Transmission par les aliments",
+      "Contact cutané simple"
+    ],
+    answer: 1,
+    image: "https://example.com/images/transmission_vih.jpg",
+    referenceLink: "https://www.who.int/news-room/fact-sheets/detail/hiv-aids",
+    explanation: "La transmission sexuelle non protégée reste la voie principale du VIH. La transmission respiratoire et alimentaire n’existe pas, et le contact cutané simple ne transmet pas le virus."
+  },
+  {
+    number: 7,
+    question: "Quel signe clinique évoque une méningite opportuniste chez un patient VIH ?",
+    options: [
+      "Céphalées intenses avec raideur de nuque",
+      "Diarrhée chronique",
+      "Toux sèche isolée",
+      "Polyphagie"
+    ],
+    answer: 0,
+    image: "https://example.com/images/meningite.jpg",
+    referenceLink: "https://www.who.int/health-topics/meningitis",
+    explanation: "Les céphalées sévères associées à une raideur de nuque sont typiques d’une méningite (ex : cryptococcose). La diarrhée et la toux ne sont pas spécifiques d’une atteinte méningée, et la polyphagie n’a pas de lien."
+  },
+  {
+    number: 8,
+    question: "Quel est le rôle principal des CD4 dans l’organisme ?",
+    options: [
+      "Transport de l’oxygène",
+      "Coordination de la réponse immunitaire",
+      "Production d’insuline",
+      "Coagulation sanguine"
+    ],
+    answer: 1,
+    image: "https://example.com/images/cd4.jpg",
+    referenceLink: "https://www.britannica.com/science/helper-T-cell",
+    explanation: "Les lymphocytes CD4 coordonnent la réponse immunitaire contre les infections. Ils ne transportent pas l’oxygène (rôle des globules rouges), ne produisent pas l’insuline et ne participent pas directement à la coagulation."
+  },
+  {
+    number: 9,
+    question: "Quel est le principal risque d’une mauvaise observance du traitement ARV ?",
+    options: [
+      "Guérison rapide",
+      "Résistance du VIH aux médicaments",
+      "Augmentation de l’appétit",
+      "Baisse de la tension artérielle"
+    ],
+    answer: 1,
+    image: "https://example.com/images/observance_arv.jpg",
+    referenceLink: "https://www.who.int/hiv/topics/adherence/en/",
+    explanation: "Une mauvaise observance entraîne une réplication virale persistante favorisant la résistance aux ARV. Cela ne conduit pas à une guérison ni à des effets métaboliques bénéfiques."
+  },
+  {
+    number: 10,
+    question: "Quel est le signe clinique principal du sarcome de Kaposi ?",
+    options: [
+      "Plaques cutanées violacées",
+      "Diarrhée aiguë",
+      "Hyperglycémie",
+      "Douleurs thoraciques"
+    ],
+    answer: 0,
+    image: "https://example.com/images/kaposi.jpg",
+    referenceLink: "https://www.cancer.gov/types/soft-tissue-sarcoma/patient/kaposi-treatment-pdq",
+    explanation: "Le sarcome de Kaposi se manifeste par des lésions cutanées violacées caractéristiques. La diarrhée, l’hyperglycémie et les douleurs thoraciques ne sont pas des signes spécifiques de cette tumeur associée au VIH."
+  },
+  {
+    number: 11,
+    question: "Quel est l’objectif principal du dépistage précoce du VIH ?",
+    options: [
+      "Guérir immédiatement le patient",
+      "Commencer tôt le traitement et réduire la transmission",
+      "Éviter toute vaccination",
+      "Remplacer tous les examens médicaux"
+    ],
+    answer: 1,
+    image: "https://example.com/images/depistage_vih.jpg",
+    referenceLink: "https://www.who.int/hiv/topics/testing/en/",
+    explanation: "Le dépistage précoce permet de débuter rapidement le traitement ARV, améliorer la survie et réduire la transmission. Il ne guérit pas immédiatement et ne remplace pas les autres soins médicaux."
+  },
+  {
+    number: 12,
+    question: "Quel est le principal signe d’une tuberculose pulmonaire chez un patient VIH ?",
+    options: [
+      "Toux chronique avec expectoration",
+      "Polyurie",
+      "Prurit généralisé",
+      "Bradycardie"
+    ],
+    answer: 0,
+    image: "https://example.com/images/tb_vih.jpg",
+    referenceLink: "https://www.who.int/teams/global-tuberculosis-programme",
+    explanation: "La toux chronique avec expectoration est le signe cardinal de la tuberculose pulmonaire. Les autres signes proposés ne sont pas typiques de cette infection respiratoire."
+  },
+  {
+    number: 13,
+    question: "Quelle est la principale mesure de prévention de la transmission mère-enfant du VIH ?",
+    options: [
+      "Vaccination de la mère",
+      "Traitement ARV pendant la grossesse",
+      "Repos strict",
+      "Augmentation de l’apport en fer"
+    ],
+    answer: 1,
+    image: "https://example.com/images/pmtct.jpg",
+    referenceLink: "https://www.who.int/teams/global-hiv-hepatitis-and-stis-programmes/hiv/prevention/mother-to-child-transmission",
+    explanation: "Le traitement ARV pendant la grossesse réduit fortement la transmission du VIH au bébé. Il n’existe pas de vaccin efficace contre le VIH et le repos ou le fer n’empêchent pas la transmission virale."
+  },
+  {
+    number: 14,
+    question: "Quel est le principal signe d’une pneumocystose chez un patient VIH ?",
+    options: [
+      "Dyspnée avec toux sèche",
+      "Hématurie",
+      "Constipation sévère",
+      "Douleur articulaire"
+    ],
+    answer: 0,
+    image: "https://example.com/images/pneumocystose.jpg",
+    referenceLink: "https://www.cdc.gov/fungal/diseases/pneumocystis-pneumonia/index.html",
+    explanation: "La pneumocystose se manifeste typiquement par une dyspnée progressive et une toux sèche. L’hématurie, la constipation et les douleurs articulaires ne sont pas des signes caractéristiques de cette infection opportuniste."
+  },
+  {
+    number: 15,
+    question: "Quel est le principal indicateur d’immunodépression sévère chez un patient VIH ?",
+    options: [
+      "CD4 < 200 cellules/mm³",
+      "Température > 37°C",
+      "Poids élevé",
+      "Tension artérielle basse"
+    ],
+    answer: 0,
+    image: "https://example.com/images/cd4_bas.jpg",
+    referenceLink: "https://www.who.int/publications/i/item/9789241549950",
+    explanation: "Un taux de CD4 inférieur à 200 cellules/mm³ indique une immunodépression sévère et un risque élevé d’infections opportunistes. Les autres paramètres ne définissent pas le niveau d’immunité."
+  },
+  {
+    number: 16,
+    question: "Quel est le principal effet secondaire de la zidovudine (AZT) ?",
+    options: [
+      "Anémie",
+      "Hyperglycémie",
+      "Hypertension",
+      "Insuffisance rénale"
+    ],
+    answer: 0,
+    image: "https://example.com/images/azt.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK554419/",
+    explanation: "La zidovudine peut provoquer une suppression médullaire entraînant une anémie. Elle n’est pas principalement associée à l’hyperglycémie, l’hypertension ou l’insuffisance rénale."
+  },
+  {
+    number: 17,
+    question: "Quel est le principal objectif du suivi clinique des patients sous ARV ?",
+    options: [
+      "Arrêter rapidement le traitement",
+      "Évaluer l’efficacité et détecter les effets secondaires",
+      "Augmenter systématiquement les doses",
+      "Éviter les examens biologiques"
+    ],
+    answer: 1,
+    image: "https://example.com/images/suivi_arv.jpg",
+    referenceLink: "https://www.who.int/hiv/pub/guidelines/en/",
+    explanation: "Le suivi clinique permet d’évaluer l’efficacité du traitement et de détecter précocement les effets indésirables ou l’échec thérapeutique. L’arrêt ou l’augmentation systématique des doses sans évaluation est dangereux."
+  },
+  {
+    number: 18,
+    question: "Quelle est la manifestation clinique principale d’une candidose orale chez un patient VIH ?",
+    options: [
+      "Plaques blanchâtres dans la bouche",
+      "Hémorragie digestive",
+      "Ictère",
+      "Convulsions"
+    ],
+    answer: 0,
+    image: "https://example.com/images/candidose_orale.jpg",
+    referenceLink: "https://www.cdc.gov/fungal/diseases/candidiasis/thrush/index.html",
+    explanation: "La candidose orale se manifeste par des plaques blanchâtres adhérentes sur la muqueuse buccale. Les autres signes proposés concernent d’autres systèmes et ne sont pas typiques de cette infection fongique."
+  },
+  {
+    number: 19,
+    question: "Quel est le principal moyen de prévention des infections opportunistes chez les patients VIH ?",
+    options: [
+      "Traitement ARV efficace",
+      "Consommation d’antibiotiques en continu",
+      "Isolement strict à domicile",
+      "Éviter toute activité physique"
+    ],
+    answer: 0,
+    image: "https://example.com/images/prevention_io.jpg",
+    referenceLink: "https://www.who.int/hiv/topics/oi/en/",
+    explanation: "Un traitement ARV efficace restaure l’immunité et réduit fortement les infections opportunistes. L’usage continu d’antibiotiques n’est pas recommandé sans indication, et l’isolement ou l’inactivité physique ne préviennent pas spécifiquement ces infections."
+  },
+  {
+    number: 20,
+    question: "Quel est le principal message éducatif pour un patient débutant le traitement ARV ?",
+    options: [
+      "Arrêter le traitement dès amélioration",
+      "Prendre les ARV à vie avec une observance stricte",
+      "Partager les médicaments avec la famille",
+      "Modifier les doses selon les symptômes"
+    ],
+    answer: 1,
+    image: "https://example.com/images/education_arv.jpg",
+    referenceLink: "https://www.who.int/hiv/pub/arv/adherence/en/",
+    explanation: "Le traitement ARV est à vie et nécessite une observance stricte pour éviter la résistance virale et assurer une suppression durable de la charge virale. Arrêter, partager ou modifier les doses expose à l’échec thérapeutique et à la résistance."
+  }
+];
+    
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    ${data.image ? `<img src="${data.image}" class="q-img" id="img-${i}">` : ''}
+                    <div style="font-weight:700; margin-bottom:15px;">${i+1}. ${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">
+                        💡 <b>Explanation:</b> ${data.explanation}<br>
+                        ${data.reference ? `<a href="${data.reference}" target="_blank" class="ref-link">📖 Read Reference</a>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid, score: score, total: quizData.length,
+                percent: percent, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        
+        // Add class to show images and explanation
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+</body>
+</html>

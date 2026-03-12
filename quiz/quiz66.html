@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+  // ===== QUESTIONS 61–80 AVEC EXPLICATIONS ET IMAGES =====
+const quizData = [
+  {
+    number: 61,
+    question: "La cause la plus fréquente de l’hypercalcémie maligne est :",
+    options: [
+      "A. Métastases osseuses",
+      "B. Myélome multiple",
+      "C. Hyperparathyroïdie primitive",
+      "D. Sécrétion ectopique de PTHrP"
+    ],
+    answer: 3,
+    explanation: "Dans les cancers, l’hypercalcémie est souvent due à une sécrétion ectopique de PTHrP (parathyroid hormone-related peptide) par la tumeur, ce qui stimule la résorption osseuse. Les métastases osseuses et le myélome peuvent aussi être en cause, mais moins fréquemment.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/f/f5/Hypercalcemia_diagram.png"
+  },
+  {
+    number: 62,
+    question: "Le traitement de première intention d’une hyperkaliémie sévère avec signes ECG est :",
+    options: [
+      "A. Insuline + glucose",
+      "B. Résines échangeuses d’ions",
+      "C. Gluconate de calcium IV",
+      "D. Hémodialyse"
+    ],
+    answer: 2,
+    explanation: "Le gluconate de calcium administré en intraveineux agit rapidement en stabilisant la membrane myocardique, prévenant les troubles du rythme graves. Ensuite on utilise l’insuline/glucose, les diurétiques ou la dialyse pour réduire la kaliémie.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Hyperkalemia_ECG.jpg"
+  },
+  {
+    number: 63,
+    question: "Le traitement spécifique d’une intoxication aux benzodiazépines est :",
+    options: [
+      "A. Naloxone",
+      "B. Flumazénil",
+      "C. N-acétylcystéine",
+      "D. Atropine"
+    ],
+    answer: 1,
+    explanation: "Le flumazénil est un antagoniste spécifique des récepteurs aux benzodiazépines. Il est utilisé en cas d’intoxication sévère avec coma ou dépression respiratoire. Attention : il peut déclencher des convulsions chez les patients dépendants.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/2/22/Flumazenil.png"
+  },
+  {
+    number: 64,
+    question: "La complication la plus fréquente de la pneumonie communautaire est :",
+    options: [
+      "A. L’abcès pulmonaire",
+      "B. L’épanchement pleural parapneumonique",
+      "C. La fibrose pulmonaire",
+      "D. L’embolie pulmonaire"
+    ],
+    answer: 1,
+    explanation: "L’épanchement pleural parapneumonique est la complication la plus fréquente de la pneumonie communautaire. Il peut évoluer vers un empyème si non drainé. L’abcès pulmonaire est plus rare.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/1/16/Parapneumonic_effusion_Xray.jpg"
+  },
+  {
+    number: 65,
+    question: "Le traitement initial d’un œdème aigu du poumon cardiogénique est :",
+    options: [
+      "A. Corticoïdes",
+      "B. Oxygénothérapie + furosémide",
+      "C. Antibiotiques",
+      "D. Adrénaline"
+    ],
+    answer: 1,
+    explanation: "L’œdème aigu du poumon cardiogénique nécessite en urgence oxygénothérapie et administration de diurétiques de l’anse (furosémide) afin de réduire la surcharge volémique. Les vasodilatateurs peuvent être associés.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/f/fd/Pulmonary_Edema_Xray.jpg"
+  },
+  {
+    number: 66,
+    question: "La cause la plus fréquente d’hématurie macroscopique chez l’adulte est :",
+    options: [
+      "A. Le cancer de la vessie",
+      "B. La lithiase urinaire",
+      "C. La cystite hémorragique",
+      "D. La glomérulonéphrite"
+    ],
+    answer: 1,
+    explanation: "La lithiase urinaire est la cause la plus fréquente d’hématurie macroscopique douloureuse chez l’adulte. Chez les fumeurs de plus de 50 ans, il faut systématiquement rechercher un cancer de la vessie.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/37/Urinary_calculus_CT.jpg"
+  },
+  {
+    number: 67,
+    question: "Le traitement de première intention de l’état de mal épileptique est :",
+    options: [
+      "A. Phénytoïne",
+      "B. Diazépam IV ou lorazépam IV",
+      "C. Valproate de sodium",
+      "D. Barbituriques"
+    ],
+    answer: 1,
+    explanation: "Les benzodiazépines (diazépam ou lorazépam IV) sont utilisées en première intention car elles arrêtent rapidement l’activité épileptique. La phénytoïne ou le valproate viennent ensuite en relais.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/2/28/Diazepam_Valium.jpg"
+  },
+  {
+    number: 68,
+    question: "La cause la plus fréquente de la cirrhose en Europe est :",
+    options: [
+      "A. L’alcoolisme chronique",
+      "B. L’hépatite B",
+      "C. L’hépatite C",
+      "D. La stéatohépatite non alcoolique"
+    ],
+    answer: 0,
+    explanation: "En Europe, l’alcoolisme chronique est la première cause de cirrhose, suivi par les hépatites virales. Dans le monde, l’hépatite B reste en tête.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/7/70/Cirrhosis_liver_gross.jpg"
+  },
+  {
+    number: 69,
+    question: "Le traitement de l’angine de poitrine stable repose sur :",
+    options: [
+      "A. Les antibiotiques",
+      "B. Les nitrés, bêtabloquants et inhibiteurs calciques",
+      "C. Les corticoïdes",
+      "D. Les anticoagulants seuls"
+    ],
+    answer: 1,
+    explanation: "L’angor stable est traité par des médicaments anti-ischémiques : dérivés nitrés, bêtabloquants et inhibiteurs calciques. Les antiagrégants plaquettaires sont également essentiels pour prévenir les complications coronariennes.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/2/2d/Angina_pectoris_scheme.png"
+  },
+  {
+    number: 70,
+    question: "La complication la plus fréquente d’un ulcère gastrique est :",
+    options: [
+      "A. La perforation",
+      "B. L’hémorragie",
+      "C. La sténose pylorique",
+      "D. Le cancer gastrique"
+    ],
+    answer: 1,
+    explanation: "L’hémorragie digestive est la complication la plus fréquente des ulcères gastriques. La perforation et la sténose sont plus rares, et le risque de transformation cancéreuse existe également.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/2/2d/Peptic_ulcer_bleeding.jpg"
+  },
+  {
+    number: 71,
+    question: "Le traitement de première intention d’une fibrillation auriculaire mal tolérée est :",
+    options: [
+      "A. L’amiodarone",
+      "B. Le choc électrique externe",
+      "C. Les bêtabloquants",
+      "D. Les digitaliques"
+    ],
+    answer: 1,
+    explanation: "En cas de fibrillation auriculaire mal tolérée hémodynamiquement, le traitement urgent est la cardioversion électrique externe. Les antiarythmiques et anticoagulants sont utilisés dans un second temps.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/4/4f/ECG_AFib.png"
+  },
+  {
+    number: 72,
+    question: "La complication la plus redoutable de l’hypertension artérielle maligne est :",
+    options: [
+      "A. L’insuffisance rénale",
+      "B. L’encéphalopathie hypertensive",
+      "C. L’infarctus du myocarde",
+      "D. L’AVC hémorragique"
+    ],
+    answer: 3,
+    explanation: "L’AVC hémorragique est la complication la plus grave et redoutée de l’hypertension artérielle maligne, en raison de l’hyperpression brutale sur les artères cérébrales fragilisées.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/6/6d/Hemorrhagic_stroke_CT.jpg"
+  },
+  {
+    number: 73,
+    question: "La cause la plus fréquente d’une hémorragie digestive basse chez un sujet jeune est :",
+    options: [
+      "A. Les hémorroïdes",
+      "B. Les diverticules coliques",
+      "C. Le cancer colorectal",
+      "D. La maladie de Crohn"
+    ],
+    answer: 0,
+    explanation: "Chez un sujet jeune, l’hémorragie digestive basse est le plus souvent liée à des hémorroïdes, bénignes mais parfois abondantes. Chez le sujet âgé, les diverticules et cancers sont plus fréquents.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/6/6a/Hemorrhoid_diagram.png"
+  },
+  {
+    number: 74,
+    question: "Le traitement initial d’une crise de goutte est :",
+    options: [
+      "A. Allopurinol",
+      "B. Colchicine",
+      "C. Aspirine",
+      "D. Corticoïdes oraux"
+    ],
+    answer: 1,
+    explanation: "La colchicine est le traitement de référence en phase aiguë de la goutte. L’allopurinol est utilisé uniquement en traitement de fond après la crise. Les AINS ou corticoïdes peuvent être associés.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/d/d4/Gout_toe.jpg"
+  },
+  {
+    number: 75,
+    question: "La principale complication du diabète gestationnel est :",
+    options: [
+      "A. L’hypoglycémie maternelle",
+      "B. La macrosomie fœtale",
+      "C. L’hypothyroïdie néonatale",
+      "D. La prééclampsie"
+    ],
+    answer: 1,
+    explanation: "La macrosomie fœtale (poids élevé à la naissance) est la complication principale du diabète gestationnel, exposant à des difficultés lors de l’accouchement et à une hypoglycémie néonatale.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/4/45/Macrosomia_newborn.jpg"
+  },
+  {
+    number: 76,
+    question: "Le traitement de première intention d’une intoxication aux opioïdes est :",
+    options: [
+      "A. Flumazénil",
+      "B. Naloxone",
+      "C. Atropine",
+      "D. Adrénaline"
+    ],
+    answer: 1,
+    explanation: "La naloxone est l’antidote spécifique des intoxications aux opioïdes. Administrée par voie IV/IM, elle inverse rapidement la dépression respiratoire et neurologique.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/3e/Naloxone_structure.png"
+  },
+  {
+    number: 77,
+    question: "La complication la plus fréquente d’une hernie étranglée est :",
+    options: [
+      "A. La perforation",
+      "B. La nécrose intestinale",
+      "C. La péritonite généralisée",
+      "D. L’occlusion simple"
+    ],
+    answer: 1,
+    explanation: "La strangulation herniaire interrompt la vascularisation de l’anse intestinale, entraînant une nécrose intestinale rapide. La perforation et la péritonite surviennent secondairement si non prise en charge.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/1/17/Strangulated_hernia.jpg"
+  },
+  {
+    number: 78,
+    question: "Le traitement de première intention de l’hyperthyroïdie est :",
+    options: [
+      "A. L’iode radioactif",
+      "B. Les antithyroïdiens de synthèse",
+      "C. La chirurgie thyroïdienne",
+      "D. Les bêtabloquants seuls"
+    ],
+    answer: 1,
+    explanation: "Les antithyroïdiens de synthèse (carbimazole, méthimazole, propylthiouracile) constituent le traitement de première intention de l’hyperthyroïdie. L’iode radioactif et la chirurgie sont réservés aux récidives ou échecs.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/9/9e/Thyroid_gland.png"
+  },
+  {
+    number: 79,
+    question: "La cause la plus fréquente de l’insuffisance mitrale aiguë est :",
+    options: [
+      "A. Le rhumatisme articulaire aigu",
+      "B. La rupture de cordage mitral",
+      "C. L’endocardite infectieuse",
+      "D. L’infarctus du myocarde"
+    ],
+    answer: 1,
+    explanation: "La rupture de cordage mitral, souvent secondaire à une dégénérescence myxoïde ou à un infarctus, est la cause la plus fréquente d’insuffisance mitrale aiguë, responsable d’un OAP brutal.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/f/f0/Mitral_regurgitation_scheme.png"
+  },
+  {
+    number: 80,
+    question: "La principale cause de l’insuffisance surrénalienne primaire est :",
+    options: [
+      "A. La tuberculose surrénalienne",
+      "B. La maladie d’Addison auto-immune",
+      "C. Les métastases",
+      "D. Les médicaments (kétoconazole)"
+    ],
+    answer: 1,
+    explanation: "Dans les pays développés, la maladie d’Addison d’origine auto-immune est la première cause d’insuffisance surrénalienne primaire. Dans les pays en développement, la tuberculose reste une cause majeure.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/4/4c/Addison_disease_scheme.png"
+  }
+
+];
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

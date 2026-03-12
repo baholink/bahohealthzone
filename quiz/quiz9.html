@@ -1,0 +1,341 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; }
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile" id="user-header">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">
+                🎓 CLAIM CERTIFICATE
+            </button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    db.enablePersistence().catch(err => console.error("Offline Error", err));
+
+    // QUIZ DATA - ZASOMYE FORMAT YAWE NSHYA
+  const quizData = [
+  
+  // ====== QUESTIONS 161–180 AVEC EXPLICATIONS ======
+{ 
+  question:"161. Le volume sanguin total chez un adulte est d’environ :", 
+  options:["a) 1 litre","b) 3 litres","c) 5 litres","d) 8 litres"], 
+  answer:2,
+  explanation:"Un adulte possède en moyenne 5 litres de sang, soit environ 7 à 8 % du poids corporel."
+},
+{ 
+  question:"162. Les cellules sanguines responsables du transport de l’oxygène sont :", 
+  options:["a) Leucocytes","b) Érythrocytes","c) Thrombocytes","d) Plasmocytes"], 
+  answer:1,
+  explanation:"Les érythrocytes (globules rouges) contiennent l’hémoglobine, qui fixe et transporte l’oxygène."
+},
+{ 
+  question:"163. La durée de vie moyenne des globules rouges est :", 
+  options:["a) 20 jours","b) 60 jours","c) 120 jours","d) 200 jours"], 
+  answer:2,
+  explanation:"La durée de vie d’un globule rouge est d’environ 120 jours avant d’être détruit par la rate."
+},
+{ 
+  question:"164. L’élément principal des globules rouges est :", 
+  options:["a) Hémoglobine","b) Myoglobine","c) Albumine","d) Fibrine"], 
+  answer:0,
+  explanation:"Les globules rouges contiennent de l’hémoglobine, protéine essentielle au transport de l’oxygène et du CO₂."
+},
+{ 
+  question:"165. Les cellules sanguines jouant un rôle dans l’immunité sont :", 
+  options:["a) Globules rouges","b) Leucocytes","c) Plaquettes","d) Érythrocytes"], 
+  answer:1,
+  explanation:"Les leucocytes (globules blancs) défendent l’organisme contre les infections."
+},
+{ 
+  question:"166. Les cellules responsables de la coagulation sont :", 
+  options:["a) Globules rouges","b) Globules blancs","c) Plaquettes","d) Lymphocytes"], 
+  answer:2,
+  explanation:"Les plaquettes (thrombocytes) participent à la formation du caillot sanguin lors des hémorragies."
+},
+{ 
+  question:"167. La partie liquide du sang est :", 
+  options:["a) Plasma","b) Sérum","c) Eau pure","d) Lymphe"], 
+  answer:0,
+  explanation:"Le plasma constitue 55 % du sang, contenant eau, électrolytes, nutriments et protéines."
+},
+{ 
+  question:"168. Le sérum sanguin est :", 
+  options:["a) Plasma sans protéines","b) Plasma sans fibrinogène","c) Plasma sans eau","d) Plasma avec leucocytes"], 
+  answer:1,
+  explanation:"Le sérum correspond au plasma dépourvu de fibrinogène, obtenu après coagulation."
+},
+{ 
+  question:"169. La protéine plasmatique la plus abondante est :", 
+  options:["a) Albumine","b) Fibrinogène","c) Globulines","d) Myoglobine"], 
+  answer:0,
+  explanation:"L’albumine maintient la pression oncotique et transporte diverses substances dans le plasma."
+},
+{ 
+  question:"170. L’organe principal de la destruction des globules rouges est :", 
+  options:["a) Foie","b) Rate","c) Rein","d) Poumon"], 
+  answer:1,
+  explanation:"La rate détruit les globules rouges âgés et recycle le fer de l’hémoglobine."
+},
+{ 
+  question:"171. Le groupe sanguin universel donneur est :", 
+  options:["a) A","b) B","c) AB","d) O"], 
+  answer:3,
+  explanation:"Le groupe O- est le donneur universel car il n’a pas d’antigènes A ou B à la surface des globules rouges."
+},
+{ 
+  question:"172. Le groupe sanguin universel receveur est :", 
+  options:["a) A","b) B","c) AB","d) O"], 
+  answer:2,
+  explanation:"Le groupe AB+ est le receveur universel car il possède tous les antigènes et ne produit pas d’anticorps anti-A ou anti-B."
+},
+{ 
+  question:"173. L’hormone qui stimule la production des globules rouges est :", 
+  options:["a) Insuline","b) Érythropoïétine","c) Adrénaline","d) Cortisol"], 
+  answer:1,
+  explanation:"L’érythropoïétine produite par les reins stimule la moelle osseuse à fabriquer des globules rouges."
+},
+{ 
+  question:"174. La vitesse de sédimentation mesure :", 
+  options:["a) Le nombre de leucocytes","b) L’activité des plaquettes","c) La chute des globules rouges","d) La viscosité du plasma"], 
+  answer:2,
+  explanation:"La VS évalue la vitesse à laquelle les globules rouges sédimentent, augmentant en cas d’inflammation."
+},
+{ 
+  question:"175. L’anémie correspond à :", 
+  options:["a) Excès de leucocytes","b) Manque de plaquettes","c) Diminution d’hémoglobine","d) Excès d’oxygène"], 
+  answer:2,
+  explanation:"L’anémie est définie par une baisse du taux d’hémoglobine, entraînant fatigue et pâleur."
+},
+{ 
+  question:"176. La leucocytose correspond à :", 
+  options:["a) Excès de globules blancs","b) Manque de globules rouges","c) Excès de plaquettes","d) Manque de fibrine"], 
+  answer:0,
+  explanation:"La leucocytose est une augmentation anormale des globules blancs, souvent due à une infection."
+},
+{ 
+  question:"177. La thrombopénie correspond à :", 
+  options:["a) Diminution des globules rouges","b) Diminution des plaquettes","c) Augmentation des plaquettes","d) Excès de fibrine"], 
+  answer:1,
+  explanation:"La thrombopénie correspond à une baisse du nombre de plaquettes, entraînant un risque hémorragique."
+},
+{ 
+  question:"178. L’hémophilie est :", 
+  options:["a) Un déficit en globules rouges","b) Un déficit en facteurs de coagulation","c) Une augmentation des globules blancs","d) Un excès de plaquettes"], 
+  answer:1,
+  explanation:"L’hémophilie est une maladie génétique liée à un déficit en facteurs de coagulation, causant des hémorragies prolongées."
+},
+{ 
+  question:"179. L’organe qui produit les cellules sanguines est :", 
+  options:["a) Rate","b) Moelle osseuse","c) Foie","d) Rein"], 
+  answer:1,
+  explanation:"La moelle osseuse est le site de l’hématopoïèse, production des cellules sanguines."
+},
+{ 
+  question:"180. Le principal gaz transporté par l’hémoglobine est :", 
+  options:["a) Oxygène","b) Azote","c) Dioxyde de carbone","d) Hydrogène"], 
+  answer:0,
+  explanation:"L’hémoglobine fixe principalement l’oxygène pour le transporter vers les tissus."
+}
+  
+];
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = ""; // Clear
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid,
+                email: user.email,
+                score: score,
+                total: quizData.length,
+                percent: percent,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en'}, 'google_translate_element');
+    }
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; top: 0 !important; }
+        
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
+
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .lang-selector { display: flex; gap: 5px; background: #f1f5f9; padding: 4px; border-radius: 12px; }
+        .lang-btn { padding: 6px 10px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 11px; font-weight: 800; color: #64748b; }
+        .lang-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        
+        /* Hidden images by default */
+        .q-img { display: none; width: 100%; max-height: 350px; object-fit: contain; margin-bottom: 15px; border-radius: 10px; background: #f8fafc; }
+        
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .review-mode .q-img { display: block; } /* Show images only in review mode */
+        
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .ref-link { display: inline-block; margin-top: 10px; color: var(--primary); text-decoration: none; font-weight: 600; }
+        
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div class="lang-selector">
+            <button class="lang-btn" id="btn-en" onclick="changeLang('en')">EN</button>
+            <button class="lang-btn" id="btn-fr" onclick="changeLang('fr')">FR</button>
+            <button class="lang-btn" id="btn-sw" onclick="changeLang('sw')">SW</button>
+            <button class="lang-btn" id="btn-rw" onclick="changeLang('rw')">RW</button>
+        </div>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    // --- 1. LANGUAGE PERSISTENCE ---
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'en,fr,sw,rw', autoDisplay: false}, 'google_translate_element');
+        setTimeout(() => {
+            const savedLang = localStorage.getItem('preferredLang') || 'en';
+            changeLang(savedLang);
+        }, 1000);
+    }
+
+    function changeLang(langCode) {
+        const selectField = document.querySelector("select.goog-te-combo");
+        if (selectField) {
+            selectField.value = langCode;
+            selectField.dispatchEvent(new Event('change'));
+            localStorage.setItem('preferredLang', langCode);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + langCode).classList.add('active');
+        } else {
+            setTimeout(() => changeLang(langCode), 500);
+        }
+    }
+
+    // --- 2. FIREBASE & QUIZ ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    const quizData = [
+  {
+    number: 1,
+    question: "Quel est le principal signe précoce d’une hyperkaliémie sur l’ECG ?",
+    options: [
+      "Ondes T pointues (peaked T waves)",
+      "Allongement du QT",
+      "Sous-décalage du segment ST",
+      "Ondes U proéminentes"
+    ],
+    answer: 0,
+    explanation: "Les ondes T pointues sont le premier signe ECG d’hyperkaliémie, suivies d’élargissement du QRS, perte des ondes P, puis troubles du rythme graves.",
+    image: "https://litfl.com/wp-content/uploads/2019/02/Hyperkalaemia-ECG-peaked-T-waves.jpg",
+    reference: "https://litfl.com/hyperkalaemia-ecg-library/"
+  },
+  {
+    number: 2,
+    question: "Chez un patient en choc septique, quel est le premier objectif thérapeutique selon les Surviving Sepsis Campaign ?",
+    options: [
+      "Administrer des corticoïdes",
+      "Atteindre une pression artérielle moyenne ≥ 65 mmHg",
+      "Transfuser immédiatement des globules rouges",
+      "Initier une ventilation mécanique"
+    ],
+    answer: 1,
+    explanation: "Premier objectif : restaurer une PAM ≥ 65 mmHg par remplissage vasculaire (cristalloïdes) ± vasopresseurs (noradrénaline en 1re intention).",
+    image: "https://www.sccm.org/images/surviving-sepsis-campaign.jpg",
+    reference: "https://www.sccm.org/SurvivingSepsisCampaign/Guidelines/Adult-Patients"
+  },
+  {
+    number: 3,
+    question: "Quel est le signe le plus précoce et le plus fiable d’un syndrome de loge ?",
+    options: [
+      "Absence de pouls distal",
+      "Douleur intense non soulagée par antalgiques majeurs",
+      "Paralysie motrice complète",
+      "Cyanose des extrémités"
+    ],
+    answer: 1,
+    explanation: "La douleur disproportionnée et résistante aux opioïdes est le signe le plus précoce et le plus constant du syndrome de loge (avant disparition du pouls).",
+    image: "https://litfl.com/wp-content/uploads/2019/02/Compartment-Syndrome-Pain.jpg",
+    reference: "https://litfl.com/compartment-syndrome/"
+  },
+  {
+    number: 4,
+    question: "Chez un patient diabétique sous insuline, quel est le principal risque d’une hypoglycémie sévère ?",
+    options: [
+      "Coma hyperglycémique",
+      "Crises convulsives et coma",
+      "Acidose lactique",
+      "Hyperkaliémie"
+    ],
+    answer: 1,
+    explanation: "L’hypoglycémie sévère (< 3,0 mmol/L) provoque neuroglycopénie : confusion, convulsions, coma. C’est une urgence vitale immédiate.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fhypoglycemia-seizure.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Hypoglycemia"
+  },
+  {
+    number: 5,
+    question: "Quel est le principal mécanisme de l’œdème pulmonaire dans l’insuffisance cardiaque gauche ?",
+    options: [
+      "Augmentation de la perméabilité capillaire",
+      "Augmentation de la pression hydrostatique capillaire pulmonaire",
+      "Diminution de la pression oncotique",
+      "Obstruction lymphatique"
+    ],
+    answer: 1,
+    explanation: "Insuffisance ventriculaire gauche → élévation de la pression capillaire pulmonaire → transsudation liquidienne dans les alvéoles (œdème cardiogénique).",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fcardiogenic-pulmonary-edema.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Cardiogenic_pulmonary_edema"
+  },
+  {
+    number: 6,
+    question: "Quel est le premier traitement à administrer en cas de choc anaphylactique ?",
+    options: [
+      "Corticoïdes IV",
+      "Adrénaline IM (face antéro-latérale de la cuisse)",
+      "Antihistaminiques IV",
+      "Remplissage vasculaire par cristalloïdes"
+    ],
+    answer: 1,
+    explanation: "Adrénaline IM 0,3–0,5 mg (1 mg/mL) est le traitement de première ligne immédiat. Répéter toutes les 5–15 min si besoin.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fanaphylaxis-treatment.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Anaphylaxis"
+  },
+  {
+    number: 7,
+    question: "Quel est le principal avantage de la position latérale de sécurité (PLS) chez un patient inconscient qui respire ?",
+    options: [
+      "Améliorer le retour veineux",
+      "Prévenir l’aspiration des vomissements",
+      "Augmenter la capacité vitale",
+      "Diminuer la pression intracrânienne"
+    ],
+    answer: 1,
+    explanation: "La PLS maintient les voies aériennes ouvertes et prévient l’aspiration (vomissements, sang, langue).",
+    image: "https://www.redcross.org.uk/-/media/redcrossuk/images/first-aid/recovery-position.jpg",
+    reference: "https://www.redcross.org.uk/first-aid/recovery-position"
+  },
+  {
+    number: 8,
+    question: "Quel est le principal signe d’alerte d’une embolie pulmonaire massive ?",
+    options: [
+      "Dyspnée + douleur thoracique pleurale",
+      "Tachycardie + hypotension + turgescence jugulaire",
+      "Hémoptysie + fièvre",
+      "Cyanose périphérique isolée"
+    ],
+    answer: 1,
+    explanation: "Signes de cœur pulmonaire aigu : tachycardie, hypotension, turgescence jugulaire, parfois signe de DVT associé.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fmassive-pulmonary-embolism.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Pulmonary_embolism"
+  },
+  {
+    number: 9,
+    question: "Quel est le principal objectif de la position semi-Fowler chez un patient en insuffisance cardiaque ?",
+    options: [
+      "Favoriser le retour veineux",
+      "Réduire la pression intracrânienne",
+      "Améliorer l’expansion pulmonaire et diminuer la dyspnée",
+      "Prévenir les escarres"
+    ],
+    answer: 2,
+    explanation: "Semi-Fowler (30–45°) abaisse le diaphragme, augmente le volume courant et réduit la congestion pulmonaire.",
+    image: "https://nurseslabs.com/wp-content/uploads/2024/03/Semi-Fowlers-Position.jpg",
+    reference: "https://nurseslabs.com/patient-positioning/"
+  },
+  {
+    number: 10,
+    question: "Quel est le principal mécanisme de l’œdème pulmonaire cardiogénique ?",
+    options: [
+      "Augmentation de la perméabilité capillaire",
+      "Augmentation de la pression hydrostatique capillaire pulmonaire",
+      "Diminution de la pression oncotique",
+      "Obstruction lymphatique"
+    ],
+    answer: 1,
+    explanation: "Insuffisance ventriculaire gauche → élévation pression capillaire pulmonaire → transsudation liquidienne dans les alvéoles.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fcardiogenic-pulmonary-edema.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Cardiogenic_pulmonary_edema"
+  },
+  {
+    number: 11,
+    question: "Quel est le signe ECG le plus précoce d’une hyperkaliémie ?",
+    options: [
+      "Ondes T pointues",
+      "Allongement du PR",
+      "Sous-décalage ST",
+      "Ondes U"
+    ],
+    answer: 0,
+    explanation: "Ondes T pointues (peaked T waves) sont le premier signe ECG d’hyperkaliémie, suivies d’élargissement QRS.",
+    image: "https://litfl.com/wp-content/uploads/2019/02/Hyperkalaemia-ECG-peaked-T-waves.jpg",
+    reference: "https://litfl.com/hyperkalaemia-ecg-library/"
+  },
+  {
+    number: 12,
+    question: "Quel est le premier traitement d’une crise d’asthme aiguë sévère ?",
+    options: [
+      "Corticoïdes IV",
+      "Salbutamol nébulisé + ipratropium",
+      "Oxygénothérapie",
+      "Magnésium IV"
+    ],
+    answer: 1,
+    explanation: "Bronchodilatateurs inhalés (salbutamol + ipratropium) sont le traitement de première ligne immédiat.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Facute-asthma-management.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Asthma:_Acute_exacerbation"
+  },
+  {
+    number: 13,
+    question: "Quel est le principal signe d’alerte d’une acidocétose diabétique ?",
+    options: [
+      "Polyurie et polydipsie",
+      "Dyspnée de Kussmaul + haleine fruitée",
+      "Hypotension + tachycardie",
+      "Confusion + coma"
+    ],
+    answer: 1,
+    explanation: "Dyspnée de Kussmaul (compensation respiratoire) + haleine acétonique sont très évocateurs.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fdiabetic-ketoacidosis.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Diabetic_ketoacidosis"
+  },
+  {
+    number: 14,
+    question: "Quel est le principal objectif de la position de Trendelenburg chez un patient en choc ?",
+    options: [
+      "Améliorer la ventilation",
+      "Augmenter le retour veineux",
+      "Diminuer la pression intracrânienne",
+      "Prévenir les escarres"
+    ],
+    answer: 1,
+    explanation: "Trendelenburg (tête en bas) favorise le retour veineux vers le cœur (autotransfusion).",
+    image: "https://litfl.com/wp-content/uploads/2019/02/Trendelenburg-Position.jpg",
+    reference: "https://litfl.com/trendelenburg-position/"
+  },
+  {
+    number: 15,
+    question: "Quel est le principal signe d’alerte d’une insuffisance circulatoire aiguë chez l’enfant ?",
+    options: [
+      "Tachycardie",
+      "Hypotension",
+      "Bradycardie",
+      "Cyanose centrale"
+    ],
+    answer: 0,
+    explanation: "Chez l’enfant, la tachycardie est le premier signe compensateur ; l’hypotension apparaît tardivement (décompensation).",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fpediatric-shock.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Shock_in_children"
+  },
+  {
+    number: 16,
+    question: "Quel est le principal mécanisme de la douleur dans l’angor stable ?",
+    options: [
+      "Ischémie myocardique par déséquilibre offre/demande en oxygène",
+      "Inflammation péricardique",
+      "Spasme coronarien",
+      "Embolie coronaire"
+    ],
+    answer: 0,
+    explanation: "L’angor stable est dû à une ischémie myocardique liée à un déséquilibre entre l’offre et la demande en oxygène (ex. effort).",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fangina-pathophysiology.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Angina_pectoris"
+  },
+  {
+    number: 17,
+    question: "Quel est le principal avantage de la position latérale de sécurité (PLS) ?",
+    options: [
+      "Améliorer le retour veineux",
+      "Prévenir l’aspiration",
+      "Augmenter la capacité vitale",
+      "Diminuer la pression intracrânienne"
+    ],
+    answer: 1,
+    explanation: "La PLS maintient les voies aériennes ouvertes et prévient l’aspiration des vomissements, du sang ou de la langue.",
+    image: "https://www.redcross.org.uk/-/media/redcrossuk/images/first-aid/recovery-position.jpg",
+    reference: "https://www.redcross.org.uk/first-aid/recovery-position"
+  },
+  {
+    number: 18,
+    question: "Quel est le principal signe d’alerte d’un syndrome de loge ?",
+    options: [
+      "Absence de pouls distal",
+      "Douleur intense non soulagée par antalgiques majeurs",
+      "Cyanose des extrémités",
+      "Œdème discret"
+    ],
+    answer: 1,
+    explanation: "La douleur disproportionnée et résistante aux morphiniques est le signe le plus précoce et le plus constant.",
+    image: "https://litfl.com/wp-content/uploads/2019/02/Compartment-Syndrome-Pain.jpg",
+    reference: "https://litfl.com/compartment-syndrome/"
+  },
+  {
+    number: 19,
+    question: "Quel est le principal objectif de la position semi-Fowler chez un patient en insuffisance cardiaque ?",
+    options: [
+      "Favoriser le retour veineux",
+      "Réduire la pression intracrânienne",
+      "Améliorer l’expansion pulmonaire et diminuer la dyspnée",
+      "Prévenir les escarres"
+    ],
+    answer: 2,
+    explanation: "Semi-Fowler (30–45°) abaisse le diaphragme, augmente le volume courant et réduit la congestion pulmonaire.",
+    image: "https://nurseslabs.com/wp-content/uploads/2024/03/Semi-Fowlers-Position.jpg",
+    reference: "https://nurseslabs.com/patient-positioning/"
+  },
+  {
+    number: 20,
+    question: "Quel est le principal mécanisme de l’œdème pulmonaire cardiogénique ?",
+    options: [
+      "Augmentation de la perméabilité capillaire",
+      "Augmentation de la pression hydrostatique capillaire pulmonaire",
+      "Diminution de la pression oncotique",
+      "Obstruction lymphatique"
+    ],
+    answer: 1,
+    explanation: "Insuffisance ventriculaire gauche → élévation pression capillaire pulmonaire → transsudation liquidienne dans les alvéoles.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fcardiogenic-pulmonary-edema.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Cardiogenic_pulmonary_edema"
+  }
+];
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    ${data.image ? `<img src="${data.image}" class="q-img" id="img-${i}">` : ''}
+                    <div style="font-weight:700; margin-bottom:15px;">${i+1}. ${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">
+                        💡 <b>Explanation:</b> ${data.explanation}<br>
+                        ${data.reference ? `<a href="${data.reference}" target="_blank" class="ref-link">📖 Read Reference</a>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid, score: score, total: quizData.length,
+                percent: percent, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        
+        // Add class to show images and explanation
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+</body>
+</html>

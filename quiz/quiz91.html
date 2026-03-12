@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; top: 0 !important; }
+        
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
+
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .lang-selector { display: flex; gap: 5px; background: #f1f5f9; padding: 4px; border-radius: 12px; }
+        .lang-btn { padding: 6px 10px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 11px; font-weight: 800; color: #64748b; }
+        .lang-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        
+        /* Hidden images by default */
+        .q-img { display: none; width: 100%; max-height: 350px; object-fit: contain; margin-bottom: 15px; border-radius: 10px; background: #f8fafc; }
+        
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .review-mode .q-img { display: block; } /* Show images only in review mode */
+        
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .ref-link { display: inline-block; margin-top: 10px; color: var(--primary); text-decoration: none; font-weight: 600; }
+        
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div class="lang-selector">
+            <button class="lang-btn" id="btn-en" onclick="changeLang('en')">EN</button>
+            <button class="lang-btn" id="btn-fr" onclick="changeLang('fr')">FR</button>
+            <button class="lang-btn" id="btn-sw" onclick="changeLang('sw')">SW</button>
+            <button class="lang-btn" id="btn-rw" onclick="changeLang('rw')">RW</button>
+        </div>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    // --- 1. LANGUAGE PERSISTENCE ---
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'en,fr,sw,rw', autoDisplay: false}, 'google_translate_element');
+        setTimeout(() => {
+            const savedLang = localStorage.getItem('preferredLang') || 'en';
+            changeLang(savedLang);
+        }, 1000);
+    }
+
+    function changeLang(langCode) {
+        const selectField = document.querySelector("select.goog-te-combo");
+        if (selectField) {
+            selectField.value = langCode;
+            selectField.dispatchEvent(new Event('change'));
+            localStorage.setItem('preferredLang', langCode);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + langCode).classList.add('active');
+        } else {
+            setTimeout(() => changeLang(langCode), 500);
+        }
+    }
+
+    // --- 2. FIREBASE & QUIZ ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    const quizData3 = [
+  {
+    number: 1,
+    question: "Marie, 32 ans, se présente avec fièvre, toux productive et dyspnée progressive. Elle est VIH positive avec CD4 à 120/mm³. Quelle est l’infection opportuniste pulmonaire la plus probable ?",
+    options: [
+      "Pneumonie à pneumocoque",
+      "Pneumocystose (Pneumocystis jirovecii)",
+      "Asthme aigu",
+      "Embolie pulmonaire"
+    ],
+    answer: 1,
+    image: "https://example.com/images/pneumocystose_cas.jpg",
+    referenceLink: "https://www.cdc.gov/fungal/diseases/pneumocystis-pneumonia/index.html",
+    explanation: "Chez une patiente VIH avec CD4 < 200/mm³, la pneumocystose est l’infection opportuniste pulmonaire la plus fréquente. Elle se manifeste par dyspnée progressive, toux sèche ou peu productive et hypoxie. La pneumonie bactérienne est possible mais généralement plus aiguë avec expectoration purulente. L’asthme ne dépend pas du statut immunitaire et l’embolie pulmonaire donne une dyspnée brutale, souvent sans fièvre."
+  },
+  {
+    number: 2,
+    question: "Jean, 45 ans, diabétique, présente une plaie du pied rouge, chaude et douloureuse. Quel est le signe clinique le plus évocateur d’une infection locale ?",
+    options: [
+      "Refroidissement du pied",
+      "Rougeur, chaleur et douleur locale",
+      "Absence de pouls périphérique",
+      "Coloration pâle"
+    ],
+    answer: 1,
+    image: "https://example.com/images/pied_diabetique.jpg",
+    referenceLink: "https://www.who.int/news-room/fact-sheets/detail/diabetes",
+    explanation: "Les signes cardinaux de l’inflammation infectieuse locale sont la rougeur, la chaleur, la douleur et parfois l’œdème. L’absence de pouls évoque plutôt une ischémie artérielle. La pâleur ou le refroidissement sont liés à une mauvaise perfusion et non directement à l’infection."
+  },
+  {
+    number: 3,
+    question: "Pauline, 28 ans, débute un traitement ARV. Elle demande pourquoi l’observance est essentielle. Quelle est la meilleure explication ?",
+    options: [
+      "Pour éviter la résistance du virus",
+      "Pour guérir définitivement le VIH",
+      "Pour diminuer l’appétit",
+      "Pour éviter toute prise de sang"
+    ],
+    answer: 0,
+    image: "https://example.com/images/observance_cas.jpg",
+    referenceLink: "https://www.who.int/hiv/topics/adherence/en/",
+    explanation: "Une observance stricte empêche la réplication virale persistante qui favorise l’apparition de résistances aux ARV. Les ARV ne guérissent pas le VIH mais contrôlent la réplication. Ils n’ont pas pour objectif de modifier l’appétit ni d’éviter les bilans biologiques nécessaires au suivi."
+  },
+  {
+    number: 4,
+    question: "David, hospitalisé pour pneumonie sévère, reçoit de l’oxygène au masque. Au moment du repas, quelle est l’intervention infirmière la plus appropriée ?",
+    options: [
+      "Retirer totalement l’oxygène",
+      "Remplacer par canule nasale si prescription",
+      "Interdire au patient de manger",
+      "Augmenter le débit sans prescription"
+    ],
+    answer: 1,
+    image: "https://example.com/images/oxygene_repas.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK560867/",
+    explanation: "Lors des repas, le masque facial peut être temporairement remplacé par une canule nasale avec prescription médicale afin de maintenir l’oxygénation. Retirer totalement l’oxygène expose à l’hypoxie. Interdire de manger n’est pas approprié sauf détresse respiratoire sévère. Modifier le débit sans prescription peut être dangereux."
+  },
+  {
+    number: 5,
+    question: "Aline, 60 ans, présente douleur thoracique constrictive irradiant au bras gauche après effort. Quel diagnostic évoquer en priorité ?",
+    options: [
+      "Angine de poitrine (angor)",
+      "Pleurésie",
+      "Reflux gastro-œsophagien",
+      "Crise d’angoisse"
+    ],
+    answer: 0,
+    image: "https://example.com/images/angor_cas.jpg",
+    referenceLink: "https://www.who.int/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)",
+    explanation: "La douleur thoracique constrictive irradiant au bras gauche déclenchée par l’effort est typique de l’angor, manifestation d’ischémie myocardique. La pleurésie donne une douleur augmentée à l’inspiration, le reflux provoque une brûlure épigastrique, et la crise d’angoisse n’est pas liée à l’effort physique."
+  },
+  {
+    number: 6,
+    question: "Eric, sous perfusion IV, présente un gonflement douloureux au point d’injection. Quelle est la première action infirmière ?",
+    options: [
+      "Arrêter immédiatement la perfusion",
+      "Appliquer chaleur humide",
+      "Augmenter le débit",
+      "Massager le site"
+    ],
+    answer: 0,
+    image: "https://example.com/images/infiltration_iv.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK470286/",
+    explanation: "Le gonflement douloureux indique une infiltration ou extravasation. La première action est d’arrêter la perfusion pour prévenir les lésions tissulaires. La chaleur humide peut être appliquée ensuite selon le produit perfusé. Augmenter le débit ou masser aggrave la diffusion du liquide dans les tissus."
+  },
+  {
+    number: 7,
+    question: "Fatou, 25 ans, demande un test VIH après un rapport à risque récent. Quelle est l’étape infirmière essentielle avant le test ?",
+    options: [
+      "Identifier tous ses partenaires sexuels",
+      "Évaluer la date d’exposition potentielle",
+      "Prescrire directement un ARV",
+      "Refuser le test"
+    ],
+    answer: 1,
+    image: "https://example.com/images/test_vih_cas.jpg",
+    referenceLink: "https://www.who.int/hiv/topics/testing/en/",
+    explanation: "Connaître la date d’exposition permet d’interpréter correctement le test en tenant compte de la fenêtre sérologique. Identifier tous les partenaires n’est pas obligatoire avant le test. La prescription d’ARV nécessite une évaluation médicale. Refuser le test va à l’encontre du dépistage volontaire et conseillé."
+  },
+  {
+    number: 8,
+    question: "Samuel, tuberculeux, oublie souvent ses médicaments. Quelle stratégie améliore le mieux l’adhérence thérapeutique ?",
+    options: [
+      "Arrêter le traitement",
+      "Thérapie sous observation directe (DOT)",
+      "Diminuer la dose",
+      "Donner les médicaments une fois par semaine"
+    ],
+    answer: 1,
+    image: "https://example.com/images/dot_tb.jpg",
+    referenceLink: "https://www.who.int/teams/global-tuberculosis-programme",
+    explanation: "La stratégie DOT (Directly Observed Therapy) assure que le patient prend réellement ses médicaments, réduisant les échecs thérapeutiques et les résistances. Arrêter ou réduire la dose favorise la rechute et la résistance. Une prise hebdomadaire n’est pas efficace pour la tuberculose."
+  },
+  {
+    number: 9,
+    question: "Claudine, intubée en réanimation, présente des râles crépitants à l’auscultation. Quelle intervention est prioritaire ?",
+    options: [
+      "Administrer un antibiotique",
+      "Aspirer les sécrétions trachéales",
+      "Retirer la sonde",
+      "Donner de l’eau"
+    ],
+    answer: 1,
+    image: "https://example.com/images/aspiration_tracheale.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK560867/",
+    explanation: "Les râles crépitants chez un patient intubé indiquent l’accumulation de sécrétions dans les voies respiratoires. L’aspiration trachéale est prioritaire pour maintenir la perméabilité des voies aériennes. Les antibiotiques nécessitent une confirmation d’infection, retirer la sonde est dangereux et donner de l’eau est impossible chez un patient intubé."
+  },
+  {
+    number: 10,
+    question: "Michel, 70 ans, présente hypotension après une hémorragie importante. Quelle est la cause physiopathologique principale ?",
+    options: [
+      "Augmentation du volume sanguin",
+      "Diminution du volume sanguin circulant",
+      "Augmentation de la viscosité sanguine",
+      "Vasoconstriction extrême"
+    ],
+    answer: 1,
+    image: "https://example.com/images/choc_hemorragique.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK430798/",
+    explanation: "L’hémorragie entraîne une diminution du volume sanguin circulant, réduisant le retour veineux et le débit cardiaque, provoquant une hypotension. L’augmentation du volume sanguin est l’opposé. La viscosité ou la vasoconstriction ne sont pas les mécanismes initiaux dominants."
+  },
+  {
+    number: 11,
+    question: "Nadia, enceinte VIH positive, souhaite protéger son bébé. Quelle mesure est prioritaire ?",
+    options: [
+      "Arrêter tous les médicaments",
+      "Commencer et poursuivre le traitement ARV",
+      "Éviter toute consultation médicale",
+      "Augmenter seulement les vitamines"
+    ],
+    answer: 1,
+    image: "https://example.com/images/pmtct_cas.jpg",
+    referenceLink: "https://www.who.int/teams/global-hiv-hepatitis-and-stis-programmes/hiv/prevention/mother-to-child-transmission",
+    explanation: "Le traitement ARV pendant la grossesse réduit considérablement la transmission mère-enfant du VIH. Arrêter les médicaments augmente le risque de transmission. Les vitamines seules sont insuffisantes et éviter les consultations compromet le suivi prénatal."
+  },
+  {
+    number: 12,
+    question: "Robert, sous digoxine, présente nausées, bradycardie et troubles visuels. Que suspecter ?",
+    options: [
+      "Intoxication digitalique",
+      "Hypoglycémie",
+      "Déshydratation simple",
+      "Infection bactérienne"
+    ],
+    answer: 0,
+    image: "https://example.com/images/digoxine_toxicite.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK556025/",
+    explanation: "La digoxine a un index thérapeutique étroit. Les signes de toxicité incluent nausées, bradycardie et troubles visuels (vision jaunâtre). L’hypoglycémie provoque plutôt sueurs et tremblements. La déshydratation ou l’infection n’expliquent pas l’ensemble de ces signes spécifiques."
+  },
+  {
+    number: 13,
+    question: "Isabelle, hospitalisée, développe plaques blanchâtres dans la bouche et dysphagie. Quel diagnostic évoquer ?",
+    options: [
+      "Candidose orale",
+      "Gingivite bactérienne",
+      "Herpès labial",
+      "Cancer buccal"
+    ],
+    answer: 0,
+    image: "https://example.com/images/candidose_cas.jpg",
+    referenceLink: "https://www.cdc.gov/fungal/diseases/candidiasis/thrush/index.html",
+    explanation: "Les plaques blanchâtres adhérentes avec dysphagie sont typiques d’une candidose orale, fréquente chez les patients immunodéprimés. La gingivite touche surtout les gencives, l’herpès donne des vésicules douloureuses, et le cancer buccal évolue plus lentement avec lésions ulcérées persistantes."
+  },
+  {
+    number: 14,
+    question: "Olivier, insuffisant respiratoire aigu, est en position assise penché en avant pour mieux respirer. Comment appelle-t-on cette position ?",
+    options: [
+      "Position de Trendelenburg",
+      "Position orthopnéique",
+      "Position de Sims",
+      "Décubitus dorsal"
+    ],
+    answer: 1,
+    image: "https://example.com/images/orthopnee.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK538315/",
+    explanation: "La position orthopnéique (assis penché en avant) facilite l’expansion thoracique et améliore la ventilation chez les patients dyspnéiques. Trendelenburg est tête en bas, Sims est latérale et le décubitus dorsal peut aggraver la dyspnée."
+  },
+  {
+    number: 15,
+    question: "Patrick reçoit gentamycine IV et pénicilline IM prescrites ensemble. Quelle est la bonne pratique ?",
+    options: [
+      "Les mélanger dans la même seringue",
+      "Administrer séparément par voies appropriées",
+      "Refuser l’administration",
+      "Donner uniquement la gentamycine"
+    ],
+    answer: 1,
+    image: "https://example.com/images/antibiotiques_cas.jpg",
+    referenceLink: "https://www.who.int/publications/i/item/9789241549950",
+    explanation: "Les antibiotiques doivent être administrés selon leur voie spécifique (IV pour gentamycine, IM pour pénicilline). Les mélanger peut altérer leur stabilité et efficacité. Refuser ou n’administrer qu’un seul médicament compromet le traitement de l’infection."
+  },
+  {
+    number: 16,
+    question: "Alice présente toux chronique, amaigrissement et sueurs nocturnes. Quelle pathologie suspecter en priorité ?",
+    options: [
+      "Tuberculose pulmonaire",
+      "Asthme chronique",
+      "Bronchite aiguë",
+      "Pleurésie simple"
+    ],
+    answer: 0,
+    image: "https://example.com/images/tuberculose_cas.jpg",
+    referenceLink: "https://www.who.int/teams/global-tuberculosis-programme",
+    explanation: "La triade toux chronique, amaigrissement et sueurs nocturnes est très évocatrice de tuberculose pulmonaire. L’asthme donne une dyspnée sifflante, la bronchite aiguë est plus brève et la pleurésie cause surtout douleur thoracique inspiratoire."
+  },
+  {
+    number: 17,
+    question: "Henri, en insuffisance cardiaque, reçoit un bêta-bloquant. Quel est l’effet thérapeutique principal recherché ?",
+    options: [
+      "Augmenter fortement la fréquence cardiaque",
+      "Diminuer la charge de travail du cœur",
+      "Augmenter la consommation d’oxygène",
+      "Stimuler le système sympathique"
+    ],
+    answer: 1,
+    image: "https://example.com/images/betabloquant_cas.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK532906/",
+    explanation: "Les bêta-bloquants réduisent la fréquence cardiaque et la contractilité, diminuant ainsi la consommation d’oxygène et la charge de travail du cœur. Ils inhibent le système sympathique et ne l’augmentent pas. Leur but n’est pas d’accélérer le cœur mais de le protéger."
+  },
+  {
+    number: 18,
+    question: "Lucie présente induration de 3 mm au test de Mantoux. Comment interpréter ce résultat chez une personne immunocompétente ?",
+    options: [
+      "Test fortement positif",
+      "Test négatif",
+      "Test équivoque nécessitant traitement",
+      "Preuve certaine de tuberculose active"
+    ],
+    answer: 1,
+    image: "https://example.com/images/mantoux_cas.jpg",
+    referenceLink: "https://www.cdc.gov/tb/publications/factsheets/testing/skintesting.htm",
+    explanation: "Une induration de 0 à 4 mm est généralement considérée négative chez un sujet immunocompétent. Une forte positivité dépend de seuils plus élevés selon les facteurs de risque. Cela ne prouve pas une tuberculose active mais seulement une exposition possible."
+  },
+  {
+    number: 19,
+    question: "Bernard, en détresse respiratoire aiguë, présente agitation et cyanose. Quelle complication physiologique suspecter ?",
+    options: [
+      "Hyperglycémie sévère",
+      "Hypoxie cérébrale",
+      "Insuffisance hépatique",
+      "Hypercalcémie"
+    ],
+    answer: 1,
+    image: "https://example.com/images/hypoxie_cerebrale.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK482316/",
+    explanation: "L’agitation et la cyanose en détresse respiratoire traduisent une hypoxie cérébrale, car le cerveau est très sensible au manque d’oxygène et peut subir des lésions irréversibles en quelques minutes. Les autres troubles métaboliques n’expliquent pas ce tableau aigu respiratoire."
+  },
+  {
+    number: 20,
+    question: "Sophie, sous antibiotiques, décide d’arrêter le traitement dès amélioration. Quel risque principal court-elle ?",
+    options: [
+      "Guérison plus rapide",
+      "Résistance bactérienne et rechute",
+      "Augmentation de l’immunité",
+      "Aucun risque"
+    ],
+    answer: 1,
+    image: "https://example.com/images/resistance_antibiotique.jpg",
+    referenceLink: "https://www.who.int/news-room/fact-sheets/detail/antimicrobial-resistance",
+    explanation: "L’arrêt précoce des antibiotiques favorise la survie des bactéries partiellement sensibles, conduisant à une résistance antimicrobienne et à une rechute de l’infection. La guérison n’est pas garantie, et cela ne renforce pas l’immunité. Au contraire, cela complique les traitements futurs."
+  }
+];
+    
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    ${data.image ? `<img src="${data.image}" class="q-img" id="img-${i}">` : ''}
+                    <div style="font-weight:700; margin-bottom:15px;">${i+1}. ${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">
+                        💡 <b>Explanation:</b> ${data.explanation}<br>
+                        ${data.reference ? `<a href="${data.reference}" target="_blank" class="ref-link">📖 Read Reference</a>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid, score: score, total: quizData.length,
+                percent: percent, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        
+        // Add class to show images and explanation
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+</body>
+</html>

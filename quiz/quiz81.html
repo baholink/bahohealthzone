@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+const quizData  = [
+  {
+    number: 361,
+    question: "Les diabétiques ont un risque accru de développer quel symptôme ?",
+    options: [
+      "Maladie cardiaque",
+      "Cancer",
+      "Lésions nerveuses",
+      "A et C"
+    ],
+    answer: 3,
+    explanation: "Le diabète mal contrôlé augmente le risque de complications cardiovasculaires et de neuropathies."
+  },
+  {
+    number: 362,
+    question: "Pourquoi alimentation saine et exercice sont importants chez le diabétique ?",
+    options: [
+      "Ils maintiennent la dépression aux abois",
+      "Manger augmente la glycémie; l'exercice la diminue",
+      "L'excès de poids peut être dangereux",
+      "B et C"
+    ],
+    answer: 3,
+    explanation: "Une alimentation équilibrée et l'exercice régulier aident à contrôler la glycémie et à prévenir les complications liées au surpoids."
+  },
+  {
+    number: 363,
+    question: "Qu'est-ce qui détruit les cellules bêta dans le diabète de type 1 ?",
+    options: [
+      "Votre système immunitaire",
+      "Toxines environnementales",
+      "Radicaux libres",
+      "Bactéries"
+    ],
+    answer: 0,
+    explanation: "Le diabète de type 1 est une maladie auto-immune dans laquelle le système immunitaire détruit les cellules bêta productrices d'insuline."
+  },
+  {
+    number: 364,
+    question: "Quel médicament peut augmenter la glycémie comme effet secondaire ?",
+    options: [
+      "Ibuprofène",
+      "Antidépresseurs",
+      "Médicaments pour la thyroïde",
+      "Médicaments stéroïdes par voie orale"
+    ],
+    answer: 3,
+    explanation: "Les corticostéroïdes peuvent provoquer une hyperglycémie et compliquer la gestion du diabète."
+  },
+  {
+    number: 364,
+    question: "Définition biochimique de l'acidocétose diabétique (DKA) :",
+    options: [
+      "Cétone >2 mEq/L, glucose >200 mg/dL, pH <8",
+      "Cétone >3 mEq/L, glucose >225 mg/dL, pH <7,5",
+      "Cétone >5 mEq/L, glucose >250 mg/dL, pH <7,3",
+      "Cétone >7 mEq/L, glucose >300 mg/dL, pH <7"
+    ],
+    answer: 2,
+    explanation: "Le DKA se caractérise par une hyperglycémie sévère, acidose sanguine (pH <7,3) et cétose importante."
+  },
+  {
+    number: 365,
+    question: "Quel n'est pas un signe/symptôme de DKA ?",
+    options: [
+      "Cétones positives dans l'urine",
+      "Oligurie",
+      "Polydipsie",
+      "Polyurie"
+    ],
+    answer: 1,
+    explanation: "L'oligurie n'est pas typique du DKA initial, contrairement aux cétones urinaires, polydipsie et polyurie."
+  },
+  {
+    number: 366,
+    question: "Patient DKA avec glucose 455 et K+ 2,5 : intervention infirmière appropriée ?",
+    options: [
+      "Commencez IV et bolus d'insuline selon protocole",
+      "Tenez l'insuline et informez le médecin du potassium faible",
+      "Retenir IV et administrer l'insuline",
+      "Revérifier le glucose"
+    ],
+    answer: 1,
+    explanation: "Un potassium bas (2,5 mEq/L) peut provoquer des arythmies si l'insuline est administrée avant correction. L'infirmière doit informer le médecin et corriger le K+ avant l'insuline."
+  },
+  {
+    number: 367,
+    question: "Qui est le plus susceptible de développer DKA ?",
+    options: [
+      "Femme 25 ans avec maladie de Cushing prenant glucocorticoïdes",
+      "Homme 36 ans diabète non traité pendant maladie gastro-intestinale",
+      "Femme 35 ans nouveau diabète type 2",
+      "Aucune option"
+    ],
+    answer: 1,
+    explanation: "Le patient diabétique de type 1 ou insulinodépendant qui manque d'insuline pendant une maladie est à haut risque de DKA."
+  },
+  {
+    number: 368,
+    question: "Énoncés INCORRECTS au sujet du DKA :",
+    options: [
+      "Hyperglycémie >600 mg/dL",
+      "Présence de cétones dans l'urine",
+      "Acidose métabolique avec respiration de Kussmaul",
+      "K+ doit être ≥3,3 pour traitement par insuline"
+    ],
+    answer: 0,
+    explanation: "Le DKA peut survenir à des glucose >250 mg/dL; >600 mg/dL correspond à hyperosmolarité hyperglycémique, pas DKA."
+  },
+  {
+    number: 369,
+    question: "Patient diabétique à la maison : déclaration correcte pour prévenir DKA ?",
+    options: [
+      "Ne pas s'inquiéter des cétones urinaires",
+      "Glycémie normale entre 250-350 mg/dL quand malade",
+      "Arrêter l'insuline quand malade",
+      "Vérifier la glycémie toutes les 3-4h et consommer des liquides"
+    ],
+    answer: 3,
+    explanation: "Pendant la maladie, surveiller la glycémie fréquemment et rester hydraté prévient DKA."
+  },
+  {
+    number: 370,
+    question: "À quoi se réfère l'index thérapeutique ?",
+    options: [
+      "Efficacité prouvée d'un médicament",
+      "Coût du produit selon efficacité",
+      "Mesure de la disparition des effets indésirables",
+      "Écart entre dose thérapeutique et dose toxique"
+    ],
+    answer: 3,
+    explanation: "L'index thérapeutique indique la marge de sécurité d'un médicament entre la dose efficace et la dose toxique."
+  },
+  {
+    number: 371,
+    question: "Traitement recommandé pour ulcère duodénal avec brûlures d’estomac 2-3h après le repas :",
+    options: [
+      "Amoxycilline, métronidazole et anti-acide Al(OH)3",
+      "Amoxycilline, métronidazole et pompe à protons Oméprazole",
+      "Amoxycilline, antiacide Al(OH)3 et pompe à protons Oméprazole",
+      "Cimétidine"
+    ],
+    answer: 1,
+    explanation: "Le traitement triple classique pour ulcère duodénal lié à H. pylori inclut deux antibiotiques (amoxycilline + métronidazole) et un inhibiteur de la pompe à protons (oméprazole) pour réduire l'acidité et favoriser la guérison."
+  },
+  {
+    number: 372,
+    question: "L'hypertension portale est liée à quelle condition ?",
+    options: [
+      "Accumulation de fluide dans la cavité péritonéale",
+      "Hyperfonction des hépatocytes",
+      "Inflammation et fibrose des hépatocytes",
+      "Prendre plus de 2L d'alcool/jour"
+    ],
+    answer: 2,
+    explanation: "L'hypertension portale est généralement causée par la fibrose et la cirrhose hépatique, qui augmentent la résistance au flux sanguin dans le foie."
+  },
+  {
+    number: 373,
+    question: "Encéphalopathie hépatique est due à :",
+    options: [
+      "Présence d'ammoniac dans le sang atteignant le cerveau",
+      "Présence d'acides aminés dans le sang atteignant le cerveau",
+      "Présence de CO toxique dans le sang atteignant le cerveau",
+      "Présence de résidus cataboliques glucidiques dans le sang atteignant le cerveau"
+    ],
+    answer: 0,
+    explanation: "L'encéphalopathie hépatique est causée par l'accumulation d'ammoniac, non métabolisé par le foie, qui atteint le cerveau et entraîne des altérations neurologiques."
+  },
+  {
+    number: 374,
+    question: "Dyspnée en cas d’ascite est liée à :",
+    options: [
+      "Le liquide déplace le diaphragme vers le bas et diminue la capacité pulmonaire",
+      "Le liquide déplace le diaphragme vers le bas et augmente la capacité pulmonaire",
+      "Le liquide déplace le diaphragme vers le haut et augmente la capacité pulmonaire",
+      "Le liquide déplace le diaphragme vers le haut et diminue la capacité pulmonaire"
+    ],
+    answer: 0,
+    explanation: "Le liquide abdominal pousse le diaphragme vers le bas, comprimant les poumons et réduisant leur expansion, ce qui entraîne la dyspnée."
+  },
+  {
+    number: 375,
+    question: "Fonction principale du système respiratoire :",
+    options: [
+      "Soutenir le corps",
+      "Échange de gaz entre l'environnement et le sang",
+      "Briser les aliments",
+      "Transporter l'oxygène pour fonctionnement cellulaire"
+    ],
+    answer: 1,
+    explanation: "La fonction principale des poumons est l'échange gazeux : oxygène entrant et dioxyde de carbone sortant."
+  },
+  {
+    number: 376,
+    question: "Organe altéré en cas d'asthme :",
+    options: [
+      "Poumons",
+      "Plèvre",
+      "Trachée",
+      "Bronches"
+    ],
+    answer: 3,
+    explanation: "L'asthme affecte principalement les bronches avec bronchospasme et inflammation entraînant obstruction et dyspnée."
+  },
+  {
+    number: 377,
+    question: "Meilleur diagnostic infirmier pour patient asthmatique :",
+    options: [
+      "Échange gazeux altéré lié à bronchospasme, dyspnée et craquements",
+      "Dégagement inefficace des voies respiratoires lié à bronchospasme, dyspnée et craquements",
+      "Échange gazeux altéré lié à bronchospasme, dyspnée et respiration sifflante",
+      "Dégagement inefficace des voies respiratoires lié à bronchospasme, dyspnée et respiration sifflante"
+    ],
+    answer: 3,
+    explanation: "Le diagnostic infirmier correct pour asthme inclut 'dégagement inefficace des voies respiratoires' avec signes cliniques de bronchospasme et respiration sifflante."
+  },
+  {
+    number: 378,
+    question: "Organe affecté en cas de pneumonie :",
+    options: [
+      "Bronchioles",
+      "Parenchyme pulmonaire",
+      "Cavité pleurale",
+      "Alvéoles"
+    ],
+    answer: 3,
+    explanation: "La pneumonie est une infection des alvéoles pulmonaires entraînant inflammation, exsudat et diminution des échanges gazeux."
+  },
+  {
+    number: 379,
+    question: "Meilleur diagnostic infirmier pour pneumonie :",
+    options: [
+      "Échange gazeux altéré lié à infection pulmonaire, dyspnée et rares crépitements",
+      "Dégagement inefficace des voies respiratoires lié à infection pulmonaire, dyspnée et crépitements",
+      "Échange de gaz avec facultés affaiblies lié à infection pulmonaire, dyspnée et respiration sifflante",
+      "Dégagement inefficace des voies respiratoires lié à infection pulmonaire, dyspnée et respiration sifflante"
+    ],
+    answer: 0,
+    explanation: "L'échange gazeux altéré est le principal problème dans la pneumonie en raison de l'atteinte alvéolaire."
+  },
+  {
+    number: 380,
+    question: "Cause d'une embolie pulmonaire :",
+    options: [
+      "Blocage de l'artère coronaire par thrombus",
+      "Blocage de l'aorte par thrombus",
+      "Blocage de la veine pulmonaire par thrombus",
+      "Blocage de l'artère pulmonaire par thrombus"
+    ],
+    answer: 3,
+    explanation: "L'embolie pulmonaire survient lorsqu'un thrombus bloque l'artère pulmonaire, réduisant le flux sanguin vers les poumons."
+  },
+  {
+    number: 381,
+    question: "Signes d'embolie pulmonaire :",
+    options: [
+      "Dyspnée soudaine, bradpnée, tachycardie et anxiété inexpliquée",
+      "Dyspnée soudaine, bradycardie, tachpnée et anxiété inexpliquée",
+      "Dyspnée soudaine, tachypnée et anxiété inexpliquée",
+      "Dyspnée soudaine, tachypnée, tachycardie et anxiété inexpliquée"
+    ],
+    answer: 3,
+    explanation: "Les signes typiques incluent dyspnée, tachypnée, tachycardie et anxiété soudaine."
+  },
+  {
+    number: 382,
+    question: "Définition correcte du SDRA :",
+    options: [
+      "Dyspnée grave à apparition rapide, hypoxémie et infiltrats pulmonaires diffus entraînant insuffisance respiratoire",
+      "Dyspnée sévère, hyperxémie et infiltrats pulmonaires diffus",
+      "Dyspnée chronique sévère, hypoxémie et infiltrats pulmonaires",
+      "Dyspnée chronique sévère, hypoxémie et infiltrats pulmonaires"
+    ],
+    answer: 0,
+    explanation: "Le SDRA est une insuffisance respiratoire aiguë caractérisée par hypoxémie sévère et infiltrats pulmonaires diffus."
+  },
+  {
+    number: 383,
+    question: "Définition du pneumothorax :",
+    options: [
+      "Présence de fluide dans l'espace pleural",
+      "Collecte d'air dans la plèvre provoquant effondrement pulmonaire",
+      "Collecte d'air et de fluide dans l'espace pleural",
+      "Obstruction des bronchioles"
+    ],
+    answer: 1,
+    explanation: "Le pneumothorax est la présence d'air dans la cavité pleurale, entraînant un collapsus pulmonaire."
+  },
+ 
+];
+  
+  
+  
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz pour Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height:1.5;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 20px rgba(0,0,0,.08);
+      padding:24px;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    .sub-translate-title{ font-weight:700; color:#333; }
+    .sub-translate-note{ font-size:13px; }
+    #google_translate_element{
+      display:flex; justify-content:center; margin:8px 0 12px;
+    }
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid #eee;
+      border-radius:12px;
+      padding:16px; margin:12px 0;
+      background:#fff;
+    }
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <h1>Quiz pour Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <!-- 🔹 Titre hejuru ya Google Translate -->
+    <div class="sub sub-translate-title">Hindura mururimi ukoresha</div>
+    <!-- Google Translate widget -->
+    <div id="google_translate_element"></div>
+    <!-- 🔹 Ibisobanuro munsi ya widget -->
+    <div class="sub sub-translate-note">mugihe ukoresha internet ushobora guhindura ururimi.</div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    const quizData = [
+  
+// ====== QUESTIONS 721–740 AVEC EXPLICATIONS ======
+{ 
+  question:"721. Les médicaments anti-douleurs, SAUF :", 
+  options:["a) Thiopental","b) Fentanyl","c) Kétamine","d) Propofol"], 
+  answer:0,
+  explanation:"Le thiopental est un anesthésique barbiturique, pas un analgésique."
+},
+{ 
+  question:"722. Médicament classé dans les antihistaminiques :", 
+  options:["a) Chlorphéniramine","b) Chlorpromazine","c) Éphédrine","d) Adrénaline"], 
+  answer:0,
+  explanation:"La chlorphéniramine est un antihistaminique H1 utilisé contre les allergies."
+},
+{ 
+  question:"723. Les antihistaminiques sont contre-indiqués en cas de :", 
+  options:["a) Infection cutanée","b) Infections respiratoires supérieures","c) Asthme aigu","d) Laryngite aiguë"], 
+  answer:2,
+  explanation:"En cas d’asthme aigu, les antihistaminiques épaississent les sécrétions et aggravent la crise."
+},
+{ 
+  question:"724. Un effet secondaire des glucosides cardiaques est :", 
+  options:["a) Hypotension","b) Hypertension","c) Tachycardie","d) Faiblesse et vision floue"], 
+  answer:3,
+  explanation:"Les digitaliques (digoxine) provoquent des troubles visuels (vision floue/jaune) et faiblesse musculaire."
+},
+{ 
+  question:"725. Exemple de corticostéroïde :", 
+  options:["a) Bumétamide","b) Bétaméthasone","c) Furosémide","d) Captopril"], 
+  answer:1,
+  explanation:"La bétaméthasone est un corticostéroïde utilisé pour son effet anti-inflammatoire."
+},
+{ 
+  question:"726. La nystatine appartient à quel groupe ?", 
+  options:["a) Antibactériens","b) Antiviraux","c) Antifongiques","d) Bactéricides"], 
+  answer:2,
+  explanation:"La nystatine est un antifongique indiqué dans les mycoses."
+},
+{ 
+  question:"727. Types d’amygdalite, SAUF :", 
+  options:["a) Aiguë","b) Chronique","c) Subaiguë","d) Subchronique"], 
+  answer:3,
+  explanation:"Il n’existe pas de forme 'subchronique' d’amygdalite."
+},
+{ 
+  question:"728. Après chirurgie, quel résultat reflète le mieux l’efficacité des soins infirmiers ?", 
+  options:["a) Respect de la vie privée","b) Soins conformes au plan","c) Continuité des soins","d) Fonction respiratoire améliorée"], 
+  answer:3,
+  explanation:"L’amélioration de la fonction respiratoire est un signe objectif positif."
+},
+{ 
+  question:"729. Avantage d’une trachéostomie par rapport à un tube endotrachéal :", 
+  options:["a) Plus sécuritaire en urgence","b) Tube ET = plus de nécrose","c) Plus de confort et mobilité","d) Tube ET = plus d’infection"], 
+  answer:2,
+  explanation:"La trachéostomie est mieux tolérée à long terme et offre plus de confort et de mobilité."
+},
+{ 
+  question:"730. Lors d’une lésion médullaire cervicale, la priorité absolue est :", 
+  options:["a) Maintenir voie respiratoire","b) Immobiliser colonne cervicale","c) Évaluer blessures associées","d) Tester motricité"], 
+  answer:0,
+  explanation:"La gestion des voies respiratoires est la première priorité vitale."
+},
+{ 
+  question:"731. Quel patient doit être préparé à une chirurgie immédiate ?", 
+  options:["a) Femme 56 ans avec douleur scapulaire droite après repas","b) Femme 48 ans avec saignement vaginal modéré","c) Homme 28 ans avec douleur QID et leucocytes 14 000/mm³","d) Homme 45 ans avec hernie inguinale irréductible"], 
+  answer:2,
+  explanation:"La douleur QID avec hyperleucocytose indique une appendicite aiguë nécessitant chirurgie urgente."
+},
+{ 
+  question:"732. Moyen le plus fiable pour évaluer la douleur :", 
+  options:["a) Demander description","b) Observer comportements","c) Échelle d’évaluation validée","d) Pas de réponse"], 
+  answer:2,
+  explanation:"L’utilisation d’une échelle (EVA, échelle numérique) reste le moyen le plus fiable."
+},
+{ 
+  question:"733. Constatation la plus urgente 3h après chirurgie :", 
+  options:["a) Tachycardie","b) Polyurie","c) Nausée","d) Fièvre"], 
+  answer:0,
+  explanation:"Une tachycardie postopératoire peut annoncer un choc hémorragique."
+},
+{ 
+  question:"734. Pour contrôler une hémorragie artérielle, geste prioritaire :", 
+  options:["a) Pression directe","b) Garrot","c) Point de compression","d) Pansement compressif"], 
+  answer:0,
+  explanation:"La pression directe est la mesure immédiate pour contrôler un saignement artériel."
+},
+{ 
+  question:"735. Après traumatisme crânien avec désorientation et troubles d’élocution, première action :", 
+  options:["a) Poursuivre surveillance","b) Informer neurochirurgien","c) Préparer chirurgie d’urgence","d) Réévaluer dans 15 min"], 
+  answer:1,
+  explanation:"Toute aggravation neurologique impose d’alerter immédiatement le neurochirurgien."
+},
+{ 
+  question:"736. Meilleur moyen de prévenir infection postopératoire :", 
+  options:["a) Antibiotique","b) Lavage des mains","c) Porter masque","d) Patient couvre bouche en toussant"], 
+  answer:1,
+  explanation:"Le lavage des mains reste la mesure la plus efficace pour prévenir les infections."
+},
+{ 
+  question:"737. Pour une patiente devant être opérée le matin, responsabilité première de l’infirmière :", 
+  options:["a) Prendre signes vitaux","b) Obtenir consentement","c) Expliquer procédure","d) Vérifier examens biologiques"], 
+  answer:1,
+  explanation:"Le consentement éclairé signé est obligatoire avant toute chirurgie."
+},
+{ 
+  question:"738. La complication postopératoire abdominale la plus fréquente est :", 
+  options:["a) Atélectasie","b) Thrombophlébite","c) Infection urinaire","d) Déséquilibre hydro-électrolytique"], 
+  answer:0,
+  explanation:"L’atélectasie est fréquente et évitable par kinésithérapie respiratoire."
+},
+{ 
+  question:"739. Dans le tri chirurgical, le patient le plus urgent est :", 
+  options:["a) Appendicite suspectée","b) Colique biliaire","c) Hernie irréductible","d) Métrorragies modérées"], 
+  answer:0,
+  explanation:"L’appendicite aiguë est une urgence chirurgicale pour prévenir une péritonite."
+},
+{ 
+  question:"740. La priorité lors d’une lésion médullaire C3–C4 est :", 
+  options:["a) Prévenir infections","b) Maintenir ventilation","c) Surveiller plaie","d) Évaluer motricité"], 
+  answer:1,
+  explanation:"Les lésions cervicales hautes compromettent la respiration, la ventilation est donc prioritaire."
+}
+  
+];
+
+    // Affichage
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="question">${q.question}</div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer
+    let totalTime = quizData.length * 60;
+    const timeEl = document.getElementById("time");
+    const tick = () => {
+      const m = Math.floor(totalTime / 60);
+      const s = totalTime % 60;
+      timeEl.textContent = `${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    };
+    let timerId=setTimeout(tick,1000);
+
+    // Soumission
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+        if(chosen!=null && Number(chosen)===q.answer){score++; items[q.answer].classList.add("correct");}
+        else{
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Réinitialiser
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+  
+  
+  function submitQuiz(){
+  clearTimeout(timerId);
+  let score=0;
+  const blocks=document.getElementsByClassName("question-block");
+  quizData.forEach((q,i)=>{
+    const chosen=(new FormData(form)).get("q"+i);
+    const items=blocks[i].querySelectorAll("li");
+    if(chosen!=null && Number(chosen)===q.answer){
+      score++;
+      items[q.answer].classList.add("correct");
+    } else {
+      if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+      items[q.answer].classList.add("correct");
+    }
+    blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+    // 👉 Ajouter l'explication
+    const exp=document.createElement("div");
+    exp.style.marginTop="6px";
+    exp.style.fontStyle="italic";
+    exp.style.color="#444";
+    exp.innerHTML = "💡 Explication: " + q.explanation;
+    blocks[i].appendChild(exp);
+  });
+  document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+}
+  
+
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+  
+</body>
+</html>

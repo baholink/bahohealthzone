@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+const quizData = [
+  {
+    number: 1,
+    question: "Chez un patient hospitalisé pour insuffisance respiratoire aiguë, quel est l’objectif principal des soins infirmiers ?",
+    options: [
+      "Réduire la fièvre",
+      "Améliorer l’oxygénation",
+      "Prévenir l’hypertension",
+      "Diminuer la douleur abdominale"
+    ],
+    answer: 1,
+    explanation: "L’objectif prioritaire est d’assurer une oxygénation adéquate afin de prévenir l’hypoxie."
+  },
+  {
+    number: 2,
+    question: "Quel signe clinique indique une hypoxie chez un patient ?",
+    options: [
+      "Bradycardie",
+      "Cyanose",
+      "Hyperglycémie",
+      "Œdème périphérique"
+    ],
+    answer: 1,
+    explanation: "La cyanose traduit une diminution de l’oxygénation du sang."
+  },
+  {
+    number: 3,
+    question: "Quelle est la première action infirmière face à une dyspnée sévère ?",
+    options: [
+      "Administrer un analgésique",
+      "Mettre le patient en position semi-assise",
+      "Donner un laxatif",
+      "Mesurer la température"
+    ],
+    answer: 1,
+    explanation: "La position semi-assise facilite l’expansion pulmonaire et la respiration."
+  },
+  {
+    number: 4,
+    question: "Quel organe est principalement affecté par l’hypertension artérielle chronique ?",
+    options: [
+      "Le foie",
+      "Les reins",
+      "La rate",
+      "L’estomac"
+    ],
+    answer: 1,
+    explanation: "L’hypertension chronique endommage les reins et peut conduire à l’insuffisance rénale."
+  },
+  {
+    number: 5,
+    question: "Quel examen permet d’évaluer la fonction rénale ?",
+    options: [
+      "Glycémie",
+      "Créatininémie",
+      "Hémoglobine",
+      "Bilirubine"
+    ],
+    answer: 1,
+    explanation: "La créatinine sanguine reflète l’efficacité de la filtration rénale."
+  },
+  {
+    number: 6,
+    question: "Quel est le signe principal de la déshydratation ?",
+    options: [
+      "Œdème",
+      "Muqueuses sèches",
+      "Hypertension",
+      "Polyurie"
+    ],
+    answer: 1,
+    explanation: "Les muqueuses sèches sont un signe fréquent de déshydratation."
+  },
+  {
+    number: 7,
+    question: "Chez un patient diabétique, quel signe indique une hypoglycémie ?",
+    options: [
+      "Polydipsie",
+      "Sueurs froides",
+      "Polyurie",
+      "Vision floue chronique"
+    ],
+    answer: 1,
+    explanation: "Les sueurs froides sont typiques d’une hypoglycémie."
+  },
+  {
+    number: 8,
+    question: "Quelle est la complication aiguë la plus grave du diabète de type 1 ?",
+    options: [
+      "Insuffisance cardiaque",
+      "Acidocétose diabétique",
+      "Hypertension",
+      "Anémie"
+    ],
+    answer: 1,
+    explanation: "L’acidocétose diabétique est une urgence vitale."
+  },
+  {
+    number: 9,
+    question: "Quel signe est caractéristique de l’insuffisance cardiaque gauche ?",
+    options: [
+      "Œdèmes des membres inférieurs",
+      "Dyspnée",
+      "Ascite",
+      "Hépatomégalie"
+    ],
+    answer: 1,
+    explanation: "La dyspnée résulte de la congestion pulmonaire."
+  },
+  {
+    number: 10,
+    question: "Quelle position soulage le mieux un patient dyspnéique ?",
+    options: [
+      "Décubitus dorsal",
+      "Position orthopnéique",
+      "Décubitus ventral",
+      "Position de Trendelenburg"
+    ],
+    answer: 1,
+    explanation: "La position orthopnéique facilite la respiration."
+  },
+  {
+    number: 11,
+    question: "Quel est le principal mode de transmission de la tuberculose pulmonaire ?",
+    options: [
+      "Contact sanguin",
+      "Voie aérienne",
+      "Voie digestive",
+      "Contact cutané"
+    ],
+    answer: 1,
+    explanation: "La tuberculose se transmet par inhalation de gouttelettes."
+  },
+  {
+    number: 12,
+    question: "Quel test confirme le diagnostic de la tuberculose pulmonaire ?",
+    options: [
+      "Radiographie seule",
+      "Examen des crachats",
+      "Test de Mantoux seul",
+      "Numération formule sanguine"
+    ],
+    answer: 1,
+    explanation: "La recherche de bacilles dans les crachats confirme le diagnostic."
+  },
+  {
+    number: 13,
+    question: "Quel est le rôle principal de l’infirmier dans la prévention des infections nosocomiales ?",
+    options: [
+      "Prescrire des antibiotiques",
+      "Respecter l’hygiène des mains",
+      "Limiter les visites",
+      "Administrer des vaccins"
+    ],
+    answer: 1,
+    explanation: "L’hygiène des mains est la mesure la plus efficace."
+  },
+  {
+    number: 14,
+    question: "Quel signe indique une infection du site de perfusion ?",
+    options: [
+      "Pâleur",
+      "Rougeur et douleur",
+      "Hypotension",
+      "Bradycardie"
+    ],
+    answer: 1,
+    explanation: "La rougeur et la douleur traduisent une inflammation locale."
+  },
+  {
+    number: 15,
+    question: "Quel est l’objectif du traitement antibiotique ?",
+    options: [
+      "Soulager la douleur",
+      "Éliminer l’agent infectieux",
+      "Diminuer la fièvre seulement",
+      "Prévenir l’hypertension"
+    ],
+    answer: 1,
+    explanation: "Les antibiotiques visent à détruire ou inhiber les bactéries."
+  },
+  {
+    number: 16,
+    question: "Quel signe indique une anémie ?",
+    options: [
+      "Cyanose",
+      "Pâleur",
+      "Œdème",
+      "Hypertension"
+    ],
+    answer: 1,
+    explanation: "La pâleur est un signe classique de l’anémie."
+  },
+  {
+    number: 17,
+    question: "Quelle est la priorité infirmière en cas d’hémorragie aiguë ?",
+    options: [
+      "Soulager la douleur",
+      "Arrêter le saignement",
+      "Donner des antibiotiques",
+      "Mesurer la température"
+    ],
+    answer: 1,
+    explanation: "Le contrôle du saignement est vital."
+  },
+  {
+    number: 18,
+    question: "Quel signe traduit une défaillance respiratoire ?",
+    options: [
+      "Polydipsie",
+      "Tachypnée",
+      "Bradycardie",
+      "Hyperglycémie"
+    ],
+    answer: 1,
+    explanation: "La tachypnée indique une détresse respiratoire."
+  },
+  {
+    number: 19,
+    question: "Quel est le rôle principal de l’infirmier dans l’éducation du patient diabétique ?",
+    options: [
+      "Prescrire l’insuline",
+      "Enseigner l’autosurveillance glycémique",
+      "Modifier le traitement",
+      "Diagnostiquer les complications"
+    ],
+    answer: 1,
+    explanation: "L’éducation vise l’autogestion du diabète."
+  },
+  {
+    number: 20,
+    question: "Quel signe indique une infection généralisée (septicémie) ?",
+    options: [
+      "Fièvre et frissons",
+      "Douleur localisée",
+      "Œdème isolé",
+      "Bradycardie"
+    ],
+    answer: 0,
+    explanation: "La fièvre associée aux frissons suggère une infection systémique."
+  }
+];
+  
+  
+  
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

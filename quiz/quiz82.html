@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+const quizData   = [
+  {
+    number: 381,
+    question: "Quels produits sont considérés comme des médicaments ?",
+    options: [
+      "Produits homéopathiques",
+      "Produits pour prothèse dentaire",
+      "Produits de contraste d'imagerie",
+      "Vitamines à haute dose",
+    "a,c et d"
+    ],
+    answer: 4,
+    explanation: "Les médicaments incluent ceux qui ont un effet thérapeutique, comme certains produits homéopathiques, produits de contraste et vitamines à haute dose."
+  },
+  {
+    number: 382,
+    question: "Quelles propositions sont correctes concernant les médicaments ?",
+    options: [
+      "Excipients n'ont pas d'effet thérapeutique",
+      "Vaccins sont considérés comme médicaments",
+      "Excipients rarement cause d'effets indésirables",
+      "Un médicament = principe actif + excipient",
+    "a,b et d"
+    ],
+    answer: 4,
+    explanation: "Les vaccins sont des médicaments, les excipients n'ont pas d'effet thérapeutique et un médicament contient toujours un principe actif et un excipient."
+  },
+  {
+    number: 383,
+    question: "Que regroupe-t-on sous 'formes galéniques' ?",
+    options: [
+      "Gélules",
+      "Transfusions",
+      "Ampoules",
+      "Suppositoires",
+    "a,c et d"
+    ],
+    answer: 4,
+    explanation: "Les formes galéniques désignent les formes sous lesquelles un médicament est préparé : gélules, ampoules, suppositoires, etc."
+  },
+  {
+    number: 384,
+    question: "Quelle voie d'administration ne court-circuite pas le foie ?",
+    options: [
+      "Sublinguale",
+      "Rectale",
+      "Intraveineuse",
+      "Per os"
+    ],
+    answer: 3,
+    explanation: "La voie orale (per os) subit le métabolisme hépatique de premier passage."
+  },
+  {
+    number: 385,
+    question: "Quand un médicament peut-il devenir générique ?",
+    options: [
+      "≈10 ans après brevet",
+      "≈20 ans après brevet",
+      "Quand brevet tombé",
+      "Après 10 000 ventes du princeps",
+    "a et c"
+    ],
+    answer: 4,
+    explanation: "Un médicament peut être générique après expiration du brevet, souvent environ 10 ans après dépôt."
+  },
+  {
+    number: 386,
+    question: "Classification ATC : quelles affirmations sont vraies ?",
+    options: [
+      "Nom déterminé selon 5 niveaux",
+      "Premier niveau = groupe thérapeutique",
+      "Premier niveau = lettre",
+      "Troisième niveau = lettre",
+    "a,b et c"
+    ],
+    answer: 4,
+    explanation: "La classification ATC utilise 5 niveaux; le premier niveau est le groupe thérapeutique et est désigné par une lettre."
+  },
+  {
+    number: 387,
+    question: "Médicaments à tropisme cardiaque, associations correctes ?",
+    options: [
+      "Pompage régulé par anti-arythmiques",
+      "Cadence régulée par anti-arythmiques",
+      "Contrôle neuro-végétatif régulé par bêta-bloquants",
+      "Pompage régulé par digitaliques",
+    "c et D"
+    ],
+    answer: 4,
+    explanation: "Les digitaliques améliorent la force de contraction; les bêta-bloquants contrôlent le système neuro-végétatif."
+  },
+  {
+    number: 388,
+    question: "Électrophysiologie cardiaque : propositions vraies ?",
+    options: [
+      "Contraction commence à gauche",
+      "Contraction commence par la pointe",
+      "Contraction liée au cycle du calcium",
+      "Tout le cœur se contracte en même temps",
+    "b et c"
+    ],
+    answer: 4,
+    explanation: "La contraction commence à la pointe et est dépendante du flux de calcium dans les myofibres."
+  },
+  {
+    number: 389,
+    question: "Électrophysiologie : propositions vraies concernant arythmies ?",
+    options: [
+      "Arythmie auriculaire ↑ risque insuffisance cardiaque",
+      "Arythmie ventriculaire peut provoquer arrêt cardiaque",
+      "Extrasystole est immédiatement létale",
+      "Fibrillation ventriculaire est immédiatement létale",
+    "a, b et d"
+    ],
+    answer: 4,
+    explanation: "Les extrasystoles ne sont pas toujours létales, mais la fibrillation ventriculaire l'est immédiatement."
+  },
+  {
+    number: 390,
+    question: "Digitaliques : propositions vraies ?",
+    options: [
+      "Bloque échangeur Na/Mg",
+      "Ralentit la fréquence cardiaque",
+      "Index thérapeutique étroit",
+      "Seulement digoxine",
+    "b et c"
+    ],
+    answer: 4,
+    explanation: "Les digitaliques ralentissent la fréquence cardiaque et ont un index thérapeutique étroit; pas uniquement digoxine."
+  },
+  {
+    number: 391,
+    question: "Digitaliques : autres effets corrects ?",
+    options: [
+      "Renforcent contraction du cœur",
+      "Permettent meilleur remplissage",
+      "Risque létal avec calcium IV",
+      "Augmentation fatigue quotidienne",
+    " a et c"
+    ],
+    answer: 4,
+    explanation: "Ils augmentent la force de contraction et peuvent interagir dangereusement avec le calcium IV."
+  },
+  {
+    number: 392,
+    question: "Anti-arythmiques : propositions vraies ?",
+    options: [
+      "Effets moins dangereux que digitaliques",
+      "Classés en 3 classes",
+      "Réduisent mortalité liée aux arythmies",
+      "Jamais associés",
+    "b et c"
+    ],
+    answer: 4,
+    explanation: "Ils sont classés en 3 classes et réduisent le risque de mortalité; association possible selon situation."
+  },
+  {
+    number: 393,
+    question: "Anti-arythmiques : propositions correctes ?",
+    options: [
+      "Chaque classe cible un type d'arythmie",
+      "Classe 3 réduit durée repolarisation ventriculaire",
+      "Classe 1 bloque canal sodique rapide",
+      "Amiodarone = classe 3 efficace mais effets nombreux",
+    "All above"
+    ],
+    answer: 4,
+    explanation: "Toutes les propositions sont correctes concernant les différentes classes d'anti-arythmiques."
+  },
+  {
+    number: 394,
+    question: "Angine de poitrine : propositions vraies ?",
+    options: [
+      "Appelée angor",
+      "Sensation de brûlure thoracique",
+      "Douleur uniquement à l'effort",
+      "Symptôme d'ischémie myocardique débutante",
+    "a,b et d"
+    ],
+    answer: 4,
+    explanation: "L'angine est aussi appelée angor, se manifeste par douleur thoracique, signe d'ischémie débutante; pas uniquement à l'effort."
+  },
+  {
+    number: 395,
+    question: "Physio du cœur et ischémie : propositions erronées ?",
+    options: [
+      "Inotropie = force de contraction",
+      "Débit cardiaque = fréquence, pré-charge, post-charge, résistance",
+      "50% ischémie = déséquilibre apports/besoins",
+      "Équilibre apports/besoins géré par système neurovégétatif"
+    ],
+    answer: 3,
+    explanation: "L'équilibre apports/besoins n'est pas uniquement géré par le système neurovégétatif."
+  },
+  {
+    number: 396,
+    question: "Dérivés nitrés : propositions vraies ?",
+    options: [
+      "Médicaments urgence ischémie",
+      "Effet vasodilatateur surtout veines",
+      "Pas de métabolisme hépatique majeur",
+      "Utilisation en patch préventif",
+    "b et d"
+    ],
+    answer: 4,
+    explanation: "Ils dilatent surtout les veines et peuvent être utilisés sous forme de patch pour prévention."
+  },
+  {
+    number: 397,
+    question: "Antagonistes calciques : propositions vraies ?",
+    options: [
+      "Effets indésirables plus nombreux si non-spécifiques",
+      "Toujours pris avec repas",
+      "Vasodilatation veineuse plutôt qu'artérielle",
+      "Effet cardiaque = ↑ fréquence"
+    ],
+    answer: 0,
+    explanation: "Les effets indésirables sont plus fréquents avec les non-spécifiques; l'effet principal est artériel, pas veineux."
+  },
+  {
+    number: 398,
+    question: "Bêta-bloquants : propositions vraies ?",
+    options: [
+      "Favorisent transmission adrénergique",
+      "Inhibent système sympathique",
+      "Administrés surtout oralement",
+      "Prescrits HTA et IC faible dose",
+    "b,c et d"
+    ],
+    answer: 4,
+    explanation: "Ils bloquent le système sympathique, administrés par voie orale, utiles en HTA et insuffisance cardiaque."
+  },
+  {
+    number: 399,
+    question: "Bêta-bloquants : effets principaux ?",
+    options: [
+      "4 effets : dromotrope, psychotrope, inotrope, chronotrope",
+      "Chronotrope = ↓ fréquence cardiaque",
+      "Réduisent arythmie et consommation O2",
+      "S'opposent aux effets médicaments asthme",
+     "a,b et c"
+    ],
+    answer: 4,
+    explanation: "Ils ont plusieurs effets dont chronotrope (ralentit fréquence), réduisent arythmie et O₂ consommé; ne bloquent pas les médicaments pour asthme."
+  },
+  {
+    number: 400,
+    question: "Bêta-bloquants : propositions vraies ?",
+    options: [
+      "Certains cardio-sélectifs sur B1",
+      "Certains cardio-sélectifs sur B2",
+      "Bêta-bloquants lipophiles = action courte",
+      "Administration au réveil",
+      "a et d"
+    ],
+    answer: 4,
+    explanation: "Certains sont B1 cardio-sélectifs et généralement pris au réveil; lipophiles ont action plus longue, non courte."
+  }
+];
+  
+  
+  
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

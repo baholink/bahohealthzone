@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; top: 0 !important; }
+        
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
+
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .lang-selector { display: flex; gap: 5px; background: #f1f5f9; padding: 4px; border-radius: 12px; }
+        .lang-btn { padding: 6px 10px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 11px; font-weight: 800; color: #64748b; }
+        .lang-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        
+        /* Hidden images by default */
+        .q-img { display: none; width: 100%; max-height: 350px; object-fit: contain; margin-bottom: 15px; border-radius: 10px; background: #f8fafc; }
+        
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .review-mode .q-img { display: block; } /* Show images only in review mode */
+        
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .ref-link { display: inline-block; margin-top: 10px; color: var(--primary); text-decoration: none; font-weight: 600; }
+        
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div class="lang-selector">
+            <button class="lang-btn" id="btn-en" onclick="changeLang('en')">EN</button>
+            <button class="lang-btn" id="btn-fr" onclick="changeLang('fr')">FR</button>
+            <button class="lang-btn" id="btn-sw" onclick="changeLang('sw')">SW</button>
+            <button class="lang-btn" id="btn-rw" onclick="changeLang('rw')">RW</button>
+        </div>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    // --- 1. LANGUAGE PERSISTENCE ---
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'en,fr,sw,rw', autoDisplay: false}, 'google_translate_element');
+        setTimeout(() => {
+            const savedLang = localStorage.getItem('preferredLang') || 'en';
+            changeLang(savedLang);
+        }, 1000);
+    }
+
+    function changeLang(langCode) {
+        const selectField = document.querySelector("select.goog-te-combo");
+        if (selectField) {
+            selectField.value = langCode;
+            selectField.dispatchEvent(new Event('change'));
+            localStorage.setItem('preferredLang', langCode);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + langCode).classList.add('active');
+        } else {
+            setTimeout(() => changeLang(langCode), 500);
+        }
+    }
+
+    // --- 2. FIREBASE & QUIZ ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    const quizData = [
+  {
+    numb: 1,
+    question: "Un patient de 68 ans arrive aux urgences avec dyspnée aiguë, SpO2 = 82% à l’air ambiant. Quelle est la première intervention infirmière prioritaire ?",
+    options: [
+      "Installer le patient en position de Trendelenburg",
+      "Administrer immédiatement de l’oxygène",
+      "Donner à boire pour hydrater",
+      "Prendre uniquement la température"
+    ],
+    answer: 1,
+    explanation: "La priorité absolue est d’assurer l’oxygénation tissulaire. Une SpO2 à 82% indique une hypoxémie sévère pouvant entraîner une défaillance d’organe. L’administration rapide d’oxygène corrige l’hypoxie et stabilise le patient. La position de Trendelenburg est inappropriée car elle peut aggraver la dyspnée. Donner à boire n’a aucun impact immédiat sur l’oxygénation. La température est importante mais non prioritaire face à une détresse respiratoire.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/3b/Oxygen_mask.jpg",
+    link: "https://www.who.int/publications/i/item/9789240034220"
+  },
+  {
+    numb: 2,
+    question: "Lors d’une perfusion IV, le site devient rouge, douloureux et chaud. Quelle complication suspecter en premier ?",
+    options: [
+      "Infiltration",
+      "Phlébite",
+      "Hypoglycémie",
+      "Embolie gazeuse"
+    ],
+    answer: 1,
+    explanation: "La rougeur, la douleur et la chaleur locale sont des signes typiques d’une inflammation veineuse appelée phlébite. L’infiltration donne plutôt un œdème froid et pâle. L’hypoglycémie est une complication métabolique sans lien direct avec le site IV. L’embolie gazeuse présente des signes systémiques graves et soudains, non locaux.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/6/6a/IV_line.jpg",
+    link: "https://www.cdc.gov/injectionsafety/index.html"
+  },
+  {
+    numb: 3,
+    question: "Quel signe clinique indique le plus précocement un choc hypovolémique ?",
+    options: [
+      "Hypotension sévère",
+      "Tachycardie",
+      "Cyanose généralisée",
+      "Anurie"
+    ],
+    answer: 1,
+    explanation: "La tachycardie est le premier mécanisme compensatoire du corps pour maintenir le débit cardiaque lors d’une perte de volume. L’hypotension apparaît plus tard, lorsque les mécanismes compensatoires échouent. La cyanose et l’anurie sont des signes tardifs de mauvaise perfusion tissulaire.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/4/4c/Heart_rate_monitor.jpg",
+    link: "https://www.who.int/news-room/fact-sheets/detail/shock"
+  },
+  {
+    numb: 4,
+    question: "Dans un service, une patiente diabétique reçoit de l’insuline rapide. Quel paramètre doit être vérifié immédiatement avant l’injection ?",
+    options: [
+      "Pression artérielle",
+      "Glycémie capillaire",
+      "Température",
+      "Poids corporel"
+    ],
+    answer: 1,
+    explanation: "La vérification de la glycémie capillaire permet d’éviter une hypoglycémie sévère après injection d’insuline rapide. La pression artérielle, la température et le poids ne déterminent pas directement la dose ou la sécurité immédiate de l’administration d’insuline.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/8/8e/Glucometer.jpg",
+    link: "https://www.who.int/news-room/fact-sheets/detail/diabetes"
+  },
+  {
+    numb: 5,
+    question: "Après une chirurgie abdominale, quel signe doit alerter en priorité l’infirmier sur une hémorragie interne ?",
+    options: [
+      "Douleur légère",
+      "Tachycardie et hypotension",
+      "Somnolence normale",
+      "Léger prurit"
+    ],
+    answer: 1,
+    explanation: "La tachycardie associée à une hypotension traduit une perte sanguine active et un état de choc potentiel. Une douleur légère ou un prurit ne sont pas spécifiques d’une hémorragie. La somnolence peut être liée à l’anesthésie et n’est pas un signe fiable isolé.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/d/d2/Blood_pressure_monitor.jpg",
+    link: "https://www.ncbi.nlm.nih.gov/books/NBK470276/"
+  },
+  {
+    numb: 6,
+    question: "Quel est l’objectif principal du positionnement en décubitus latéral chez un patient inconscient ?",
+    options: [
+      "Améliorer la digestion",
+      "Prévenir l’aspiration bronchique",
+      "Augmenter la pression artérielle",
+      "Faciliter la perfusion IV"
+    ],
+    answer: 1,
+    explanation: "Le décubitus latéral permet l’écoulement des sécrétions et prévient l’aspiration du vomi vers les voies respiratoires, réduisant le risque d’asphyxie. Les autres propositions n’ont pas de relation directe avec cet objectif vital.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/5/55/Recovery_position.jpg",
+    link: "https://www.redcross.org/take-a-class/resources/learn-first-aid/recovery-position"
+  },
+  {
+    numb: 7,
+    question: "Un enfant présente fièvre élevée, raideur de nuque et photophobie. Quelle pathologie doit être suspectée en priorité ?",
+    options: [
+      "Méningite",
+      "Otite simple",
+      "Rhume banal",
+      "Asthme"
+    ],
+    answer: 0,
+    explanation: "La triade fièvre, raideur de nuque et photophobie évoque fortement une méningite, urgence médicale nécessitant un traitement rapide. Les autres pathologies ne présentent pas simultanément ces signes neurologiques caractéristiques.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/7/7d/Meningitis_signs.jpg",
+    link: "https://www.who.int/news-room/fact-sheets/detail/meningitis"
+  },
+  {
+    numb: 8,
+    question: "Lors d’une transfusion sanguine, quel signe impose l’arrêt immédiat de la perfusion ?",
+    options: [
+      "Légère anxiété",
+      "Frissons et fièvre brutale",
+      "Soif",
+      "Fatigue"
+    ],
+    answer: 1,
+    explanation: "Les frissons et la fièvre brutale suggèrent une réaction transfusionnelle aiguë pouvant évoluer vers un choc anaphylactique ou hémolytique. L’anxiété, la soif ou la fatigue ne sont pas spécifiques d’une réaction transfusionnelle grave.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/2/29/Blood_transfusion.jpg",
+    link: "https://www.who.int/publications/i/item/blood-transfusion-safety"
+  },
+  {
+    numb: 9,
+    question: "Quel est le signe clinique le plus spécifique d’une hypoglycémie sévère ?",
+    options: [
+      "Somnolence profonde ou coma",
+      "Toux sèche",
+      "Douleur abdominale",
+      "Hypertension"
+    ],
+    answer: 0,
+    explanation: "Une hypoglycémie sévère entraîne une neuroglycopénie conduisant à la confusion, la somnolence puis le coma. La toux, la douleur abdominale et l’hypertension ne sont pas des signes spécifiques d’un manque aigu de glucose cérébral.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/0/04/Hypoglycemia_symptoms.png",
+    link: "https://www.diabetes.org/diabetes/hypoglycemia"
+  },
+  {
+    numb: 10,
+    question: "Chez un patient sous morphine IV, quel paramètre doit être surveillé en priorité ?",
+    options: [
+      "Fréquence respiratoire",
+      "Couleur des cheveux",
+      "Appétit",
+      "Vision"
+    ],
+    answer: 0,
+    explanation: "La morphine peut provoquer une dépression respiratoire, effet indésirable grave et potentiellement fatal. La surveillance de la fréquence respiratoire permet de détecter précocement cette complication. Les autres paramètres ne sont pas prioritaires pour la sécurité immédiate.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/a/a6/Respiratory_rate_monitoring.jpg",
+    link: "https://www.who.int/publications/i/item/9789241549952"
+  },
+  {
+    numb: 11,
+    question: "Une plaie chirurgicale présente écoulement purulent et douleur locale. Quelle complication suspecter ?",
+    options: [
+      "Cicatrisation normale",
+      "Infection de la plaie",
+      "Déshydratation",
+      "Allergie médicamenteuse"
+    ],
+    answer: 1,
+    explanation: "Le pus, la douleur et l’inflammation locale indiquent une infection du site opératoire. Une cicatrisation normale ne comporte pas de pus. La déshydratation et l’allergie médicamenteuse donnent des signes systémiques différents.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/9/9b/Wound_infection.jpg",
+    link: "https://www.who.int/gpsc/ssi-prevention-guidelines/en/"
+  },
+  {
+    numb: 12,
+    question: "Quel est l’objectif principal de l’isolement respiratoire d’un patient tuberculeux ?",
+    options: [
+      "Protéger le patient du froid",
+      "Empêcher la transmission aérienne",
+      "Améliorer son sommeil",
+      "Faciliter la visite familiale"
+    ],
+    answer: 1,
+    explanation: "La tuberculose se transmet par voie aérienne. L’isolement respiratoire réduit la dispersion des bacilles et protège les autres patients et le personnel. Les autres options ne répondent pas à l’objectif de contrôle des infections.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/e/e5/Airborne_precautions_sign.jpg",
+    link: "https://www.who.int/teams/global-tuberculosis-programme"
+  },
+  {
+    numb: 13,
+    question: "Quel signe évoque une déshydratation sévère chez l’adulte ?",
+    options: [
+      "Turgescence cutanée diminuée",
+      "Bradycardie",
+      "Hypersalivation",
+      "Œdèmes généralisés"
+    ],
+    answer: 0,
+    explanation: "La diminution de la turgescence cutanée indique une perte importante de liquides corporels. La bradycardie n’est pas typique (plutôt tachycardie). L’hypersalivation et les œdèmes sont opposés aux signes de déshydratation.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/2/21/Skin_turgor_test.jpg",
+    link: "https://www.who.int/news-room/fact-sheets/detail/dehydration"
+  },
+  {
+    numb: 14,
+    question: "Lors de l’administration d’un médicament IV en bolus, quel risque principal doit être évité ?",
+    options: [
+      "Absorption lente",
+      "Surdosage rapide",
+      "Perte de goût",
+      "Sommeil profond normal"
+    ],
+    answer: 1,
+    explanation: "Le bolus IV entraîne une action immédiate. Une administration trop rapide peut provoquer un surdosage aigu avec effets toxiques graves. L’absorption lente n’est pas un risque du bolus. Les autres effets ne sont pas des complications critiques typiques.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/f/f6/IV_injection.jpg",
+    link: "https://www.ncbi.nlm.nih.gov/books/NBK557546/"
+  },
+  {
+    numb: 15,
+    question: "Quel signe est le plus spécifique d’une insuffisance respiratoire aiguë ?",
+    options: [
+      "Cyanose",
+      "Fièvre modérée",
+      "Vomissements",
+      "Constipation"
+    ],
+    answer: 0,
+    explanation: "La cyanose traduit une désaturation sévère en oxygène et indique une insuffisance respiratoire avancée. La fièvre, les vomissements et la constipation ne sont pas spécifiques d’un trouble respiratoire aigu.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/1/17/Cyanosis.jpg",
+    link: "https://www.who.int/health-topics/respiratory-diseases"
+  },
+  {
+    numb: 16,
+    question: "Après une anesthésie générale, quel réflexe doit être revenu avant d’autoriser l’alimentation orale ?",
+    options: [
+      "Réflexe de déglutition",
+      "Réflexe rotulien",
+      "Réflexe pupillaire",
+      "Réflexe de marche"
+    ],
+    answer: 0,
+    explanation: "Le retour du réflexe de déglutition garantit que le patient peut avaler sans risque d’aspiration pulmonaire. Les autres réflexes ne protègent pas directement les voies aériennes lors de l’alimentation.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Swallowing_reflex.jpg",
+    link: "https://www.ncbi.nlm.nih.gov/books/NBK538483/"
+  },
+  {
+    numb: 17,
+    question: "Quel est le premier signe d’une réaction anaphylactique sévère ?",
+    options: [
+      "Prurit et urticaire",
+      "Constipation",
+      "Douleur lombaire",
+      "Somnolence"
+    ],
+    answer: 0,
+    explanation: "Le prurit et l’urticaire apparaissent précocement lors d’une réaction allergique systémique. Ils peuvent évoluer rapidement vers un œdème de Quincke et un choc anaphylactique. Les autres signes ne sont pas spécifiques d’une anaphylaxie.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/0/0c/Urticaria.jpg",
+    link: "https://www.who.int/news-room/fact-sheets/detail/anaphylaxis"
+  },
+  {
+    numb: 18,
+    question: "Quel paramètre est le meilleur indicateur de perfusion rénale adéquate ?",
+    options: [
+      "Diurèse horaire",
+      "Température cutanée",
+      "Fréquence cardiaque",
+      "Poids corporel"
+    ],
+    answer: 0,
+    explanation: "La diurèse reflète directement la perfusion rénale et le débit sanguin efficace. Une diurèse <0,5 ml/kg/h suggère une hypoperfusion. Les autres paramètres sont indirects et moins spécifiques.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/5/59/Urine_measurement.jpg",
+    link: "https://www.kidney.org/atoz/content/acute-kidney-injury"
+  },
+  {
+    numb: 19,
+    question: "Chez un patient alité, quelle intervention prévient le mieux les escarres ?",
+    options: [
+      "Changement de position toutes les 2 heures",
+      "Donner uniquement des analgésiques",
+      "Limiter l’hydratation",
+      "Maintenir une seule position confortable"
+    ],
+    answer: 0,
+    explanation: "La mobilisation régulière réduit la pression prolongée sur les points d’appui, principale cause d’escarres. Les analgésiques ne préviennent pas l’ischémie tissulaire. Limiter l’hydratation aggrave le risque. Garder une seule position augmente la pression continue.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/e/e0/Pressure_ulcer_prevention.jpg",
+    link: "https://www.who.int/patientsafety/events/05/Pressure_ulcer_guidelines.pdf"
+  },
+  {
+    numb: 20,
+    question: "Un patient présente douleur thoracique constrictive irradiant au bras gauche. Quelle action est prioritaire ?",
+    options: [
+      "Administrer un antiémétique",
+      "Faire un ECG immédiatement",
+      "Donner de l’eau sucrée",
+      "Installer en position debout prolongée"
+    ],
+    answer: 1,
+    explanation: "La douleur thoracique constrictive irradiant au bras gauche évoque un syndrome coronarien aigu. L’ECG permet un diagnostic rapide et guide la prise en charge urgente. Les antiémétiques et l’eau sucrée ne traitent pas l’ischémie myocardique. La station debout prolongée peut aggraver la douleur et la demande en oxygène du cœur.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/1/1f/ECG_monitoring.jpg",
+    link: "https://www.who.int/cardiovascular_diseases/en/"
+  }
+];
+    
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    ${data.image ? `<img src="${data.image}" class="q-img" id="img-${i}">` : ''}
+                    <div style="font-weight:700; margin-bottom:15px;">${i+1}. ${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">
+                        💡 <b>Explanation:</b> ${data.explanation}<br>
+                        ${data.reference ? `<a href="${data.reference}" target="_blank" class="ref-link">📖 Read Reference</a>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid, score: score, total: quizData.length,
+                percent: percent, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        
+        // Add class to show images and explanation
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+</body>
+</html>

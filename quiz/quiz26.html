@@ -1,0 +1,343 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; }
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile" id="user-header">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">
+                🎓 CLAIM CERTIFICATE
+            </button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    db.enablePersistence().catch(err => console.error("Offline Error", err));
+
+    // QUIZ DATA - ZASOMYE FORMAT YAWE NSHYA
+  const quizData = [
+  
+// ====== QUESTIONS 501–520 AVEC EXPLICATIONS ======
+{ 
+  question:"501. Le foie est :", 
+  options:["a) Une glande exocrine et endocrine","b) Un muscle","c) Un cartilage","d) Une rate"], 
+  answer:0,
+  explanation:"Le foie est une glande mixte (exocrine par la sécrétion de bile, et endocrine par son rôle métabolique)."
+},
+{ 
+  question:"502. La fonction principale du foie est :", 
+  options:["a) La respiration","b) La production de bile et le métabolisme des nutriments","c) La filtration urinaire","d) La production de sang"], 
+  answer:1,
+  explanation:"Le foie produit la bile et joue un rôle central dans le métabolisme des glucides, lipides et protéines."
+},
+{ 
+  question:"503. Le foie stocke :", 
+  options:["a) Le glucose sous forme de glycogène","b) Les enzymes pancréatiques","c) La salive","d) L’oxygène"], 
+  answer:0,
+  explanation:"Le foie stocke le glucose sous forme de glycogène, libéré lors des besoins énergétiques."
+},
+{ 
+  question:"504. Le foie détoxifie :", 
+  options:["a) Les déchets azotés et substances toxiques","b) L’oxygène","c) Le calcium","d) La bile"], 
+  answer:0,
+  explanation:"Le foie détoxifie les substances chimiques et métabolise l’ammoniac en urée."
+},
+{ 
+  question:"505. La cirrhose hépatique est :", 
+  options:["a) Une fibrose irréversible du foie","b) Une infection virale aiguë","c) Une intoxication alimentaire","d) Une hypoglycémie"], 
+  answer:0,
+  explanation:"La cirrhose est une fibrose irréversible du foie due à l’alcool, aux hépatites chroniques, etc."
+},
+{ 
+  question:"506. L’hépatite est :", 
+  options:["a) Une inflammation du foie","b) Une fibrose pulmonaire","c) Une infection du pancréas","d) Une lésion rénale"], 
+  answer:0,
+  explanation:"L’hépatite est une inflammation du foie, souvent due à des virus (A, B, C, etc.)."
+},
+{ 
+  question:"507. Le pancréas est :", 
+  options:["a) Une glande endocrine et exocrine","b) Une glande salivaire","c) Un muscle","d) Un rein"], 
+  answer:0,
+  explanation:"Le pancréas est une glande mixte : endocrine (sécrétion d’insuline, glucagon) et exocrine (suc pancréatique)."
+},
+{ 
+  question:"508. L’insuline est produite par :", 
+  options:["a) Les cellules alpha du pancréas","b) Les cellules bêta du pancréas","c) Le foie","d) La rate"], 
+  answer:1,
+  explanation:"Les cellules bêta des îlots de Langerhans produisent l’insuline qui régule la glycémie."
+},
+{ 
+  question:"509. Le glucagon est produit par :", 
+  options:["a) Les cellules alpha du pancréas","b) Les cellules bêta","c) Le foie","d) L’estomac"], 
+  answer:0,
+  explanation:"Les cellules alpha des îlots de Langerhans sécrètent le glucagon qui augmente la glycémie."
+},
+{ 
+  question:"510. Le diabète sucré est dû à :", 
+  options:["a) Un déficit ou une résistance à l’insuline","b) Une absence de bile","c) Une hyperproduction de salive","d) Une infection rénale"], 
+  answer:0,
+  explanation:"Le diabète est causé par une carence en insuline (type 1) ou une résistance périphérique à l’insuline (type 2)."
+},
+{ 
+  question:"511. Le diabète de type 1 est :", 
+  options:["a) Une destruction auto-immune des cellules bêta","b) Une résistance à l’insuline","c) Une infection virale","d) Une maladie du foie"], 
+  answer:0,
+  explanation:"Le diabète de type 1 est dû à une destruction auto-immune des cellules bêta pancréatiques, entraînant un déficit absolu en insuline."
+},
+{ 
+  question:"512. Le diabète de type 2 est :", 
+  options:["a) Une résistance des tissus à l’insuline","b) Une absence totale d’insuline","c) Une intoxication alimentaire","d) Une hyperthyroïdie"], 
+  answer:0,
+  explanation:"Le diabète de type 2 est caractérisé par une résistance des cellules à l’action de l’insuline."
+},
+{ 
+  question:"513. Le principal signe d’hyperglycémie est :", 
+  options:["a) Polyurie, polydipsie, amaigrissement","b) Toux chronique","c) Douleur thoracique","d) Dyspnée"], 
+  answer:0,
+  explanation:"L’hyperglycémie entraîne polyurie, polydipsie, polyphagie et amaigrissement."
+},
+{ 
+  question:"514. L’hypoglycémie se traduit par :", 
+  options:["a) Sueurs, tremblements, faim, confusion","b) Toux, fièvre","c) Vomissements sanglants","d) Dyspnée chronique"], 
+  answer:0,
+  explanation:"Une baisse de la glycémie provoque sueurs, tremblements, faim intense, troubles visuels et confusion."
+},
+{ 
+  question:"515. Le test de référence du diabète est :", 
+  options:["a) La glycémie à jeun et l’HbA1c","b) L’électrocardiogramme","c) La radiographie thoracique","d) L’IRM cérébrale"], 
+  answer:0,
+  explanation:"Le diagnostic repose sur la glycémie à jeun ≥ 1,26 g/L et/ou une HbA1c ≥ 6,5%."
+},
+{ 
+  question:"516. Le traitement du diabète de type 1 repose sur :", 
+  options:["a) L’insulinothérapie","b) Les hypoglycémiants oraux","c) La chirurgie","d) Les antibiotiques"], 
+  answer:0,
+  explanation:"Le diabète de type 1 nécessite une insulinothérapie à vie."
+},
+{ 
+  question:"517. Le traitement du diabète de type 2 repose sur :", 
+  options:["a) Les mesures hygiéno-diététiques et les antidiabétiques oraux","b) L’insuline seulement","c) Les antibiotiques","d) La dialyse"], 
+  answer:0,
+  explanation:"Le diabète de type 2 est traité par régime, exercice, antidiabétiques oraux, et parfois insuline."
+},
+{ 
+  question:"518. La complication aiguë du diabète de type 1 est :", 
+  options:["a) L’acidocétose diabétique","b) L’hypoglycémie uniquement","c) L’infarctus","d) L’AVC"], 
+  answer:0,
+  explanation:"L’acidocétose diabétique est une complication aiguë grave du diabète de type 1 non contrôlé."
+},
+{ 
+  question:"519. La complication aiguë du diabète de type 2 est :", 
+  options:["a) Le coma hyperosmolaire","b) L’asthme","c) L’embolie pulmonaire","d) La cirrhose"], 
+  answer:0,
+  explanation:"Le diabète de type 2 peut entraîner un coma hyperosmolaire en cas de déséquilibre sévère."
+},
+{ 
+  question:"520. Les complications chroniques du diabète incluent :", 
+  options:["a) Néphropathie, rétinopathie, neuropathie","b) Tuberculose","c) Malaria","d) Appendicite"], 
+  answer:0,
+  explanation:"Le diabète chronique entraîne des complications microangiopathiques (rétinopathie, néphropathie, neuropathie) et macroangiopathiques (infarctus, AVC)."
+}
+  
+];
+
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = ""; // Clear
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid,
+                email: user.email,
+                score: score,
+                total: quizData.length,
+                percent: percent,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en'}, 'google_translate_element');
+    }
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+const quizData  = [
+  {
+    number: 261,
+    question: "Lesquelles des cavités suivantes sont séparées par le diaphragme ?",
+    options: [
+      "Abdominale et pelvienne",
+      "Du crâne et de la colonne vertébrale",
+      "Dorsale et ventrale",
+      "Péricardique et pleurale",
+      "Thoracique et abdominale"
+    ],
+    answer: 4,
+    explanation: "Le diaphragme est un muscle qui sépare la cavité thoracique (où se trouvent les poumons et le cœur) de la cavité abdominale (où se trouvent les organes digestifs)."
+  },
+  {
+    number: 262,
+    question: "Lequel des termes suivants décrit le mouvement de flexion de l'avant-bras vers le corps ?",
+    options: [
+      "Enlèvement",
+      "Eversion",
+      "Flexion",
+      "Pronation",
+      "Supination"
+    ],
+    answer: 2,
+    explanation: "La flexion est le mouvement qui diminue l'angle entre deux segments corporels. Ici, l'avant-bras se rapproche du bras."
+  },
+  {
+    number: 263,
+    question: "Dans laquelle des positions suivantes un patient est-il couché sur le ventre ?",
+    options: [
+      "Dorsale",
+      "Ériger",
+      "Latéral",
+      "Prone",
+      "Supine"
+    ],
+    answer: 3,
+    explanation: "La position 'prone' désigne un patient couché sur le ventre, contrairement à 'supine' qui est sur le dos."
+  },
+  {
+    number:264,
+    question: "Si le pied est enlevé, il est déplacé dans quelle direction ?",
+    options: [
+      "Intérieur",
+      "Extérieur",
+      "Vers le haut",
+      "À la baisse"
+    ],
+    answer: 2,
+    explanation: "L'élévation du pied correspond au mouvement vers le haut, également appelé dorsiflexion du pied."
+  },
+  {
+    number: 265,
+    question: "La localisation anatomique du canal rachidien est :",
+    options: [
+      "Caudale",
+      "Dorsale",
+      "Frontal",
+      "Transversal",
+      "Ventrale"
+    ],
+    answer: 1,
+    explanation: "Le canal rachidien se trouve à l'arrière (dorsal) de la colonne vertébrale et contient la moelle épinière."
+  },
+  {
+    number: 266,
+    question: "Lequel des éléments suivants est une protéine fibreuse structurelle présente dans le derme ?",
+    options: [
+      "Collagène",
+      "Héparine",
+      "Lipocyte",
+      "Mélanine",
+      "Sébum"
+    ],
+    answer: 0,
+    explanation: "Le collagène est une protéine fibreuse essentielle qui fournit structure et force au derme de la peau."
+  },
+  {
+    number: 267,
+    question: "Un patient a une fracture dans laquelle le rayon est plié mais non déplacé et la peau est intacte. Ce type de fracture est :",
+    options: [
+      "Fermé, greenstick",
+      "Complexe, broyé",
+      "Composé, transverse",
+      "Ouvert, en spirale",
+      "Simple, pathologique"
+    ],
+    answer: 0,
+    explanation: "Une fracture en 'greenstick' est partielle, typique chez les enfants, où l'os se plie sans se rompre complètement et la peau reste intacte."
+  },
+  {
+    number: 268,
+    question: "Lequel des os suivants est le gros os trouvé supérieur à la rotule et inférieur à l'ischion ?",
+    options: [
+      "Calcaneus",
+      "Fémur",
+      "Symphyse pubienne",
+      "Tibia",
+      "Ulna"
+    ],
+    answer: 1,
+    explanation: "Le fémur est l'os de la cuisse, situé entre la hanche (ischion) et le genou (rotule)."
+  },
+  {
+    number: 269,
+    question: "Le médecin demande une radiographie du péroné. La procédure sera effectuée sur laquelle des structures suivantes ?",
+    options: [
+      "Talons",
+      "Jambe",
+      "Bras",
+      "Cuisse",
+      "Bassin"
+    ],
+    answer: 1,
+    explanation: "Le péroné est un os de la jambe, situé latéralement au tibia."
+  },
+  {
+    number: 270,
+    question: "Lequel des troubles suivants est caractérisé par des épisodes incontrôlables d’endormissement pendant la journée ?",
+    options: [
+      "Dyslexie",
+      "Épilepsie",
+      "Hydrocéphalie",
+      "Narcolepsie",
+      "Bardeaux"
+    ],
+    answer: 3,
+    explanation: "La narcolepsie est un trouble du sommeil où les patients s'endorment soudainement et de manière incontrôlable pendant la journée."
+  },
+  {
+    number: 271,
+    question: "Le point auquel une impulsion est transmise d'un neurone à un autre neurone est :",
+    options: [
+      "Dendrite",
+      "Cellule gliale",
+      "Centre nerveux",
+      "Synapse",
+      "Plaque à bornes"
+    ],
+    answer: 3,
+    explanation: "La synapse est la jonction fonctionnelle où un neurone transmet un signal à un autre neurone ou à une cellule effectrice."
+  },
+  {
+    number: 272,
+    question: "Lequel des éléments suivants contrôle la température corporelle, le sommeil et l'appétit ?",
+    options: [
+      "Glandes surrénales",
+      "Hypothalamus",
+      "Pancréas",
+      "Thalamus",
+      "Thyroïde"
+    ],
+    answer: 1,
+    explanation: "L'hypothalamus régule l'homéostasie, incluant la température corporelle, le sommeil et l'appétit, via les systèmes nerveux et endocrinien."
+  },
+  {
+    number: 273,
+    question: "Lequel des nerfs crâniens est lié à l'odorat ?",
+    options: [
+      "Abducens",
+      "Hypoglossal",
+      "Olfactif",
+      "Trochlear",
+      "Vagus"
+    ],
+    answer: 2,
+    explanation: "Le nerf olfactif (I) est responsable de la perception des odeurs."
+  },
+  {
+    number: 274,
+    question: "Parmi les substances suivantes, laquelle facilite la transmission de l'influx nerveux aux muscles ?",
+    options: [
+      "Acétylcholine",
+      "Cholécystokinine",
+      "Désoxyribose",
+      "Oxytocine",
+      "Prolactine"
+    ],
+    answer: 0,
+    explanation: "L'acétylcholine est un neurotransmetteur qui transmet les signaux nerveux aux muscles pour provoquer la contraction."
+  },
+  {
+    number: 275,
+    question: "Lequel des énoncés décrit le mieux l'endroit où l'impulsion carotidienne peut être trouvée ?",
+    options: [
+      "Devant les oreilles et juste au-dessus du niveau des yeux",
+      "Dans l'espace antécubital",
+      "Au milieu de l'aine",
+      "Sur la face antérieure du cou",
+      "Sur la face médiale du poignet"
+    ],
+    answer: 3,
+    explanation: "L'impulsion carotidienne se palpe sur la face antérieure du cou, de part et d'autre du larynx."
+  },
+  {
+    number: 276,
+    question: "Un patient subit un traumatisme au haut de l'abdomen gauche. L’organe le plus susceptible d'être impliqué est :",
+    options: [
+      "Annexe",
+      "Vésicule biliaire",
+      "Pancréas",
+      "Vessie",
+      "Rate/spleen"
+    ],
+    answer: 4,
+    explanation: "La rate est située dans le quadrant supérieur gauche de l'abdomen et est vulnérable aux traumatismes directs."
+  },
+  {
+    number: 277,
+    question: "Où se trouve le nœud sino-auriculaire ?",
+    options: [
+      "Entre l'oreillette gauche et le ventricule gauche",
+      "Entre l'oreillette droite et le ventricule droit",
+      "Dans le septum interventriculaire",
+      "Dans la paroi supérieure du ventricule gauche",
+      "Dans la paroi supérieure de l'oreillette droite"
+    ],
+    answer: 4,
+    explanation: "Le nœud sino-auriculaire (SA) se trouve dans la paroi supérieure de l'oreillette droite et sert de pacemaker naturel du cœur."
+  },
+  {
+    number: 278,
+    question: "Le sang coule du ventricule droit du cœur vers :",
+    options: [
+      "Veine cave inférieure",
+      "Ventricule gauche",
+      "Artères pulmonaires",
+      "Veines pulmonaires",
+      "Oreillette droite"
+    ],
+    answer: 2,
+    explanation: "Le ventricule droit envoie le sang vers les poumons via les artères pulmonaires pour l'oxygénation."
+  },
+  {
+    number: 279,
+    question: "Lequel des structures suivantes transporte du sang oxygéné jusqu'au cœur ?",
+    options: [
+      "Aorte",
+      "Artères carotides",
+      "Veine cave inférieure",
+      "Veines pulmonaires",
+      "Veine cave supérieure"
+    ],
+    answer: 3,
+    explanation: "Les veines pulmonaires transportent le sang oxygéné des poumons vers l'oreillette gauche du cœur."
+  },
+  {
+    number: 280,
+    question: "La cage thoracique est une unité structurelle importante pour laquelle des fonctions suivantes ?",
+    options: [
+      "Alimentation",
+      "Menstruation",
+      "Respiration",
+      "Miction"
+    ],
+    answer: 2,
+    explanation: "La cage thoracique protège les organes vitaux et permet l'expansion des poumons pendant la respiration."
+  }
+];
+  
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz Médical (20 Questions)</title>
+  <style>
+    :root {
+      --bg:#f4f4f9;
+      --card:#ffffff;
+      --text:#222;
+      --muted:#666;
+      --primary:#0d6efd;
+      --primary-dark:#0b5ed7;
+      --good:#1a7f37;
+      --bad:#c1121f;
+      --border:#e9e9ef;
+    }
+    body.dark {
+      --bg:#0f1115;
+      --card:#141820;
+      --text:#e9eaf0;
+      --muted:#a6adbb;
+      --primary:#3b82f6;
+      --primary-dark:#60a5fa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --border:#232838;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:24px;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.55;
+      transition: background .25s, color .25s;
+    }
+    .quiz-container{
+      max-width:1000px; margin:auto;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      padding:24px;
+      border:1px solid var(--border);
+      transition: background .25s, border .25s;
+    }
+    h1{text-align:center; font-size:28px; margin:0 0 8px;}
+    .sub{text-align:center; color:var(--muted); margin:6px 0;}
+    #google_translate_element{display:flex; justify-content:center; margin:8px 0 12px;}
+    .timer{text-align:center; font-weight:700; color:#b10000; margin:12px 0 16px;}
+    .question-block{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px; margin:12px 0;
+      background:var(--card);
+    }
+    .q-head{display:flex; gap:10px; align-items:flex-start;}
+    .q-num{font-weight:800; min-width:28px;}
+    .question{font-weight:700; margin-bottom:8px;}
+    .options{list-style:none; padding:0; margin:0;}
+    .options li{margin:6px 0;}
+    .correct{color:var(--good); font-weight:700;}
+    .wrong{color:var(--bad); font-weight:700;}
+    .controls{display:flex; gap:12px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+    button{padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:var(--primary); color:#fff; font-weight:600;}
+    button:hover{background:var(--primary-dark);}
+    .result{text-align:center; font-size:18px; font-weight:700; margin-top:16px;}
+    .explanation{
+      margin-top:12px; padding:12px; border-radius:12px;
+      background:rgba(13,110,253,.06);
+      border:1px dashed var(--primary);
+      color:var(--text);
+    }
+    .exp-title{font-weight:800; margin-bottom:6px;}
+    .exp-body{color:var(--text);}
+    .exp-media{margin-top:10px;}
+    .exp-media img{max-width:100%; border-radius:10px; display:block;}
+    .mode-toggle{
+      position:fixed; top:16px; right:16px; z-index:10;
+      padding:8px 12px; border-radius:8px; font-size:14px;
+      background:var(--primary); color:#fff; border:none; cursor:pointer;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+  </style>
+</head>
+<body>
+  <button class="mode-toggle" id="modeToggle">🌙 Dark Mode</button>
+  <div class="quiz-container">
+    <h1>Quiz Médical (20 Questions)</h1>
+    <div class="sub">1 minute par question (20 minutes au total).</div>
+
+    <div id="google_translate_element"></div>
+
+    <div class="timer">⏳ Temps restant: <span id="time">20:00</span></div>
+    <form id="quizForm">
+      <div id="quiz"></div>
+      <div class="controls">
+        <button type="submit">Soumettre</button>
+        <button type="button" id="resetBtn">Réinitialiser</button>
+      </div>
+    </form>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    // ===== 01–20: ifoto + deep explanation bigaragara HAMWE nyuma yo gusubiza =====
+    
+const quizData = [
+  // ... Questions 141–160 zasanzwe turi kumwe
+  {
+    number: 161,
+    question: "Lors d’un accouchement, la descente du fœtus dans le bassin est influencée par plusieurs facteurs. Lequel des éléments suivants n’est pas directement impliqué ?",
+    options: [
+      "La force des contractions utérines",
+      "La résistance du col de l’utérus et du plancher pelvien",
+      "La configuration du bassin osseux",
+      "Le volume sanguin circulant de la mère"
+    ],
+    answer: 3,
+    explanation: "Les facteurs déterminant la descente fœtale sont : la force des contractions utérines, l’état de dilatation du col et la résistance du plancher pelvien, ainsi que l’adéquation entre le fœtus et le bassin osseux. Le volume sanguin maternel n’influence pas mécaniquement la descente. Réponse correcte = index 3."
+  },
+  {
+    number: 162,
+    question: "La dilatation cervicale est progressive pendant le travail. Quelle est la dilatation minimale indiquant l’entrée en phase active du travail selon l’OMS ?",
+    options: [
+      "2 cm",
+      "3 cm",
+      "4 cm",
+      "5 cm"
+    ],
+    answer: 2,
+    explanation: "Selon les recommandations de l’OMS, la phase active du travail débute à partir d’une dilatation cervicale de 4 cm associée à des contractions régulières. Avant cela, on parle de phase de latence. Réponse correcte = index 2."
+  },
+  {
+    number: 163,
+    question: "Le placenta assure plusieurs fonctions vitales pour le fœtus. Laquelle des fonctions suivantes n’est pas attribuée au placenta ?",
+    options: [
+      "Échanges gazeux et nutritionnels",
+      "Production de certaines hormones",
+      "Barrière immunologique partielle",
+      "Production de facteurs de coagulation maternels"
+    ],
+    answer: 3,
+    explanation: "Le placenta assure les échanges gazeux et nutritifs, sécrète des hormones (hCG, progestérone, estrogènes), et constitue une barrière immunologique partielle. Il ne produit pas de facteurs de coagulation maternels, qui sont synthétisés par le foie. Réponse correcte = index 3."
+  },
+  {
+    number: 164,
+    question: "Lors de la délivrance, l’hémorragie post-partum est la complication la plus redoutée. Quelle en est la cause la plus fréquente ?",
+    options: [
+      "Atonie utérine",
+      "Rétention placentaire",
+      "Traumatisme génital",
+      "Troubles de coagulation"
+    ],
+    answer: 0,
+    explanation: "L’hémorragie du post-partum est principalement due à l’atonie utérine (environ 70 % des cas). L’utérus ne se contracte pas efficacement, ce qui empêche la constriction des vaisseaux sanguins du site placentaire. Les autres causes existent mais sont moins fréquentes. Réponse correcte = index 0."
+  },
+  {
+    number: 165,
+    question: "L’un des signes cliniques suivants est un signe probable mais non certain de grossesse :",
+    options: [
+      "Perception des bruits du cœur fœtal",
+      "Mouvements actifs du fœtus perçus par l’examinateur",
+      "Aménorrhée depuis 2 mois",
+      "Visualisation du fœtus à l’échographie"
+    ],
+    answer: 2,
+    explanation: "Les signes de grossesse sont classés en présomptifs (aménorrhée, nausées, seins tendus), probables (augmentation volume utérin, tests biologiques), et certains (échographie, BCF, mouvements perçus par le clinicien). Ici, l’aménorrhée est un signe probable mais non spécifique. Réponse correcte = index 2."
+  },
+  {
+    number: 166,
+    question: "Chez une femme enceinte, l’utérus atteint l’ombilic à environ combien de semaines d’aménorrhée ?",
+    options: [
+      "12 SA",
+      "16 SA",
+      "20 SA",
+      "24 SA"
+    ],
+    answer: 2,
+    explanation: "La hauteur utérine progresse régulièrement : palpable au-dessus de la symphyse à 12 SA, entre symphyse et ombilic à 16 SA, au niveau de l’ombilic à 20 SA, et sous-xiphoïde à 36 SA. Réponse correcte = index 2."
+  },
+  {
+    number: 167,
+    question: "La présentation par le siège peut compliquer l’accouchement. Parmi les éléments suivants, lequel n’est pas un facteur de risque connu de présentation du siège ?",
+    options: [
+      "Prématurité",
+      "Grossesse multiple",
+      "Anomalie utérine",
+      "Macrosomie fœtale"
+    ],
+    answer: 3,
+    explanation: "Les facteurs associés au siège incluent la prématurité, la multiparité, les grossesses multiples, les anomalies utérines ou placentaires. La macrosomie est plutôt associée à une présentation céphalique avec disproportion, pas au siège. Réponse correcte = index 3."
+  },
+  {
+    number: 168,
+    question: "La contraction utérine efficace se caractérise par :",
+    options: [
+      "Durée 20–30 secondes, fréquence 1/10 min, intensité faible",
+      "Durée 40–60 secondes, fréquence 3/10 min, intensité modérée",
+      "Durée 15–20 secondes, fréquence 2/10 min, intensité faible",
+      "Durée 60–90 secondes, fréquence 6/10 min, intensité excessive"
+    ],
+    answer: 1,
+    explanation: "Une contraction efficace pendant le travail dure 40–60 secondes, survient 3 fois par 10 minutes et présente une intensité modérée permettant une progression cervicale et fœtale. Réponse correcte = index 1."
+  },
+  {
+    number: 169,
+    question: "Le signe de Hegar (ramollissement de l’isthme utérin) est observable à partir de :",
+    options: [
+      "4 SA",
+      "6 SA",
+      "8 SA",
+      "12 SA"
+    ],
+    answer: 2,
+    explanation: "Le signe de Hegar (ramollissement de l’isthme entre col et corps utérin) apparaît généralement vers 8 semaines d’aménorrhée, constituant un signe clinique précoce de grossesse. Réponse correcte = index 2."
+  },
+  {
+    number: 170,
+    question: "Les pertes vaginales physiologiques de la grossesse (leucorrhées) sont dues principalement :",
+    options: [
+      "À une infection génitale basse",
+      "À la stimulation hormonale estrogénique",
+      "À une rupture précoce des membranes",
+      "À une mauvaise hygiène génitale"
+    ],
+    answer: 1,
+    explanation: "Les leucorrhées sont fréquentes pendant la grossesse à cause de l’imprégnation estrogénique qui augmente les sécrétions cervicales et vaginales. Elles sont physiologiques, blanches, non malodorantes. Réponse correcte = index 1."
+  },
+  {
+    number: 171,
+    question: "Quelle hormone est principalement responsable du maintien de la grossesse au premier trimestre ?",
+    options: [
+      "Oestrogènes",
+      "Progestérone",
+      "hCG",
+      "Prolactine"
+    ],
+    answer: 1,
+    explanation: "La progestérone produite par le corps jaune est essentielle au maintien de la grossesse au premier trimestre car elle inhibe les contractions utérines et favorise l’implantation. La hCG maintient le corps jaune actif, mais c’est la progestérone qui agit directement. Réponse correcte = index 1."
+  },
+  {
+    number: 172,
+    question: "Lors du 2ème trimestre, l’augmentation physiologique du volume sanguin maternel peut entraîner :",
+    options: [
+      "Une polyglobulie",
+      "Une pseudo-anémie par hémodilution",
+      "Une hypercalcémie",
+      "Une hypoglycémie sévère"
+    ],
+    answer: 1,
+    explanation: "Pendant la grossesse, le volume plasmatique augmente plus que la masse érythrocytaire, entraînant une hémodilution relative appelée pseudo-anémie physiologique. Réponse correcte = index 1."
+  },
+  {
+    number: 173,
+    question: "Le dépistage du diabète gestationnel se fait classiquement entre :",
+    options: [
+      "8–10 SA",
+      "12–16 SA",
+      "24–28 SA",
+      "36–38 SA"
+    ],
+    answer: 2,
+    explanation: "Le dépistage du diabète gestationnel se fait entre 24 et 28 SA, période où l’insulinorésistance induite par les hormones placentaires est maximale. Réponse correcte = index 2."
+  },
+  {
+    number: 174,
+    question: "La vaccination antitétanique pendant la grossesse vise principalement à :",
+    options: [
+      "Prévenir le tétanos maternel",
+      "Protéger la mère et le nouveau-né contre le tétanos néonatal",
+      "Stimuler la croissance fœtale",
+      "Réduire le risque d’infection urinaire"
+    ],
+    answer: 1,
+    explanation: "La vaccination antitétanique protège la mère mais surtout le nouveau-né contre le tétanos néonatal, cause majeure de mortalité dans certains contextes. Réponse correcte = index 1."
+  },
+  {
+    number: 175,
+    question: "Un fœtus viable correspond à un âge gestationnel d’au moins :",
+    options: [
+      "20 SA",
+      "24 SA",
+      "28 SA",
+      "32 SA"
+    ],
+    answer: 2,
+    explanation: "La viabilité fœtale est souvent définie à partir de 28 SA dans les pays à ressources limitées (possibilités de réanimation néonatale faibles). Dans les pays à haute technologie, la limite peut être abaissée à 24 SA. Réponse correcte = index 2."
+  },
+  {
+    number: 176,
+    question: "Quel signe clinique post-partum impose une surveillance rapprochée ?",
+    options: [
+      "Lochies séreuses au 5ème jour",
+      "Utérus ferme et rétracté",
+      "Température 38,5°C",
+      "Douleur légère à la cicatrice périnéale"
+    ],
+    answer: 2,
+    explanation: "Une température ≥38°C après l’accouchement évoque une infection puerpérale nécessitant une surveillance et une prise en charge rapide. Les autres éléments cités peuvent être normaux. Réponse correcte = index 2."
+  },
+  {
+    number: 177,
+    question: "Le colostrum sécrété dans les premiers jours post-partum est particulièrement riche en :",
+    options: [
+      "Lipides",
+      "Immunoglobulines",
+      "Glucides",
+      "Fer"
+    ],
+    answer: 1,
+    explanation: "Le colostrum est un liquide jaunâtre, riche en immunoglobulines A sécrétoires qui assurent la protection immunitaire du nouveau-né. Réponse correcte = index 1."
+  },
+  {
+    number: 178,
+    question: "La rupture prématurée des membranes est définie comme rupture :",
+    options: [
+      "Avant le début du travail, quelle que soit l’âge gestationnel",
+      "Pendant le travail avant dilatation complète",
+      "Après 37 SA avant le travail",
+      "Avant 28 SA"
+    ],
+    answer: 0,
+    explanation: "La rupture prématurée des membranes correspond à toute rupture avant le début du travail, qu’elle survienne à terme ou avant terme. Réponse correcte = index 0."
+  },
+  {
+    number: 179,
+    question: "Parmi les modifications cardiovasculaires de la grossesse, on note :",
+    options: [
+      "Une diminution du volume sanguin total",
+      "Une augmentation de la fréquence cardiaque et du débit cardiaque",
+      "Une diminution du débit cardiaque",
+      "Une augmentation de la résistance vasculaire périphérique"
+    ],
+    answer: 1,
+    explanation: "La grossesse s’accompagne d’une hypervolémie, d’une augmentation du débit cardiaque (30–50 %) et d’une légère tachycardie. La résistance périphérique baisse grâce à la vasodilatation. Réponse correcte = index 1."
+  },
+  {
+    number: 180,
+    question: "Le signe de Chadwick (coloration violacée du col et du vagin) est observable dès :",
+    options: [
+      "4 SA",
+      "6 SA",
+      "8 SA",
+      "12 SA"
+    ],
+    answer: 1,
+    explanation: "Le signe de Chadwick (cyanose du col et de la muqueuse vaginale) est lié à l’hypervascularisation gravidique et apparaît dès la 6ème SA. Réponse correcte = index 1."
+  }
+];
+    // Render questions (nta foto igaragara mbere; izaza hamwe na deep explanation nyuma yo gusubiza)
+    const quizEl = document.getElementById("quiz");
+    quizData.forEach((q, idx) => {
+      const block = document.createElement("div");
+      block.className = "question-block";
+      block.innerHTML = `
+        <div class="q-head">
+          <div class="q-num">${q.number}.</div>
+          <div class="question">${q.question}</div>
+        </div>
+        <ul class="options">
+          ${q.options.map((opt,i)=>`
+            <li><label><input type="radio" name="q${idx}" value="${i}" /> ${opt}</label></li>
+          `).join("")}
+        </ul>
+      `;
+      quizEl.appendChild(block);
+    });
+
+    // Timer: 1 min/question
+    let totalTime = quizData.length * 60;
+    const timeEl=document.getElementById("time");
+    function tick(){
+      const m=Math.floor(totalTime/60), s=totalTime%60;
+      timeEl.textContent=`${m}:${s<10?"0":""}${s}`;
+      if(totalTime<=0){submitQuiz(); return;}
+      totalTime--; timerId=setTimeout(tick,1000);
+    }
+    let timerId=setTimeout(tick,1000);
+
+    // Submit
+    const form=document.getElementById("quizForm");
+    form.addEventListener("submit",e=>{e.preventDefault(); submitQuiz();});
+
+    function submitQuiz(){
+      clearTimeout(timerId);
+      let score=0;
+      const blocks=document.getElementsByClassName("question-block");
+      quizData.forEach((q,i)=>{
+        const chosen=(new FormData(form)).get("q"+i);
+        const items=blocks[i].querySelectorAll("li");
+
+        if(chosen!=null && Number(chosen)===q.answer){
+          score++;
+          items[q.answer].classList.add("correct");
+        } else {
+          if(chosen!=null){items[Number(chosen)].classList.add("wrong");}
+          items[q.answer].classList.add("correct");
+        }
+
+        // Disable choices
+        blocks[i].querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=true);
+
+        // Deep explanation + image → igaragara HAMWE nyuma yo gusubiza
+        const exp=document.createElement("div");
+        exp.className="explanation";
+        exp.innerHTML=`
+          <div class="exp-title">💡 Explication détaillée</div>
+          <div class="exp-body">${q.explanation}</div>
+          <div class="exp-media"><img src="${q.image}"></div>
+        `;
+        blocks[i].appendChild(exp);
+      });
+      document.getElementById("result").textContent=`Score : ${score} / ${quizData.length}`;
+    }
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click",()=>{
+      clearTimeout(timerId);
+      form.reset();
+      document.querySelectorAll(".correct,.wrong").forEach(el=>el.classList.remove("correct","wrong"));
+      document.querySelectorAll('input[type="radio"]').forEach(inp=>inp.disabled=false);
+      document.querySelectorAll(".explanation").forEach(el=>el.remove());
+      totalTime=quizData.length*60;
+      timeEl.textContent="20:00";
+      timerId=setTimeout(tick,1000);
+      document.getElementById("result").textContent="";
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+
+    // Dark/Light Mode
+    const modeBtn=document.getElementById("modeToggle");
+    modeBtn.addEventListener("click",()=>{
+      document.body.classList.toggle("dark");
+      modeBtn.textContent=document.body.classList.contains("dark")
+        ? "☀️ Light Mode" : "🌙 Dark Mode";
+      // memo localStorage
+      try{localStorage.setItem("prefersDark", document.body.classList.contains("dark")?"1":"0");}catch(e){}
+    });
+    // Apply saved mode
+    try{ if(localStorage.getItem("prefersDark")==="1"){document.body.classList.add("dark"); modeBtn.textContent="☀️ Light Mode";} }catch(e){}
+
+    // Google Translate
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {pageLanguage:'fr', includedLanguages:'fr,en,rw'},
+        'google_translate_element'
+      );
+    }
+    window.googleTranslateElementInit=googleTranslateElementInit;
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

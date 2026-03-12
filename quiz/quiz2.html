@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; top: 0 !important; }
+        
+        /* Hide Google Translate Bar */
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
+
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        
+        /* Language Selector UI */
+        .lang-selector { display: flex; gap: 5px; background: #f1f5f9; padding: 4px; border-radius: 12px; }
+        .lang-btn { padding: 6px 10px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 11px; font-weight: 800; color: #64748b; transition: 0.2s; }
+        .lang-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        .q-img { width: 100%; max-height: 300px; object-fit: contain; margin-bottom: 15px; border-radius: 10px; }
+        
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        
+        <div class="lang-selector">
+            <button class="lang-btn" id="btn-en" onclick="changeLang('en')">EN</button>
+            <button class="lang-btn" id="btn-fr" onclick="changeLang('fr')">FR</button>
+            <button class="lang-btn" id="btn-sw" onclick="changeLang('sw')">SW</button>
+            <button class="lang-btn" id="btn-rw" onclick="changeLang('rw')">RW</button>
+        </div>
+
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    // --- 1. LANGUAGE LOGIC ---
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'en',
+            includedLanguages: 'en,fr,sw,rw',
+            autoDisplay: false
+        }, 'google_translate_element');
+
+        // Re-apply saved language after Google loads
+        setTimeout(() => {
+            const savedLang = localStorage.getItem('preferredLang') || 'en';
+            changeLang(savedLang);
+        }, 1000);
+    }
+
+    function changeLang(langCode) {
+        const selectField = document.querySelector("select.goog-te-combo");
+        if (selectField) {
+            selectField.value = langCode;
+            selectField.dispatchEvent(new Event('change'));
+            
+            // UI Updates
+            localStorage.setItem('preferredLang', langCode);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById('btn-' + langCode);
+            if(activeBtn) activeBtn.classList.add('active');
+        } else {
+            // Try again if not yet loaded
+            setTimeout(() => changeLang(langCode), 500);
+        }
+    }
+
+    // --- 2. FIREBASE CONFIG ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    // --- 3. QUIZ DATA ---
+    const quizData = [
+      {
+        number: 1,
+        question: "The auscultation area in the left midclavicular line at the level of the fifth Intercostals Space (ICS) is the best location to hear sounds from which heart valve?",
+        options: ["Aortic", "Mitral", "Tricuspid", "Pulmonic"],
+        answer: 1,
+        explanation: "The mitral (bicuspid) valve is best heard at the apex of the heart, which is located in the left 5th intercostal space, midclavicular line (also called the mitral area or point of maximal impulse - PMI).",
+        image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2F3k5p0wZ1c7xV0tW7z0oS0h7x1w6r7p2j%2F_.png&w=1920&q=75",
+        reference: "https://www.osmosis.org/learn/Cardiac_auscultation"
+      },
+      {
+        number: 2,
+        question: "During the physical examination of the abdomen, the nurse should follow the following steps respectively:",
+        options: [
+          "Inspection, palpation, percussion, auscultation",
+          "Inspection, Palpation, percussion, auscultation",
+          "Inspection, auscultation, percussion, palpation",
+          "Auscultation, inspection, palpation, percussion"
+        ],
+        answer: 2,
+        explanation: "The correct order for abdominal examination is Inspection → Auscultation → Percussion → Palpation. Auscultation is performed before percussion/palpation to avoid altering bowel sounds.",
+        image: "https://nursekey.com/wp-content/uploads/2016/06/B9780323376624000150_f015-001-9780323376624.jpg",
+        reference: "https://nursekey.com/abdomen-assessment/"
+      },
+      {
+        number: 3,
+        question: "Which of the following solutions is considered as the safest enema solution to use for the patient with fecal impaction?",
+        options: ["Isotonic solution", "Hypotonic solution", "Hypertonic solution", "Oil solution"],
+        answer: 3,
+        explanation: "Oil retention enema (mineral oil) is the safest and most effective for softening hard fecal impaction, allowing gentle passage without causing fluid/electrolyte shifts.",
+        image: "https://nursekey.com/wp-content/uploads/2016/06/B9780323376624000172_f0172-001-9780323376624.jpg",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK562218/"
+      },
+      {
+        number: 4,
+        question: "Which of the following is the purpose of administering the oxygen by nasal cannula?",
+        options: [
+          "To allow uninterrupted delivery of oxygen while the client ingests food or fluids.",
+          "To provide a high immunity",
+          "To provide a high concentration of oxygen",
+          "To provide a high flow of oxygen when attached to a venture system"
+        ],
+        answer: 0,
+        explanation: "Nasal cannula allows the patient to eat, drink, and speak comfortably while receiving low-flow oxygen (1–6 L/min, FiO₂ ~24–44%).",
+        image: "https://easyoxygen.com.au/cdn/shop/articles/bb9ddec343ab8192a73252ace1225b97_600x.jpg?v=1570084487",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK557798/"
+      },
+      {
+        number: 5,
+        question: "The nurse must insert a peripheral IV catheter for the patient who requires parenteral nutrition. In order to decrease the risk of deep vein thrombosis or phlebitis, which vein does the nurse choose for the infusion site?",
+        options: ["Wrist", "Foot", "Forearm", "Antecubital"],
+        answer: 2,
+        explanation: "Forearm veins (cephalic, basilic) are preferred for parenteral nutrition due to larger diameter, better blood flow, and lower risk of phlebitis compared to smaller wrist/hand veins or large antecubital veins.",
+        image: "https://www.ivhouse.com/wp-content/uploads/2020/09/IV-site-selection.jpg",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK556082/"
+      },
+      {
+        number: 6,
+        question: "The nurse is assessing a patient with intravenous fluid therapy (normal saline) and identifies signs and symptoms of infiltration. What is the FIRST action that the nurse implements for this patient?",
+        options: [
+          "Elevates the extremity",
+          "Applies a sterile dressing if weeping from the tissue has occurred",
+          "Removes the IV access",
+          "Stops the infusion"
+        ],
+        answer: 3,
+        explanation: "The immediate priority is to stop the infusion to prevent further extravasation and tissue damage. Then remove the catheter, elevate, and apply cold/warm compress as indicated.",
+        image: "https://i.pinimg.com/736x/15/dc/7f/15dc7fc9af12f9a5754db4ad92b07c65.jpg",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK562268/"
+      },
+      {
+        number: 7,
+        question: "When a patient is requiring oxygen therapy, what would the nurse take into consideration?",
+        options: [
+          "Patient requires 1 to 10 L/min by nasal cannula in order for oxygen to be effective",
+          "Oxygen induced hypoventilation is the priority when PaCO2 levels are unknown",
+          "Indication of oxygenotherapy, expected outcomes, and susceptible complications",
+          "The goal is the highest fraction of inspired oxygen (FiO2) possible for the particular device being used"
+        ],
+        answer: 2,
+        explanation: "Nursing care includes understanding indication, monitoring effectiveness (SpO₂, ABG), and watching for complications (absorption atelectasis, O₂ toxicity, CO₂ retention in COPD).",
+        image: "https://www.registerednursing.org/wp-content/uploads/2021/03/oxygen-delivery-devices.jpg",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK551617/"
+      },
+      {
+        number: 8,
+        question: "One of the most potentially hazardous procedures that the nurse faces is using and disposing of needle and sharp. To prevent the needle, stick injuries the nurse should:",
+        options: [
+          "Use appropriate puncture-proof disposal containers to dispose of uncapped needles and sharps",
+          "Throw the uncapped needles and sharps in the wastebaskets",
+          "Put the uncapped needles and sharps over the first shelf of the trolley",
+          "Give the uncapped needles and sharps to the patient to throw them in dustbin"
+        ],
+        answer: 0,
+        explanation: "Never recap needles; immediately dispose of used sharps in approved puncture-resistant sharps containers.",
+        image: "https://www.osha.gov/sites/default/files/publications/bbfact02.pdf",
+        reference: "https://www.cdc.gov/niosh/topics/bbp/sharps.html"
+      },
+      {
+        number: 9,
+        question: "The nurse assesses the diabetic patient’s technique of self-monitoring of blood glucose 3 months after initial instruction. Among the following self-glucose monitoring activities, Which ERROR noted by the nurse would require intervention?",
+        options: [
+          "Doing the self-monitoring of blood glucose before and after exercising.",
+          "Puncturing the finger on the side of the finger pad",
+          "Cleaning the puncture site with alcohol before the puncture",
+          "Holding the hand down for a few minutes before the puncture"
+        ],
+        answer: 2,
+        explanation: "Alcohol can interfere with glucometer readings and cause falsely low results; soap and water is recommended for cleaning.",
+        image: "https://diabetes.org/sites/default/files/2021-07/blood-glucose-monitoring.jpg",
+        reference: "https://www.diabetes.org/diabetes/management/blood-glucose-monitoring"
+      },
+      {
+        number: 10,
+        question: "While receiving a unit of packed RBCs, the patient develops chills and a temperature of (39°C). What is the PRIORITY action for the nurse to take?",
+        options: [
+          "Stop the transfusion and instill normal saline",
+          "Notify the health care provider and the blood bank",
+          "Add a leukocyte reduction filter to the blood administration set",
+          "Recognize this as a mild allergic transfusion reaction and slow the transfusion"
+        ],
+        answer: 0,
+        explanation: "Fever + chills during transfusion suggests acute hemolytic or febrile non-hemolytic reaction → stop transfusion immediately, keep line open with NS, notify provider/blood bank.",
+        image: "https://www.ncbi.nlm.nih.gov/books/NBK482186/figure/article-26079.image.f1/",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK482186/"
+      },
+      {
+        number: 11,
+        question: "What is the BEST method of evaluating whether oxygen therapy is effective for a patient?",
+        options: [
+          "Arterial blood gases (ABGs)",
+          "Pulse oximetry",
+          "Pulse oximetry and blood pressure",
+          "Pulse oximetry and respiration rate"
+        ],
+        answer: 0,
+        explanation: "ABG provides definitive assessment of oxygenation (PaO₂), ventilation (PaCO₂), and acid-base status.",
+        image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2F0Z5u9w6y8e2r7t5y8u0o9i8u7y6t5r4e%2F_.png&w=1920&q=75",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK560891/"
+      },
+      {
+        number: 12,
+        question: "Which IV therapy results in the GREATEST increase in oxygen-carrying capacity for a patient with hypovolemic shock related to hemorrhage?",
+        options: [
+          "Lactate Ringer’s solution",
+          "Hetastarch (Hespan)",
+          "Fresh frozen plasma (FFP)",
+          "Packed red blood cells"
+        ],
+        answer: 3,
+        explanation: "Packed RBCs directly increase hemoglobin and oxygen-carrying capacity in hemorrhagic shock.",
+        image: "https://www.verywellhealth.com/thmb/dhv70gWgDQELDsyR3blcClH1vFU=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/VWH-GettyImages-482145647-895b57efd44d431185f7d0bc88613187.jpg",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK499973/"
+      },
+      {
+        number: 13,
+        question: "A student nurse asks the Registered Nurse (RN), what can be measured by arterial blood gases (ABGs) among the followings: i. acid-base balance. ii. oxygenation status. iii. acidity of the blood. iv. glucose bound to hemoglobin. v. bicarbonate (HCO3−) in arterial blood. The RN responds that the ABGs can measure the following:",
+        options: [
+          "i,ii&iii",
+          "i&v",
+          "i,ii,iii&v",
+          "i,iii&iv"
+        ],
+        answer: 2,
+        explanation: "ABG measures pH (acidity/acid-base), PaO₂ (oxygenation), PaCO₂, HCO₃⁻ (bicarbonate), and base excess. HbA1c (glucose bound to Hb) is separate.",
+        image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2F5t3r1q9o8i7u6y5t4r3e2w1q9o8i7u6y%2F_.png&w=1920&q=75",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK536919/"
+      },
+      {
+        number: 14,
+        question: "A patient has the following arterial blood gas results: pH: 7.52; PaCO2:30 mmHg; HCO3-: 24 mEq/L. The nurse determines that these results indicate:",
+        options: [
+          "Metabolic acidosis.",
+          "Metabolic alkalosis",
+          "Respiratory acidosis",
+          "Respiratory alkalosis"
+        ],
+        answer: 3,
+        explanation: "pH >7.45 (alkalosis), low PaCO₂ (respiratory cause) with normal HCO₃⁻ → acute respiratory alkalosis.",
+        image: "https://www.registerednursing.org/wp-content/uploads/2019/05/abg-interpretation-tic-tac-toe.jpg",
+        reference: "https://www.registerednursing.org/nclex/arterial-blood-gas-abgs/"
+      },
+      {
+        number: 15,
+        question: "In teaching a patient with hypertension about controlling the condition, the nurse recognizes that:",
+        options: [
+          "All patients with elevated blood pressure require medication",
+          "Obese persons must achieve a normal weight to lower blood pressure",
+          "It is not necessary to limit salt in the diet if taking a diuretic",
+          "Lifestyle modifications are indicated for all persons with elevated blood pressure"
+        ],
+        answer: 3,
+        explanation: "All patients with hypertension benefit from lifestyle changes (weight loss, DASH diet, exercise, sodium restriction, alcohol moderation) regardless of medication need.",
+        image: "https://www.heart.org/-/media/images/health-topics/high-blood-pressure/hbp-lifestyle-changes.jpg",
+        reference: "https://www.acc.org/latest-in-cardiology/ten-points-to-remember/2017/11/09/11/41/2017-guideline-for-high-blood-pressure-in-adults"
+      },
+      {
+        number: 16,
+        question: "Local anesthetics produce:",
+        options: [
+          "Analgesia, amnesia, loss of consciousness",
+          "Blockage of pain sensation without loss of consciousness",
+          "Alleviation of anxiety and pain with an altered level of consciousness",
+          "A stupor or somnolent state"
+        ],
+        answer: 1,
+        explanation: "Local anesthetics block sodium channels → reversible loss of sensation in a localized area without affecting consciousness.",
+        image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2F8u7y6t5r4e3w2q1o9i8u7y6t5r4e3w2q%2F_.png&w=1920&q=75",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK539887/"
+      },
+      {
+        number: 17,
+        question: "Morphine 4 mg IV was prescribed every 2 hours for severe pain. If the morphine is supplied 10 mg per 2 mL, calculate how much morphine (in mL) you would administer at each injection?",
+        options: ["0.08ml", "0.8ml", "0.4ml", "0.04ml"],
+        answer: 1,
+        explanation: "Concentration = 10 mg / 2 mL = 5 mg/mL. Volume = desired dose / concentration = 4 mg / 5 mg/mL = 0.8 mL.",
+        image: "https://www.mometrix.com/academy/wp-content/uploads/2019/07/Dosage-Calculation-Formula-Method.jpg",
+        reference: "https://www.ncbi.nlm.nih.gov/books/NBK493162/"
+      },
+      {
+        number: 18,
+        question: "The treatment of choice for simple malaria in Rwanda is Coartem. This drug is an association of the following components:",
+        options: [
+          "Artemether and lumefantrine",
+          "Artemether and quinine",
+          "Artemether and coartem",
+          "Zentel and artemether"
+        ],
+        answer: 0,
+        explanation: "Coartem® = artemether (fast-acting) + lumefantrine (long-acting) — first-line ACT for uncomplicated P. falciparum malaria in Rwanda.",
+        image: "https://www.who.int/images/default-source/health-topics/malaria/coartem-pack.tmb-768v.jpg",
+        reference: "https://www.moh.gov.rw/fileadmin/templates/Publications/National_Malaria_Treatment_Guidelines_2020.pdf"
+      },
+      {
+        number: 19,
+        question: "The drugs below are common used for patient with crisis of asthma, Except:",
+        options: ["Aminophylline", "Salbutamol", "Cloxacillin", "Prednisolone"],
+        answer: 2,
+        explanation: "Cloxacillin is an antibiotic (anti-staphylococcal penicillin) with no role in acute asthma management. The others are bronchodilators/corticosteroids.",
+        image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2F1a2b3c4d5e6f7g8h9i0j%2F_.png&w=1920&q=75",
+        reference: "https://www.ginaasthma.org/wp-content/uploads/2023/07/GINA-2023-Report-23_07_05-WMS.pdf"
+      },
+      {
+        number: 20,
+        question: "An order is written for 1,000 mL of normal saline to be administered IV over 10 hours. The drop factor on the IV tubing states 15 drops/mL. What is the IV flow rate?",
+        options: [
+          "50 mL/h at 50 drops/min",
+          "100 mL/h at 25 drops/min",
+          "100 mL/h at 100 drops/min",
+          "100 mL/h at 15 drops/min"
+        ],
+        answer: 1,
+        explanation: "Volume/hour = 1000 mL / 10 h = 100 mL/h. Drops/min = (100 mL/h × 15 gtt/mL) / 60 min = 1500 / 60 = 25 drops/min.",
+        image: "https://cdn.lecturio.com/assets/IV-drip-rate.jpg",
+        reference: "https://www.mometrix.com/academy/calculations-of-drip-rates/"
+      }
+    ];
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    // Check Auth
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    ${data.image ? `<img src="${data.image}" class="q-img">` : ''}
+                    <div style="font-weight:700; margin-bottom:15px;">${i+1}. ${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid, score: score, total: quizData.length,
+                percent: percent, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+</body>
+</html>

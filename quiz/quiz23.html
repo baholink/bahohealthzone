@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; }
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile" id="user-header">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">
+                🎓 CLAIM CERTIFICATE
+            </button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    db.enablePersistence().catch(err => console.error("Offline Error", err));
+
+    // QUIZ DATA - ZASOMYE FORMAT YAWE NSHYA
+    const quizData = [
+  
+// ====== QUESTIONS 441–460 AVEC EXPLICATIONS ======
+{ 
+  question:"441. La tuberculose pulmonaire se transmet principalement par :", 
+  options:["a) Le sang","b) Les gouttelettes respiratoires","c) Les aliments contaminés","d) Les piqûres d’insectes"], 
+  answer:1,
+  explanation:"La tuberculose pulmonaire se transmet surtout par les gouttelettes de salive projetées lors de la toux, éternuements ou paroles."
+},
+{ 
+  question:"442. Le signe clinique principal de la tuberculose est :", 
+  options:["a) Une toux persistante","b) Une diarrhée","c) Un mal de tête","d) Un œdème"], 
+  answer:0,
+  explanation:"Le symptôme typique est une toux chronique (souvent avec expectorations sanglantes), associée à amaigrissement et fièvre."
+},
+{ 
+  question:"443. Le diagnostic de la tuberculose repose sur :", 
+  options:["a) La radiographie thoracique et la recherche de BK dans les crachats","b) La prise de tension artérielle","c) La mesure du sucre sanguin","d) L’électrocardiogramme"], 
+  answer:0,
+  explanation:"Le diagnostic se fait par examen microscopique et culture des crachats pour détecter *Mycobacterium tuberculosis*, associé à la radio pulmonaire."
+},
+{ 
+  question:"444. Le traitement de la tuberculose repose sur :", 
+  options:["a) Une seule molécule antibiotique","b) Une association de plusieurs antituberculeux","c) De l’oxygène seulement","d) Une intervention chirurgicale"], 
+  answer:1,
+  explanation:"Le traitement standard associe plusieurs antibiotiques (ex : isoniazide, rifampicine, pyrazinamide, éthambutol) pour éviter les résistances."
+},
+{ 
+  question:"445. La BCG est :", 
+  options:["a) Un vaccin contre la tuberculose","b) Un antibiotique","c) Une bactérie pathogène","d) Un sérum antitoxine"], 
+  answer:0,
+  explanation:"Le BCG (Bacille de Calmette et Guérin) est un vaccin qui protège contre les formes graves de tuberculose chez l’enfant."
+},
+{ 
+  question:"446. La pneumonie est :", 
+  options:["a) Une inflammation des alvéoles pulmonaires","b) Une inflammation de la plèvre","c) Une dilatation des bronches","d) Une obstruction nasale"], 
+  answer:0,
+  explanation:"La pneumonie est une infection/inflammation des alvéoles pulmonaires, souvent causée par des bactéries ou virus."
+},
+{ 
+  question:"447. Le signe principal de la pneumonie est :", 
+  options:["a) Une toux sèche","b) Une toux avec expectorations purulentes, fièvre et douleur thoracique","c) Un hoquet","d) Une diarrhée"], 
+  answer:1,
+  explanation:"La pneumonie se manifeste par une toux productive avec fièvre élevée, frissons et douleur thoracique."
+},
+{ 
+  question:"448. L’agent bactérien fréquent de la pneumonie communautaire est :", 
+  options:["a) Staphylococcus aureus","b) Streptococcus pneumoniae","c) Escherichia coli","d) Mycobacterium leprae"], 
+  answer:1,
+  explanation:"Le *Streptococcus pneumoniae* est l’agent le plus souvent responsable des pneumonies communautaires."
+},
+{ 
+  question:"449. L’empyème correspond à :", 
+  options:["a) Une collection de pus dans la plèvre","b) Une collection de sang dans la plèvre","c) Une accumulation d’air dans la plèvre","d) Une fibrose pulmonaire"], 
+  answer:0,
+  explanation:"L’empyème est une accumulation de pus dans la cavité pleurale, compliquant souvent une pneumonie."
+},
+{ 
+  question:"450. Le pneumothorax correspond à :", 
+  options:["a) Une accumulation de liquide dans la plèvre","b) Une accumulation d’air dans la plèvre","c) Une fibrose pulmonaire","d) Une embolie pulmonaire"], 
+  answer:1,
+  explanation:"Le pneumothorax est la présence d’air dans la cavité pleurale, entraînant un collapsus pulmonaire partiel ou total."
+},
+{ 
+  question:"451. L’épanchement pleural est :", 
+  options:["a) Une accumulation d’air","b) Une accumulation de liquide dans la plèvre","c) Une fibrose","d) Une infection pulmonaire"], 
+  answer:1,
+  explanation:"L’épanchement pleural correspond à la présence anormale de liquide dans la cavité pleurale."
+},
+{ 
+  question:"452. La fibrose pulmonaire correspond à :", 
+  options:["a) Une destruction des alvéoles","b) Une rigidité du tissu pulmonaire due à un excès de tissu fibreux","c) Une infection virale","d) Une obstruction des bronches"], 
+  answer:1,
+  explanation:"La fibrose pulmonaire est une cicatrisation anormale des poumons qui entraîne une perte d’élasticité."
+},
+{ 
+  question:"453. La bronchiectasie correspond à :", 
+  options:["a) Une dilatation irréversible des bronches","b) Une infection virale","c) Une fibrose pleurale","d) Une apnée"], 
+  answer:0,
+  explanation:"La bronchiectasie est une dilatation permanente et irréversible des bronches, souvent après infections répétées."
+},
+{ 
+  question:"454. L’embolie pulmonaire est causée par :", 
+  options:["a) Un virus","b) Un caillot sanguin bloquant une artère pulmonaire","c) Une bactérie","d) Une fibrose"], 
+  answer:1,
+  explanation:"L’embolie pulmonaire survient lorsqu’un caillot sanguin migre et obstrue une artère pulmonaire."
+},
+{ 
+  question:"455. Le signe clinique fréquent de l’embolie pulmonaire est :", 
+  options:["a) Douleur thoracique brutale et dyspnée","b) Fièvre prolongée","c) Toux productive chronique","d) Épanchement nasal"], 
+  answer:0,
+  explanation:"Une embolie pulmonaire se manifeste par une douleur thoracique soudaine, dyspnée brutale et parfois hémoptysie."
+},
+{ 
+  question:"456. L’insuffisance respiratoire correspond à :", 
+  options:["a) Une incapacité du système respiratoire à assurer des échanges gazeux corrects","b) Une toux chronique","c) Une apnée du sommeil","d) Une infection pulmonaire"], 
+  answer:0,
+  explanation:"L’insuffisance respiratoire se traduit par une hypoxémie (O₂ bas) et/ou une hypercapnie (CO₂ élevé)."
+},
+{ 
+  question:"457. La maladie pulmonaire obstructive chronique (MPOC/BPCO) est :", 
+  options:["a) Une obstruction chronique et progressive des voies respiratoires","b) Une infection virale aiguë","c) Une fibrose pleurale","d) Une accumulation d’air pleural"], 
+  answer:0,
+  explanation:"La BPCO regroupe bronchite chronique et emphysème, causant une obstruction progressive et irréversible des voies respiratoires."
+},
+{ 
+  question:"458. Le facteur de risque principal de la BPCO est :", 
+  options:["a) La pollution atmosphérique","b) Le tabagisme","c) L’âge avancé","d) La génétique uniquement"], 
+  answer:1,
+  explanation:"Le tabagisme est le facteur de risque majeur de la BPCO."
+},
+{ 
+  question:"459. Le cancer du poumon est fortement associé à :", 
+  options:["a) L’alcool","b) Le tabac","c) Le diabète","d) L’hypertension"], 
+  answer:1,
+  explanation:"Le tabac est le principal facteur de risque du cancer bronchopulmonaire."
+},
+{ 
+  question:"460. Le syndrome d’apnée du sommeil correspond à :", 
+  options:["a) Une toux nocturne","b) Des pauses respiratoires pendant le sommeil","c) Une hypoxie chronique","d) Une fibrose pulmonaire"], 
+  answer:1,
+  explanation:"Le syndrome d’apnée du sommeil se caractérise par des arrêts respiratoires répétés durant le sommeil, causant somnolence et risques cardiovasculaires."
+}
+  
+];
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = ""; // Clear
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid,
+                email: user.email,
+                score: score,
+                total: quizData.length,
+                percent: percent,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en'}, 'google_translate_element');
+    }
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

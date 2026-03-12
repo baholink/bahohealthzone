@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; top: 0 !important; }
+        
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
+
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .lang-selector { display: flex; gap: 5px; background: #f1f5f9; padding: 4px; border-radius: 12px; }
+        .lang-btn { padding: 6px 10px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 11px; font-weight: 800; color: #64748b; }
+        .lang-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        
+        /* Hidden images by default */
+        .q-img { display: none; width: 100%; max-height: 350px; object-fit: contain; margin-bottom: 15px; border-radius: 10px; background: #f8fafc; }
+        
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .review-mode .q-img { display: block; } /* Show images only in review mode */
+        
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .ref-link { display: inline-block; margin-top: 10px; color: var(--primary); text-decoration: none; font-weight: 600; }
+        
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div class="lang-selector">
+            <button class="lang-btn" id="btn-en" onclick="changeLang('en')">EN</button>
+            <button class="lang-btn" id="btn-fr" onclick="changeLang('fr')">FR</button>
+            <button class="lang-btn" id="btn-sw" onclick="changeLang('sw')">SW</button>
+            <button class="lang-btn" id="btn-rw" onclick="changeLang('rw')">RW</button>
+        </div>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    // --- 1. LANGUAGE PERSISTENCE ---
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'en,fr,sw,rw', autoDisplay: false}, 'google_translate_element');
+        setTimeout(() => {
+            const savedLang = localStorage.getItem('preferredLang') || 'en';
+            changeLang(savedLang);
+        }, 1000);
+    }
+
+    function changeLang(langCode) {
+        const selectField = document.querySelector("select.goog-te-combo");
+        if (selectField) {
+            selectField.value = langCode;
+            selectField.dispatchEvent(new Event('change'));
+            localStorage.setItem('preferredLang', langCode);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + langCode).classList.add('active');
+        } else {
+            setTimeout(() => changeLang(langCode), 500);
+        }
+    }
+
+    // --- 2. FIREBASE & QUIZ ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+        authDomain: "baho-app-123.firebaseapp.com",
+        projectId: "baho-app-123",
+        storageBucket: "baho-app-123.firebasestorage.app",
+        messagingSenderId: "539661717588",
+        appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    const quizData = [
+  {
+    number: 1,
+    question: "Quel est le premier signe clinique d’une hypoxie chez un patient adulte ?",
+    options: [
+      "Cyanose",
+      "Agitation et anxiété",
+      "Bradycardie",
+      "Hypotension"
+    ],
+    answer: 1,
+    image: "https://example.com/images/hypoxie.jpg",
+    referenceLink: "https://www.who.int/fr/health-topics/hypoxia",
+    explanation: "L’agitation et l’anxiété apparaissent précocement car le cerveau est très sensible au manque d’oxygène. La cyanose est un signe tardif, indiquant une hypoxie déjà sévère. La bradycardie et l’hypotension surviennent également à un stade avancé lorsque la décompensation est installée."
+  },
+  {
+    number: 2,
+    question: "Quelle est la complication la plus fréquente d’une immobilisation prolongée au lit ?",
+    options: [
+      "Escarres",
+      "Hypertension",
+      "Hyperglycémie",
+      "Hyperthermie"
+    ],
+    answer: 0,
+    image: "https://example.com/images/escarre.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK553107/",
+    explanation: "Les escarres résultent d’une pression prolongée réduisant la perfusion tissulaire. L’hypertension, l’hyperglycémie et l’hyperthermie ne sont pas directement causées par l’immobilisation prolongée, contrairement aux lésions cutanées de pression."
+  },
+  {
+    number: 3,
+    question: "Quel est le but principal de l’aspiration endotrachéale ?",
+    options: [
+      "Hydrater les voies respiratoires",
+      "Éliminer les sécrétions bronchiques",
+      "Administrer de l’oxygène",
+      "Stimuler la toux"
+    ],
+    answer: 1,
+    image: "https://example.com/images/suction.jpg",
+    referenceLink: "https://www.cdc.gov/infectioncontrol/guidelines/suctioning/index.html",
+    explanation: "L’aspiration endotrachéale sert à éliminer les sécrétions afin de maintenir la perméabilité des voies respiratoires. Elle n’hydrate pas les voies, n’administre pas l’oxygène et ne vise pas à stimuler la toux directement."
+  },
+  {
+    number: 4,
+    question: "Quelle structure cardiaque est responsable de la circulation pulmonaire ?",
+    options: [
+      "Oreillette gauche",
+      "Ventricule gauche",
+      "Oreillette droite",
+      "Ventricule droit"
+    ],
+    answer: 3,
+    image: "https://example.com/images/coeur.jpg",
+    referenceLink: "https://www.britannica.com/science/pulmonary-circulation",
+    explanation: "Le ventricule droit envoie le sang vers les poumons par l’artère pulmonaire. L’oreillette droite reçoit le sang veineux mais ne l’éjecte pas vers les poumons. Le cœur gauche est responsable de la circulation systémique."
+  },
+  {
+    number: 5,
+    question: "Quel est l’objectif principal de l’oxygénothérapie ?",
+    options: [
+      "Réduire la pression artérielle",
+      "Augmenter la saturation en oxygène",
+      "Diminuer la fréquence cardiaque",
+      "Augmenter la diurèse"
+    ],
+    answer: 1,
+    image: "https://example.com/images/oxygenotherapie.jpg",
+    referenceLink: "https://www.who.int/publications/i/item/oxygen-therapy",
+    explanation: "L’oxygénothérapie vise à corriger l’hypoxémie en augmentant la saturation en oxygène. Elle n’agit pas directement sur la tension artérielle, la diurèse ou la fréquence cardiaque."
+  },
+  {
+    number: 6,
+    question: "Quel signe clinique est typique d’une déshydratation sévère ?",
+    options: [
+      "Œdème",
+      "Turgor cutané diminué",
+      "Bradycardie",
+      "Hyperthermie"
+    ],
+    answer: 1,
+    image: "https://example.com/images/dehydratation.jpg",
+    referenceLink: "https://www.who.int/publications/i/item/9789241549950",
+    explanation: "La diminution du turgor cutané indique une perte importante de liquide. Les œdèmes indiquent plutôt une surcharge hydrique. La bradycardie et l’hyperthermie ne sont pas des signes spécifiques de déshydratation sévère."
+  },
+  {
+    number: 7,
+    question: "Quelle est la première action infirmière devant un patient inconscient ?",
+    options: [
+      "Prendre la tension artérielle",
+      "Vérifier la perméabilité des voies aériennes",
+      "Administrer des médicaments",
+      "Mettre en position assise"
+    ],
+    answer: 1,
+    image: "https://example.com/images/airway.jpg",
+    referenceLink: "https://www.resus.org.uk/library/abcde-approach",
+    explanation: "Selon l’approche ABCDE, la priorité est la voie aérienne (Airway). Les signes vitaux et les médicaments viennent après. La position assise est inappropriée pour un patient inconscient."
+  },
+  {
+    number: 8,
+    question: "Quel organe est principalement responsable de l’élimination des médicaments ?",
+    options: [
+      "Foie",
+      "Reins",
+      "Poumons",
+      "Rate"
+    ],
+    answer: 1,
+    image: "https://example.com/images/rein.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK547742/",
+    explanation: "Les reins filtrent et excrètent la majorité des médicaments. Le foie métabolise mais n’assure pas l’élimination finale. Les poumons et la rate ont des rôles mineurs dans l’excrétion médicamenteuse."
+  },
+  {
+    number: 9,
+    question: "Quelle est la cause la plus fréquente d’un choc hypovolémique ?",
+    options: [
+      "Hémorragie",
+      "Infection sévère",
+      "Allergie",
+      "Insuffisance cardiaque"
+    ],
+    answer: 0,
+    image: "https://example.com/images/choc.jpg",
+    referenceLink: "https://www.who.int/publications/i/item/9789241549950",
+    explanation: "L’hémorragie entraîne une perte rapide de volume sanguin provoquant un choc hypovolémique. Les infections causent un choc septique, les allergies un choc anaphylactique et l’insuffisance cardiaque un choc cardiogénique."
+  },
+  {
+    number: 10,
+    question: "Quel est le site intramusculaire le plus sûr chez l’adulte ?",
+    options: [
+      "Deltoïde",
+      "Ventroglutéal",
+      "Dorsogluteal",
+      "Cuisse antérieure"
+    ],
+    answer: 1,
+    image: "https://example.com/images/injection_im.jpg",
+    referenceLink: "https://www.cdc.gov/vaccines/hcp/admin/administer-vaccines.html",
+    explanation: "Le site ventroglutéal est préféré car il est éloigné des nerfs et des vaisseaux majeurs. Le dorsogluteal expose au risque de lésion du nerf sciatique. Le deltoïde et la cuisse ont des volumes d’injection plus limités."
+  },
+  {
+    number: 11,
+    question: "Quel est le signe le plus fiable d’une infection locale d’une plaie ?",
+    options: [
+      "Douleur",
+      "Rougeur et chaleur locale",
+      "Fièvre",
+      "Fatigue"
+    ],
+    answer: 1,
+    image: "https://example.com/images/plaie_infectee.jpg",
+    referenceLink: "https://www.woundsource.com/patientcondition/infected-wounds",
+    explanation: "La rougeur et la chaleur locale reflètent l’inflammation infectieuse. La douleur peut exister sans infection. La fièvre et la fatigue sont des signes systémiques non spécifiques."
+  },
+  {
+    number: 12,
+    question: "Quel paramètre est le meilleur indicateur de la perfusion tissulaire ?",
+    options: [
+      "Pression artérielle",
+      "Temps de remplissage capillaire",
+      "Température corporelle",
+      "Fréquence respiratoire"
+    ],
+    answer: 1,
+    image: "https://example.com/images/capillary_refill.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK537299/",
+    explanation: "Le temps de remplissage capillaire reflète directement la perfusion périphérique. La pression artérielle peut rester normale malgré une mauvaise perfusion. La température et la respiration sont moins spécifiques."
+  },
+  {
+    number: 13,
+    question: "Quel est le principal facteur de risque d’infection nosocomiale ?",
+    options: [
+      "Âge jeune",
+      "Hospitalisation prolongée",
+      "Activité physique",
+      "Bonne nutrition"
+    ],
+    answer: 1,
+    image: "https://example.com/images/nosocomiale.jpg",
+    referenceLink: "https://www.who.int/teams/integrated-health-services/infection-prevention-control",
+    explanation: "Une hospitalisation prolongée augmente l’exposition aux agents pathogènes et aux procédures invasives. Les autres options n’augmentent pas directement le risque d’infections nosocomiales."
+  },
+  {
+    number: 14,
+    question: "Quel signe indique une surcharge liquidienne ?",
+    options: [
+      "Hypotension",
+      "Œdèmes périphériques",
+      "Perte de poids",
+      "Sécheresse cutanée"
+    ],
+    answer: 1,
+    image: "https://example.com/images/oedeme.jpg",
+    referenceLink: "https://www.ncbi.nlm.nih.gov/books/NBK470386/",
+    explanation: "Les œdèmes traduisent une accumulation de liquide interstitiel. L’hypotension et la sécheresse cutanée indiquent plutôt une déshydratation. La perte de poids s’oppose à la surcharge hydrique."
+  },
+  {
+    number: 15,
+    question: "Quelle est la complication principale d’une hypoglycémie sévère ?",
+    options: [
+      "Convulsions",
+      "Hypertension",
+      "Tachycardie isolée",
+      "Hyperthermie"
+    ],
+    answer: 0,
+    image: "https://example.com/images/hypoglycemie.jpg",
+    referenceLink: "https://www.diabetes.org/diabetes/hypoglycemia",
+    explanation: "L’hypoglycémie sévère prive le cerveau de glucose, entraînant convulsions et coma. La tachycardie peut être présente mais n’est pas la complication principale. L’hypertension et l’hyperthermie ne sont pas caractéristiques."
+  },
+  {
+    number: 16,
+    question: "Quel est l’objectif principal de l’asepsie ?",
+    options: [
+      "Éliminer toutes les bactéries",
+      "Prévenir la contamination",
+      "Guérir les infections",
+      "Détruire les virus uniquement"
+    ],
+    answer: 1,
+    image: "https://example.com/images/asepsie.jpg",
+    referenceLink: "https://www.who.int/infection-prevention/about/en/",
+    explanation: "L’asepsie vise à prévenir la contamination microbienne. Elle ne garantit pas l’élimination totale de tous les germes et ne traite pas les infections existantes."
+  },
+  {
+    number: 17,
+    question: "Quel examen confirme le diagnostic de tuberculose pulmonaire ?",
+    options: [
+      "Radiographie thoracique seule",
+      "Examen des expectorations (BK)",
+      "Numération formule sanguine",
+      "ECG"
+    ],
+    answer: 1,
+    image: "https://example.com/images/tuberculose.jpg",
+    referenceLink: "https://www.who.int/teams/global-tuberculosis-programme",
+    explanation: "La recherche de bacilles acido-alcoolo-résistants dans les expectorations confirme le diagnostic. La radiographie suggère mais ne confirme pas. Les autres examens ne sont pas spécifiques."
+  },
+  {
+    number: 18,
+    question: "Quel est le principal rôle des globules rouges ?",
+    options: [
+      "Défense immunitaire",
+      "Transport de l’oxygène",
+      "Coagulation sanguine",
+      "Production d’anticorps"
+    ],
+    answer: 1,
+    image: "https://example.com/images/globules_rouges.jpg",
+    referenceLink: "https://www.britannica.com/science/red-blood-cell",
+    explanation: "Les globules rouges transportent l’oxygène via l’hémoglobine. Les globules blancs assurent l’immunité, les plaquettes la coagulation et les anticorps sont produits par les lymphocytes."
+  },
+  {
+    number: 19,
+    question: "Quelle est la première mesure pour prévenir les infections hospitalières ?",
+    options: [
+      "Port de gants",
+      "Lavage des mains",
+      "Masque chirurgical",
+      "Isolement du patient"
+    ],
+    answer: 1,
+    image: "https://example.com/images/lavage_mains.jpg",
+    referenceLink: "https://www.who.int/gpsc/5may/tools/9789241597906/en/",
+    explanation: "Le lavage des mains est la mesure la plus efficace pour interrompre la transmission des infections. Les gants et masques sont utiles mais ne remplacent pas l’hygiène des mains."
+  },
+  {
+    number: 20,
+    question: "Quel est le signe principal d’une insuffisance respiratoire aiguë ?",
+    options: [
+      "Dyspnée",
+      "Bradycardie",
+      "Hypothermie",
+      "Polyurie"
+    ],
+    answer: 0,
+    image: "https://example.com/images/dyspnee.jpg",
+    referenceLink: "https://www.who.int/health-topics/respiratory-failure",
+    explanation: "La dyspnée traduit l’incapacité du système respiratoire à assurer des échanges gazeux efficaces. La bradycardie, l’hypothermie et la polyurie ne sont pas des signes cardinaux d’insuffisance respiratoire aiguë."
+  }
+];
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    ${data.image ? `<img src="${data.image}" class="q-img" id="img-${i}">` : ''}
+                    <div style="font-weight:700; margin-bottom:15px;">${i+1}. ${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">
+                        💡 <b>Explanation:</b> ${data.explanation}<br>
+                        ${data.reference ? `<a href="${data.reference}" target="_blank" class="ref-link">📖 Read Reference</a>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid, score: score, total: quizData.length,
+                percent: percent, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        
+        // Add class to show images and explanation
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+</body>
+</html>
