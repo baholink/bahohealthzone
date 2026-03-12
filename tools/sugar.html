@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sugar Tracker | Baho Health</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #00796b; --danger: #c62828; --warning: #fbc02d; --bg: #f0f7f6; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; padding-bottom: 50px; }
+        
+        .tool-header { background: white; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .back-link { text-decoration: none; color: var(--primary); font-weight: 600; }
+        
+        .sugar-card { background: white; border-radius: 25px; padding: 25px; margin-top: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        .sugar-input { border-radius: 15px; padding: 15px; font-size: 24px; font-weight: 800; text-align: center; border: 2px solid #e0e0e0; color: var(--primary); }
+        
+        .time-select { border-radius: 12px; padding: 10px; font-weight: 600; margin-bottom: 15px; }
+        
+        .advice-box { border-radius: 15px; padding: 15px; margin-top: 20px; display: none; border-left: 5px solid; }
+        
+        .history-item { background: white; border-radius: 18px; padding: 15px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); border-right: 5px solid; }
+        .val-badge { font-size: 1.2rem; font-weight: 800; display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="tool-header">
+        <div class="container">
+            <a href="../tools.html" class="back-link"><i class="fas fa-chevron-left me-2"></i> Subira kuri Tools</a>
+            <h4 class="fw-bold mt-3"><i class="fas fa-droplet text-danger me-2"></i>Sugar Tracker</h4>
+            <p class="text-muted small">Genzura isukari mu maraso (Glucose) wirinde ingaruka za Diabete.</p>
+        </div>
+    </div>
+
+    <div class="container mt-3">
+        <div class="sugar-card">
+            <label class="small fw-bold text-muted text-uppercase mb-2 d-block text-center">Ingano y'isukari (mg/dL)</label>
+            <input type="number" id="sugar-val" class="form-control sugar-input mb-3" placeholder="100">
+            
+            <label class="small fw-bold text-muted text-uppercase mb-2 d-block">Wapimye ryari?</label>
+            <select id="timing" class="form-select time-select">
+                <option value="fasting">Ntararya (Fasting/Before Meal)</option>
+                <option value="after">Nyuma yo kurya (2h After Meal)</option>
+                <option value="bedtime">Mbere yo kuryama</option>
+            </select>
+
+            <button class="btn btn-success w-100 rounded-pill py-3 fw-bold" onclick="saveSugar()" style="background: var(--primary);">BIKA AMAKURU</button>
+
+            <div id="advice-container" class="advice-box">
+                <h6 id="status-text" class="fw-bold mb-1"></h6>
+                <p id="advice-text" class="small mb-0"></p>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Evolution & History</h6>
+                <button class="btn btn-sm text-danger border-0" onclick="clearSugar()"><i class="fas fa-trash-alt"></i></button>
+            </div>
+            <div id="sugar-history"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', displaySugarHistory);
+
+        function saveSugar() {
+            const val = parseInt(document.getElementById('sugar-val').value);
+            const time = document.getElementById('timing').value;
+            const timeLabel = document.getElementById('timing').options[document.getElementById('timing').selectedIndex].text;
+            const date = new Date().toLocaleString('rw-RW', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+
+            if (!val) return alert("Shyiramo imibare!");
+
+            const analysis = analyzeSugar(val, time);
+            const entry = { val, timeLabel, date, ...analysis };
+
+            let history = JSON.parse(localStorage.getItem('sugar_history')) || [];
+            history.unshift(entry);
+            localStorage.setItem('sugar_history', JSON.stringify(history));
+
+            showSugarAdvice(analysis);
+            displaySugarHistory();
+            document.getElementById('sugar-val').value = "";
+        }
+
+        function analyzeSugar(val, time) {
+            // Fasting Logic
+            if (time === 'fasting') {
+                if (val >= 126) return { status: "Isukari iri hejuru (Diabetic Range)", color: "#c62828", advice: "Inama: Isukari yawe iri hejuru cyane. Gisha inama muganga ku bijyanye n'imiti cyante imirire." };
+                if (val >= 100) return { status: "Iri hejuru gato (Pre-diabetic)", color: "#fbc02d", advice: "Inama: Gabanya isukari n'ibiryo birimo ifu y'ingano yera. Kora imyitozo." };
+                if (val < 70) return { status: "Isukari yamanutse (Hypoglycemia)", color: "#0288d1", advice: "Inama: Nywa ikintu kirimo isukari cyangwa urye vuba. Isukari nke ni mbi cyane!" };
+                return { status: "Isukari ni nziza (Normal)", color: "#2e7d32", advice: "Inama: Komeza iyi mirire n'imyitwarire. Ubuzima ni bwo bukungu." };
+            } 
+            // After Meal Logic (2h post)
+            else {
+                if (val >= 200) return { status: "Isukari iri hejuru cyane", color: "#c62828", advice: "Inama: Iri hejuru cyane nyuma yo kurya. Genzura ibyo wariye cyangwa ubone muganga." };
+                if (val >= 140) return { status: "Iri hejuru gato", color: "#fbc02d", advice: "Inama: Witondere ibiryo birimo carbohydrates nyinshi." };
+                return { status: "Isukari ni nziza", color: "#2e7d32", advice: "Isukari yawe iri mu rugero rwiza nyuma yo kurya." };
+            }
+        }
+
+        function showSugarAdvice(an) {
+            const box = document.getElementById('advice-container');
+            box.style.display = "block";
+            box.style.borderColor = an.color;
+            box.style.backgroundColor = an.color + "15";
+            document.getElementById('status-text').innerText = an.status;
+            document.getElementById('status-text').style.color = an.color;
+            document.getElementById('advice-text').innerText = an.advice;
+        }
+
+        function displaySugarHistory() {
+            const list = document.getElementById('sugar-history');
+            const history = JSON.parse(localStorage.getItem('sugar_history')) || [];
+            list.innerHTML = history.length === 0 ? '<p class="text-center text-muted py-4">Nta mateka arahari.</p>' : '';
+
+            history.forEach(item => {
+                list.innerHTML += `
+                    <div class="history-item" style="border-right-color: ${item.color}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="val-badge" style="color:${item.color}">${item.val} <small style="font-size:12px">mg/dL</small></span>
+                                <small class="fw-bold text-muted">${item.timeLabel}</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="small fw-bold" style="color:${item.color}">${item.status.split('(')[0]}</div>
+                                <div style="font-size:10px" class="text-muted">${item.date}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function clearSugar() {
+            if(confirm("Guhanagura amateka yose y'isukari?")) {
+                localStorage.removeItem('sugar_history');
+                displaySugarHistory();
+                document.getElementById('advice-container').style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dosage, Parkland & IV Drops Calculator</title>
+<style>
+body { font-family: Arial, sans-serif; background:#f0f4f8; display:flex; flex-direction:column; align-items:center; padding:20px; }
+.calculator { background:#fff; padding:20px 30px; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.1); max-width:650px; width:100%; margin-bottom:20px; }
+h2 { text-align:center; margin-bottom:20px; color:#333; }
+label { display:block; margin-bottom:5px; font-weight:bold; }
+input, select { width:100%; padding:10px; margin-bottom:15px; border-radius:6px; border:1px solid #ccc; font-size:16px; }
+button { width:48%; padding:12px; background:#007bff; color:white; font-size:16px; border:none; border-radius:6px; cursor:pointer; margin-right:4%; }
+button:last-child { margin-right:0; background:#6c757d; }
+button:hover { opacity:0.9; }
+.result { margin-top:10px; text-align:center; font-size:18px; color:#007bff; }
+.parts-container { display:grid; grid-template-columns: 1fr 1fr; gap:6px 15px; margin-bottom:10px; }
+.parts-container label { font-weight:normal; display:flex; justify-content:space-between; }
+.history { max-width:800px; width:100%; background:#fff; border-radius:12px; box-shadow:0 8px 20px rgba(0,0,0,0.1); overflow:hidden; }
+.history-header { padding:12px 20px; background:#007bff; color:white; font-weight:bold; cursor:pointer; user-select:none; display:flex; justify-content:space-between; align-items:center; }
+.history-content { display:none; padding:15px; overflow-x:auto; max-height:400px; }
+table { width:100%; border-collapse:collapse; }
+th, td { padding:8px 10px; border:1px solid #ccc; text-align:center; font-size:14px; }
+th { background:#e9ecef; }
+.delete-btn { background:#dc3545; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; }
+.delete-btn:hover { opacity:0.9; }
+#clearHistoryBtn { background:#6c757d; padding:6px 12px; border-radius:6px; cursor:pointer; border:none; color:white; margin-left:10px; }
+#clearHistoryBtn:hover { opacity:0.9; }
+#searchInput { margin-bottom:10px; padding:6px 10px; width:100%; border-radius:6px; border:1px solid #ccc; font-size:14px; }
+.disclaimer { font-size:12px; color:#555; margin-top:10px; text-align:center; font-style:italic; }
+</style>
+</head>
+<body>
+
+<div class="calculator">
+<h2>Dosage · Parkland · IV Drop Calculator</h2>
+
+<label for="profile">Patient Name:</label>
+<input type="text" id="profile" placeholder="Enter patient name">
+
+<label for="medication">Medication / Note:</label>
+<input type="text" id="medication" placeholder="Enter medication or purpose">
+
+<label for="formula">Formula:</label>
+<select id="formula" onchange="updateInputs()">
+  <option value="standard">Standard mg/kg</option>
+  <option value="parkland">Parkland Formula</option>
+  <option value="ivdrop">IV Drops Calculator</option>
+</select>
+
+<!-- Standard Formula -->
+<div id="standardInputs">
+  <label for="dosage">Dosage (mg/kg):</label>
+  <input type="number" id="dosage" step="0.01">
+  <label for="concentration">Concentration (mg/ml):</label>
+  <input type="number" id="concentration" step="0.01">
+  <label for="weight">Weight of patient:</label>
+  <input type="number" id="weight" step="0.01">
+  <label for="unit">Unit:</label>
+  <select id="unit">
+    <option value="kg">kg</option>
+    <option value="g">grams</option>
+  </select>
+</div>
+
+<!-- Parkland Formula -->
+<div id="parklandInputs" style="display:none;">
+  <label for="ageGroup">Patient Type:</label>
+  <select id="ageGroup" onchange="renderBodyParts()">
+    <option value="adult">Adult</option>
+    <option value="child">Child</option>
+  </select>
+
+  <label for="weightP">Weight (kg):</label>
+  <input type="number" id="weightP" step="0.01">
+
+  <label for="ivSet">IV Set Type:</label>
+  <select id="ivSet">
+    <option value="20">Adult (20 gtt/ml)</option>
+    <option value="60">Child (60 gtt/ml)</option>
+  </select>
+
+  <div class="parts-container" id="partsContainer"></div>
+  <p>Total %BSA burned: <span id="totalBSA">0</span>%</p>
+</div>
+
+<!-- Independent IV Drop Calculator -->
+<div id="ivdropInputs" style="display:none;">
+  <label for="iv_volume">Volume to infuse (ml):</label>
+  <input type="number" id="iv_volume" step="0.1">
+
+  <label for="iv_time">Time:</label>
+  <input type="number" id="iv_time" step="0.1">
+
+  <label for="iv_time_unit">Time unit:</label>
+  <select id="iv_time_unit">
+    <option value="hours">Hours</option>
+    <option value="minutes">Minutes</option>
+  </select>
+
+  <label for="iv_drop_factor">IV Set (gtt/ml):</label>
+  <select id="iv_drop_factor">
+    <option value="20">20 gtt/ml (macro)</option>
+    <option value="15">15 gtt/ml</option>
+    <option value="10">10 gtt/ml (blood set)</option>
+    <option value="60">60 gtt/ml (micro)</option>
+  </select>
+</div>
+
+<div style="display:flex; justify-content:space-between;">
+  <button onclick="calculateDose()">Calculate</button>
+  <button onclick="resetCalculator()">Reset</button>
+</div>
+
+<div class="result" id="result">Result will appear here</div>
+<p class="disclaimer">⚠️ This tool is for educational purposes only and does not replace medical knowledge, judgment or clinical guidelines.</p>
+</div>
+
+<!-- History -->
+<div class="history">
+<div class="history-header" onclick="toggleHistory()">
+History (click to see)
+<button id="clearHistoryBtn" onclick="clearHistory(event)">Clear All</button>
+</div>
+<div class="history-content" id="historyContent">
+<input type="text" id="searchInput" onkeyup="filterHistory()" placeholder="Search by Patient or Medication...">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Patient</th>
+<th>Medication</th>
+<th>Formula</th>
+<th>Total</th>
+<th>Details</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="historyTableBody"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+  renderBodyParts();
+  loadHistory();
+});
+
+function updateInputs(){
+  const formula=document.getElementById('formula').value;
+  document.getElementById('standardInputs').style.display=formula==='standard'?'block':'none';
+  document.getElementById('parklandInputs').style.display=formula==='parkland'?'block':'none';
+  document.getElementById('ivdropInputs').style.display=formula==='ivdrop'?'block':'none';
+}
+
+function renderBodyParts(){
+  const ageGroup=document.getElementById('ageGroup')?.value || 'adult';
+  const partsContainer=document.getElementById('partsContainer');
+  if(!partsContainer) return;
+  partsContainer.innerHTML="";
+  let parts=[];
+  if(ageGroup==="adult"){
+    parts=[
+      {name:"Head/Neck Anterior", val:4.5},{name:"Head/Neck Posterior", val:4.5},
+      {name:"Left Arm Anterior", val:4.5},{name:"Left Arm Posterior", val:4.5},
+      {name:"Right Arm Anterior", val:4.5},{name:"Right Arm Posterior", val:4.5},
+      {name:"Left Leg Anterior", val:9},{name:"Left Leg Posterior", val:9},
+      {name:"Right Leg Anterior", val:9},{name:"Right Leg Posterior", val:9},
+      {name:"Anterior Trunk", val:18},{name:"Posterior Trunk", val:18},{name:"Perineum", val:1}
+    ];
+  }else{
+    parts=[
+      {name:"Head/Neck Anterior", val:9},{name:"Head/Neck Posterior", val:9},
+      {name:"Left Arm Anterior", val:4.5},{name:"Left Arm Posterior", val:4.5},
+      {name:"Right Arm Anterior", val:4.5},{name:"Right Arm Posterior", val:4.5},
+      {name:"Left Leg Anterior", val:7},{name:"Left Leg Posterior", val:7},
+      {name:"Right Leg Anterior", val:7},{name:"Right Leg Posterior", val:7},
+      {name:"Anterior Trunk", val:18},{name:"Posterior Trunk", val:18},{name:"Perineum", val:1}
+    ];
+  }
+  parts.forEach(p=>{
+    const label=document.createElement('label');
+    label.innerHTML=`${p.name} (${p.val}%) <input type="checkbox" class="bodyPart" value="${p.val}">`;
+    partsContainer.appendChild(label);
+  });
+  document.querySelectorAll('.bodyPart').forEach(cb=>cb.addEventListener('change',updateBSA));
+  updateBSA();
+}
+
+function updateBSA(){
+  const checked=document.querySelectorAll('.bodyPart:checked');
+  let total=0;
+  checked.forEach(cb=>total+=parseFloat(cb.value));
+  document.getElementById('totalBSA').textContent=total;
+}
+
+function calculateDose(){
+  const profile=document.getElementById('profile').value.trim();
+  const medication=document.getElementById('medication').value.trim();
+  const formula=document.getElementById('formula').value;
+  if(!profile||!medication){ alert('Enter patient & medication'); return; }
+
+  let result='', details='';
+
+  if(formula==='standard'){
+    let dosage=parseFloat(document.getElementById('dosage').value);
+    let concentration=parseFloat(document.getElementById('concentration').value);
+    let weight=parseFloat(document.getElementById('weight').value);
+    const unit=document.getElementById('unit').value;
+    if(isNaN(dosage)||isNaN(concentration)||isNaN(weight)||dosage<=0||concentration<=0||weight<=0){
+      alert('Enter valid numbers'); return;
+    }
+    if(unit==='g') weight/=1000;
+    const volume=(dosage*weight)/concentration;
+    result=`Standard: ${volume.toFixed(2)} ml`;
+    details=`Dosage:${dosage}mg/kg, Conc:${concentration}mg/ml, Weight:${weight}${unit}`;
+  }
+  else if(formula==='parkland'){
+    let weight=parseFloat(document.getElementById('weightP').value);
+    const totalBSA=parseFloat(document.getElementById('totalBSA').textContent);
+    const gtt=parseInt(document.getElementById('ivSet').value);
+    if(isNaN(weight)||weight<=0||totalBSA<=0){ alert('Enter valid weight & burned areas'); return; }
+    const totalVol=4*weight*totalBSA;
+    const first8=totalVol/2;
+    const next16=totalVol/2;
+    const rate8=first8/8;
+    const rate16=next16/16;
+    const drops8=(rate8*gtt)/60;
+    const drops16=(rate16*gtt)/60;
+    result=`Parkland: ${totalVol.toFixed(2)} ml (24h)
+      <br>First 8h: ${first8.toFixed(2)} ml — ${rate8.toFixed(2)} ml/h — ${drops8.toFixed(1)} gtt/min
+      <br>Next 16h: ${next16.toFixed(2)} ml — ${rate16.toFixed(2)} ml/h — ${drops16.toFixed(1)} gtt/min`;
+    const parts=Array.from(document.querySelectorAll('.bodyPart:checked')).map(cb=>cb.parentElement.textContent.trim());
+    details=`Weight:${weight}kg, Burn:${totalBSA}%, IV set:${gtt} gtt/ml, Parts:${parts.join(', ')}`;
+  }
+  else if(formula==='ivdrop'){
+    let vol=parseFloat(document.getElementById('iv_volume').value);
+    let time=parseFloat(document.getElementById('iv_time').value);
+    const unit=document.getElementById('iv_time_unit').value;
+    let gtt=parseInt(document.getElementById('iv_drop_factor').value);
+    if(isNaN(vol)||vol<=0||isNaN(time)||time<=0){ alert('Enter valid volume & time'); return; }
+    if(unit==='hours') time=time*60;
+    const rate=(vol*gtt)/time;
+    result=`IV Drop: ${rate.toFixed(1)} gtt/min`;
+    details=`Volume:${vol}ml, Time:${time}min, Set:${gtt} gtt/ml`;
+  }
+
+  document.getElementById('result').innerHTML=result;
+  const entry={date:new Date().toLocaleString(), profile, medication, formula, result, details};
+  let history=JSON.parse(localStorage.getItem('dosageHistory'))||[];
+  history.push(entry);
+  localStorage.setItem('dosageHistory',JSON.stringify(history));
+  loadHistory();
+}
+
+function loadHistory(){
+  const tbody=document.getElementById('historyTableBody');
+  tbody.innerHTML='';
+  let history=JSON.parse(localStorage.getItem('dosageHistory'))||[];
+  const displayHistory=history.slice(-10).reverse();
+  displayHistory.forEach((e,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${e.date}</td><td>${e.profile}</td><td>${e.medication}</td>
+      <td>${e.formula}</td><td>${e.result}</td><td>${e.details}</td>
+      <td><button class="delete-btn" onclick="deleteEntry(${history.length-1-i})">Delete</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function resetCalculator(){
+  document.getElementById('profile').value='';
+  document.getElementById('medication').value='';
+  document.getElementById('dosage').value='';
+  document.getElementById('concentration').value='';
+  document.getElementById('weight').value='';
+  document.getElementById('unit').value='kg';
+  document.getElementById('weightP').value='';
+  document.getElementById('iv_volume').value='';
+  document.getElementById('iv_time').value='';
+  document.getElementById('iv_time_unit').value='hours';
+  document.getElementById('iv_drop_factor').value='20';
+  renderBodyParts();
+  document.getElementById('totalBSA').textContent='0';
+  document.getElementById('result').textContent='Result will appear here';
+}
+
+function toggleHistory(){
+  const content=document.getElementById('historyContent');
+  content.style.display=content.style.display==='none'?'block':'none';
+}
+
+function deleteEntry(index){
+  let history=JSON.parse(localStorage.getItem('dosageHistory'))||[];
+  history.splice(index,1);
+  localStorage.setItem('dosageHistory',JSON.stringify(history));
+  loadHistory();
+}
+
+function clearHistory(event){
+  event.stopPropagation();
+  if(confirm('Clear all history?')){
+    localStorage.removeItem('dosageHistory');
+    loadHistory();
+  }
+}
+
+function filterHistory(){
+  const input=document.getElementById('searchInput').value.toLowerCase();
+  const rows=document.getElementById('historyTableBody').rows;
+  Array.from(rows).forEach(row=>{
+    const patient=row.cells[1].textContent.toLowerCase();
+    const med=row.cells[2].textContent.toLowerCase();
+    row.style.display=(patient.includes(input)||med.includes(input))?'':'none';
+  });
+}
+</script>
+
+</body>
+</html>

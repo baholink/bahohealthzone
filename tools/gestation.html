@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gestation Wheel Precise</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --primary: #6c5ce7; --danger: #ff4757; --success: #2ed573; }
+        body { background: #f4f7f6; font-family: 'Segoe UI', sans-serif; overflow: hidden; touch-action: none; }
+        
+        .app-bar { background: white; padding: 10px; border-bottom: 2px solid var(--primary); text-align: center; font-weight: bold; position: relative; }
+        .back-btn { position: absolute; left: 15px; top: 12px; color: var(--primary); text-decoration: none; }
+
+        /* The Wheel Container */
+        .wheel-wrap {
+            position: relative;
+            width: 330px;
+            height: 330px;
+            margin: 15px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Outer Calendar (Static) */
+        .outer-cal {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: white;
+            border: 1px solid #ddd;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        /* Inner Rotating Disc (Weeks) */
+        .inner-weeks {
+            position: absolute;
+            width: 230px;
+            height: 230px;
+            background: #fff;
+            border: 4px solid var(--primary);
+            border-radius: 50%;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+        }
+
+        /* LMP Marker - Very Clear Arrow */
+        .lmp-pointer {
+            position: absolute;
+            top: -20px; /* Moves above the wheel for clarity */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 15;
+        }
+        .lmp-line { width: 3px; height: 35px; background: var(--danger); }
+        .lmp-head { font-size: 10px; font-weight: 900; color: var(--danger); background: white; padding: 0 2px; border: 1px solid var(--danger); border-radius: 4px; margin-bottom: -5px; }
+
+        /* Today's Marker (Static at Top) */
+        .today-needle {
+            position: absolute;
+            top: -15px;
+            width: 4px;
+            height: 45px;
+            background: var(--success);
+            z-index: 20;
+            border-radius: 2px;
+        }
+        .today-label { position: absolute; top: -25px; left: -18px; font-size: 9px; font-weight: 900; color: var(--success); }
+
+        /* Labels & Ticks */
+        .day-tick { position: absolute; width: 1px; height: 6px; background: #bbb; left: 50%; transform-origin: center 165px; }
+        .day-tick.bold { height: 12px; background: #333; width: 2px; }
+        .day-num { position: absolute; font-size: 8px; font-weight: bold; color: #555; transform-origin: center 150px; }
+        .month-lbl { position: absolute; font-size: 10px; font-weight: 900; color: var(--primary); transform-origin: center 180px; }
+        .week-lbl { position: absolute; font-size: 11px; font-weight: 800; color: var(--primary); transform-origin: center 105px; }
+
+        /* Panels */
+        .controls { background: white; padding: 15px; border-radius: 20px 20px 0 0; box-shadow: 0 -5px 15px rgba(0,0,0,0.05); }
+        .result-card { background: white; padding: 15px; border-top: 1px solid #eee; text-align: center; }
+        .edd-box { background: var(--danger); color: white; padding: 10px; border-radius: 12px; font-weight: 800; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="app-bar">
+        <a href="../tools.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
+       Baho Gestation
+    </div>
+
+    <div class="wheel-wrap">
+        <div class="today-needle"><span class="today-label">TODAY</span></div>
+        <div class="outer-cal" id="outer-ring"></div>
+
+        <div class="inner-weeks" id="inner-wheel">
+            <div class="lmp-pointer">
+                <span class="lmp-head">LMP</span>
+                <div class="lmp-line"></div>
+            </div>
+            <div id="weeks-ring"></div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <label class="small fw-bold text-muted mb-1 d-block">Hitamo Itariki (LMP Date):</label>
+        <input type="date" id="lmp-picker" class="form-control rounded-pill border-2 mb-2" onchange="syncFromPicker()">
+    </div>
+
+    <div class="result-card">
+        <div class="row">
+            <div class="col-6 border-end"><small class="text-muted fw-bold">IBYUMWERU</small><h2 id="w-val" class="m-0 text-primary fw-bold">0</h2></div>
+            <div class="col-6"><small class="text-muted fw-bold">IMINSI</small><h2 id="d-val" class="m-0 text-primary fw-bold">0</h2></div>
+        </div>
+        <div class="edd-box">
+            <small class="opacity-75 d-block">ITARIKI YO KUBYARA (EDD)</small>
+            <span id="edd-val">-- / -- / ----</span>
+        </div>
+    </div>
+
+    <script>
+        const outer = document.getElementById('outer-ring');
+        const inner = document.getElementById('inner-wheel');
+        const weeksRing = document.getElementById('weeks-ring');
+        const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+        const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+        // 1. Build Outer Ring (Months, Days, and Numbers)
+        let totalDays = 0;
+        for (let m = 0; m < 12; m++) {
+            // Month Name
+            let mBtn = document.createElement('div');
+            mBtn.className = 'month-lbl';
+            mBtn.innerText = months[m];
+            mBtn.style.left = "45%"; mBtn.style.top = "-15px";
+            mBtn.style.transform = `rotate(${(totalDays + 15) * (360/365)}deg)`;
+            outer.appendChild(mBtn);
+
+            for (let d = 1; d <= daysInMonth[m]; d++) {
+                let deg = totalDays * (360/365);
+                // Ticks
+                let t = document.createElement('div');
+                t.className = 'day-tick';
+                if (d === 1 || d === 10 || d === 20 || d === 30) {
+                    t.classList.add('bold');
+                    // Day Numbers (1, 10, 20, 30)
+                    let n = document.createElement('div');
+                    n.className = 'day-num';
+                    n.innerText = d;
+                    n.style.left = "48%"; n.style.top = "15px";
+                    n.style.transform = `rotate(${deg}deg)`;
+                    outer.appendChild(n);
+                }
+                t.style.left = "50%"; t.style.top = "0";
+                t.style.transform = `rotate(${deg}deg)`;
+                outer.appendChild(t);
+                totalDays++;
+            }
+        }
+
+        // 2. Build Inner Ring (Weeks 1-42)
+        for (let i = 1; i <= 42; i++) {
+            let w = document.createElement('div');
+            w.className = 'week-lbl';
+            w.innerText = i;
+            w.style.left = "47%"; w.style.top = "5px";
+            w.style.transform = `rotate(${i * 7 * (360/365)}deg)`;
+            weeksRing.appendChild(w);
+        }
+
+        // 3. Logic
+        let rotation = 0, isDragging = false, startAngle = 0;
+
+        const getAngle = (e) => {
+            const touch = e.touches ? e.touches[0] : e;
+            const rect = inner.getBoundingClientRect();
+            return Math.atan2(touch.clientY - (rect.top + rect.height/2), touch.clientX - (rect.left + rect.width/2));
+        };
+
+        const updateUI = (days) => {
+            document.getElementById('w-val').innerText = Math.floor(days/7);
+            document.getElementById('d-val').innerText = days % 7;
+            let edd = new Date(); edd.setDate(edd.getDate() + (280 - days));
+            document.getElementById('edd-val').innerText = edd.toLocaleDateString('rw-RW', {day:'numeric', month:'short', year:'numeric'});
+        };
+
+        const syncFromPicker = () => {
+            const lmp = new Date(document.getElementById('lmp-picker').value);
+            const today = new Date();
+            const diff = Math.floor((today - lmp) / (1000*60*60*24));
+            if (diff < 0 || diff > 280) return alert("Itariki ntiri mu gihe cy'indasuzumwa.");
+            rotation = - (diff * (360/365) * (Math.PI/180));
+            inner.style.transform = `rotate(${rotation}rad)`;
+            updateUI(diff);
+        };
+
+        inner.addEventListener('pointerdown', (e) => { isDragging = true; startAngle = getAngle(e) - rotation; inner.setPointerCapture(e.pointerId); });
+        inner.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            rotation = getAngle(e) - startAngle;
+            inner.style.transform = `rotate(${rotation}rad)`;
+            let deg = (rotation * 180 / Math.PI) % 360;
+            if (deg < 0) deg += 360;
+            let daysPassed = Math.floor(((360 - deg) / 360) * 365);
+            if (daysPassed > 300) daysPassed = 0;
+            updateUI(daysPassed);
+        });
+        inner.addEventListener('pointerup', () => isDragging = false);
+    </script>
+</body>
+</html>

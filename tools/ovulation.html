@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Health - Fertility Pro</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --accent: #ff477e; --soft-pink: #fff0f3; --bg: #f8f9fa; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; color: #333; }
+        
+        /* Dashboard Card */
+        .dash-card { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); border: none; margin-bottom: 20px; }
+        .status-circle { width: 120px; height: 120px; border-radius: 50%; border: 8px solid var(--soft-pink); display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; }
+        
+        /* Calendar Styles */
+        .calendar-container { display: flex; overflow-x: auto; gap: 15px; padding-bottom: 10px; scroll-snap-type: x mandatory; }
+        .month-view { min-width: 100%; background: white; border-radius: 15px; padding: 15px; scroll-snap-align: center; }
+        .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+        .day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 13px; position: relative; }
+        
+        /* Types */
+        .day-period { background: #ff477e !important; color: white; border-radius: 50%; }
+        .day-fertile { background: #ffccd5 !important; border-radius: 50%; }
+        .day-ovulation { border: 2px solid #ff477e !important; font-weight: bold; }
+        
+        .legend-item { font-size: 12px; display: flex; align-items: center; gap: 5px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-white p-3 border-bottom sticky-top">
+        <div class="container d-flex justify-content-between align-items-center">
+            <a href="../tools.html" class="text-dark"><i class="fas fa-chevron-left"></i></a>
+            <h6 class="fw-bold mb-0">Fertility & Ovulation</h6>
+            <button class="btn btn-sm btn-outline-danger rounded-pill" onclick="requestNotif()"><i class="fas fa-bell"></i></button>
+        </div>
+    </div>
+
+    <div class="container mt-3">
+        <div class="dash-card text-center border-top border-5 border-danger">
+            <div id="countdown-area">
+                <p class="text-muted small mb-1">Intego y'ubuzima</p>
+                <div class="status-circle">
+                    <div>
+                        <h2 class="fw-bold mb-0" id="days-count">--</h2>
+                        <small class="text-muted">Iminsi</small>
+                    </div>
+                </div>
+                <h5 class="fw-bold" id="cycle-status">Banza ubare iminsi yawe</h5>
+                <p class="small text-muted" id="status-desc">Kanda kuri buto yo munsi utangire.</p>
+            </div>
+        </div>
+
+        <div class="dash-card">
+            <h6 class="fw-bold mb-3"><i class="fas fa-edit me-2"></i>Amakuru Mashya</h6>
+            <div class="row g-2">
+                <div class="col-6">
+                    <label class="small text-muted">Last Period</label>
+                    <input type="date" id="lastDate" class="form-control rounded-pill">
+                </div>
+                <div class="col-6">
+                    <label class="small text-muted">Cycle (Days)</label>
+                    <input type="number" id="cycleLen" class="form-control rounded-pill" value="28">
+                </div>
+                <div class="col-12 mt-3">
+                    <button class="btn btn-danger w-100 rounded-pill fw-bold" onclick="calculateAndSave()">
+                        KUBARA NO KUBIKA
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-2 mb-3" id="ai-insights" style="display:none;">
+            <div class="col-6">
+                <div class="dash-card h-100 p-3">
+                    <small class="text-muted">Chance of Pregnancy</small>
+                    <h3 class="fw-bold text-danger" id="chance-pct">0%</h3>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="dash-card h-100 p-3">
+                    <small class="text-muted">Gender Hint</small>
+                    <p class="small mb-0 fw-bold" id="gender-hint">--</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="dash-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Kalendari y'ubuzima</h6>
+                <div class="d-flex gap-2">
+                    <div class="legend-item"><span class="dot bg-danger"></span> Period</div>
+                    <div class="legend-item"><span class="dot" style="background:#ffccd5"></span> Fertile</div>
+                </div>
+            </div>
+            <div class="calendar-container" id="calendar-render">
+                </div>
+        </div>
+
+        <div class="dash-card">
+            <h6 class="fw-bold mb-3">Analytics (Cycle Trend)</h6>
+            <canvas id="cycleChart" height="150"></canvas>
+        </div>
+    </div>
+
+    [attachment_0](attachment)
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot, setDoc, collection, query, orderBy, limit, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+            authDomain: "baho-app-123.firebaseapp.com",
+            projectId: "baho-app-123",
+            storageBucket: "baho-app-123.firebasestorage.app",
+            messagingSenderId: "539661717588",
+            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let userUid = null;
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) { window.location.href="auth.html"; return; }
+            userUid = user.uid;
+            loadUserCycleData();
+        });
+
+        // 1. KUBARA NO KUBIKA (Firebase Integration)
+        window.calculateAndSave = async () => {
+            const lDate = document.getElementById('lastDate').value;
+            const cLen = parseInt(document.getElementById('cycleLen').value);
+
+            if(!lDate) return Swal.fire('Error', 'Shyiramo itariki imihango yaherukiryeho', 'error');
+
+            const data = {
+                lastDate: lDate,
+                cycleLength: cLen,
+                timestamp: serverTimestamp()
+            };
+
+            await addDoc(collection(db, "profiles", userUid, "fertility_history"), data);
+            await setDoc(doc(db, "profiles", userUid, "current_cycle", "latest"), data);
+            
+            Swal.fire('Byakunze!', 'Amakuru yawe yabitswe neza.', 'success');
+        };
+
+        // 2. LOAD DATA & SYNC UI
+        function loadUserCycleData() {
+            onSnapshot(doc(db, "profiles", userUid, "current_cycle", "latest"), (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    updateDashboard(data.lastDate, data.cycleLength);
+                    renderCalendar(data.lastDate, data.cycleLength);
+                    updateAIChance(data.cycleLength);
+                }
+            });
+            loadChartData();
+        }
+
+        // 3. UPDATE DASHBOARD (Countdown Logic)
+        function updateDashboard(lastDateStr, cycleLen) {
+            const lastDate = new Date(lastDateStr);
+            const today = new Date();
+            
+            const nextPeriod = new Date(lastDate);
+            nextPeriod.setDate(lastDate.getDate() + cycleLen);
+            
+            const ovulationDate = new Date(lastDate);
+            ovulationDate.setDate(lastDate.getDate() + (cycleLen - 14));
+
+            const diffTime = nextPeriod - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            document.getElementById('days-count').innerText = diffDays > 0 ? diffDays : 0;
+            document.getElementById('cycle-status').innerText = "Hasigaye iminsi " + diffDays;
+            document.getElementById('status-desc').innerText = "Imbere yawe: Imihango itaha izaba kuwa " + nextPeriod.toLocaleDateString();
+            
+            if(diffDays <= 0) {
+                document.getElementById('cycle-status').innerText = "Imihango yageze!";
+                document.getElementById('cycle-status').classList.add('text-danger');
+            }
+        }
+
+        // 4. CALENDAR RENDERER
+        function renderCalendar(lastDateStr, cycleLen) {
+            const container = document.getElementById('calendar-render');
+            container.innerHTML = "";
+            const start = new Date(lastDateStr);
+
+            for (let m = 0; m < 3; m++) { // Show 3 months
+                const monthDate = new Date(start.getFullYear(), start.getMonth() + m, 1);
+                const monthName = monthDate.toLocaleString('default', { month: 'long' });
+                
+                let monthHtml = `<div class="month-view shadow-sm">
+                    <h6 class="fw-bold text-center mb-3">${monthName}</h6>
+                    <div class="days-grid">
+                        <div class="text-muted small">S</div><div class="text-muted small">M</div>
+                        <div class="text-muted small">T</div><div class="text-muted small">W</div>
+                        <div class="text-muted small">T</div><div class="text-muted small">F</div>
+                        <div class="text-muted small">S</div>`;
+
+                const daysInMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
+                const firstDay = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1).getDay();
+
+                for (let i = 0; i < firstDay; i++) monthHtml += `<div></div>`;
+
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const current = new Date(monthDate.getFullYear(), monthDate.getMonth(), d);
+                    let classes = "day";
+                    
+                    // Logic y'amabara
+                    const dayDiff = Math.floor((current - start) / (1000*60*60*24)) % cycleLen;
+                    
+                    if (dayDiff >= 0 && dayDiff < 5) classes += " day-period"; // Imihango
+                    if (dayDiff >= (cycleLen - 17) && dayDiff <= (cycleLen - 12)) classes += " day-fertile"; // Fertile
+                    if (dayDiff === (cycleLen - 14)) classes += " day-ovulation"; // Ovulation
+
+                    monthHtml += `<div class="${classes}">${d}</div>`;
+                }
+                monthHtml += `</div></div>`;
+                container.innerHTML += monthHtml;
+            }
+        }
+
+        // 5. AI CHANCE & GENDER PREDICTOR
+        function updateAIChance(cycleLen) {
+            document.getElementById('ai-insights').style.display = 'flex';
+            let chance = 25; // Base chance
+            if (cycleLen >= 26 && cycleLen <= 30) chance += 10; // Regular is better
+            
+            document.getElementById('chance-pct').innerText = chance + "%";
+            document.getElementById('gender-hint').innerText = "Mbere ya Ovulation: Girl \n Ku munsi nyirizina: Boy";
+        }
+
+        // 6. ANALYTICS CHART
+        async function loadChartData() {
+            const q = query(collection(db, "profiles", userUid, "fertility_history"), orderBy("timestamp", "desc"), limit(6));
+            const snap = await getDocs(q);
+            const cycles = [];
+            const dates = [];
+            snap.forEach(d => {
+                cycles.push(d.data().cycleLength);
+                dates.push(new Date(d.data().lastDate).toLocaleDateString());
+            });
+
+            new Chart(document.getElementById('cycleChart'), {
+                type: 'line',
+                data: {
+                    labels: dates.reverse(),
+                    datasets: [{
+                        label: 'Cycle Length',
+                        data: cycles.reverse(),
+                        borderColor: '#ff477e',
+                        tension: 0.4,
+                        fill: true,
+                        backgroundColor: 'rgba(255, 71, 126, 0.1)'
+                    }]
+                }
+            });
+        }
+
+        // 7. NOTIFICATIONS
+        window.requestNotif = () => {
+            Notification.requestPermission().then(perm => {
+                if(perm === 'granted') Swal.fire('SMS Enabled', 'Uzajya ubona utwibutso twa Ovulation.', 'success');
+            });
+        };
+    </script>
+</body>
+</html>

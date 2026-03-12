@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho BP Tracker | Clinical Monitoring</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --danger: #ef4444; --warning: #f59e0b; --success: #10b981; --primary: #0062ff; }
+        body { background: #f8fafc; font-family: 'Inter', sans-serif; }
+        .bp-card { background: white; border-radius: 20px; padding: 25px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        .stat-box { border-radius: 15px; padding: 15px; text-align: center; color: white; }
+        .search-box { border-radius: 50px; border: 2px solid #e2e8f0; padding: 12px 25px; }
+        .history-item { border-left: 5px solid var(--primary); background: white; margin-bottom: 10px; border-radius: 10px; transition: 0.3s; }
+        .status-high { border-left-color: var(--danger); background: #fef2f2; }
+        .status-normal { border-left-color: var(--success); background: #f0fdf4; }
+    </style>
+</head>
+<body>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold"><i class="fas fa-heartbeat text-danger me-2"></i>BP <span class="text-primary">Tracker</span></h4>
+        <div class="badge bg-white text-dark border p-2 rounded-pill shadow-sm">
+            <i class="fas fa-user me-1 text-primary"></i> <span id="user-display">Nurse...</span>
+        </div>
+    </div>
+
+    <div class="mb-4 position-relative">
+        <div class="input-group shadow-sm rounded-pill overflow-hidden bg-white">
+            <span class="input-group-text bg-white border-0"><i class="fas fa-search text-muted"></i></span>
+            <input type="text" id="bpSearchInput" class="form-control border-0 py-3" placeholder="Shakisha amazina y'umurwayi..." onkeyup="filterBP()">
+        </div>
+    </div>
+
+    <div class="bp-card mb-4">
+        <h6 class="fw-bold mb-3"><i class="fas fa-plus-circle me-2"></i>New Measurement</h6>
+        <div class="row g-3">
+            <div class="col-12">
+                <input type="text" id="patientName" class="form-control rounded-pill" placeholder="Izina ry'Umurwayi">
+            </div>
+            <div class="col-4">
+                <label class="small fw-bold">SYS (mmHg)</label>
+                <input type="number" id="sys" class="form-control" placeholder="120">
+            </div>
+            <div class="col-4">
+                <label class="small fw-bold">DIA (mmHg)</label>
+                <input type="number" id="dia" class="form-control" placeholder="80">
+            </div>
+            <div class="col-4">
+                <label class="small fw-bold">PULSE (bpm)</label>
+                <input type="number" id="pulse" class="form-control" placeholder="72">
+            </div>
+            <div class="col-12">
+                <button class="btn btn-primary w-100 rounded-pill fw-bold py-2" onclick="saveBP()">
+                    <i class="fas fa-save me-2"></i> SAVE RECORD
+                </button>
+            </div>
+        </div>
+    </div>
+
+    
+
+[Image of blood pressure categories chart]
+
+    <div class="row g-2 mb-4">
+        <div class="col-6">
+            <div class="stat-box bg-success small">NORMAL<br>< 120/80</div>
+        </div>
+        <div class="col-6">
+            <div class="stat-box bg-danger small">HIGH<br>> 140/90</div>
+        </div>
+    </div>
+
+    <h6 class="fw-bold mb-3">Clinical History</h6>
+    <div id="bpHistoryList">
+        <div class="p-4 text-center text-muted small">Loading records...</div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+     const firebaseConfig = {
+  apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+  authDomain: "baho-app-123.firebaseapp.com",
+  projectId: "baho-app-123",
+  storageBucket: "baho-app-123.firebasestorage.app",
+  messagingSenderId: "539661717588",
+  appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1",
+  measurementId: "G-EL50K78QRV"
+};
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const bpCol = collection(db, "bp_records");
+
+    let allRecords = [];
+
+    // Auth
+    onAuthStateChanged(auth, (user) => {
+        if (user) document.getElementById('user-display').innerText = user.displayName || user.email;
+    });
+
+    // Save Data
+    window.saveBP = async () => {
+        const name = document.getElementById('patientName').value;
+        const s = parseInt(document.getElementById('sys').value);
+        const d = parseInt(document.getElementById('dia').value);
+        const p = parseInt(document.getElementById('pulse').value);
+
+        if(!name || !s || !d) return alert("Uzuza neza imibare yose!");
+
+        let status = (s >= 140 || d >= 90) ? "High" : (s < 120 && d < 80) ? "Normal" : "Pre-High";
+
+        try {
+            await addDoc(bpCol, {
+                patientName: name,
+                sys: s, dia: d, pulse: p,
+                status: status,
+                timestamp: new Date()
+            });
+            alert("Byabitswe neza!");
+            document.querySelectorAll('input').forEach(i => i.value = "");
+        } catch (e) { console.error(e); }
+    };
+
+    // Load History & Live Search
+    onSnapshot(query(bpCol, orderBy("timestamp", "desc")), (snap) => {
+        allRecords = [];
+        snap.forEach(doc => allRecords.push({id: doc.id, ...doc.data()}));
+        renderList(allRecords);
+    });
+
+    function renderList(data) {
+        const list = document.getElementById('bpHistoryList');
+        list.innerHTML = "";
+        data.forEach(r => {
+            const isHigh = r.status === "High";
+            list.innerHTML += `
+                <div class="history-item p-3 shadow-sm ${isHigh ? 'status-high' : 'status-normal'}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="fw-bold mb-0">${r.patientName}</h6>
+                            <small class="text-muted">${new Date(r.timestamp?.toDate()).toLocaleString()}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="h5 fw-bold ${isHigh ? 'text-danger' : 'text-success'}">${r.sys}/${r.dia}</span>
+                            <br><small class="badge ${isHigh ? 'bg-danger' : 'bg-success'}">${r.status}</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    window.filterBP = () => {
+        const q = document.getElementById('bpSearchInput').value.toLowerCase();
+        const filtered = allRecords.filter(r => r.patientName.toLowerCase().includes(q));
+        renderList(filtered);
+    };
+</script>
+</body>
+</html>
