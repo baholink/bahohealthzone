@@ -4,245 +4,128 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Baho Health Hub | Dashboard</title>
-    <meta name="description" content="Your personalized health dashboard — learning, mentorship, tools, videos, jobs, progress & support free access.">
-
     <link rel="icon" href="icons/icon-192.png" type="image/png">
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#0062ff">
-
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
-        :root {
-            --primary: #0062ff;
-            --primary-dark: #004ecc;
-            --success: #198754;
-            --warning: #ffc107;
-            --light: #f8f9fa;
-            --gray: #6c757d;
-            --dark: #212529;
-        }
+        :root { --primary: #0062ff; --primary-dark: #004ecc; --success: #198754; --warning: #ffc107; --light: #f8f9fa; --gray: #6c757d; --dark: #212529; }
         body { background: var(--light); font-family: system-ui, sans-serif; padding-bottom: 100px; min-height: 100vh; }
         .top-bar { background: white; padding: 12px 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 1000; }
         .welcome-hero { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; padding: 120px 20px 60px; text-align: center; border-radius: 0 0 40px 40px; }
         .stat-card { border-radius: 16px; padding: 24px; background: white; box-shadow: 0 6px 20px rgba(0,0,0,0.08); transition: transform 0.3s; }
-        .stat-card:hover { transform: translateY(-6px); }
         .progress-circle { width: 90px; height: 90px; border-radius: 50%; background: conic-gradient(var(--success) 0% 75%, #e9ecef 75% 100%); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.4rem; margin: 0 auto 12px; }
         .activity-item { background: white; border-radius: 12px; padding: 14px 18px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-        .donate-btn { background: linear-gradient(135deg, #28a745, #218838); color: white; border: none; border-radius: 50px; padding: 14px 40px; font-weight: 700; box-shadow: 0 6px 20px rgba(40,167,69,0.3); transition: all 0.3s; }
-        .donate-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(40,167,69,0.4); }
-        .admin-btn { background: linear-gradient(135deg, #dc3545, #c82333); color: white; border: none; border-radius: 50px; padding: 12px 30px; font-weight: 700; box-shadow: 0 4px 15px rgba(220,53,69,0.3); transition: all 0.3s; }
-        .admin-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(220,53,69,0.4); }
-        .logout-btn { background: #dc3545; color: white; border: none; border-radius: 50px; padding: 10px 20px; font-weight: 600; transition: all 0.3s; }
-        .logout-btn:hover { background: #c82333; }
-        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: white; border-top: 1px solid #eee; display: flex; justify-content: space-around; padding: 12px 0; box-shadow: 0 -4px 15px rgba(0,0,0,0.06); z-index: 1000; }
-        .nav-icon { font-size: 1.8rem; color: var(--gray); transition: color 0.2s; }
+        .logout-btn { background: #dc3545; color: white; border: none; border-radius: 50px; padding: 10px 20px; font-weight: 600; transition: 0.3s; }
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: white; border-top: 1px solid #eee; display: flex; justify-content: space-around; padding: 12px 0; z-index: 1000; }
+        .nav-icon { font-size: 1.8rem; color: var(--gray); cursor: pointer; }
         .nav-icon.active { color: var(--primary); }
-        .lang-switcher { position: absolute; top: 20px; right: 20px; z-index: 1001; }
-        .lang-switcher .btn { background: rgba(255,255,255,0.9); border: 1px solid #dee2e6; color: var(--gray); font-weight: 600; padding: 8px 16px; }
-        .lang-switcher .btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        /* Blog Styling */
+        .blog-card { background: white; border-radius: 15px; overflow: hidden; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); height: 100%; }
     </style>
 </head>
 <body>
 
-    <!-- Top Bar -->
     <nav class="top-bar d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-3">
-            <img src="icons/icon-192.png" alt="Baho Health Hub Logo" width="42">
+            <img src="icons/icon-192.png" width="42">
             <h5 class="fw-bold mb-0 text-primary">Baho Health Hub</h5>
         </div>
         <div class="d-flex gap-4 align-items-center">
-            <i class="fas fa-bell fs-4 text-secondary position-relative" onclick="location.href='notifications.html'" style="cursor:pointer;">
-                <span id="notif-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger small d-none">0</span>
-            </i>
-            <img id="nav-avatar" src="https://ui-avatars.com/api/?name=User&background=0062ff&color=fff" class="rounded-circle shadow-sm" width="42" alt="Profile" onclick="location.href='profile.html'" style="cursor:pointer;">
-            <button class="btn logout-btn btn-sm px-3 py-1 fw-bold" onclick="logoutUser()">
-                Logout <i class="fas fa-sign-out-alt ms-1"></i>
-            </button>
-            <!-- Admin Button (shown only if user is admin) -->
-            <button id="adminBtn" class="btn admin-btn btn-sm d-none" onclick="location.href='admin.html'">
-                Admin Panel <i class="fas fa-tools ms-1"></i>
-            </button>
+            <button class="logout-btn btn-sm" id="logoutBtn">Logout <i class="fas fa-sign-out-alt ms-1"></i></button>
+            <button id="adminBtn" class="btn btn-dark btn-sm d-none" onclick="location.href='admin.html'">Admin</button>
         </div>
     </nav>
 
-    <!-- Language Switcher -->
-    <div class="lang-switcher">
-        <div class="btn-group shadow rounded-pill overflow-hidden">
-            <button class="btn btn-sm px-3 fw-bold lang-btn active" data-lang="en" onclick="switchLanguage('en')">EN</button>
-            <button class="btn btn-sm px-3 fw-bold lang-btn" data-lang="rw" onclick="switchLanguage('rw')">RW</button>
-            <button class="btn btn-sm px-3 fw-bold lang-btn" data-lang="fr" onclick="switchLanguage('fr')">FR</button>
-        </div>
-    </div>
-
-    <!-- Personalized Welcome -->
     <section class="welcome-hero">
         <div class="container">
-            <h2 class="fw-bold mb-2" data-en="Welcome back," data-rw="Murakaza neza," data-fr="Bienvenue à nouveau,">
-                Welcome back, <span id="user-firstname">User</span>!
-            </h2>
-            <p class="lead mb-4" data-en="Your health dashboard — keep learning, connect, explore tools & videos, track progress and grow." data-rw="Dashboard y'ubuzima wawe — komeza kwiga, guhura, shaka ibikoresho & videos, kurikirana aho ugeze no gukura." data-fr="Votre tableau de bord santé — continuez à apprendre, à vous connecter, explorer les outils & vidéos, suivre vos progrès et grandir.">
-                Your health dashboard — keep learning, connect, explore tools & videos, track progress and grow.
-            </p>
+            <h2 class="fw-bold mb-2">Welcome back, <span id="user-firstname">User</span>!</h2>
+            <p class="lead mb-4">Your health dashboard — keep learning, connect, and grow.</p>
             <div class="d-flex justify-content-center gap-3 flex-wrap">
-                <button class="btn btn-light px-4 py-2 fw-bold" onclick="location.href='education-hub.html'" data-en="Continue Learning" data-rw="Komeza Kwiga" data-fr="Continuer à apprendre">
-                    Continue Learning
-                </button>
-                <button class="btn btn-outline-light px-4 py-2 fw-bold" onclick="location.href='health-hub.html'" data-en="Find Expert" data-rw="Shaka Umunyamwuga" data-fr="Trouver un expert">
-                    Find Expert
-                </button>
-                <button class="btn donate-btn" onclick="location.href='donate.html'" data-en="Support Free Access" data-rw="Fasha Kuboneka Ubuntu" data-fr="Soutenir l'accès gratuit">
-                    Support Free Access <i class="fas fa-heart ms-1"></i>
-                </button>
+                <button class="btn btn-light px-4 py-2 fw-bold" onclick="location.href='education-hub.html'">Continue Learning</button>
+                <button class="btn btn-success px-4 py-2 fw-bold shadow" onclick="location.href='donate.html'">Support Free Access <i class="fas fa-heart ms-1"></i></button>
             </div>
         </div>
     </section>
 
-    <!-- Quick Stats -->
-    <section class="container my-5">
-        <div class="row g-4 text-center">
+    <section class="container my-5 text-center">
+        <div class="row g-4">
             <div class="col-6 col-md-3">
                 <div class="stat-card">
-                    <div class="progress-circle">
-                        <span id="quiz-progress">0%</span>
-                    </div>
-                    <h6 class="fw-bold small mt-2" data-en="Quiz Progress" data-rw="Aho Quiz Igeze" data-fr="Progression Quiz">
-                        Quiz Progress
-                    </h6>
+                    <div class="progress-circle"><span id="quiz-progress">0%</span></div>
+                    <h6 class="fw-bold small">Quiz Progress</h6>
                 </div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="stat-card">
                     <i class="fas fa-book-reader fa-3x text-primary mb-3"></i>
-                    <h5 class="fw-bold mb-1" id="lessons-completed">0</h5>
-                    <small class="text-muted" data-en="Lessons Completed" data-rw="Amasomo Arangiye" data-fr="Leçons terminées">
-                        Lessons Completed
-                    </small>
+                    <h5 class="fw-bold" id="lessons-completed">0</h5>
+                    <small class="text-muted">Lessons Done</small>
                 </div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="stat-card">
                     <i class="fas fa-user-md fa-3x text-success mb-3"></i>
-                    <h5 class="fw-bold mb-1" id="mentor-connections">0</h5>
-                    <small class="text-muted" data-en="Mentors Connected" data-rw="Abajyanama Bahuye" data-fr="Mentors connectés">
-                        Mentors Connected
-                    </small>
+                    <h5 class="fw-bold" id="mentor-connections">0</h5>
+                    <small class="text-muted">Mentors Connected</small>
                 </div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="stat-card">
                     <i class="fas fa-briefcase fa-3x text-warning mb-3"></i>
-                    <h5 class="fw-bold mb-1" id="job-applications">0</h5>
-                    <small class="text-muted" data-en="Jobs Applied" data-rw="Akazi Wasabye" data-fr="Emplois postulés">
-                        Jobs Applied
-                    </small>
+                    <h5 class="fw-bold" id="job-applications">0</h5>
+                    <small class="text-muted">Jobs Applied</small>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Quick Access -->
     <section class="container mb-5">
-        <h5 class="fw-bold mb-4" data-en="Quick Access" data-rw="Iby'ingenzi" data-fr="Accès rapide">
-            Quick Access
-        </h5>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="fw-bold m-0">Latest Health Feed</h5>
+            <a href="feed.html" class="btn btn-sm btn-outline-primary">View All</a>
+        </div>
+        <div id="blog-container" class="row g-4">
+            <div class="text-center py-4 text-muted">Loading stories...</div>
+        </div>
+    </section>
+
+    <section class="container mb-5">
+        <h5 class="fw-bold mb-4">Quick Access</h5>
         <div class="row g-4">
-            <div class="col-md-3">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body text-center p-5">
-                        <i class="fas fa-graduation-cap fa-3x text-primary mb-4"></i>
-                        <h5 class="fw-bold" data-en="Free Education & Quizzes" data-rw="Amasomo & Quiz Ubuntu" data-fr="Éducation & Quiz Gratuits">
-                            Free Education & Quizzes
-                        </h5>
-                        <p class="text-muted small" data-en="Modules, quizzes & care plans" data-rw="Modules, quiz n'ibikurikirana" data-fr="Modules, quiz & plans de soins">
-                            Modules, quizzes & care plans
-                        </p>
-                        <button class="btn btn-outline-primary btn-sm login-required" onclick="location.href='education-hub.html'" data-en="Go" data-rw="Jya" data-fr="Aller">
-                            Go
-                        </button>
-                    </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm p-4 text-center">
+                    <i class="fas fa-graduation-cap fa-3x text-primary mb-3"></i>
+                    <h6 class="fw-bold">Education Hub</h6>
+                    <button class="btn btn-sm btn-primary mt-2" onclick="location.href='education-hub.html'">Go</button>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body text-center p-5">
-                        <i class="fas fa-user-md fa-3x text-success mb-4"></i>
-                        <h5 class="fw-bold" data-en="Verified Mentors" data-rw="Abajyanama Verified" data-fr="Mentors Vérifiés">
-                            Verified Mentors
-                        </h5>
-                        <p class="text-muted small" data-en="Chat & book verified pros" data-rw="Vugana & usabire abahanga verified" data-fr="Chat & réservez des pros vérifiés">
-                            Chat & book verified pros
-                        </p>
-                        <button class="btn btn-outline-success btn-sm login-required" onclick="location.href='health-hub.html'" data-en="Connect" data-rw="Hura" data-fr="Connecter">
-                            Connect
-                        </button>
-                    </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm p-4 text-center">
+                    <i class="fas fa-tools fa-3x text-info mb-3"></i>
+                    <h6 class="fw-bold">Medical Tools</h6>
+                    <button class="btn btn-sm btn-info text-white mt-2" onclick="location.href='tools.html'">Explore</button>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body text-center p-5">
-                        <i class="fas fa-tools fa-3x text-primary mb-4"></i>
-                        <h5 class="fw-bold" data-en="Medical Tools" data-rw="Ibikoresho bya Medical" data-fr="Outils Médicaux">
-                            Medical Tools
-                        </h5>
-                        <p class="text-muted small" data-en="Calculators, trackers, guides & more" data-rw="Calculators, trackers, guides n'ibindi" data-fr="Calculateurs, trackers, guides & plus">
-                            Calculators, trackers, guides & more
-                        </p>
-                        <a href="tools.html" class="btn btn-outline-primary btn-sm" data-en="Explore" data-rw="Shaka" data-fr="Explorer">
-                            Explore
-                        </a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body text-center p-5">
-                        <i class="fas fa-video fa-3x text-danger mb-4"></i>
-                        <h5 class="fw-bold" data-en="Health Videos" data-rw="Videos z'Ubuzima" data-fr="Vidéos Santé">
-                            Health Videos
-                        </h5>
-                        <p class="text-muted small" data-en="Watch educational videos anytime" data-rw="Reba videos z'uburezi igihe icyo ari cyo cyose" data-fr="Regardez des vidéos éducatives à tout moment">
-                            Watch educational videos anytime
-                        </p>
-                        <a href="videos.html" class="btn btn-outline-danger btn-sm" data-en="Watch Now" data-rw="Reba Ubu" data-fr="Regarder maintenant">
-                            Watch Now
-                        </a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body text-center p-5">
-                        <i class="fas fa-briefcase fa-3x text-warning mb-4"></i>
-                        <h5 class="fw-bold" data-en="Health Jobs & Careers" data-rw="Akazi n'Imirimo" data-fr="Emplois Santé & Carrières">
-                            Health Jobs & Careers
-                        </h5>
-                        <p class="text-muted small" data-en="Find and apply to real opportunities in healthcare." data-rw="Shaka kandi utange application ku akazi nyakuri mu buzima." data-fr="Trouvez et postulez à de vraies opportunités dans la santé.">
-                            Find and apply to real opportunities in healthcare.
-                        </p>
-                        <button class="btn btn-outline-warning btn-sm login-required" onclick="location.href='jobs.html'" data-en="Browse Jobs" data-rw="Shaka Akazi" data-fr="Parcourir les emplois">
-                            Browse Jobs
-                        </button>
-                    </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm p-4 text-center">
+                    <i class="fas fa-video fa-3x text-danger mb-3"></i>
+                    <h6 class="fw-bold">Health Videos</h6>
+                    <button class="btn btn-sm btn-danger mt-2" onclick="location.href='videos.html'">Watch</button>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Recent Activity -->
-    <section class="container mb-5">
-        <h5 class="fw-bold mb-4" data-en="Recent Activity" data-rw="Ibikorwa Bishya" data-fr="Activité récente">
-            Recent Activity
-        </h5>
+    <section class="container mb-5 pb-5">
+        <h5 class="fw-bold mb-4">Recent Activity</h5>
         <div id="recent-activity" class="list-group">
-            <div class="text-center text-muted py-4 loading">Loading recent activity...</div>
+            <p class="text-center text-muted">No activity found.</p>
         </div>
     </section>
 
-    <!-- Bottom Navigation -->
     <nav class="bottom-nav">
         <i class="fas fa-home nav-icon active" onclick="location.href='index.html'"></i>
         <i class="fas fa-compass nav-icon" onclick="location.href='feed.html'"></i>
@@ -250,11 +133,10 @@
         <i class="fas fa-user nav-icon" onclick="location.href='profile.html'"></i>
     </nav>
 
-    <!-- Firebase & Real Data Logic -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, getDocs, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
@@ -269,139 +151,80 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        // Language Switcher
-        function switchLanguage(lang) {
-            document.querySelectorAll('.lang-btn').forEach(btn => {
-                btn.classList.remove('active');
-                if (btn.dataset.lang === lang) btn.classList.add('active');
+        // --- LOGOUT LOGIC ---
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            signOut(auth).then(() => {
+                localStorage.clear();
+                window.location.replace("auth.html");
             });
-
-            localStorage.setItem('baho_lang', lang);
-
-            document.querySelectorAll('[data-en]').forEach(el => {
-                const key = `data-${lang}`;
-                if (el.hasAttribute(key)) {
-                    el.textContent = el.getAttribute(key);
-                }
-            });
-        }
-
-        window.addEventListener('load', () => {
-            const saved = localStorage.getItem('baho_lang') || 'en';
-            switchLanguage(saved);
         });
 
-        // Logout function (now fully working)
-        function logoutUser() {
-            Swal.fire({
-                title: 'Logout?',
-                text: 'Ushaka gusohoka muri konti yawe?',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yego, Sohoka',
-                cancelButtonText: 'Oya'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    signOut(auth)
-                        .then(() => {
-                            // Clear all local data
-                            localStorage.clear();
-
-                            Swal.fire({
-                                title: 'Byagenze neza!',
-                                text: 'Warasohotse. Turakubona vuba!',
-                                icon: 'success',
-                                timer: 2000,
-                                showConfirmButton: false
-                            }).then(() => {
-                                window.location.href = 'index.html';
-                            });
-                        })
-                        .catch((error) => {
-                            console.error("Logout failed:", error);
-                            Swal.fire('Ikibazo!', 'Byanze gusohoka. Gerageza nanone.', 'error');
-                        });
-                }
-            });
-        }
-
-        // Auth & Real Data
+        // --- AUTH & DATA ---
         onAuthStateChanged(auth, (user) => {
             if (!user) {
                 window.location.replace("auth.html");
                 return;
             }
 
-            // Real name from Firebase (displayName or email fallback)
-            const name = user.displayName?.split(" ")[0] || user.email?.split("@")[0] || "User";
+            const name = user.displayName?.split(" ")[0] || "User";
             document.getElementById("user-firstname").textContent = name;
 
-            const avatar = user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0062ff&color=fff`;
-            document.getElementById("nav-avatar").src = avatar;
-
-            // Profile Data
+            // Load Stats
             onSnapshot(doc(db, "profiles", user.uid), (docSnap) => {
                 if (docSnap.exists()) {
                     const data = docSnap.data();
-
                     document.getElementById("quiz-progress").textContent = data.quizProgress || "0%";
                     document.getElementById("lessons-completed").textContent = data.lessonsCompleted || "0";
                     document.getElementById("mentor-connections").textContent = data.mentorConnections || "0";
                     document.getElementById("job-applications").textContent = data.jobApplications || "0";
-
-                    // Show Admin Button if user is admin
-                    if (data.isAdmin === true) {
-                        document.getElementById("adminBtn").classList.remove("d-none");
-                    }
+                    if (data.isAdmin) document.getElementById("adminBtn").classList.remove("d-none");
                 }
             });
 
-            // Notification Count
-            const notifQ = query(
-                collection(db, "notifications"),
-                where("userId", "==", user.uid),
-                where("read", "==", false)
-            );
-            onSnapshot(notifQ, (snap) => {
-                const count = snap.size;
-                const badge = document.getElementById("notif-count");
-                if (count > 0) {
-                    badge.textContent = count > 9 ? "9+" : count;
-                    badge.classList.remove("d-none");
-                } else {
-                    badge.classList.add("d-none");
-                }
-            });
+            // Load Blogs
+            loadBlogs();
+            
+            // Load Activity
+            loadActivity(user.uid);
+        });
 
-            // Recent Activity (last 5)
-            const activityQ = query(
-                collection(db, "user_activity"),
-                where("userId", "==", user.uid),
-                orderBy("timestamp", "desc"),
-                limit(5)
-            );
-            onSnapshot(activityQ, (snap) => {
-                const container = document.getElementById("recent-activity");
-                container.innerHTML = "";
-                if (snap.empty) {
-                    container.innerHTML = '<p class="text-center text-muted py-4">No recent activity yet.</p>';
-                    return;
-                }
+        async function loadBlogs() {
+            const container = document.getElementById("blog-container");
+            const q = query(collection(db, "blogs"), orderBy("createdAt", "desc"), limit(3));
+            const snap = await getDocs(q);
+            container.innerHTML = "";
+            snap.forEach(doc => {
+                const b = doc.data();
+                container.innerHTML += `
+                    <div class="col-md-4">
+                        <div class="blog-card">
+                            <img src="${b.image || 'https://via.placeholder.com/400x200'}" class="w-100" style="height:150px; object-fit:cover;">
+                            <div class="p-3">
+                                <h6 class="fw-bold">${b.title}</h6>
+                                <p class="small text-muted">${b.category || 'Health'}</p>
+                                <a href="blog-view.html?id=${doc.id}" class="btn btn-sm btn-link p-0 fw-bold text-decoration-none">Read Post →</a>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        async function loadActivity(uid) {
+            const actContainer = document.getElementById("recent-activity");
+            const q = query(collection(db, "user_activity"), where("userId", "==", uid), orderBy("timestamp", "desc"), limit(5));
+            onSnapshot(q, (snap) => {
+                actContainer.innerHTML = "";
+                if (snap.empty) { actContainer.innerHTML = "<p class='text-center text-muted'>No recent activity.</p>"; return; }
                 snap.forEach(doc => {
                     const act = doc.data();
-                    container.innerHTML += `
-                        <div class="activity-item list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <strong>${act.action || "Activity"}</strong>
-                                <small class="text-muted d-block">${act.details || ""}</small>
-                            </div>
-                            <small class="text-muted">${new Date(act.timestamp?.toDate()).toLocaleString()}</small>
+                    actContainer.innerHTML += `
+                        <div class="activity-item d-flex justify-content-between">
+                            <span>${act.action}</span>
+                            <small class="text-muted">${new Date(act.timestamp?.toDate()).toLocaleDateString()}</small>
                         </div>`;
                 });
             });
-        });
+        }
     </script>
 </body>
 </html>
