@@ -38,11 +38,15 @@
         footer { background: var(--dark); color: white; padding: 60px 0 30px; margin-top: 80px; }
         .social-icons a { font-size: 1.8rem; color: white; margin: 0 16px; transition: all 0.3s; }
         .social-icons a:hover { color: var(--primary); transform: translateY(-4px); }
+        
+        /* Kurinda ko page yishitinga uwinjiye akimara kuza */
+        #main-wrapper { opacity: 0; transition: opacity 0.3s ease; }
+        .auth-checked #main-wrapper { opacity: 1; }
     </style>
 </head>
 <body>
 
-    <!-- Top Bar -->
+<div id="main-wrapper">
     <nav class="top-bar d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-3">
             <img src="icons/icon-192.png" alt="Baho Health Hub Logo" width="42">
@@ -55,7 +59,6 @@
         </div>
     </nav>
 
-    <!-- Language Switcher -->
     <div class="lang-switcher">
         <div class="btn-group shadow rounded-pill overflow-hidden">
             <button class="btn btn-sm px-3 fw-bold lang-btn active" data-lang="en" onclick="switchLanguage('en')">EN</button>
@@ -64,7 +67,6 @@
         </div>
     </div>
 
-    <!-- Hero -->
     <section class="hero">
         <div class="container position-relative">
             <h1 class="display-4 fw-bold mb-4" data-en="Your Health Hub" data-rw="Health Hub yawe" data-fr="Votre Centre de Santé">
@@ -92,14 +94,12 @@
         </div>
     </section>
 
-    <!-- Features -->
     <section class="container my-5 py-5">
         <h2 class="text-center fw-bold mb-5" data-en="What You Get with Baho Health Hub" data-rw="Ibyo Uhabwa na Baho Health Hub" data-fr="Ce que vous obtenez avec Baho Health Hub">
             What You Get with Baho Health Hub
         </h2>
 
         <div class="row g-4">
-            <!-- Free Education & Quizzes (requires login) -->
             <div class="col-md-6 col-lg-3">
                 <div class="feature-card text-center p-5">
                     <i class="fas fa-graduation-cap fa-4x text-primary mb-4"></i>
@@ -115,7 +115,6 @@
                 </div>
             </div>
 
-            <!-- Verified Mentors (requires login) -->
             <div class="col-md-6 col-lg-3">
                 <div class="feature-card text-center p-5">
                     <i class="fas fa-user-md fa-4x text-success mb-4"></i>
@@ -131,7 +130,6 @@
                 </div>
             </div>
 
-            <!-- Medical Tools (no login required) -->
             <div class="col-md-6 col-lg-3">
                 <div class="feature-card text-center p-5">
                     <i class="fas fa-tools fa-4x text-primary mb-4"></i>
@@ -147,7 +145,6 @@
                 </div>
             </div>
 
-            <!-- Health Jobs & Careers (requires login) -->
             <div class="col-md-6 col-lg-3">
                 <div class="feature-card text-center p-5">
                     <i class="fas fa-briefcase fa-4x text-warning mb-4"></i>
@@ -165,7 +162,6 @@
         </div>
     </section>
 
-    <!-- Final CTA -->
     <section class="bg-primary text-white py-5 text-center">
         <div class="container">
             <h3 class="mb-4 fw-bold" data-en="Ready to Join the Health Hub?" data-rw="Witeguye Kwinjira muri Health Hub?" data-fr="Prêt à rejoindre le Health Hub ?">
@@ -182,7 +178,6 @@
         </div>
     </section>
 
-    <!-- Footer -->
     <footer>
         <div class="container">
             <div class="row text-center text-md-start">
@@ -221,8 +216,36 @@
             <p class="text-center small mb-0">© 2026 Baho Health Hub. All rights reserved.</p>
         </div>
     </footer>
+</div>
 
-    <!-- Language Switcher Script -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+            authDomain: "baho-app-123.firebaseapp.com",
+            projectId: "baho-app-123",
+            storageBucket: "baho-app-123.firebasestorage.app",
+            messagingSenderId: "539661717588",
+            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // GENZURA NIBA UMUNTU YINJIYE (AUTO-REDIRECT)
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // Niba uwinjiye ahari, hita umwohereza kuri dashboard
+                window.location.href = "dashboard.html";
+            } else {
+                // Niba nta muntu winjiye, erekana iyi page neza
+                document.body.classList.add('auth-checked');
+            }
+        });
+    </script>
+
     <script>
         function switchLanguage(lang) {
             document.querySelectorAll('.lang-btn').forEach(btn => {
@@ -246,7 +269,6 @@
         });
     </script>
 
-    <!-- Service Worker Registration -->
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function() {
@@ -257,28 +279,23 @@
       }
     </script>
 
-    <!-- Login Required Buttons Logic -->
     <script>
-        // Placeholder auth check (replace with real Firebase later)
-        const isLoggedIn = localStorage.getItem('baho_logged_in') === 'true';
-
         document.querySelectorAll('.login-required').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                if (!isLoggedIn) {
-                    e.preventDefault();
-                    Swal.fire({
-                        title: 'Sign In Required',
-                        text: 'You need to sign in to access this feature.',
-                        icon: 'info',
-                        showCancelButton: true,
-                        confirmButtonText: 'Sign In Now',
-                        cancelButtonText: 'Cancel'
-                    }).then(result => {
-                        if (result.isConfirmed) {
-                            window.location.href = 'auth.html';
-                        }
-                    });
-                }
+                // Iyi script izaba ikora igihe Firebase auth itararengura umuntu (niba session yararangiye)
+                e.preventDefault();
+                Swal.fire({
+                    title: 'Sign In Required',
+                    text: 'You need to sign in to access this feature.',
+                    icon: 'info',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sign In Now',
+                    cancelButtonText: 'Cancel'
+                }).then(result => {
+                    if (result.isConfirmed) {
+                        window.location.href = 'auth.html';
+                    }
+                });
             });
         });
     </script>
