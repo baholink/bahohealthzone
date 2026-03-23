@@ -3,89 +3,144 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Baho Hub | Professional Editor</title>
+    <title>Baho Hub | Professional Publishing Studio</title>
     <link rel="icon" href="icons/icon-192.png" type="image/png">
-    
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #fcfcfd; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; color: #1e293b; }
         
-        .editor-container { max-width: 900px; margin: 0 auto; background: white; min-height: 100vh; }
+        .editor-wrapper { max-width: 1100px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; background: white; border-right: 1px solid #e2e8f0; border-left: 1px solid #e2e8f0; }
         
-        /* Toolbar Styling */
-        .rich-toolbar { position: sticky; top: 65px; background: white; border-bottom: 1px solid #f1f5f9; z-index: 90; display: flex; gap: 10px; padding: 10px 20px; }
-        .tool-btn { width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; border-radius: 8px; color: #64748b; transition: 0.2s; border: 1px solid transparent; }
-        .tool-btn:hover { background: #f1f5f9; color: #2563eb; border-color: #e2e8f0; }
+        /* MS Word Style Toolbar */
+        .word-toolbar { position: sticky; top: 0; z-index: 100; background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .t-group { display: flex; gap: 4px; border-right: 2px solid #f1f5f9; padding-right: 8px; margin-right: 4px; }
+        .t-btn { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 6px; color: #475569; transition: all 0.2s; border: 1px solid transparent; cursor: pointer; }
+        .t-btn:hover { background: #eff6ff; color: #2563eb; border-color: #dbeafe; }
+        .t-btn.active { background: #2563eb; color: white; }
 
-        /* Area aho wandikira (Editable Div) */
-        #editor-body { width: 100%; min-height: 400px; padding: 20px; font-size: 1.1rem; line-height: 1.8; color: #334155; outline: none; border: none; }
-        #editor-body:empty:before { content: attr(placeholder); color: #cbd5e1; }
+        /* Writing Surface */
+        #editor-canvas { flex: 1; padding: 40px 60px; outline: none; font-size: 1.15rem; line-height: 1.8; color: #334155; min-height: 600px; }
+        #editor-canvas:empty:before { content: "Start typing your professional medical insight..."; color: #cbd5e1; }
         
-        /* Styling links and hashtags inside editor */
-        .content-link { color: #2563eb; text-decoration: underline; }
-        .content-hashtag { color: #059669; font-weight: 700; }
+        /* Preview Modal */
+        #preview-modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(8px); z-index: 200; overflow-y: auto; padding: 40px 20px; }
 
-        @media (max-width: 768px) { .rich-toolbar { overflow-x: auto; white-space: nowrap; } }
+        @media (max-width: 768px) {
+            #editor-canvas { padding: 20px; }
+            .t-group { border-right: none; }
+            .word-toolbar { top: 0; overflow-x: auto; flex-wrap: nowrap; }
+        }
     </style>
 </head>
 <body>
 
-    <div class="editor-container shadow-sm">
-        <header class="sticky top-0 bg-white/90 backdrop-blur-md border-b border-slate-100 px-6 py-4 flex items-center justify-between z-[100]">
+    <div class="editor-wrapper shadow-2xl">
+        <div class="px-6 py-4 flex items-center justify-between border-b border-slate-100 bg-slate-50">
             <div class="flex items-center gap-3">
-                <img src="icons/icon-192.png" class="w-9 h-9 rounded-xl shadow-sm">
-                <h1 class="font-extrabold text-sm tracking-tight hidden sm:block">BAHO <span class="text-blue-600">EDITOR PRO</span></h1>
+                <img src="icons/icon-192.png" class="w-10 h-10 rounded-2xl shadow-sm border-2 border-white">
+                <div>
+                    <h1 class="font-black text-xs tracking-widest text-slate-800 uppercase">BAHO HUB STUDIO</h1>
+                    <p class="text-[9px] font-bold text-blue-600 uppercase tracking-tighter">Professional Content Engine</p>
+                </div>
             </div>
-            <div class="flex items-center gap-3">
-                <button onclick="saveAsDraft()" class="text-xs font-bold text-slate-500 px-3 py-2 hover:bg-slate-50 rounded-lg">DRAFT</button>
-                <button id="btn-publish" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl text-xs font-black shadow-lg shadow-blue-100 transition-all">
-                    PUBLISH NOW
+            <div class="flex gap-3">
+                <button onclick="togglePreview()" class="px-5 py-2.5 rounded-xl border-2 border-slate-200 text-xs font-black text-slate-600 hover:bg-white transition-all">PREVIEW</button>
+                <button id="btn-publish" class="bg-blue-600 hover:bg-blue-700 text-white px-7 py-2.5 rounded-xl text-xs font-black shadow-lg shadow-blue-100 transition-all">
+                    PUBLISH <i class="fas fa-rocket ms-2"></i>
                 </button>
             </div>
-        </header>
-
-        <div class="rich-toolbar shadow-sm">
-            <button class="tool-btn" onclick="execCmd('bold')" title="Bold"><i class="fas fa-bold"></i></button>
-            <button class="tool-btn" onclick="execCmd('italic')" title="Italic"><i class="fas fa-italic"></i></button>
-            <button class="tool-btn" onclick="execCmd('insertUnorderedList')" title="List"><i class="fas fa-list-ul"></i></button>
-            <button class="tool-btn" onclick="execCmd('formatBlock', 'h3')" title="Heading"><i class="fas fa-heading"></i></button>
-            <button class="tool-btn" onclick="insertLink()" title="Add Link"><i class="fas fa-link"></i></button>
-            <div class="w-[1px] h-6 bg-slate-200 mx-2"></div>
-            <button class="tool-btn" onclick="execCmd('undo')"><i class="fas fa-undo"></i></button>
-            <button class="tool-btn" onclick="execCmd('redo')"><i class="fas fa-redo"></i></button>
         </div>
 
-        <main class="p-6 md:p-12">
-            <input type="text" id="post-title" placeholder="Umutwe w'inkuru..." 
-                class="w-full text-4xl font-black border-none outline-none placeholder:text-slate-200 text-slate-900 mb-6">
+        <div class="word-toolbar shadow-sm">
+            <div class="t-group">
+                <button class="t-btn" onclick="exec('undo')"><i class="fas fa-undo"></i></button>
+                <button class="t-btn" onclick="exec('redo')"><i class="fas fa-redo"></i></button>
+            </div>
+            <div class="t-group">
+                <button class="t-btn" onclick="exec('bold')"><i class="fas fa-bold"></i></button>
+                <button class="t-btn" onclick="exec('italic')"><i class="fas fa-italic"></i></button>
+                <button class="t-btn" onclick="exec('underline')"><i class="fas fa-underline"></i></button>
+                <button class="t-btn" onclick="exec('strikeThrough')"><i class="fas fa-strikethrough"></i></button>
+            </div>
+            <div class="t-group">
+                <button class="t-btn" onclick="exec('justifyLeft')"><i class="fas fa-align-left"></i></button>
+                <button class="t-btn" onclick="exec('justifyCenter')"><i class="fas fa-align-center"></i></button>
+                <button class="t-btn" onclick="exec('justifyFull')"><i class="fas fa-align-justify"></i></button>
+            </div>
+            <div class="t-group">
+                <button class="t-btn" onclick="exec('insertUnorderedList')"><i class="fas fa-list-ul"></i></button>
+                <button class="t-btn" onclick="exec('insertOrderedList')"><i class="fas fa-list-ol"></i></button>
+            </div>
+            <div class="t-group">
+                <button class="t-btn" onclick="addLink()"><i class="fas fa-link"></i></button>
+                <button class="t-btn" onclick="exec('removeFormat')"><i class="fas fa-eraser"></i></button>
+            </div>
+            <select onchange="exec('foreColor', this.value)" class="bg-transparent text-xs font-bold text-slate-500 outline-none cursor-pointer">
+                <option value="#1e293b">Black Text</option>
+                <option value="#2563eb">Blue Text</option>
+                <option value="#dc2626">Red Accent</option>
+                <option value="#059669">Green Success</option>
+            </select>
+        </div>
+
+        <div class="p-8 pb-0">
+            <input type="text" id="post-title" placeholder="Enter a Compelling Headline..." 
+                class="w-full text-4xl md:text-5xl font-black border-none outline-none placeholder:text-slate-200 text-slate-900 mb-8 tracking-tight leading-tight">
             
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-                <div class="bg-slate-50 p-4 rounded-2xl">
-                    <label class="block text-[10px] font-black text-slate-400 uppercase mb-1">Icyiciro (Category)</label>
-                    <select id="post-category" class="w-full bg-transparent border-none outline-none font-bold text-slate-700 text-sm">
-                        <option value="Health Tips">Health Tips</option>
-                        <option value="Nutrition">Nutrition</option>
-                        <option value="Sexual Health">Sexual Health</option>
-                        <option value="Mental Health">Mental Health</option>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-slate-50 rounded-3xl border border-slate-100 mb-8">
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase mb-2 ml-1">Specialized Category</label>
+                    <select id="post-category" class="w-full bg-white p-3 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 outline-none focus:border-blue-500">
+                        <option value="Clinical Medicine">Clinical Medicine</option>
+                        <option value="Mental Wellness">Mental Wellness</option>
+                        <option value="Public Health Policy">Public Health Policy</option>
+                        <option value="Reproductive Health">Reproductive Health</option>
+                        <option value="Pediatrics & Child Care">Pediatrics & Child Care</option>
+                        <option value="Nutritional Science">Nutritional Science</option>
+                        <option value="Pharmacy & Drugs">Pharmacy & Drugs</option>
                     </select>
                 </div>
-                <div class="bg-slate-50 p-4 rounded-2xl">
-                    <label class="block text-[10px] font-black text-slate-400 uppercase mb-1">Ifoto y'inyuma (URL Link)</label>
-                    <input type="text" id="img-url" placeholder="https://..." class="w-full bg-transparent border-none outline-none font-bold text-blue-600 text-sm">
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase mb-2 ml-1">Featured Cover URL</label>
+                    <input type="text" id="img-url" placeholder="Paste high-quality image link..." 
+                        class="w-full bg-white p-3 rounded-xl border border-slate-200 text-sm font-bold text-blue-600 outline-none focus:border-blue-500">
                 </div>
             </div>
+        </div>
 
-            <div id="editor-body" contenteditable="true" placeholder="Andika inkuru yawe hano, shyiramo ama-links na hashtags..."></div>
-        </main>
+        <div id="editor-canvas" contenteditable="true"></div>
 
-        <footer class="p-4 border-t bg-slate-50 flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-            <div>Character Count: <span id="char-count">0</span></div>
-            <div id="save-indicator" class="text-blue-500 hidden">Auto-saved to draft</div>
+        <footer class="p-6 border-t bg-slate-50 flex items-center justify-between">
+            <div class="flex gap-6 text-[10px] font-black text-slate-400 uppercase">
+                <span>Words: <span id="word-count" class="text-slate-800">0</span></span>
+                <span>Character: <span id="char-count" class="text-slate-800">0</span></span>
+                <span id="save-msg" class="text-blue-500 italic lowercase hidden">Saving to drafts...</span>
+            </div>
+            <div class="flex gap-2">
+                <span class="text-[10px] font-black bg-blue-100 text-blue-700 px-3 py-1 rounded-md">#Professional</span>
+                <span class="text-[10px] font-black bg-slate-200 text-slate-600 px-3 py-1 rounded-md">BAHO HUB</span>
+            </div>
         </footer>
+    </div>
+
+    <div id="preview-modal">
+        <div class="max-w-3xl mx-auto bg-white rounded-[40px] overflow-hidden shadow-2xl">
+            <div class="h-64 w-full bg-slate-200 relative">
+                <img id="preview-img" src="" class="w-full h-full object-cover">
+                <button onclick="togglePreview()" class="absolute top-6 right-6 w-12 h-12 bg-black/50 backdrop-blur-md text-white rounded-2xl flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-10">
+                <span id="preview-cat" class="text-xs font-black bg-blue-600 text-white px-4 py-1.5 rounded-full uppercase tracking-widest">Category</span>
+                <h1 id="preview-title" class="text-4xl font-black mt-6 mb-8 text-slate-900 leading-tight">Title Goes Here</h1>
+                <div id="preview-body" class="prose prose-slate max-w-none text-slate-700 text-lg leading-relaxed">
+                    Content...
+                </div>
+            </div>
+        </div>
     </div>
 
     <script type="module">
@@ -93,7 +148,6 @@
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, collection, addDoc, serverTimestamp, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-        // Firebase Config (Uzakoresha iyawe)
         const firebaseConfig = {
             apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
             authDomain: "bahohealthzone-6b910.firebaseapp.com",
@@ -107,110 +161,106 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        let myProfile = null;
+        let userProfile = null;
 
-        // Rich Text Commands
-        window.execCmd = (cmd, val = null) => {
+        // Editor Functions
+        window.exec = (cmd, val = null) => {
             document.execCommand(cmd, false, val);
-            document.getElementById('editor-body').focus();
+            document.getElementById('editor-canvas').focus();
         };
 
-        window.insertLink = () => {
-            const url = prompt("Shyiramo URL (Link):", "https://");
-            if(url) execCmd('createLink', url);
+        window.addLink = () => {
+            const url = prompt("Insert Link (include https://):");
+            if(url) exec('createLink', url);
         };
 
-        // Auto-Format Links and Hashtags while typing (Optional feature for visual aid)
-        document.getElementById('editor-body').addEventListener('input', () => {
-            document.getElementById('char-count').innerText = document.getElementById('editor-body').innerText.length;
+        // Modal Logic
+        window.togglePreview = () => {
+            const modal = document.getElementById('preview-modal');
+            if(modal.style.display === 'block') {
+                modal.style.display = 'none';
+            } else {
+                document.getElementById('preview-title').innerText = document.getElementById('post-title').value || 'Untitled Article';
+                document.getElementById('preview-cat').innerText = document.getElementById('post-category').value;
+                document.getElementById('preview-body').innerHTML = document.getElementById('editor-canvas').innerHTML || 'No content yet...';
+                document.getElementById('preview-img').src = document.getElementById('img-url').value || 'https://via.placeholder.com/800x400';
+                modal.style.display = 'block';
+            }
+        };
+
+        // Stats & AutoSave
+        const editor = document.getElementById('editor-canvas');
+        editor.addEventListener('input', () => {
+            const text = editor.innerText;
+            document.getElementById('char-count').innerText = text.length;
+            document.getElementById('word-count').innerText = text.trim() ? text.trim().split(/\s+/).length : 0;
+            saveDraftLocally();
         });
 
-        // Function yo guhindura Text ibe HTML ifatika (Linkable)
-        function formatFinalContent(html) {
-            // Regex to find links and hashtags
-            let formatted = html.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" class="text-blue-600 underline">$1</a>');
-            formatted = formatted.replace(/(^|\s)#(\w+)/g, '$1<span class="text-green-600 font-bold">#$2</span>');
-            return formatted;
+        function saveDraftLocally() {
+            const draft = {
+                title: document.getElementById('post-title').value,
+                content: editor.innerHTML,
+                image: document.getElementById('img-url').value
+            };
+            localStorage.setItem('baho_pro_draft', JSON.stringify(draft));
         }
 
         onAuthStateChanged(auth, async (user) => {
-            if (user) {
+            if(user) {
                 const snap = await getDoc(doc(db, "profiles", user.uid));
-                myProfile = snap.exists() ? snap.data() : { name: user.email, role: 'user' };
-                loadDraft();
+                userProfile = snap.exists() ? snap.data() : { name: user.displayName, role: 'user' };
+                // Load draft
+                const saved = localStorage.getItem('baho_pro_draft');
+                if(saved) {
+                    const d = JSON.parse(saved);
+                    document.getElementById('post-title').value = d.title || '';
+                    editor.innerHTML = d.content || '';
+                    document.getElementById('img-url').value = d.image || '';
+                }
             } else { location.href = "auth.html"; }
         });
 
-        // Save/Load Draft
-        window.saveAsDraft = () => {
-            const draft = {
-                title: document.getElementById('post-title').value,
-                body: document.getElementById('editor-body').innerHTML,
-                img: document.getElementById('img-url').value,
-                cat: document.getElementById('post-category').value
-            };
-            localStorage.setItem('baho_pro_draft', JSON.stringify(draft));
-            const indicator = document.getElementById('save-indicator');
-            indicator.classList.remove('hidden');
-            setTimeout(() => indicator.classList.add('hidden'), 2000);
-        };
-
-        function loadDraft() {
-            const saved = localStorage.getItem('baho_pro_draft');
-            if(saved) {
-                const d = JSON.parse(saved);
-                document.getElementById('post-title').value = d.title || '';
-                document.getElementById('editor-body').innerHTML = d.body || '';
-                document.getElementById('img-url').value = d.img || '';
-                document.getElementById('post-category').value = d.cat || 'Health Tips';
-            }
-        }
-
-        // Publish
+        // Publish to Firebase
         document.getElementById('btn-publish').onclick = async () => {
             const title = document.getElementById('post-title').value.trim();
-            const rawBody = document.getElementById('editor-body').innerHTML;
+            const content = editor.innerHTML;
             const category = document.getElementById('post-category').value;
             const image = document.getElementById('img-url').value.trim();
 
-            if(!title || rawBody.length < 20) {
-                return Swal.fire('Error', 'Inkuru yawe ni ngufi cyane cyangwa nta mutwe ifite.', 'warning');
+            if(!title || editor.innerText.length < 50) {
+                return Swal.fire('Wait!', 'A professional article needs a title and at least 50 characters of content.', 'warning');
             }
 
             const btn = document.getElementById('btn-publish');
             btn.disabled = true;
-            btn.innerText = "PUBLISHING...";
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>';
 
             try {
-                // Gutunganya inkuru ngo links zifunguke
-                const finalContent = formatFinalContent(rawBody);
-                const isMentor = myProfile.role !== 'user';
-                const col = isMentor ? "health_education" : "posts";
+                // Link detection logic
+                let finalHtml = content.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" class="text-blue-600 underline">$1</a>');
+                finalHtml = finalHtml.replace(/(^|\s)#(\w+)/g, '$1<span class="text-blue-600 font-bold">#$2</span>');
+
+                const col = userProfile.role !== 'user' ? "health_education" : "posts";
 
                 await addDoc(collection(db, col), {
                     userId: auth.currentUser.uid,
-                    title, 
-                    content: finalContent, 
-                    category, 
-                    image,
-                    authorName: myProfile.name,
-                    authorRole: myProfile.role,
+                    title, content: finalHtml, category, image,
+                    authorName: userProfile.name,
+                    authorRole: userProfile.role,
                     createdAt: serverTimestamp(),
                     views: 0, likes: 0
                 });
 
                 localStorage.removeItem('baho_pro_draft');
-                await Swal.fire('Byagenze neza!', 'Inkuru yawe yashyizwe hanze.', 'success');
+                await Swal.fire('Congratulations!', 'Your article is now live!', 'success');
                 location.href = "feed.html";
             } catch (e) {
                 btn.disabled = false;
-                btn.innerText = "PUBLISH NOW";
+                btn.innerHTML = 'PUBLISH';
                 Swal.fire('Error', e.message, 'error');
             }
         };
-
-        // Auto-save buri segonda 30
-        setInterval(saveAsDraft, 30000);
     </script>
 </body>
 </html>
