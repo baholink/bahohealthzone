@@ -127,13 +127,16 @@
         </div>
     </section>
 
-    <section class="container mb-5">
+   <section class="container mb-5">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h5 class="fw-bold">Recent Stories & Blogs</h5>
-            <a href="feed.html" class="text-primary text-decoration-none fw-bold">View All →</a>
+            <h5 class="fw-bold"><i class="fas fa-newspaper text-primary me-2"></i>Recent Stories & Insights</h5>
+            <a href="feed.html" class="text-primary text-decoration-none fw-bold small">View All Feed →</a>
         </div>
         <div id="blog-feed" class="row g-4">
-            <div class="text-center text-muted py-4">Loading blogs...</div>
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2 text-muted">Fetching latest blog...</p>
+            </div>
         </div>
     </section>
 
@@ -231,33 +234,57 @@
             loadBlogs();
         });
 
-        async function loadBlogs() {
-            const feed = document.getElementById("blog-feed");
+      async function loadBlogs() {
+            const feedContainer = document.getElementById("blog-feed");
+            
             try {
-                const q = query(collection(db, "blogs"), orderBy("createdAt", "desc"), limit(3));
-                const snap = await getDocs(q);
-                feed.innerHTML = "";
-                if (snap.empty) {
-                    feed.innerHTML = "<p class='text-center text-muted'>No blogs yet.</p>";
-                    return;
-                }
-                snap.forEach(doc => {
-                    const b = doc.data();
-                    feed.innerHTML += `
-                        <div class="col-md-4">
-                            <div class="card border-0 shadow-sm h-100 overflow-hidden" style="border-radius:15px;">
-                                <img src="${b.image || 'https://via.placeholder.com/400x200'}" class="card-img-top" style="height:160px; object-fit:cover;">
-                                <div class="card-body">
-                                    <h6 class="fw-bold">${b.title}</h6>
-                                    <p class="small text-muted mb-3">${b.summary || 'Click to read more...'}</p>
-                                    <a href="blog-view.html?id=${doc.id}" class="btn btn-sm btn-link p-0 text-decoration-none fw-bold">Read Post →</a>
-                                </div>
-                            </div>
-                        </div>`;
-                });
-            } catch (e) { feed.innerHTML = "Error loading blogs."; }
-        }
+                // Turasoma mu kigega cya 'health_education' kuko ariho hari inkuru zanditse kinyamwuga
+                const q = query(collection(db, "health_education"), orderBy("createdAt", "desc"), limit(3));
+                
+                onSnapshot(q, (snap) => {
+                    feedContainer.innerHTML = ""; // Kuraho loader
+                    
+                    if (snap.empty) {
+                        feedContainer.innerHTML = `
+                            <div class="col-12 text-center py-4">
+                                <p class="text-muted">No stories available at the moment.</p>
+                            </div>`;
+                        return;
+                    }
 
+                    snap.forEach(doc => {
+                        const post = doc.data();
+                        const postId = doc.id;
+                        
+                        // Gukora amagambo make (Excerpt) kugira ngo box itaba ndende cyane
+                        const tempDiv = document.createElement('div');
+                        tempDiv.innerHTML = post.content || post.description || "";
+                        const excerpt = tempDiv.innerText.substring(0, 100) + "...";
+
+                        feedContainer.innerHTML += `
+                            <div class="col-md-4">
+                                <div class="card border-0 shadow-sm h-100 overflow-hidden" style="border-radius:20px; transition: 0.3s;">
+                                    <div style="position: relative;">
+                                        <img src="${post.image || 'https://via.placeholder.com/400x220'}" class="card-img-top" style="height:180px; object-fit:cover;">
+                                        <span class="badge bg-primary position-absolute top-0 end-0 m-3 shadow-sm" style="font-size: 10px;">${post.category || 'Health'}</span>
+                                    </div>
+                                    <div class="card-body d-flex flex-column">
+                                        <h6 class="fw-bold mb-2 text-dark" style="line-height:1.4; height: 45px; overflow: hidden;">${post.title}</h6>
+                                        <p class="small text-muted mb-3" style="font-size: 13px;">${excerpt}</p>
+                                        <div class="mt-auto d-flex justify-content-between align-items-center">
+                                            <a href="details.html?id=${postId}&col=health_education" class="btn btn-sm btn-link p-0 text-decoration-none fw-bold text-primary">Read More →</a>
+                                            <small class="text-muted" style="font-size:11px;"><i class="far fa-heart"></i> ${post.likes || 0}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>`;
+                    });
+                });
+            } catch (error) {
+                console.error("Error loading blogs:", error);
+                feedContainer.innerHTML = "<p class='text-center text-danger'>Failed to load stories.</p>";
+            }
+        }
         async function loadActivities(uid) {
             const container = document.getElementById("recent-activity");
             const q = query(collection(db, "user_activity"), where("userId", "==", uid), orderBy("timestamp", "desc"), limit(5));
