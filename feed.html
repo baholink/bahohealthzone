@@ -3,101 +3,134 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Baho Hub | Master Feed</title>
+    <title>Baho Hub | Official Magazine Feed</title>
     <link rel="icon" href="icons/icon-192.png" type="image/png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
-        body { background: #f8fafc; font-family: 'Plus Jakarta Sans', sans-serif; color: #1e293b; }
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
         
-        /* Header Glassmorphism */
-        .header-app { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 1000; border-bottom: 1px solid #e2e8f0; }
+        :root { --primary: #2563eb; --slate-900: #0f172a; --slate-600: #475569; --bg: #f8fafc; }
+        body { background: var(--bg); font-family: 'Plus Jakarta Sans', sans-serif; color: var(--slate-900); }
+
+        /* Header & Nav */
+        .master-header { background: rgba(255,255,255,0.9); backdrop-filter: blur(15px); position: sticky; top: 0; z-index: 1000; border-bottom: 1px solid #e2e8f0; }
+        .nav-link-custom { font-weight: 700; color: var(--slate-600); font-size: 14px; padding: 8px 16px; border-radius: 50px; transition: 0.3s; text-decoration: none; }
+        .nav-link-custom:hover, .nav-link-custom.active { background: var(--primary); color: white; }
+
+        /* Marquee Alert */
+        .trending-bar { background: var(--slate-900); color: white; py: 8px; font-size: 13px; font-weight: 600; }
+
+        /* News Box Styling */
+        .news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 30px; padding: 40px 0; }
+        .news-card { background: white; border-radius: 24px; border: 1px solid #f1f5f9; overflow: hidden; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: flex; flex-direction: column; height: 100%; position: relative; }
+        .news-card:hover { transform: translateY(-12px); box-shadow: 0 30px 60px -12px rgba(0,0,0,0.1); border-color: var(--primary); }
         
-        /* Time & Date Display */
-        #live-clock { font-size: 11px; font-weight: 800; color: #64748b; letter-spacing: 1px; }
+        .card-banner { position: relative; height: 230px; width: 100%; overflow: hidden; cursor: pointer; }
+        .card-banner img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
+        .news-card:hover .card-banner img { transform: scale(1.1); }
+        .category-tag { position: absolute; top: 15px; left: 15px; background: var(--primary); color: white; font-size: 10px; font-weight: 800; padding: 5px 15px; border-radius: 50px; text-transform: uppercase; }
 
-        /* Magazine Grid */
-        .news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 25px; padding: 25px 0; }
+        .card-content { padding: 25px; flex-grow: 1; display: flex; flex-direction: column; }
+        .post-title { font-size: 20px; font-weight: 800; line-height: 1.4; margin-bottom: 12px; cursor: pointer; color: var(--slate-900); }
+        .post-title:hover { color: var(--primary); }
+        .post-excerpt { color: var(--slate-600); font-size: 14px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 20px; }
 
-        /* The Box (Post Card) */
-        .news-box { background: white; border-radius: 24px; overflow: hidden; border: 1px solid #edf2f7; transition: 0.3s ease; display: flex; flex-direction: column; height: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
-        .news-box:hover { transform: translateY(-10px); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.08); border-color: #3b82f6; }
+        .read-more-btn { font-weight: 800; font-size: 13px; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 6px; margin-top: auto; }
 
-        .box-img { width: 100%; height: 210px; object-fit: cover; }
-        .box-body { padding: 22px; flex-grow: 1; display: flex; flex-direction: column; }
-        
-        .box-cat { font-size: 10px; font-weight: 900; color: #3b82f6; text-transform: uppercase; background: #eff6ff; padding: 4px 12px; border-radius: 50px; width: fit-content; margin-bottom: 12px; }
-        .box-title { font-size: 19px; font-weight: 800; line-height: 1.4; color: #0f172a; margin-bottom: 12px; height: 54px; overflow: hidden; }
-        .box-text { font-size: 14px; color: #64748b; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        /* Footer */
+        .main-footer { background: white; border-top: 1px solid #e2e8f0; padding: 60px 0 30px; margin-top: 80px; }
+        .footer-link { color: var(--slate-600); text-decoration: none; font-size: 14px; transition: 0.2s; display: block; margin-bottom: 10px; }
+        .footer-link:hover { color: var(--primary); padding-left: 5px; }
 
-        .box-footer { border-top: 1px solid #f1f5f9; padding-top: 15px; margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
-        .author-img { width: 30px; height: 30px; border-radius: 10px; object-fit: cover; }
+        /* FAB Add */
+        .fab-btn { position: fixed; bottom: 30px; right: 30px; width: 65px; height: 65px; background: var(--primary); color: white; border-radius: 22px; display: none; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 20px 40px rgba(37, 99, 235, 0.4); z-index: 1001; transition: 0.3s; }
+        .fab-btn:hover { transform: rotate(90deg); background: var(--slate-900); }
 
-        /* Admin Controls */
-        #admin-trending-btn { display: none; margin-left: 10px; }
-        .marquee-box { background: #0f172a; color: #f8fafc; padding: 8px 0; font-size: 13px; font-weight: 600; }
-
-        /* FAB */
-        .fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; background: #3b82f6; color: white; border-radius: 20px; display: none; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 15px 30px rgba(59, 130, 246, 0.4); z-index: 999; text-decoration: none; }
-
-        footer { background: white; padding: 40px 0; border-top: 1px solid #e2e8f0; margin-top: 50px; }
+        @media (max-width: 768px) { .news-grid { grid-template-columns: 1fr; padding: 20px; } }
     </style>
 </head>
 <body>
 
-    <header class="header-app">
-        <div class="container d-flex justify-content-between align-items-center py-2">
+    <nav class="master-header">
+        <div class="container d-flex justify-content-between align-items-center py-3">
             <div class="d-flex align-items-center gap-3">
-                <button id="back-btn" class="btn btn-light rounded-circle"><i class="fas fa-arrow-left"></i></button>
+                <button id="back-nav" class="btn btn-light rounded-circle shadow-sm"><i class="fas fa-chevron-left"></i></button>
                 <div>
-                    <h5 class="fw-black mb-0">BAHO <span class="text-primary">HUB</span></h5>
-                    <div id="live-clock">LOADING TIME...</div>
+                    <h4 class="fw-black mb-0 tracking-tighter">BAHO <span class="text-primary">HUB</span></h4>
+                    <small id="real-time-clock" class="text-muted fw-bold text-[10px]"></small>
                 </div>
             </div>
-            <div class="d-flex align-items-center gap-3">
-                <button id="admin-trending-btn" class="btn btn-dark btn-sm rounded-pill px-3" onclick="updateTrending()">SET TRENDING</button>
-                <a href="profile.html"><img id="user-pfp" src="" class="rounded-circle border" width="40" height="40"></a>
+            <div class="d-flex align-items-center gap-4">
+                <button id="admin-trending" class="btn btn-outline-danger btn-sm rounded-pill fw-bold d-none">ADMIN PANEL</button>
+                <a href="profile.html"><img id="user-avatar" src="" class="rounded-circle border-2 border-white shadow-sm" width="45" height="45"></a>
             </div>
         </div>
         
-        <div class="container py-2 overflow-x-auto d-flex gap-2 no-scrollbar border-top">
-            <button onclick="filterBy('all')" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">All</button>
-            <button onclick="filterBy('General Health')" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">General Health</button>
-            <button onclick="filterBy('Nutrition Tips')" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">Nutrition</button>
-            <button onclick="filterBy('Mental Wellness')" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">Mental</button>
-            <button onclick="filterBy('Medical Research')" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold">Research</button>
+        <div class="container border-top py-2 d-flex gap-2 overflow-auto no-scrollbar">
+            <a href="#" onclick="filterBy('all')" class="nav-link-custom active" id="cat-all">All Stories</a>
+            <a href="#" onclick="filterBy('General Health')" class="nav-link-custom">General Health</a>
+            <a href="#" onclick="filterBy('Nutrition Tips')" class="nav-link-custom">Nutrition</a>
+            <a href="#" onclick="filterBy('Mental Wellness')" class="nav-link-custom">Mental Health</a>
+            <a href="#" onclick="filterBy('Medical Research')" class="nav-link-custom">Research</a>
         </div>
-    </header>
+    </nav>
 
-    <div class="marquee-box">
-        <div class="container d-flex">
-            <span class="badge bg-primary me-3">TRENDING</span>
-            <marquee id="trending-text">Welcome to Baho Hub: Your professional health companion for 2026.</marquee>
+    <div class="trending-bar py-2">
+        <div class="container d-flex align-items-center">
+            <span class="badge bg-primary me-3">LATEST</span>
+            <marquee id="marquee-text" scrollamount="5">Welcome to the future of health education. Stay tuned for expert insights.</marquee>
         </div>
     </div>
 
     <div class="container">
-        <div class="news-grid" id="master-feed">
+        <div class="news-grid" id="main-feed-container">
             <div class="text-center w-100 py-5">
-                <div class="spinner-border text-primary" role="status"></div>
-                <p class="mt-2 fw-bold text-muted">Fetching latest insights...</p>
+                <div class="spinner-grow text-primary" role="status"></div>
+                <h6 class="mt-3 fw-bold">Compiling your magazine...</h6>
             </div>
         </div>
     </div>
 
-    <footer>
-        <div class="container text-center">
-            <img src="icons/icon-192.png" width="40" class="mb-3 grayscale opacity-50">
-            <p class="text-muted small fw-bold">© 2026 Baho Health Zone. All rights reserved.</p>
-            <div class="d-flex justify-content-center gap-4 text-slate-400">
-                <i class="fab fa-facebook"></i><i class="fab fa-instagram"></i><i class="fab fa-twitter"></i>
+    <footer class="main-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <h5 class="fw-black text-primary mb-4">BAHO HUB</h5>
+                    <p class="text-muted text-sm">Empowering Rwandans with professional medical insights and health education. Your health, our priority.</p>
+                    <div class="d-flex gap-3 mt-4">
+                        <a href="#" class="btn btn-sm btn-light rounded-circle"><i class="fab fa-facebook-f text-primary"></i></a>
+                        <a href="#" class="btn btn-sm btn-light rounded-circle"><i class="fab fa-twitter text-info"></i></a>
+                        <a href="#" class="btn btn-sm btn-light rounded-circle"><i class="fab fa-instagram text-danger"></i></a>
+                    </div>
+                </div>
+                <div class="col-md-2 offset-md-1">
+                    <h6 class="fw-bold mb-4">Quick Links</h6>
+                    <a href="dashboard.html" class="footer-link">Dashboard</a>
+                    <a href="feed.html" class="footer-link">Latest News</a>
+                    <a href="experts.html" class="footer-link">Our Experts</a>
+                </div>
+                <div class="col-md-2">
+                    <h6 class="fw-bold mb-4">Support</h6>
+                    <a href="#" class="footer-link">Contact Us</a>
+                    <a href="#" class="footer-link">Privacy Policy</a>
+                    <a href="#" class="footer-link">Terms of Use</a>
+                </div>
+                <div class="col-md-3">
+                    <h6 class="fw-bold mb-4">Newsletter</h6>
+                    <div class="input-group">
+                        <input type="text" class="form-control border-0 bg-light" placeholder="Email address">
+                        <button class="btn btn-primary"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
             </div>
+            <hr class="my-5 opacity-10">
+            <p class="text-center text-muted small fw-bold">© 2026 Baho Health Zone | Designed for Excellence</p>
         </div>
     </footer>
 
-    <a href="add-post.html" id="add-fab" class="fab"><i class="fas fa-plus"></i></a>
+    <a href="add-post.html" id="fab-add" class="fab-btn"><i class="fas fa-plus"></i></a>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
@@ -117,120 +150,132 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        let fullData = [];
+        let masterData = [];
 
-        // 1. CLOCK LOGIC
+        // LIVE CLOCK
         setInterval(() => {
-            const now = new Date();
-            document.getElementById('live-clock').innerText = now.toLocaleString('en-GB', { hour12: true });
+            document.getElementById('real-time-clock').innerText = new Date().toLocaleString();
         }, 1000);
 
-        // 2. AUTH & DYNAMIC NAV
+        // AUTH & NAVIGATION
         onAuthStateChanged(auth, async (user) => {
-            const backBtn = document.getElementById('back-btn');
-            if (user) {
-                const p = await getDoc(doc(db, "profiles", user.uid));
-                const userData = p.data();
-                document.getElementById('user-pfp').src = userData?.photoURL || `https://ui-avatars.com/api/?name=${user.email}`;
+            const back = document.getElementById('back-nav');
+            if(user) {
+                const snap = await getDoc(doc(db, "profiles", user.uid));
+                const data = snap.data();
+                document.getElementById('user-avatar').src = data?.photoURL || `https://ui-avatars.com/api/?name=${user.email}`;
                 
-                // Set Back Button to Dashboard
-                backBtn.onclick = () => location.href = "dashboard.html";
+                back.onclick = () => location.href = "dashboard.html";
                 
-                // Show Admin/Partner tools
-                const isAdmin = user.email === "rupaaime@gmail.com";
-                if(isAdmin) document.getElementById('admin-trending-btn').style.display = 'block';
-                if(isAdmin || userData?.role === 'partner') document.getElementById('add-fab').style.display = 'flex';
-
-                loadFeed();
-                loadTrending();
+                if(user.email === "rupaaime@gmail.com") {
+                    document.getElementById('admin-trending').classList.remove('d-none');
+                }
+                if(user.email === "rupaaime@gmail.com" || data?.role === "partner") {
+                    document.getElementById('fab-add').style.display = 'flex';
+                }
+                fetchMasterData();
+                fetchTrending();
             } else {
-                backBtn.onclick = () => location.href = "index.html";
+                back.onclick = () => location.href = "index.html";
                 location.href = "auth.html";
             }
         });
 
-        // 3. LOAD FEED (MASTER COMBINATION)
-        function loadFeed() {
+        // FETCH DATA (COMBINED)
+        function fetchMasterData() {
             const q1 = query(collection(db, "posts"), orderBy("createdAt", "desc"));
             const q2 = query(collection(db, "health_education"), orderBy("createdAt", "desc"));
 
-            onSnapshot(q1, (snap1) => {
-                onSnapshot(q2, (snap2) => {
-                    fullData = [];
-                    snap1.forEach(d => fullData.push({ id: d.id, ...d.data(), col: "posts" }));
-                    snap2.forEach(d => fullData.push({ id: d.id, ...d.data(), col: "health_education" }));
-                    fullData.sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-                    renderUI(fullData);
+            onSnapshot(q1, (s1) => {
+                onSnapshot(q2, (s2) => {
+                    masterData = [];
+                    s1.forEach(d => masterData.push({ id: d.id, ...d.data(), col: "posts" }));
+                    s2.forEach(d => masterData.push({ id: d.id, ...d.data(), col: "health_education" }));
+                    masterData.sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                    renderMagazine(masterData);
                 });
             });
         }
 
-        function renderUI(data) {
-            const feed = document.getElementById('master-feed');
-            feed.innerHTML = "";
-            data.forEach(item => {
-                const isLiked = item.likedBy?.includes(auth.currentUser.uid);
-                const tempDiv = document.createElement('div');
-                tempDiv.innerHTML = item.content || item.description || "";
-                const excerpt = tempDiv.innerText.substring(0, 130) + "...";
+        function renderMagazine(data) {
+            const grid = document.getElementById('main-feed-container');
+            grid.innerHTML = "";
+            
+            data.forEach(post => {
+                const isLiked = post.likedBy?.includes(auth.currentUser.uid);
+                const temp = document.createElement('div');
+                temp.innerHTML = post.content || post.description || "";
+                const excerpt = temp.innerText.slice(0, 140) + "...";
 
                 const card = document.createElement('div');
-                card.className = "news-box";
+                card.className = "news-card";
                 card.innerHTML = `
-                    <img src="${item.image || 'https://via.placeholder.com/500x300'}" class="box-img" onclick="location.href='details.html?id=${item.id}&col=${item.col}'">
-                    <div class="box-body">
-                        <span class="box-cat">${item.category || 'Community'}</span>
-                        <h3 class="box-title" onclick="location.href='details.html?id=${item.id}&col=${item.col}'">${item.title || 'Insight from Member'}</h3>
-                        <p class="box-text">${excerpt}</p>
+                    <div class="card-banner" onclick="viewDetails('${post.id}', '${post.col}')">
+                        <img src="${post.image || 'https://via.placeholder.com/600x400'}" alt="News">
+                        <span class="category-tag">${post.category || 'General'}</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="post-title" onclick="viewDetails('${post.id}', '${post.col}')">${post.title || 'Community Insight'}</h3>
+                        <p class="post-excerpt">${excerpt}</p>
                         
-                        <div class="box-footer">
-                            <div class="d-flex align-items-center gap-2">
-                                <img src="${item.authorPhoto || item.userPhoto || 'https://ui-avatars.com/api/?name=B'}" class="author-img">
-                                <small class="fw-bold text-muted">${item.authorName || item.userName || 'Member'}</small>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            <a href="#" onclick="viewDetails('${post.id}', '${post.col}')" class="read-more-btn">READ MORE <i class="fas fa-arrow-right"></i></a>
+                            <div class="d-flex align-items-center gap-3">
+                                <button onclick="handleLike('${post.id}', '${post.col}', ${isLiked})" class="btn p-0 border-0 ${isLiked ? 'text-danger' : 'text-muted'}">
+                                    <i class="${isLiked ? 'fas' : 'far'} fa-heart"></i> <small class="fw-bold">${post.likes || 0}</small>
+                                </button>
+                                <button onclick="sharePost('${post.id}')" class="btn p-0 border-0 text-muted"><i class="far fa-share-square"></i></button>
                             </div>
-                            <button onclick="handleLike('${item.id}', '${item.col}', ${isLiked})" class="btn btn-sm ${isLiked ? 'btn-danger' : 'btn-light'} rounded-pill px-3">
-                                <i class="fas fa-heart"></i> ${item.likes || 0}
-                            </button>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-top d-flex align-items-center gap-2">
+                            <img src="${post.authorPhoto || 'https://ui-avatars.com/api/?name=B'}" class="rounded-circle" width="24" height="24">
+                            <small class="text-muted fw-bold">${post.authorName || 'Baho Member'}</small>
                         </div>
                     </div>
                 `;
-                feed.appendChild(card);
+                grid.appendChild(card);
             });
         }
 
-        // 4. TRENDING LOGIC
-        async function loadTrending() {
-            const tDoc = await getDoc(doc(db, "settings", "trending"));
-            if(tDoc.exists()) document.getElementById('trending-text').innerText = tDoc.data().text;
-        }
-
-        window.updateTrending = async () => {
-            const { value: text } = await Swal.fire({
-                title: 'Update Trending News',
-                input: 'text',
-                inputPlaceholder: 'Enter news alert...',
-                showCancelButton: true
-            });
-            if (text) {
-                await setDoc(doc(db, "settings", "trending"), { text, updatedAt: new Date() });
-                Swal.fire('Updated!', 'Trending marquee has been changed.', 'success');
-                loadTrending();
-            }
-        };
+        // ACTIONS
+        window.viewDetails = (id, col) => { location.href = `details.html?id=${id}&col=${col}`; };
 
         window.handleLike = async (id, col, liked) => {
             const ref = doc(db, col, id);
-            const uid = auth.currentUser.uid;
             await updateDoc(ref, { 
                 likes: increment(liked ? -1 : 1), 
-                likedBy: liked ? arrayRemove(uid) : arrayUnion(uid) 
+                likedBy: liked ? arrayRemove(auth.currentUser.uid) : arrayUnion(auth.currentUser.uid) 
             });
         };
 
         window.filterBy = (cat) => {
-            if(cat === 'all') renderUI(fullData);
-            else renderUI(fullData.filter(d => d.category === cat));
+            document.querySelectorAll('.nav-link-custom').forEach(l => l.classList.remove('active'));
+            event.target.classList.add('active');
+            if(cat === 'all') renderMagazine(masterData);
+            else renderMagazine(masterData.filter(d => d.category === cat));
         };
+
+        // ADMIN TRENDING UPDATE
+        const fetchTrending = async () => {
+            const snap = await getDoc(doc(db, "settings", "trending"));
+            if(snap.exists()) document.getElementById('marquee-text').innerText = snap.data().text;
+        };
+
+        document.getElementById('admin-trending').onclick = async () => {
+            const { value: text } = await Swal.fire({
+                title: 'Set Trending Alert',
+                input: 'text',
+                inputPlaceholder: 'Enter emergency or trending news...',
+                showCancelButton: true
+            });
+            if(text) {
+                await setDoc(doc(db, "settings", "trending"), { text, date: new Date() });
+                Swal.fire('Updated', 'Alert is now live', 'success');
+                fetchTrending();
+            }
+        };
+
     </script>
 </body>
 </html>
