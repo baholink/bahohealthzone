@@ -140,12 +140,22 @@
         </div>
     </section>
 
-    <section class="container mb-5 pb-5">
-        <h5 class="fw-bold mb-4">Recent Activity</h5>
-        <div id="recent-activity" class="list-group">
-            <div class="text-center text-muted py-4">Loading activity...</div>
-        </div>
-    </section>
+    <section class="container mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h5 class="fw-bold"><i class="fas fa-user-md text-success me-2"></i>Verified Health Experts</h5>
+        <a href="health-hub.html" class="text-success text-decoration-none fw-bold small">Find More →</a>
+    </div>
+    <div id="experts-list" class="d-flex gap-3 overflow-auto no-scrollbar pb-3">
+        <div class="spinner-border text-success mx-auto"></div>
+    </div>
+</section>
+    
+<section class="container mb-5 pb-5">
+    <h5 class="fw-bold mb-4"><i class="fas fa-history text-warning me-2"></i>Your Recent Activity</h5>
+    <div id="recent-activity" class="bg-white rounded-4 shadow-sm p-2">
+        <div class="text-center text-muted py-4">Checking your logs...</div>
+    </div>
+</section>
 
     <nav class="bottom-nav">
         <i class="fas fa-home nav-icon active" onclick="location.href='index.html'"></i>
@@ -285,25 +295,76 @@
                 feedContainer.innerHTML = "<p class='text-center text-danger'>Failed to load stories.</p>";
             }
         }
-        async function loadActivities(uid) {
-            const container = document.getElementById("recent-activity");
-            const q = query(collection(db, "user_activity"), where("userId", "==", uid), orderBy("timestamp", "desc"), limit(5));
-            onSnapshot(q, (snap) => {
-                container.innerHTML = "";
-                if (snap.empty) { container.innerHTML = "<p class='text-center text-muted'>No recent activity.</p>"; return; }
-                snap.forEach(doc => {
-                    const act = doc.data();
-                    container.innerHTML += `
-                        <div class="activity-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <strong class="d-block">${act.action}</strong>
-                                <small class="text-muted">${act.details || ''}</small>
-                            </div>
-                            <small class="text-muted">${new Date(act.timestamp?.toDate()).toLocaleDateString()}</small>
-                        </div>`;
-                });
+        // 1. LOAD EXPERTS (Horizontal Scroll Cards)
+async function loadExperts() {
+    const expertContainer = document.getElementById("experts-list");
+    try {
+        // Dusoma abafite role ya 'expert' cyangwa 'doctor' muri profiles
+        const q = query(collection(db, "profiles"), where("role", "==", "expert"), limit(5));
+        
+        onSnapshot(q, (snap) => {
+            expertContainer.innerHTML = "";
+            if (snap.empty) {
+                expertContainer.innerHTML = "<p class='text-muted small'>No experts online.</p>";
+                return;
+            }
+            snap.forEach(doc => {
+                const ex = doc.data();
+                expertContainer.innerHTML += `
+                    <div class="expert-card text-center bg-white p-3 shadow-sm" style="min-width:160px; border-radius:20px; border: 1px solid #eee;">
+                        <img src="${ex.photoURL || 'https://ui-avatars.com/api/?name=Expert'}" class="rounded-circle mb-2 border border-2 border-success" width="65" height="65" style="object-fit:cover;">
+                        <h6 class="fw-bold mb-1 small">${ex.fullName || 'Health Expert'}</h6>
+                        <p class="text-muted mb-2" style="font-size:10px;">${ex.specialty || 'Generalist'}</p>
+                        <button class="btn btn-sm btn-success rounded-pill px-3 w-100" style="font-size:10px;" onclick="location.href='chat.html?id=${doc.id}'">Consult</button>
+                    </div>`;
             });
+        });
+    } catch (e) { console.error(e); }
+}
+
+// 2. LOAD RECENT ACTIVITY (With Dynamic Icons)
+async function loadActivities(uid) {
+    const container = document.getElementById("recent-activity");
+    const q = query(collection(db, "user_activity"), where("userId", "==", uid), orderBy("timestamp", "desc"), limit(5));
+    
+    onSnapshot(q, (snap) => {
+        container.innerHTML = "";
+        if (snap.empty) {
+            container.innerHTML = "<p class='text-center text-muted py-4'>You haven't done anything yet. Start exploring!</p>";
+            return;
         }
+        snap.forEach(doc => {
+            const act = doc.data();
+            // Guhitamo icon bitewe n'icyo yakoze
+            let icon = 'fa-dot-circle text-primary';
+            if(act.action.includes("Quiz")) icon = 'fa-vial text-warning';
+            if(act.action.includes("Lesson")) icon = 'fa-book-open text-success';
+            if(act.action.includes("Comment")) icon = 'fa-comment text-info';
+
+            container.innerHTML += `
+                <div class="d-flex align-items-center p-3 border-bottom last-child-border-0">
+                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width:40px; height:40px;">
+                        <i class="fas ${icon}"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <strong class="d-block small text-dark">${act.action}</strong>
+                        <small class="text-muted" style="font-size:11px;">${act.details || ''}</small>
+                    </div>
+                    <small class="text-muted fw-bold" style="font-size:10px;">${timeAgo(act.timestamp?.toDate())}</small>
+                </div>`;
+        });
+    });
+}
+
+// 3. KUBARA IGIHE (Time Ago Helper)
+function timeAgo(date) {
+    const seconds = Math.floor((new Date() - date) / 1000);
+    let interval = Math.floor(seconds / 3600);
+    if (interval >= 1) return interval + "h ago";
+    interval = Math.floor(seconds / 60);
+    if (interval >= 1) return interval + "m ago";
+    return "Just now";
+}
     </script>
 </body>
 </html>
