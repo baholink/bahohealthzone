@@ -79,6 +79,14 @@
         </div>
     </div>
 
+
+    <button id="add-exam-btn" class="btn btn-primary shadow-lg rounded-circle position-fixed" 
+            style="bottom: 30px; right: 30px; width: 65px; height: 65px; display: none; z-index: 1050; border: 4px solid white;"
+            onclick="location.href='mentor-dashboard.html'">
+        <i class="fas fa-plus fa-lg"></i>
+    </button>
+
+    
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getFirestore, collection, onSnapshot, doc, writeBatch, getDoc, updateDoc, increment, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
@@ -156,6 +164,29 @@
                 });
             });
         }
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                onSnapshot(doc(db, "profiles", user.uid), s => {
+                    userProfile = s.data();
+                    if(userProfile) {
+                        // 1. Update Tokens Display
+                        document.getElementById('user-tokens').innerText = userProfile.tokens || 0;
+
+                        // 2. Logic yo kwerekana buto ya Add Exam
+                        // If role is mentor, OR isAdmin is true, OR uid matches ADMIN_UID
+                        const isMentor = userProfile.role === 'mentor';
+                        const isAdmin = userProfile.isAdmin === true || user.uid === ADMIN_UID;
+
+                        if (isMentor || isAdmin) {
+                            document.getElementById('add-exam-btn').style.display = 'block';
+                        }
+                    }
+                });
+                loadMentorExams();
+            } else {
+                window.location.href = "auth.html";
+            }
+        });
 
         window.openExam = (id, encodedLink) => {
             window.location.href = `engine_main_display.html?id=${id}&sheet=${encodedLink}`;
