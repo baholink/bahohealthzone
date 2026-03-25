@@ -576,4 +576,94 @@ onAuthStateChanged(auth, (user) => {
         // Ibindi byose byashyizwe muri startLiveSync() muri Part 2
     }
 });
+
+// --- 1. SECURITY: KUREBA NIBA ARI ADMIN KANDI YINJIYE ---
+onAuthStateChanged(auth, async (user) => {
+    const body = document.getElementById('admin-body');
+    if (user) {
+        // Reba niba uyu muntu afite uburenganzira bwa Admin muri Firestore
+        const adminDoc = await getDoc(doc(db, "profiles", user.uid));
+        if (adminDoc.exists() && adminDoc.data().isAdmin === true) {
+            body.classList.remove('d-none'); // Fungura Dashboard
+            startLiveSync();     // Tangira kureba amakuru (Part 2)
+            loadContentList();   // Reba ibyapoze (Part 4)
+            
+            // Log Admin Login
+            await logAction(user.email, "Logged into the Dashboard", "System");
+        } else {
+            // Niba atari Admin, musohore
+            Swal.fire('Access Denied', 'Ntabwo uri Admin!', 'error').then(() => {
+                signOut(auth).then(() => location.href = "index.html");
+            });
+        }
+    } else {
+        location.href = "index.html"; // Niba adasinze (Not logged in)
+    }
+});
+
+// --- 2. EXPORT DATA TO CSV (Report System) ---
+window.exportDonations = async () => {
+    Swal.fire({ title: 'Generating Report...', didOpen: () => Swal.showLoading() });
+    
+    try {
+        const snap = await getDocs(collection(db, "profiles"));
+        let csvContent = "data:text/csv;charset=utf-8,Name,Email,Donation Balance (RWF),Status\n";
+        
+        snap.forEach(d => {
+            const u = d.data();
+            const row = `${u.name},${u.email},${u.donationsBalance || 0},${u.isPro ? 'PRO' : 'USER'}`;
+            csvContent += row + "\n";
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `Baho_Donations_Report_${new Date().toLocaleDateString()}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        
+        Swal.fire('Success!', 'Raporo yamanutse (Downloaded).', 'success');
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// --- 3. PAGE NAVIGATION LOGIC ---
+window.showPage = (pageId, navEl) => {
+    // Hindura amabara ya Sidebar
+    document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+    if(navEl) navEl.classList.add('active');
+
+    // Hindura amapaji (View)
+    const pages = ['overview', 'users', 'donations', 'withdrawals', 'content', 'pro-apps', 'add-new', 'marketing', 'support'];
+    pages.forEach(p => {
+        const el = document.getElementById(`page-${p}`);
+        if(el) el.classList.add('d-none');
+    });
+    
+    document.getElementById(`page-${pageId}`).classList.remove('d-none');
+};
+
+// --- 4. LOGOUT SYSTEM ---
+document.getElementById('logoutBtn').onclick = async () => {
+    const res = await Swal.fire({
+        title: 'Gusohoka?',
+        text: "Ese urashaka gufunga Dashboard?",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Yego, Sohoka'
+    });
+
+    if(res.isConfirmed) {
+        await logAction(auth.currentUser.email, "Logged out", "System");
+        signOut(auth).then(() => {
+            location.href = "index.html";
+        });
+    }
+};
+
+// --- 5. INITIALIZE CURRENT DATE ---
+document.getElementById('current-date').innerText = new Date().toDateString();
+
+
 </script>
+</body>
+</html
