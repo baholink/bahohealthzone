@@ -362,6 +362,102 @@ window.rejectReq = async (id, collectionName) => {
     }
 };
 
+        // --- 1. CONTENT MANAGER: Gushyira Updates muri App ---
+window.addContentModal = async () => {
+    const { value: form } = await Swal.fire({
+        title: 'Shyira Update Nshya Muri App',
+        html: `
+            <input id="c-title" class="swal2-input" placeholder="Title (Urugero: New Job)">
+            <textarea id="c-desc" class="swal2-textarea" placeholder="Andika ubutumwa hano..."></textarea>
+            <input id="c-img" class="swal2-input" placeholder="Image URL (Optional)">`,
+        showCancelButton: true,
+        preConfirm: () => ({
+            title: document.getElementById('c-title').value,
+            description: document.getElementById('c-desc').value,
+            image: document.getElementById('c-img').value
+        })
+    });
+
+    if (form && form.title && form.description) {
+        await addDoc(collection(db, "app_updates"), { ...form, createdAt: serverTimestamp() });
+        await logAction(auth.currentUser.email, "Posted a new update:", form.title);
+        Swal.fire('Byagezeho!', 'Update yagiye muri App.', 'success');
+    }
+};
+
+// Gusoma Content List
+onSnapshot(query(collection(db, "app_updates"), orderBy("createdAt", "desc")), (snap) => {
+    const container = document.getElementById('content-list');
+    container.innerHTML = "";
+    snap.forEach(d => {
+        const c = d.data();
+        container.innerHTML += `
+            <div class="col-md-4">
+                <div class="stat-card">
+                    ${c.image ? `<img src="${c.image}" class="img-fluid rounded mb-2" style="height:100px; width:100%; object-fit:cover;">` : ''}
+                    <h6 class="fw-bold">${c.title}</h6>
+                    <button class="btn btn-sm btn-outline-danger w-100" onclick="rejectReq('${d.id}', 'app_updates')">Delete</button>
+                </div>
+            </div>`;
+    });
+});
+
+// --- 2. SUPPORT MESSAGES LOGIC ---
+onSnapshot(query(collection(db, "support_messages"), where("status", "==", "unread")), (snap) => {
+    document.getElementById('s-badge').innerText = snap.size;
+    document.getElementById('s-badge').classList.toggle('d-none', snap.size === 0);
+    document.getElementById('s-support').innerText = snap.size;
+});
+
+// --- 3. PAGE NAVIGATION: Guhindura Paji ---
+window.showPage = (pageId, navEl) => {
+    document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+    if(navEl) navEl.classList.add('active');
+
+    const pages = ['overview', 'users', 'donations', 'payouts', 'content', 'support'];
+    pages.forEach(p => {
+        const el = document.getElementById(`page-${p}`);
+        if(el) el.classList.add('d-none');
+    });
+    const target = document.getElementById(`page-${pageId}`);
+    if(target) target.classList.remove('d-none');
+};
+
+// --- 4. EXPORT TO CSV: Raporo y'Imisanzu ---
+window.exportDonations = async () => {
+    const snap = await getDocs(collection(db, "profiles"));
+    let csv = "Name,Email,Donations(RWF),Status\n";
+    snap.forEach(d => {
+        const u = d.data();
+        csv += `${u.name},${u.email},${u.donationsBalance || 0},${u.isPro ? 'PRO' : 'USER'}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.setAttribute('download', `Baho_Report_${new Date().toLocaleDateString()}.csv`);
+    a.click();
+};
+
+// --- 5. SECURITY & LOGIN PROTECTION ---
+onAuthStateChanged(auth, async (user) => {
+    const body = document.getElementById('admin-body');
+    if (user) {
+        const adminDoc = await getDoc(doc(db, "profiles", user.uid));
+        if (adminDoc.exists() && adminDoc.data().isAdmin === true) {
+            body.classList.remove('d-none'); // Niba ari Admin, Dashboard irafunguka
+            startLiveSync(); // Tangira gusoma amakuru (yashyizwe muri Part 2)
+        } else {
+            Swal.fire('Access Denied', 'Ntabwo uri Admin!', 'error').then(() => {
+                signOut(auth).then(() => location.href = "index.html");
+            });
+        }
+    } else {
+        location.href = "index.html"; // Niba adasinze, musubize kuri login
+    }
+});
+
+document.getElementById('logoutBtn').onclick = () => signOut(auth);
 </script>
     </body>
 </html>
