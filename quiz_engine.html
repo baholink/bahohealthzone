@@ -1,131 +1,126 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="rw">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Baho-H-Zone | Master Hub</title>
-
-    <meta http-equiv="Content-Security-Policy" 
-          content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com; 
-                   script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://translate.google.com; 
-                   style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; 
-                   img-src * data: blob:; 
-                   font-src 'self' https://cdnjs.cloudflare.com data:;
-                   connect-src *;">
-
-    <link rel="manifest" href="/manifest.json">
-    <link rel="icon" type="image/png" href="icons/icon-192.png">
-    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3063/3063176.png">
-    <meta name="theme-color" content="#007bff">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Baho-H-Zone | Access Guard</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/service-worker.js')
-                    .then(reg => console.log('Baho App: SW Registered Safe'))
-                    .catch(err => console.log('Baho App: SW Registration Failed', err));
-            });
-        }
-    </script>
     <style>
-        body { background: #f0f2f5; display: flex; align-items: center; justify-content: center; height: 100vh; text-align: center; }
-        .loading-box { background: white; padding: 40px; border-radius: 25px; shadow: 0 10px 30px rgba(0,0,0,0.1); max-width: 350px; }
+        body { background: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; text-align: center; font-family: 'Segoe UI', sans-serif; }
+        .loading-box { background: white; padding: 40px; border-radius: 30px; max-width: 400px; width: 90%; }
+        .lock-animation { font-size: 50px; color: #0062ff; margin-bottom: 20px; }
     </style>
 </head>
 <body>
 
-    <div class="loading-box shadow">
-        <div id="status-icon"><div class="spinner-border text-primary mb-3"></div></div>
-        <h5 id="status-text" class="fw-bold">Gusuzuma uburenganzira...</h5>
-        <p class="small text-muted" id="status-sub">Muretse gato tugenzure niba uri PRO cyangwa niba ufite tokens.</p>
-        <button id="retry-btn" class="btn btn-primary d-none w-100 rounded-pill" onclick="location.reload()">Ongera ugerageze</button>
+    <div class="loading-box shadow-lg">
+        <div id="status-icon">
+            <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;"></div>
+        </div>
+        <h5 id="status-text" class="fw-bold">Gusuzuma Uburenganzira...</h5>
+        <p class="small text-muted" id="status-sub">Turi kugenzura niba wemerewe gufungura iki kizamini.</p>
+        
+        <div id="action-area" class="mt-4 d-none">
+            <button class="btn btn-outline-primary w-100 rounded-pill mb-2" onclick="location.href='quiz.html'">Subira Inyuma</button>
+        </div>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         const firebaseConfig = {
-        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-        authDomain: "bahohealthzone-6b910.firebaseapp.com",
-        projectId: "bahohealthzone-6b910",
-        storageBucket: "bahohealthzone-6b910.firebasestorage.app",
-        messagingSenderId: "932152774042",
-        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23",
-        measurementId: "G-E47GN9H5GJ"
-    };
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
 
         const urlParams = new URLSearchParams(window.location.search);
         const sheetUrl = urlParams.get('sheet');
+        const examId = urlParams.get('id'); // Tuba dukeneye ID kugira ngo tumenye nyir'izina (Owner)
+
+        const ADMIN_UID = "yWBzEqBMbeYnt3IY5M30i75sYBi2"; 
 
         onAuthStateChanged(auth, async (user) => {
             if (!user) { window.location.href = "auth.html"; return; }
-            if (!sheetUrl) { document.getElementById('status-text').innerText = "Nta Sheet yabonetse!"; return; }
+            if (!sheetUrl) { 
+                updateStatus("Nta kizamini cyabonetse!", "Izi link ntizikora neza.", "fa-exclamation-triangle text-danger");
+                return; 
+            }
 
-            const snap = await getDoc(doc(db, "profiles", user.uid));
-            const uData = snap.data();
-            const now = Date.now();
-            const sheetExpiry = uData.tempUnlocks?.["sheet_access"] || 0;
+            try {
+                // 1. SOMA PROFILE Y'UWINJIYE
+                const userSnap = await getDoc(doc(db, "profiles", user.uid));
+                const uData = userSnap.data() || {};
 
-            // 1. Logic ya PRO
-            if (uData.isPro) {
-                proceedToQuiz();
-            } 
-            // 2. Logic ya 24h Sheet Access
-            else if (now < sheetExpiry) {
-                proceedToQuiz();
-            } 
-            // 3. Logic ya 100 Tokens Purchase
-            else {
-                askForPayment(uData.tokens);
+                // 2. SOMA AMAKURU Y'IKIZAMINI (Kugira ngo tumenye Owner)
+                let isOwner = false;
+                if (examId) {
+                    const examSnap = await getDoc(doc(db, "exams", examId));
+                    if (examSnap.exists() && examSnap.data().authorId === user.uid) {
+                        isOwner = true;
+                    }
+                }
+
+                // --- LOGIC YA ACCESS ---
+                const isAdmin = (user.uid === ADMIN_UID || uData.isAdmin === true);
+                const isDonator = (uData.isPro === true || uData.isDonator === true);
+
+                if (isAdmin || isOwner || isDonator) {
+                    // WEMEREWE KWINJIRA
+                    updateStatus("Uburenganzira bwabonetse!", "Twishimiye ko ushyigikira Baho Hub. Itangire...", "fa-check-circle text-success");
+                    setTimeout(proceedToQuiz, 1500);
+                } else {
+                    // NTIBYAKUNZE - MUSABE GUFASHA (DONATE)
+                    showDonatePrompt();
+                }
+
+            } catch (error) {
+                console.error(error);
+                updateStatus("Habaye ikosa!", "Gerageza mukanya.", "fa-times-circle text-danger");
             }
         });
 
-        async function askForPayment(currentTokens) {
+        function updateStatus(title, sub, iconClass) {
+            document.getElementById('status-text').innerText = title;
+            document.getElementById('status-sub').innerText = sub;
+            document.getElementById('status-icon').innerHTML = `<i class="fas ${iconClass} fa-3x mb-3"></i>`;
+        }
+
+        async function showDonatePrompt() {
+            updateStatus("Ukeneye Access!", "Iki kizamini kigenewe abafashije umushinga cyangwa aba-Experts.", "fa-heart text-danger");
+            document.getElementById('action-area').classList.remove('d-none');
+
             const res = await Swal.fire({
-                title: 'Iki ni ikizami cya PRO',
-                text: 'Koresha 100 Tokens ngo ufungure ibizami byose bya Google Sheets mu masaha 24.',
-                icon: 'lock',
+                title: 'Shyigikira Baho Hub',
+                text: 'Ibi bizami bya PRO bifungurwa n’abantu batanze inkunga (Donate) kugira ngo ubu bumenyi bukomeze gutangwa ku buntu.',
+                icon: 'info',
                 showCancelButton: true,
-                confirmButtonText: 'Yego, koresha 100',
-                cancelButtonText: 'Reka'
+                confirmButtonText: 'Tanga Inkunga (Donate)',
+                cancelButtonText: 'Reka, subira inyuma',
+                confirmButtonColor: '#28a745',
             });
 
             if (res.isConfirmed) {
-                if (currentTokens >= 100) {
-                    const expiry = Date.now() + (24 * 60 * 60 * 1000);
-                    await updateDoc(doc(db, "profiles", auth.currentUser.uid), {
-                        tokens: currentTokens - 100,
-                        ["tempUnlocks.sheet_access"]: expiry
-                    });
-                    Swal.fire('Byakunze!', 'Ubu ufite amasaha 24 yo gukora ibizami bya PRO.', 'success').then(proceedToQuiz);
-                } else {
-                    Swal.fire('Tokens ntizihagije', 'Ukeneye 100 Tokens. Jya muri shop.', 'error').then(() => {
-                        window.location.href = "shop.html";
-                    });
-                }
+                window.location.href = "donate.html";
             } else {
                 window.location.href = "quiz.html";
             }
         }
 
         function proceedToQuiz() {
-            // Icyitonderwa: Hano niho uha link nyir'izina Quiz Engine igomba gusoma
-            // Niba Quiz Engine yawe yari isanzwe ikora, hano urahindura link ikaba iy'iyo engine.
             window.location.href = `engine_main_display.html?sheet=${encodeURIComponent(sheetUrl)}`;
         }
     </script>
