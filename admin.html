@@ -116,5 +116,123 @@
         </div>
     </div>
 
+    <script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, doc, onSnapshot, updateDoc, increment, addDoc, serverTimestamp, getDoc, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+// 1. Firebase Configuration (Koresha yawe niba iyi itandukanye)
+const firebaseConfig = {
+    apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+    authDomain: "baho-app-123.firebaseapp.com",
+    projectId: "baho-app-123",
+    storageBucket: "baho-app-123.firebasestorage.app",
+    messagingSenderId: "539661717588",
+    appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const userModal = new bootstrap.Modal(document.getElementById('userModal'));
+
+// --- 2. AUDIT LOGGING (Kubika ibyo Admin akoze) ---
+async function logAction(adminName, action, target) {
+    try {
+        await addDoc(collection(db, "audit_logs"), {
+            admin: adminName,
+            action: action,
+            target: target || "System",
+            timestamp: serverTimestamp()
+        });
+    } catch(e) { console.error("Log error:", e); }
+}
+
+// --- 3. LIVE SYNC: Kureba amakuru ahinduka (Stats & Users) ---
+function startLiveSync() {
+    // A. Soma Users & Stats (Donations muri RWF)
+    onSnapshot(collection(db, "profiles"), (snap) => {
+        let totalDonations = 0, proCount = 0, userHtml = "";
+        
+        snap.forEach(d => {
+            const u = d.data();
+            totalDonations += (u.donationsBalance || 0); // Don't use Tokens, use RWF
+            if(u.isPro) proCount++;
+
+            userHtml += `
+            <div class="col-md-6 user-item">
+                <div class="user-row" onclick="window.manageUser('${d.id}')">
+                    <div class="d-flex align-items-center">
+                        <img src="${u.photoURL || 'https://ui-avatars.com/api/?name='+u.name}" class="rounded-circle me-3 border" width="45" height="45">
+                        <div>
+                            <div class="fw-bold text-dark small">${u.name}</div>
+                            <div class="text-muted" style="font-size:11px">${u.email}</div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold text-primary small">${(u.donationsBalance || 0).toLocaleString()} RWF</div>
+                        <span class="badge ${u.isPro ? 'bg-primary' : 'bg-light text-dark'} " style="font-size:9px">${u.isPro ? 'PRO' : 'USER'}</span>
+                    </div>
+                </div>
+            </div>`;
+        });
+
+        // Update UI Dashboard
+        document.getElementById('s-users').innerText = snap.size;
+        document.getElementById('s-tokens').innerText = totalDonations.toLocaleString() + " RWF";
+        document.getElementById('s-pro').innerText = proCount;
+        document.getElementById('users-list-container').innerHTML = userHtml;
+    });
+
+    // B. Soma Audit Logs (Iheruka gukorwa)
+    onSnapshot(query(collection(db, "audit_logs"), orderBy("timestamp", "desc"), limit(10)), (snap) => {
+        const logBox = document.getElementById('audit-log-container');
+        logBox.innerHTML = snap.empty ? "<p class='text-muted'>No recent logs.</p>" : "";
+        snap.forEach(d => {
+            const l = d.data();
+            const time = l.timestamp ? new Date(l.timestamp.seconds * 1000).toLocaleTimeString() : "...";
+            logBox.innerHTML += `
+                <div class="p-2 border-bottom d-flex justify-content-between align-items-center">
+                    <div><b class="text-primary">${l.admin}</b> ${l.action} <span class="text-dark">${l.target}</span></div>
+                    <small class="text-muted" style="font-size:10px">${time}</small>
+                </div>`;
+        });
+    });
+
+    // C. Soma Donation Requests (Pending)
+    onSnapshot(query(collection(db, "donations_pending"), where("status", "==", "pending")), (snap) => {
+        const list = document.getElementById('donations-list');
+        const badge = document.getElementById('r-badge');
+        badge.innerText = snap.size;
+        badge.classList.toggle('d-none', snap.size === 0);
+        
+        list.innerHTML = snap.empty ? "<div class='text-center p-5 opacity-50'><h6>Nta busabe bushya buhari.</h6></div>" : "";
+        snap.forEach(d => {
+            const r = d.data();
+            list.innerHTML += `
+                <div class="col-md-4">
+                    <div class="stat-card border-start border-primary border-4 shadow-sm">
+                        <div class="fw-bold text-dark">${r.userName}</div>
+                        <div class="h4 fw-bold text-primary my-2">${r.amount.toLocaleString()} RWF</div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary btn-sm w-100" onclick="approveDonation('${d.id}', '${r.userId}', ${r.amount}, '${r.userName}')">Confirm</button>
+                            <button class="btn btn-outline-danger btn-sm" onclick="rejectReq('${d.id}', 'donations_pending')"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                </div>`;
+        });
+    });
+}
+
+// --- 4. EXPORT FUNCTIONS (Kugira ngo ubashe kubika muri Excel) ---
+window.exportDonations = async () => {
+    Swal.fire('Processing...', 'Turi gutegura raporo...', 'info');
+    // Logic izaza muri Part 3
+};
+
+// Start Syncing if user is Admin (Logic izakomereza muri Part 3)
+startLiveSync(); 
+
+</script>
     </body>
 </html>
