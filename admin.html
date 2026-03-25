@@ -232,6 +232,135 @@ window.exportDonations = async () => {
 
 // Start Syncing if user is Admin (Logic izakomereza muri Part 3)
 startLiveSync(); 
+        // --- 1. MANAGE USER MODAL (Inyandiko y'amakuru y'umuntu umwe) ---
+window.manageUser = async (uid) => {
+    try {
+        const userDoc = await getDoc(doc(db, "profiles", uid));
+        if (!userDoc.exists()) return;
+        const u = userDoc.data();
+        
+        document.getElementById('modal-ui').innerHTML = `
+            <div class="modal-header border-0 pb-0">
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 pt-0">
+                <div class="text-center mb-4">
+                    <div class="position-relative d-inline-block shadow-sm rounded-circle p-1 bg-white">
+                        <img src="${u.photoURL || 'https://ui-avatars.com/api/?name='+u.name}" class="rounded-circle border" width="90" height="90" style="object-fit: cover;">
+                        ${u.isVerified ? '<i class="fas fa-check-circle text-primary position-absolute" style="bottom: 5px; right: 5px; font-size: 24px; background: white; border-radius: 50%;"></i>' : ''}
+                    </div>
+                    <h5 class="fw-bold mt-3 mb-0">${u.name}</h5>
+                    <p class="text-muted small">${u.email}</p>
+                    <div class="badge bg-success-subtle text-success px-3 py-2 rounded-pill border border-success-subtle">
+                        Current Balance: <b>${(u.donationsBalance || 0).toLocaleString()} RWF</b>
+                    </div>
+                </div>
+                
+                <div class="bg-light p-3 rounded-4 mb-4 border">
+                    <label class="small fw-bold mb-2 d-block text-center text-uppercase">Modify Balance (RWF)</label>
+                    <div class="input-group input-group-sm">
+                        <input type="number" id="don-amt" class="form-control" placeholder="Ex: 5000 or -5000">
+                        <button class="btn btn-primary fw-bold" onclick="window.updateDonations('${uid}', '${u.name}')">Update</button>
+                    </div>
+                </div>
+
+                <label class="small fw-bold mb-2">Assign Pro Badges:</label>
+                <div class="row g-1 mb-4 text-center">
+                    ${['doctor', 'nurse', 'midwife', 'mentor', 'hospital', 'pharmacy', 'gym', 'shop'].map(r => `
+                        <div class="col-4">
+                            <button class="btn btn-sm ${u.roles?.includes(r) ? 'btn-primary shadow-sm' : 'btn-outline-secondary'} w-100 py-1" 
+                                    style="font-size:10px; text-transform: uppercase;" onclick="window.toggleRole('${uid}', '${r}', '${u.name}')">
+                                ${r}
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="d-grid gap-2">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <button class="btn btn-${u.isVerified ? 'info text-white' : 'outline-info'} w-100 btn-sm fw-bold" onclick="window.updateField('${uid}', 'isVerified', ${!u.isVerified}, '${u.name}')">
+                                ${u.isVerified ? 'REVOKE VERIFIED' : 'VERIFY USER'}
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-${u.isPro ? 'dark' : 'outline-dark'} w-100 btn-sm fw-bold" onclick="window.updateField('${uid}', 'isPro', ${!u.isPro}, '${u.name}')">
+                                ${u.isPro ? 'REVOKE PRO' : 'MAKE PRO'}
+                            </button>
+                        </div>
+                    </div>
+                    <button class="btn btn-${u.isBanned ? 'success' : 'danger'} btn-sm fw-bold mt-2 shadow-sm" onclick="window.updateField('${uid}', 'isBanned', ${!u.isBanned}, '${u.name}')">
+                        <i class="fas fa-ban me-2"></i> ${u.isBanned ? 'UNBAN ACCOUNT' : 'BAN ACCOUNT'}
+                    </button>
+                </div>
+            </div>`;
+        userModal.show();
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// --- 2. UPDATE DONATION BALANCE (RWF) ---
+window.updateDonations = async (uid, name) => {
+    const amtInput = document.getElementById('don-amt');
+    const amt = parseInt(amtInput.value);
+    if (!amt || isNaN(amt)) return Swal.fire('Wait!', 'Enter a valid number.', 'warning');
+
+    try {
+        await updateDoc(doc(db, "profiles", uid), { donationsBalance: increment(amt) });
+        await logAction(auth.currentUser.email, `Updated balance by ${amt} RWF for`, name);
+        userModal.hide();
+        Swal.fire('Success!', `Balance for ${name} updated.`, 'success');
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// --- 3. APPROVE PENDING DONATION REQUEST ---
+window.approveDonation = async (reqId, uid, amount, name) => {
+    const confirm = await Swal.fire({
+        title: 'Confirm Donation',
+        text: `Emeza ko ${name} yatanze ${amount} RWF?`,
+        icon: 'question', showCancelButton: true, confirmButtonText: 'Yes, Confirm'
+    });
+
+    if (confirm.isConfirmed) {
+        try {
+            await updateDoc(doc(db, "profiles", uid), { 
+                donationsBalance: increment(amount), 
+                totalContributed: increment(amount) 
+            });
+            await updateDoc(doc(db, "donations_pending", reqId), { status: "approved" });
+            await logAction(auth.currentUser.email, `Approved donation request of ${amount} RWF from`, name);
+            Swal.fire('Success!', 'User balance updated.', 'success');
+        } catch (e) { Swal.fire('Error', e.message, 'error'); }
+    }
+};
+
+// --- 4. TOGGLE PRO ROLES ---
+window.toggleRole = async (uid, roleName, name) => {
+    const ref = doc(db, "profiles", uid);
+    const snap = await getDoc(ref);
+    let roles = snap.data().roles || [];
+    roles = roles.includes(roleName) ? roles.filter(r => r !== roleName) : [...roles, roleName];
+    
+    await updateDoc(ref, { roles: roles, role: roles[0] || 'user' });
+    await logAction(auth.currentUser.email, `Toggled role ${roleName} for`, name);
+    window.manageUser(uid); // Refresh modal UI
+};
+
+// --- 5. UPDATE GENERIC FIELD (Ban, Verify, Pro) ---
+window.updateField = async (uid, field, val, name) => {
+    try {
+        await updateDoc(doc(db, "profiles", uid), { [field]: val });
+        await logAction(auth.currentUser.email, `Updated ${field} to ${val} for`, name);
+        userModal.hide();
+        Swal.fire('Updated!', 'System records updated.', 'success');
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// --- 6. GLOBAL REJECT FUNCTION ---
+window.rejectReq = async (id, collectionName) => {
+    if (confirm("Ushaka gusiba ubu busabe?")) {
+        await deleteDoc(doc(db, collectionName, id));
+    }
+};
 
 </script>
     </body>
