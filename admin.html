@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho-H-Zone | Ultimate Admin 2026</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root { --navy: #0f172a; --blue: #3b82f6; --soft-bg: #f1f5f9; --gold: #fbbf24; }
+        body { background: var(--soft-bg); font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        
+        /* Sidebar Design */
+        .sidebar { background: var(--navy); min-height: 100vh; width: 260px; position: fixed; color: white; z-index: 1000; transition: 0.3s; }
+        .main-content { margin-left: 260px; padding: 30px; transition: 0.3s; }
+        
+        .nav-link { color: #94a3b8; padding: 12px 20px; border-radius: 8px; margin: 5px 15px; cursor: pointer; border: none; background: transparent; display: flex; align-items: center; width: 88%; text-align: left; font-size: 14px; }
+        .nav-link:hover, .nav-link.active { background: var(--blue); color: white; }
+        .nav-link i { width: 20px; }
+
+        /* Dashboard Cards */
+        .stat-card { background: white; border-radius: 15px; padding: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: none; margin-bottom: 20px; transition: 0.3s; }
+        .stat-card:hover { transform: translateY(-5px); }
+        .glass-panel { background: white; border-radius: 20px; padding: 25px; box-shadow: 0 10px 15px rgba(0,0,0,0.05); }
+        
+        /* Table & Lists */
+        .user-row { padding: 15px; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: 0.2s; border-radius: 12px; margin-bottom: 8px; background: white; border: 1px solid #edf2f7; }
+        .user-row:hover { background: #f8fafc; border-color: var(--blue); }
+        .role-badge { font-size: 9px; padding: 3px 8px; border-radius: 5px; text-transform: uppercase; font-weight: 700; margin-right: 4px; }
+
+        /* Responsive Mobile */
+        @media (max-width: 768px) {
+            .sidebar { width: 70px; }
+            .sidebar span, .sidebar h5, .sidebar small { display: none; }
+            .main-content { margin-left: 70px; padding: 15px; }
+            .nav-link { margin: 5px; justify-content: center; width: 50px; padding: 15px 0; }
+            .nav-link i { margin: 0 !important; font-size: 20px; }
+        }
+    </style>
+</head>
+
+<body class="d-none" id="admin-body">
+
+    <div class="sidebar">
+        <div class="p-4 text-center border-bottom border-secondary">
+            <h5 class="fw-bold m-0 text-white">BAHO CONTROL</h5>
+            <small class="text-info">v6.0 Ultimate</small>
+        </div>
+        <nav class="mt-3">
+            <button class="nav-link active" onclick="showPage('overview', this)"><i class="fas fa-chart-line me-3"></i> <span>Dashboard</span></button>
+            <button class="nav-link" onclick="showPage('pro-apps', this)"><i class="fas fa-user-check me-3"></i> <span>Badge Requests</span> <span id="app-badge" class="badge bg-danger ms-auto d-none">0</span></button>
+            <button class="nav-link" onclick="showPage('withdrawals', this)"><i class="fas fa-hand-holding-usd me-3"></i> <span>Withdrawals</span> <span id="w-badge" class="badge bg-warning text-dark ms-auto d-none">0</span></button>
+            <button class="nav-link" onclick="showPage('users', this)"><i class="fas fa-database me-3"></i> <span>User Directory</span></button>
+            <button class="nav-link" onclick="showPage('marketing', this)"><i class="fas fa-bullhorn me-3"></i> <span>Marketing/Ads</span></button>
+            <button class="nav-link" onclick="showPage('add-new', this)"><i class="fas fa-user-shield me-3 text-warning"></i> <span>Add Pro User</span></button>
+            <button class="nav-link text-danger mt-5" onclick="handleLogout()"><i class="fas fa-sign-out-alt me-3"></i> <span>Sohoka</span></button>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="page-overview">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold">Platform Intelligence</h4>
+                <div class="text-end">
+                    <small class="text-muted d-block">Admin Logged In:</small>
+                    <span class="badge bg-dark">RULINDA Aime Placide</span>
+                </div>
+            </div>
+            
+            <div class="row g-3">
+                <div class="col-md-3"><div class="stat-card"><h6>Total Users</h6><h2 id="s-users" class="fw-bold">0</h2></div></div>
+                <div class="col-md-3"><div class="stat-card"><h6>PRO Members</h6><h2 id="s-pro" class="fw-bold text-success">0</h2></div></div>
+                <div class="col-md-3"><div class="stat-card"><h6>Donation Balance</h6><h2 id="s-tokens" class="fw-bold text-primary">0</h2></div></div>
+                <div class="col-md-3"><div class="stat-card"><h6>Pending Payouts</h6><h2 id="s-withdraw" class="fw-bold text-danger">0</h2></div></div>
+            </div>
+
+            <div class="stat-card mt-3 border-start border-primary border-5">
+                <h6 class="fw-bold"><i class="fas fa-info-circle me-2 text-primary"></i> Quick Support Check</h6>
+                <p class="small text-muted mb-0">Reba niba hari ubutumwa bwihuse bw'abakoresha (Support Inbox).</p>
+            </div>
+        </div>
+
+        <div id="page-users" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold">User Directory</h4>
+                <input type="text" id="user-search" class="form-control w-25 shadow-sm" placeholder="Search name/email..." onkeyup="filterUsers()">
+            </div>
+            <div id="users-list-container" class="row g-2"></div>
+        </div>
+
+        <div id="page-withdrawals" class="d-none">
+            <h4 class="fw-bold mb-4">Payout Requests</h4>
+            <div class="glass-panel">
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr><th>Requester</th><th>Payment Details</th><th>Amount</th><th>Payable (85%)</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="withdrawal-list"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-pro-apps" class="d-none">
+            <h4 class="fw-bold mb-4">Badge Requests (Doctors/Nurses)</h4>
+            <div id="pro-apps-list" class="row g-3"></div>
+        </div>
+
+        <div id="page-marketing" class="d-none">
+            <h4 class="fw-bold mb-4">Global Communication Hub</h4>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="glass-panel border-top border-warning border-4">
+                        <h5 class="fw-bold"><i class="fas fa-ad me-2 text-warning"></i> Main App Banner</h5>
+                        <p class="small text-muted">Ibi nibyo abantu bose babona hejuru muri App.</p>
+                        <input type="text" id="ann-title" class="form-control mb-2" placeholder="Title (e.g. Update!)">
+                        <textarea id="ann-msg" class="form-control mb-2" rows="3" placeholder="Ubutumwa..."></textarea>
+                        <input type="url" id="ann-link" class="form-control mb-3" placeholder="Link (Optional)">
+                        <button class="btn btn-warning w-100 fw-bold" onclick="updateAppBanner()">UPDATE FOR ALL</button>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="glass-panel border-top border-primary border-4">
+                        <h5 class="fw-bold"><i class="fas fa-paper-plane me-2 text-primary"></i> Direct Notification</h5>
+                        <p class="small text-muted">Kohereza Notification ku muntu umwe cyangwa bose.</p>
+                        <select id="notif-target" class="form-select mb-2">
+                            <option value="all">Everyone (Broadcast)</option>
+                            <option value="pro">Pro Users Only</option>
+                        </select>
+                        <input type="text" id="notif-title" class="form-control mb-2" placeholder="Notif Title">
+                        <textarea id="notif-text" class="form-control mb-3" rows="3" placeholder="Message content..."></textarea>
+                        <button class="btn btn-primary w-100 fw-bold" onclick="sendDirectNotif()">SEND NOTIFICATION</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="modal fade" id="userModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" id="modal-content-area"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, doc, onSnapshot, updateDoc, increment, addDoc, serverTimestamp, getDoc, query, where, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
+            authDomain: "baho-app-123.firebaseapp.com",
+            projectId: "baho-app-123",
+            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const userModal = new bootstrap.Modal(document.getElementById('userModal'));
+
+        // Navigation
+        window.showPage = (id, el) => {
+            document.querySelectorAll('.main-content > div').forEach(d => d.classList.add('d-none'));
+            document.getElementById(`page-${id}`).classList.remove('d-none');
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            if(el) el.classList.add('active');
+        };
+
+        // Security Check
+        onAuthStateChanged(auth, async (user) => {
+            if (user && (user.email === "rupaaime@gmail.com" || user.email === "admin@bahohub.rw")) {
+                document.getElementById('admin-body').classList.remove('d-none');
+                startAdminEngine();
+            } else {
+                location.href = "auth.html";
+            }
+        });
+
+        function startAdminEngine() {
+            // Live Stats & Users
+            onSnapshot(collection(db, "profiles"), (snap) => {
+                let html = "", pro = 0, tokens = 0;
+                snap.forEach(d => {
+                    const u = d.data();
+                    if(u.isPro) pro++;
+                    tokens += (u.tokens || 0);
+                    
+                    html += `
+                        <div class="col-md-6">
+                            <div class="user-row d-flex justify-content-between align-items-center" onclick="manageUser('${d.id}')">
+                                <div class="d-flex align-items-center">
+                                    <img src="${u.photoURL || 'https://ui-avatars.com/api/?name='+u.name}" class="rounded-circle me-3" width="45">
+                                    <div>
+                                        <div class="fw-bold text-dark">${u.name} ${u.isVerified ? '<i class="fas fa-check-circle text-primary small"></i>' : ''}</div>
+                                        <small class="text-muted">${u.email}</small>
+                                    </div>
+                                </div>
+                                <span class="badge bg-light text-primary border">${u.tokens || 0} 🪙</span>
+                            </div>
+                        </div>`;
+                });
+                document.getElementById('s-users').innerText = snap.size;
+                document.getElementById('s-pro').innerText = pro;
+                document.getElementById('s-tokens').innerText = tokens.toLocaleString();
+                document.getElementById('users-list-container').innerHTML = html;
+            });
+
+            // Live Withdrawals (Manual Payout calculation)
+            onSnapshot(query(collection(db, "withdrawals"), where("status", "==", "pending")), (snap) => {
+                const list = document.getElementById('withdrawal-list');
+                const badge = document.getElementById('w-badge');
+                document.getElementById('s-withdraw').innerText = snap.size;
+                badge.innerText = snap.size;
+                snap.size > 0 ? badge.classList.remove('d-none') : badge.classList.add('d-none');
+                
+                list.innerHTML = "";
+                snap.forEach(d => {
+                    const w = d.data();
+                    const rwf = Math.round(w.amount * 0.85); // 85% payout
+                    list.innerHTML += `
+                        <tr>
+                            <td><b>${w.userName}</b></td>
+                            <td><code class="text-primary">${w.phone}</code></td>
+                            <td>${w.amount} 🪙</td>
+                            <td><mark class="fw-bold bg-success-subtle">${rwf} RWF</mark></td>
+                            <td><button class="btn btn-dark btn-sm rounded-pill" onclick="confirmPayout('${d.id}', '${w.userId}', ${rwf})">PAY NOW</button></td>
+                        </tr>`;
+                });
+            });
+
+            // Badge Applications (Doctors/Nurses)
+            onSnapshot(query(collection(db, "partner_applications"), where("status", "==", "pending")), (snap) => {
+                const container = document.getElementById('pro-apps-list');
+                const badge = document.getElementById('app-badge');
+                badge.innerText = snap.size;
+                snap.size > 0 ? badge.classList.remove('d-none') : badge.classList.add('d-none');
+
+                container.innerHTML = "";
+                snap.forEach(d => {
+                    const a = d.data();
+                    container.innerHTML += `
+                        <div class="col-md-6">
+                            <div class="stat-card border-top border-info border-4">
+                                <h6 class="fw-bold">${a.fullName}</h6>
+                                <p class="small text-muted mb-2">Category: <b>${a.category}</b> | License: ${a.licenseNo}</p>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-primary btn-sm w-100" onclick="approveProfessional('${d.id}', '${a.uid}', '${a.category}')">APPROVE PRO</button>
+                                    <button class="btn btn-outline-danger btn-sm" onclick="rejectApp('${d.id}')">REJECT</button>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+            });
+        }
+
+        // Action: Approve Professional
+        window.approveProfessional = async (appId, uid, cat) => {
+            const res = await Swal.fire({ title: 'Approve?', text: `Grant ${cat} Badge & Pro Status?`, icon: 'warning', showCancelButton: true });
+            if(res.isConfirmed) {
+                await updateDoc(doc(db, "profiles", uid), { isPro: true, isVerified: true, role: cat.toLowerCase(), roles: [cat.toLowerCase()] });
+                await updateDoc(doc(db, "partner_applications", appId), { status: "approved" });
+                Swal.fire('Success!', 'User is now a Verified Pro.', 'success');
+            }
+        };
+
+        // Action: Update Banner
+        window.updateAppBanner = async () => {
+            const title = document.getElementById('ann-title').value;
+            const msg = document.getElementById('ann-msg').value;
+            const link = document.getElementById('ann-link').value;
+            await updateDoc(doc(db, "settings", "global_announcement"), { title, message: msg, link, active: true, updatedAt: serverTimestamp() });
+            Swal.fire('Updated!', 'App banner changed for all users.', 'success');
+        };
+
+        window.handleLogout = () => signOut(auth).then(() => location.href = "auth.html");
+
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
