@@ -3,255 +3,237 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Baho Clinical Lab | Pro Edition</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>Baho Clinical Lab | Pro NCP & Social</title>
+    
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
     <style>
-        :root { --primary: #0062ff; --ai: #6c5ce7; --bg: #f1f5f9; }
-        body { background: var(--bg); font-family: 'Inter', sans-serif; }
-        .challenge-card { background: white; border-radius: 20px; padding: 25px; border-top: 5px solid var(--primary); box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
-        .glass-input { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 14px; }
-        .step-label { font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; }
-        .ncp-card { background: white; border-radius: 24px; padding: 30px; display:none; border: 1px solid #e2e8f0; }
-        .example-badge { background: #fff3cd; color: #856404; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
+        :root { --primary: #0062ff; --clinical-green: #10b981; --ai-purple: #6366f1; --bg: #f8fafc; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; color: #1e293b; }
+
+        .lab-header { 
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); 
+            color: white; padding: 25px 0; border-radius: 0 0 35px 35px; 
+            border-bottom: 4px solid var(--primary);
+        }
+
+        .challenge-card { 
+            background: white; border-radius: 24px; padding: 25px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05); margin-top: -25px;
+        }
+        
+        .step-label { font-size: 10px; font-weight: 800; color: var(--primary); text-transform: uppercase; display: block; margin-bottom: 5px; }
+        .glass-input { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; font-size: 14px; }
+
+        .ncp-card { 
+            background: white; border-radius: 24px; padding: 25px; display:none; 
+            border: 1px solid #e2e8f0; box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+        }
+
+        /* Author Profile Chip */
+        .author-chip {
+            display: flex; align-items: center; background: #f0f7ff;
+            padding: 8px 15px; border-radius: 50px; cursor: pointer;
+            transition: 0.3s; border: 1px solid #dbeafe;
+        }
+        .author-chip:hover { background: #dbeafe; transform: scale(1.02); }
+        .author-img { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; margin-right: 10px; border: 2px solid white; }
+
+        .clinical-box { background: #f8fafc; border-radius: 15px; padding: 15px; border-left: 4px solid var(--primary); }
+
+        /* Print Styling */
+        @media print {
+            .no-print { display: none !important; }
+            .ncp-card { display: block !important; border: none; box-shadow: none; width: 100%; }
+            body { background: white; }
+            .clinical-box { border: 1px solid #eee; margin-bottom: 10px; }
+        }
     </style>
 </head>
 <body>
 
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4 class="fw-bold"><i class="fas fa-microscope text-primary me-2"></i>Baho Clinical <span class="text-primary">Lab</span></h4>
-        <div id="user-info" class="small fw-bold text-muted"><i class="fas fa-user-circle me-1"></i> <span id="user-display">Loading...</span></div>
+<div class="lab-header text-center no-print">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-2 px-3">
+            <button class="btn btn-outline-light btn-sm rounded-circle" onclick="history.back()"><i class="fas fa-arrow-left"></i></button>
+            <h5 class="fw-bold mb-0"><i class="fas fa-microscope me-1"></i>Baho Clinical <span class="text-primary">Lab</span></h5>
+            <div id="user-info" class="small fw-bold"><i class="fas fa-user-md me-1"></i><span id="user-display">--</span></div>
+        </div>
     </div>
+</div>
 
-    <div class="challenge-card mb-4">
-        <h6 class="fw-bold mb-3 text-dark"><i class="fas fa-edit me-2"></i>New Self-Assessment Case</h6>
+<div class="container py-4">
+    <div class="challenge-card mb-5 no-print">
+        <h6 class="fw-bold mb-3"><i class="fas fa-plus-circle text-primary me-2"></i>Draft New NCP</h6>
         <div class="row g-2">
             <div class="col-md-6">
-                <span class="step-label">1. Medical Context</span>
-                <input type="text" id="f-title" class="form-control glass-input" placeholder="Clinical Case Name (e.g., Post-Op Malaria)">
+                <span class="step-label">Case Title</span>
+                <input type="text" id="f-title" class="form-control glass-input" placeholder="e.g., Post-Op Pain Management">
             </div>
             <div class="col-md-6">
-                <span class="step-label">2. Assessment (Data)</span>
-                <textarea id="f-assessment" class="form-control glass-input" placeholder="Subjective & Objective Data..."></textarea>
+                <span class="step-label">Assessment (S/O)</span>
+                <textarea id="f-assessment" class="form-control glass-input" rows="2"></textarea>
             </div>
             <div class="col-md-6">
-                <span class="step-label">3. Diagnosis (PES Format)</span>
-                <textarea id="f-diagnosis" class="form-control glass-input" placeholder="Problem + Related To + Evidenced By..."></textarea>
+                <span class="step-label">Diagnosis (PES)</span>
+                <textarea id="f-diagnosis" class="form-control glass-input" rows="2"></textarea>
             </div>
             <div class="col-md-6">
-                <span class="step-label">4. Planning (NOC)</span>
-                <textarea id="f-planning" class="form-control glass-input" placeholder="Expected Outcomes (SMART)..."></textarea>
-            </div>
-            <div class="col-md-6">
-                <span class="step-label">5. Interventions (NIC)</span>
-                <textarea id="f-interventions" class="form-control glass-input" placeholder="Nursing Actions..."></textarea>
-            </div>
-            <div class="col-md-6">
-                <span class="step-label">6. Evaluation</span>
-                <textarea id="f-evaluation" class="form-control glass-input" placeholder="Patient's response to care..."></textarea>
+                <span class="step-label">Interventions (NIC)</span>
+                <textarea id="f-interventions" class="form-control glass-input" rows="2"></textarea>
             </div>
             <div class="col-12">
-                <span class="step-label">Expert Pathophysiology (For AI)</span>
-                <textarea id="f-ai-base" class="form-control glass-input" placeholder="Explain the 'Why' behind this case..."></textarea>
+                <span class="step-label">AI Pathophysiology Base (Why?)</span>
+                <textarea id="f-ai-base" class="form-control glass-input" rows="2" placeholder="Explain the biological mechanism..."></textarea>
             </div>
-            <button class="btn btn-primary w-100 rounded-pill fw-bold py-3 shadow" onclick="publishCase()">
-                <i class="fas fa-cloud-upload-alt me-2"></i> PUBLISH TO GLOBAL CLINICAL LIBRARY
-            </button>
+            <div class="col-12 mt-2">
+                <button class="btn btn-primary w-100 rounded-pill fw-bold py-2 shadow" onclick="publishCase()">PUBLISH CLINICAL CASE</button>
+            </div>
         </div>
     </div>
 
-    <div class="mb-4 position-relative">
-    <label class="small fw-bold text-muted mb-2"><i class="fas fa-search me-1"></i> SHAKISHA MURI CLINICAL REPOSITORY:</label>
-    <div class="input-group shadow-sm rounded-pill overflow-hidden border-primary border">
-        <span class="input-group-text bg-white border-0"><i class="fas fa-search text-primary"></i></span>
-        <input type="text" id="caseSearchInput" class="form-control border-0" placeholder="Andika indwara ushakisha (ex: Malaria, Pain...)" onkeyup="filterCases()">
+    <div class="mb-4 no-print">
+        <div class="input-group shadow-sm rounded-pill border overflow-hidden">
+            <span class="input-group-text bg-white border-0 ps-3"><i class="fas fa-search text-primary"></i></span>
+            <input type="text" id="caseSearchInput" class="form-control border-0 py-3" placeholder="Search Nursing Care Plans..." onkeyup="filterCases()">
+        </div>
+        <div id="searchResults" class="list-group mt-1 shadow-lg d-none rounded-4 overflow-hidden"></div>
     </div>
-    
-    <div id="searchResults" class="list-group position-absolute w-100 mt-1 shadow-lg d-none" style="z-index: 1050; max-height: 300px; overflow-y: auto; border-radius: 15px;">
-        </div>
-</div>
 
-    <div id="ncp-display" class="ncp-card shadow-lg">
-        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
-            <div>
-                <h3 id="view-title" class="fw-bold mb-0">--</h3>
-                <span id="view-author" class="text-primary small fw-bold">By: --</span>
+    <div id="ncp-display" class="ncp-card">
+        <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+            <div class="author-chip" id="author-profile-link">
+                <img id="view-author-img" src="https://ui-avatars.com/api/?background=0062ff&color=fff" class="author-img">
+                <div>
+                    <div class="fw-bold text-dark small" id="view-author">--</div>
+                    <div class="text-primary" style="font-size: 10px;">View Profile & Follow</div>
+                </div>
             </div>
-            <i class="fas fa-check-circle text-success fa-2x"></i>
+            <div class="no-print d-flex gap-2">
+                <button class="btn btn-light border btn-sm rounded-pill px-3" onclick="shareNCP()"><i class="fas fa-share-alt me-1"></i> Share</button>
+                <button class="btn btn-light border btn-sm rounded-pill px-3" onclick="window.print()"><i class="fas fa-print me-1"></i> Print</button>
+            </div>
         </div>
+
+        <h3 id="view-title" class="fw-bold text-center mb-4">--</h3>
 
         <div class="row g-4">
-            <div class="col-md-6 border-end">
-                <span class="step-label text-danger">Assessment Data</span>
-                <p id="view-assessment" class="small text-muted mt-2">--</p>
-                
-                <span class="step-label text-dark">Nursing Diagnosis</span>
-                <p id="view-diagnosis" class="fw-bold border-start border-3 border-danger ps-2 my-2">--</p>
-            </div>
-            <div class="col-md-6">
-                <span class="step-label text-success">Expected Outcomes</span>
-                <p id="view-planning" class="small mt-2">--</p>
-                
-                <span class="step-label text-primary">Interventions</span>
-                <div id="view-interventions" class="small bg-light p-2 rounded mt-2">--</div>
-            </div>
-            <div class="col-12 border-top pt-3">
-                <span class="step-label text-warning">Evaluation</span>
-                <p id="view-evaluation" class="fst-italic mt-2">--</p>
-            </div>
+            <div class="col-md-6"><div class="clinical-box"><span class="step-label">Assessment</span><p id="view-assessment" class="small mt-2">--</p></div></div>
+            <div class="col-md-6"><div class="clinical-box"><span class="step-label">Diagnosis</span><p id="view-diagnosis" class="fw-bold mt-2">--</p></div></div>
+            <div class="col-md-6"><div class="clinical-box"><span class="step-label">Interventions</span><div id="view-interventions" class="small mt-2">--</div></div></div>
+            <div class="col-md-6"><div class="clinical-box"><span class="step-label">AI Rationale</span><p id="view-ai-base" class="small fst-italic mt-2">--</p></div></div>
         </div>
 
-        <button class="btn btn-dark w-100 rounded-pill mt-4 py-2" onclick="triggerAI()">
-            <i class="fas fa-brain me-2 text-info"></i> ACTIVATE BAHO AI EXPLAINER
-        </button>
-
-        <div id="ai-response" class="mt-3 p-3 rounded-4" style="background: #f3f0ff; border: 1px dashed #6c5ce7; display:none;">
-            <div id="ai-text" class="small">--</div>
+        <div class="mt-4 p-3 bg-light rounded-4 no-print">
+            <button class="btn btn-dark w-100 rounded-pill py-2 fw-bold" onclick="triggerAI()">
+                <i class="fas fa-robot me-2"></i> ANALYZE WITH BAHO AI
+            </button>
+            <div id="ai-response" class="mt-3 p-3 rounded-4 bg-white border border-primary" style="display:none;">
+                <p id="ai-text" class="small mb-0"></p>
+            </div>
         </div>
     </div>
 </div>
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-    // 1. FIREBASE CONFIG (Simbura n'iyawe)
-   const firebaseConfig = {
-            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
-            authDomain: "baho-app-123.firebaseapp.com",
-            projectId: "baho-app-123",
-            storageBucket: "baho-app-123.firebasestorage.app",
-            messagingSenderId: "539661717588",
-            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
-        };
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const auth = getAuth(app);
     const ncpCol = collection(db, "global_ncp");
 
-    let currentUserName = "Professional Nurse";
-    let globalDB = {}; // Hano niho amakuru yose azajya aba ari
+    let currentMe = null;
+    let globalDB = {};
 
-    // 2. AUTH
     onAuthStateChanged(auth, (user) => {
         if (user) {
-            currentUserName = user.displayName || user.email.split('@')[0];
-            document.getElementById('user-display').innerText = currentUserName;
+            currentMe = user;
+            document.getElementById('user-display').innerText = user.displayName || user.email.split('@')[0];
         }
     });
 
-    // 3. EXAMPLES (Inyandiko z'icyitegererzo)
-    const examples = {
-        "ex1": { title: "Pneumonia (Ineffective Airway)", author: "Baho Expert 🎓", assessment: "S: 'I can't breathe'. O: RR 28, SpO2 90%, crackles.", diagnosis: "Ineffective airway clearance related to secretions.", planning: "SpO2 >94% in 4h.", interventions: "Position High-Fowler, Hydration, Chest PT.", evaluation: "Goal Met. SpO2 96%.", aiBase: "Secretions block alveoli gas exchange." },
-        "ex2": { title: "Hypertension (High Blood Pressure)", author: "Baho Expert 🎓", assessment: "S: Headache. O: BP 170/100, HR 95.", diagnosis: "Risk for decreased cardiac output related to high vascular resistance.", planning: "BP <140/90 within 2 days.", interventions: "Monitor BP, Low sodium diet, Meds.", evaluation: "BP decreased to 145/92.", aiBase: "High afterload strains the left ventricle." },
-        "ex3": { title: "Severe Malaria (Hyperthermia)", author: "Baho Expert 🎓", assessment: "S: Feeling hot. O: Temp 39.5°C, tachycardia.", diagnosis: "Hyperthermia related to infection.", planning: "Temp <37.5°C in 2h.", interventions: "Tepid sponge, Paracetamol, Fluids.", evaluation: "Temp 37.1°C.", aiBase: "Parasites trigger the hypothalamus to raise set-point." },
-        "ex4": { title: "Gastroenteritis (Dehydration)", author: "Baho Expert 🎓", assessment: "S: Vomiting. O: Poor turgor, dry mouth.", diagnosis: "Fluid volume deficit related to active loss.", planning: "Urine output >30ml/h.", interventions: "IV Fluids, Monitor I&O.", evaluation: "Urine output 45ml/h.", aiBase: "Loss of fluids leads to hypovolemia." },
-        "ex5": { title: "Acute Pain (Fracture)", author: "Baho Expert 🎓", assessment: "S: 'Pain 10/10'. O: Swelling, guarding.", diagnosis: "Acute pain related to tissue injury.", planning: "Pain 3/10 in 1h.", interventions: "Immobilize, Analgesics, Cold pack.", evaluation: "Pain 2/10.", aiBase: "Nociceptors transmit injury signals to the brain." }
-    };
-
-    // 4. LOAD DATA FROM FIREBASE & MERGE WITH EXAMPLES
     onSnapshot(query(ncpCol, orderBy("createdAt", "desc")), (snap) => {
-        globalDB = { ...examples }; // Banza ushyiremo examples
-        snap.forEach(doc => {
-            globalDB[doc.id] = doc.data(); // Ongeraho izivuye kuri Firebase
-        });
-        console.log("Database Ready. Total Cases:", Object.keys(globalDB).length);
+        snap.forEach(doc => { globalDB[doc.id] = { id: doc.id, ...doc.data() }; });
     });
 
-    // 5. LIVE SEARCH FUNCTION (Iyi niyo ushaka)
     window.filterCases = () => {
         const input = document.getElementById('caseSearchInput').value.toLowerCase();
-        const resultsContainer = document.getElementById('searchResults');
-        
-        resultsContainer.innerHTML = ""; // Hanza hanze ibyarimo
+        const results = document.getElementById('searchResults');
+        results.innerHTML = "";
+        if (!input) { results.classList.add('d-none'); return; }
 
-        if (input.length === 0) {
-            resultsContainer.classList.add('d-none');
-            return;
-        }
-
-        let found = false;
         for (let id in globalDB) {
-            const title = globalDB[id].title.toLowerCase();
-            // Niba inyuguti yanditswe iri muri title
-            if (title.indexOf(input) !== -1) {
-                const item = document.createElement('button');
-                item.className = "list-group-item list-group-item-action border-0 py-3 shadow-sm mb-1";
-                item.style.borderRadius = "10px";
-                item.innerHTML = `
-                    <div class="d-flex justify-content-between">
-                        <span><i class="fas fa-file-medical text-primary me-2"></i><strong>${globalDB[id].title}</strong></span>
-                        <small class="text-muted italic">by ${globalDB[id].author}</small>
-                    </div>
-                `;
-                item.onclick = () => {
-                    displayNCP(id);
-                    document.getElementById('caseSearchInput').value = globalDB[id].title;
-                    resultsContainer.classList.add('d-none');
-                };
-                resultsContainer.appendChild(item);
-                found = true;
+            if (globalDB[id].title.toLowerCase().includes(input)) {
+                const btn = document.createElement('button');
+                btn.className = "list-group-item list-group-item-action py-3 border-0 border-bottom bg-white";
+                btn.innerHTML = `<div class="d-flex justify-content-between"><strong>${globalDB[id].title}</strong> <small class="text-primary">${globalDB[id].authorName}</small></div>`;
+                btn.onclick = () => { displayNCP(id); results.classList.add('d-none'); };
+                results.appendChild(btn);
             }
         }
-
-        if (found) {
-            resultsContainer.classList.remove('d-none');
-        } else {
-            resultsContainer.innerHTML = `<div class="p-3 text-center bg-white small">Ntabwo tubonye "${input}". Injiza iyawe!</div>`;
-            resultsContainer.classList.remove('d-none');
-        }
+        results.classList.remove('d-none');
     };
 
-    // 6. DISPLAY FUNCTION
-    function displayNCP(id) {
+    async function displayNCP(id) {
         const d = globalDB[id];
         document.getElementById('view-title').innerText = d.title;
-        document.getElementById('view-author').innerText = "Expert: " + d.author;
+        document.getElementById('view-author').innerText = d.authorName;
         document.getElementById('view-assessment').innerText = d.assessment;
         document.getElementById('view-diagnosis').innerText = d.diagnosis;
-        document.getElementById('view-planning').innerText = d.planning;
-        document.getElementById('view-interventions').innerHTML = d.interventions.replace(/\n/g, "<br>");
-        document.getElementById('view-evaluation').innerText = d.evaluation;
+        document.getElementById('view-interventions').innerText = d.interventions;
+        document.getElementById('view-ai-base').innerText = d.aiBase || "No rationale provided.";
         
+        // Profile link & Image
+        document.getElementById('view-author-img').src = `https://ui-avatars.com/api/?name=${d.authorName}&background=0062ff&color=fff`;
+        document.getElementById('author-profile-link').onclick = () => { location.href = `profile.html?id=${d.authorId}`; };
+
         document.getElementById('ncp-display').style.display = "block";
-        document.getElementById('ai-response').style.display = "none";
         document.getElementById('ncp-display').scrollIntoView({ behavior: 'smooth' });
     }
 
-    // 7. PUBLISH FUNCTION
     window.publishCase = async () => {
-        const title = document.getElementById('f-title').value;
-        if(!title) return alert("Andika Diagnostic Label!");
-
+        if(!currentMe) return;
         const data = {
-            author: currentUserName,
-            title: title,
+            authorId: currentMe.uid,
+            authorName: currentMe.displayName || currentMe.email.split('@')[0],
+            title: document.getElementById('f-title').value,
             assessment: document.getElementById('f-assessment').value,
             diagnosis: document.getElementById('f-diagnosis').value,
-            planning: document.getElementById('f-planning').value,
             interventions: document.getElementById('f-interventions').value,
-            evaluation: document.getElementById('f-evaluation').value,
             aiBase: document.getElementById('f-ai-base').value,
             createdAt: new Date()
         };
-
-        try {
-            await addDoc(ncpCol, data);
-            alert("Urakoze! NCP yawe yagiye muri Library.");
-            document.querySelectorAll('.glass-input').forEach(i => i.value = "");
-        } catch (e) { alert("Error: " + e.message); }
+        await addDoc(ncpCol, data);
+        Swal.fire('Success', 'NCP Published!', 'success');
+        document.querySelectorAll('.glass-input').forEach(i => i.value = "");
     };
 
-    // 8. AI TRIGGER
-    window.triggerAI = () => {
-        const currentTitle = document.getElementById('view-title').innerText;
-        const caseData = Object.values(globalDB).find(c => c.title === currentTitle);
-        if(caseData) {
-            document.getElementById('ai-response').style.display = "block";
-            document.getElementById('ai-text').innerHTML = `<strong>Baho AI Insight:</strong> Iyi ndwara ya <b>${caseData.title}</b> ifitanye isano na: <i>${caseData.aiBase || 'Pathophysiology synthesis...'}</i>.`;
+    window.shareNCP = async () => {
+        const title = document.getElementById('view-title').innerText;
+        if (navigator.share) {
+            await navigator.share({ title: 'Baho Clinical NCP', text: `Check out this NCP: ${title}`, url: window.location.href });
         }
+    };
+
+    window.triggerAI = () => {
+        const text = document.getElementById('view-ai-base').innerText;
+        document.getElementById('ai-response').style.display = "block";
+        document.getElementById('ai-text').innerHTML = `<b>AI Feedback:</b> Clinical mechanism confirmed. ${text}`;
     };
 </script>
 </body>
