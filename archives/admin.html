@@ -188,35 +188,39 @@
             </div>
         </div>
 
-        <div class="col-md-6">
-            <div class="glass-panel p-4 border-top border-primary border-4 shadow-sm">
-                <h5 class="fw-bold mb-3"><i class="fas fa-paper-plane me-2 text-primary"></i> Send Direct Notification</h5>
-                
-                <div class="mb-3">
-                    <label class="small fw-bold">Target Audience</label>
-                    <select id="notif-target" class="form-select" onchange="toggleUserSelect()">
-                        <option value="all">Every Single User (Broadcast)</option>
-                        <option value="pro">Pro Members Only</option>
-                        <option value="single">Specific User (By ID)</option>
-                    </select>
-                </div>
-                <div id="specific-user-div" class="mb-3 d-none">
-                    <label class="small fw-bold">User UID</label>
-                    <input type="text" id="target-uid" class="form-control" placeholder="Paste User UID here">
-                </div>
-                <div class="mb-3">
-                    <label class="small fw-bold">Notif Title</label>
-                    <input type="text" id="notif-title" class="form-control" placeholder="Urugero: Account Update">
-                </div>
-                <div class="mb-3">
-                    <label class="small fw-bold">Message Content</label>
-                    <textarea id="notif-msg" class="form-control" rows="3" placeholder="Andika ubutumwa hano..."></textarea>
-                </div>
-                <button class="btn btn-primary w-100 fw-bold" onclick="sendSmartNotification()">
-                    <i class="fas fa-share me-2"></i> SEND NOTIFICATION
-                </button>
-            </div>
+       <div class="col-md-6">
+    <div class="glass-panel p-4 border-top border-primary border-4 shadow-sm bg-white rounded-4">
+        <h5 class="fw-bold mb-3"><i class="fas fa-paper-plane me-2 text-primary"></i> Send Direct Notification</h5>
+        
+        <div class="mb-3">
+            <label class="small fw-bold mb-1">Target Audience</label>
+            <select id="notif-target" class="form-select shadow-none" onchange="toggleUserSelect()">
+                <option value="all">Every Single User (Broadcast)</option>
+                <option value="pro">Pro Members Only</option>
+                <option value="single">Specific User (By ID)</option>
+            </select>
         </div>
+
+        <div id="specific-user-div" class="mb-3 d-none">
+            <label class="small fw-bold mb-1">User UID</label>
+            <input type="text" id="target-uid" class="form-control shadow-none" placeholder="Paste User UID here">
+        </div>
+
+        <div class="mb-3">
+            <label class="small fw-bold mb-1">Notif Title</label>
+            <input type="text" id="notif-title" class="form-control shadow-none" placeholder="e.g. Account Update">
+        </div>
+
+        <div class="mb-3">
+            <label class="small fw-bold mb-1">Message Content</label>
+            <textarea id="notif-msg" class="form-control shadow-none" rows="3" placeholder="Write message here..."></textarea>
+        </div>
+
+        <button id="send-btn" class="btn btn-primary w-100 fw-bold py-2" onclick="sendSmartNotification()">
+            <i class="fas fa-share me-2"></i> SEND NOTIFICATION
+        </button>
+    </div>
+</div>
 
     </div>
 </div>
@@ -237,6 +241,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
 
     <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
@@ -693,32 +698,52 @@ window.updateGlobalBanner = async () => {
     }
 };
 
-// --- 2. SEND SMART NOTIFICATION ---
+
+        // 1. Toggle uburyo bwo guhitamo umuntu umwe
 window.toggleUserSelect = () => {
     const target = document.getElementById('notif-target').value;
-    document.getElementById('specific-user-div').classList.toggle('d-none', target !== 'single');
+    const userDiv = document.getElementById('specific-user-div');
+    if(target === 'single') {
+        userDiv.classList.remove('d-none');
+    } else {
+        userDiv.classList.add('d-none');
+    }
 };
 
+// 2. Main function yo kohereza
 window.sendSmartNotification = async () => {
     const target = document.getElementById('notif-target').value;
     const title = document.getElementById('notif-title').value.trim();
     const message = document.getElementById('notif-msg').value.trim();
     const targetUid = document.getElementById('target-uid').value.trim();
 
-    if(!title || !message) return Swal.fire('Error', 'Fill all fields!', 'error');
+    // Validation
+    if(!title || !message) {
+        return Swal.fire('Missing Info', 'Please provide both title and message.', 'warning');
+    }
 
-    Swal.fire({ title: 'Sending...', didOpen: () => Swal.showLoading() });
+    // Show Loading
+    Swal.fire({ 
+        title: 'Sending...', 
+        text: 'Please wait while we deliver the messages.',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading() 
+    });
 
     try {
         if(target === 'single') {
-            if(!targetUid) throw new Error("Please provide User UID");
+            if(!targetUid) throw new Error("Please provide the User's UID");
             await addNotification(targetUid, title, message);
         } else {
-            // Kohereza kuri bose cyangwa PRO (Batching)
+            // Broadcast cyangwa PRO
             let q = collection(db, "profiles");
-            if(target === 'pro') q = query(q, where("isPro", "==", true));
+            if(target === 'pro') {
+                q = query(q, where("isPro", "==", true));
+            }
             
             const usersSnap = await getDocs(q);
+            if(usersSnap.empty) throw new Error("No users found in this category.");
+
             const batch = writeBatch(db);
             
             usersSnap.forEach(userDoc => {
@@ -728,28 +753,43 @@ window.sendSmartNotification = async () => {
                     title: title,
                     message: message,
                     read: false,
+                    type: 'alert', // Twongereyeho type kugira ngo styled neza muri notifications.html
                     createdAt: serverTimestamp()
                 });
             });
+
             await batch.commit();
         }
-        Swal.fire('Success!', `Notification sent to ${target} users.`, 'success');
-    } catch (e) {
-        Swal.fire('Error', e.message, 'error');
+
+        Swal.fire('Delivered!', `Notification successfully sent to ${target} users.`, 'success');
+        
+        // Clear fields
+        document.getElementById('notif-title').value = "";
+        document.getElementById('notif-msg').value = "";
+        document.getElementById('target-uid').value = "";
+
+    } catch (error) {
+        console.error("Notif Error:", error);
+        Swal.fire('Failed', error.message, 'error');
     }
 };
 
-// Helper function
+// Helper function (Iyobora kuri addDoc)
 async function addNotification(uid, title, msg) {
-    await addDoc(collection(db, "notifications"), {
-        userId: uid,
-        title: title,
-        message: msg,
-        read: false,
-        createdAt: serverTimestamp()
-    });
+    try {
+        await addDoc(collection(db, "notifications"), {
+            userId: uid,
+            title: title,
+            message: msg,
+            read: false,
+            type: 'alert',
+            createdAt: serverTimestamp()
+        });
+    } catch (e) {
+        throw new Error("Failed to add single notification: " + e.message);
+    }
 }
-
+        
 
 // --- INITIALIZE ROLES ---
 const rolesToDisplay = ['doctor', 'nurse', 'midwife', 'mentor', 'hospital', 'clinic', 'pharmacy', 'gym', 'shop'];
