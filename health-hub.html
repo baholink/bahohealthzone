@@ -241,199 +241,197 @@
         </div>
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, collection, query, where, onSnapshot, doc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+   <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, query, where, onSnapshot, doc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-            authDomain: "bahohealthzone-6b910.firebaseapp.com",
-            projectId: "bahohealthzone-6b910",
-            storageBucket: "bahohealthzone-6b910.appspot.com",
-            messagingSenderId: "932152774042",
-            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
-        };
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
 
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        const auth = getAuth(app);
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
 
-        let currentCategory = 'all';
-        let allListings = [];
-        let currentUser = null;
+    // Global Variables
+    let currentCategory = 'all';
+    let allListings = [];
+    let currentUser = null;
+    let bookingFlatpickr = null;
 
-        onAuthStateChanged(auth, (user) => {
-            if (!user) {
-                location.href = "auth.html";
-                return;
-            }
-            currentUser = user;
+    // Auth Observer
+    onAuthStateChanged(auth, (user) => {
+        if (!user) {
+            window.location.href = "auth.html";
+            return;
+        }
+        currentUser = user;
 
-            onSnapshot(doc(db, "profiles", user.uid), (snap) => {
-                const profile = snap.exists() ? snap.data() : {};
-                document.getElementById('user-tokens').innerText = (profile.tokens || 0).toLocaleString() + " 🪙";
-                updateSmartBanner(profile, user);
-            });
-
-            loadHubContent();
+        // Listen to User Profile (Tokens & Banner)
+        onSnapshot(doc(db, "profiles", user.uid), (snap) => {
+            const profile = snap.exists() ? snap.data() : {};
+            const tokenEl = document.getElementById('user-tokens');
+            if(tokenEl) tokenEl.innerText = (profile.tokens || 0).toLocaleString() + " 🪙";
+            updateSmartBanner(profile, user);
         });
 
-        function updateSmartBanner(profile, user) {
-            const container = document.getElementById('smart-banner-container');
-            const ADMIN_EMAIL = "rupaaime@gmail.com"; // ← Change to your real admin email
+        loadHubContent();
+    });
 
-            const isAdmin = user && user.email === ADMIN_EMAIL;
-            const providerRoles = ['hospital', 'doctor', 'pharmacy', 'gym', 'shop', 'nurse', 'mentor', 'clinic'];
-            const isProfessional = profile && providerRoles.includes(profile.role);
+    function updateSmartBanner(profile, user) {
+        const container = document.getElementById('smart-banner-container');
+        if (!container) return;
 
-            if (isAdmin || isProfessional) {
-                container.innerHTML = `
-                    <div class="p-3 d-flex align-items-center justify-content-between shadow" style="background: linear-gradient(135deg, var(--baho-blue), var(--baho-blue-dark)); color: white; border-radius: 20px;">
-                        <div class="d-flex align-items-center">
-                            <div class="bg-white rounded-circle p-3 me-3 text-primary d-flex align-items-center justify-content-center" style="width:55px; height:55px;">
-                                <i class="fas ${isAdmin ? 'fa-user-shield' : 'fa-chart-line'} fa-2x"></i>
-                            </div>
-                            <div>
-                                <h5 class="fw-bold mb-1">${isAdmin ? 'Admin Portal' : 'Provider Dashboard'}</h5>
-                                <p class="small mb-0 opacity-90">Manage your services or view requests here.</p>
-                            </div>
+        const ADMIN_EMAIL = "rupaaime@gmail.com"; 
+        const isAdmin = user && user.email === ADMIN_EMAIL;
+        const providerRoles = ['hospital', 'doctor', 'pharmacy', 'gym', 'shop', 'nurse', 'mentor', 'clinic'];
+        const isProfessional = profile && providerRoles.includes((profile.role || "").toLowerCase());
+
+        if (isAdmin || isProfessional) {
+            container.innerHTML = `
+                <div class="p-3 d-flex align-items-center justify-content-between shadow" style="background: linear-gradient(135deg, #0062ff, #0046b8); color: white; border-radius: 20px;">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white rounded-circle p-3 me-3 text-primary d-flex align-items-center justify-content-center" style="width:55px; height:55px;">
+                            <i class="fas ${isAdmin ? 'fa-user-shield' : 'fa-chart-line'} fa-2x"></i>
                         </div>
-                        <button class="btn btn-light btn-lg rounded-pill px-5 fw-bold shadow" onclick="location.href='${isAdmin ? 'admin.html' : 'mentor-dashboard.html'}'">
-                            Go to Dashboard
-                        </button>
-                    </div>`;
-            } else {
-                container.innerHTML = `
-                    <div class="p-3 d-flex align-items-center justify-content-between shadow-sm" style="border-left: 6px solid var(--baho-blue);">
-                        <div style="max-width: 65%;">
-                            <h5 class="fw-bold mb-1">Want to become a Partner?</h5>
-                            <p class="small text-muted mb-0">Register as a specialist or facility to offer services in Health Hub.</p>
+                        <div>
+                            <h5 class="fw-bold mb-1">${isAdmin ? 'Admin Portal' : 'Provider Dashboard'}</h5>
+                            <p class="small mb-0 opacity-90">Manage your services or view requests here.</p>
                         </div>
-                        <button class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow" onclick="location.href='apply-partner.html'">
-                            Apply Now
-                        </button>
-                    </div>`;
-            }
+                    </div>
+                    <button class="btn btn-light btn-lg rounded-pill px-4 fw-bold shadow" onclick="location.href='${isAdmin ? 'admin.html' : 'mentor-dashboard.html'}'">
+                        Go to Dashboard
+                    </button>
+                </div>`;
+        } else {
+            container.innerHTML = `
+                <div class="p-3 d-flex align-items-center justify-content-between shadow-sm bg-white" style="border-left: 6px solid #0062ff; border-radius: 15px;">
+                    <div style="max-width: 65%;">
+                        <h5 class="fw-bold mb-1">Want to become a Partner?</h5>
+                        <p class="small text-muted mb-0">Register as a specialist or facility to offer services in Health Hub.</p>
+                    </div>
+                    <button class="btn btn-primary btn-lg rounded-pill px-4 fw-bold shadow" onclick="location.href='apply-partner.html'">
+                        Apply Now
+                    </button>
+                </div>`;
         }
-
-       let allListings = [];
-let currentCategory = 'all';
-
-function loadHubContent() {
-    const hubRoles = ['hospital', 'doctor', 'pharmacy', 'gym', 'shop', 'clinic', 'nurse', 'mentor'];
-    
-    // 1. Kuraho "isVerified == true" niba ushaka ko bose bagezaho bagaragara m mbere
-    // Cyangwa ube uzi neza ko muri Firebase handitse "true" (boolean) atari "True" (string)
-    const q = query(collection(db, "profiles")); 
-
-    onSnapshot(q, (snap) => {
-        allListings = snap.docs
-            .map(d => ({ id: d.id, ...d.data() }))
-            .filter(item => {
-                // Genzura niba role ihari kandi iri muri list yacu
-                const roleLower = (item.role || "").toLowerCase();
-                // Niba ushaka no kugenzura isVerified, koresha: && item.isVerified === true
-                return hubRoles.includes(roleLower); 
-            });
-            
-        console.log("Data zagaragaye:", allListings.length); // Reba muri Console niba hari ibyaje
-        renderListings();
-    }, (error) => {
-        console.error("Firebase Error:", error);
-    });
-}
-
-function renderListings() {
-    const container = document.getElementById('hub-listings');
-    const searchInput = document.getElementById('hubSearch');
-    const search = searchInput ? searchInput.value.toLowerCase() : "";
-    
-    container.innerHTML = "";
-
-    let filtered = allListings.filter(item => {
-        const name = (item.hubServiceName || item.name || "").toLowerCase();
-        const specialty = (item.specialty || "").toLowerCase();
-        const matchesSearch = name.includes(search) || specialty.includes(search);
-        
-        const matchesCategory = (currentCategory === 'all' || (item.role || "").toLowerCase() === currentCategory.toLowerCase());
-        
-        return matchesSearch && matchesCategory;
-    });
-
-    if (filtered.length === 0) {
-        container.innerHTML = `
-            <div class="col-12 text-center py-5">
-                <i class="fas fa-search fa-3x text-muted mb-3"></i>
-                <p class="text-muted">No results found. Try another category or search.</p>
-            </div>`;
-        return;
     }
 
-    filtered.forEach(item => {
-        // ... (Code yawe yo kurendera amakarita ikomeze gutya)
-        const statusColor = item.hubStatus === 'Available' ? 'bg-success' : item.hubStatus === 'Busy' ? 'bg-warning' : 'bg-danger';
-        const statusText = item.hubStatus || 'Visit';
-        const nameDisplay = item.hubServiceName || item.name || "Provider";
+    function loadHubContent() {
+        const hubRoles = ['hospital', 'doctor', 'pharmacy', 'gym', 'shop', 'clinic', 'nurse', 'mentor'];
+        const q = query(collection(db, "profiles")); 
 
-        container.innerHTML += `
-            <div class="col-6 col-md-4 col-lg-3 mb-4">
-                <div class="hub-card h-100 border-0 shadow-sm" style="cursor:pointer; border-radius: 15px; overflow: hidden; background: white;">
-                    <div style="height: 140px; background: url('${item.photoURL || 'https://ui-avatars.com/api/?name='+nameDisplay+'&background=random'}') center/cover no-repeat; position: relative;">
-                        ${item.isVerified ? '<span class="badge bg-primary position-absolute top-0 start-0 m-2" style="font-size: 10px;"><i class="fas fa-check-circle"></i> Verified</span>' : ''}
-                        <span class="badge ${statusColor} position-absolute bottom-0 end-0 m-2">${statusText}</span>
-                    </div>
-                    <div class="p-3">
-                        <h6 class="fw-bold text-truncate mb-1">${nameDisplay}</h6>
-                        <p class="small text-muted mb-2"><i class="fas fa-map-marker-alt me-1"></i>${item.residence || item.location || 'Kigali'}</p>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <span class="fw-bold text-primary small">${item.hubPrice ? item.hubPrice.toLocaleString() + ' RWF' : 'Free'}</span>
-                            <button class="btn btn-primary btn-sm rounded-pill" onclick="openBookingModal('${item.id}', '${nameDisplay}')" style="font-size: 10px;">Book</button>
-                        </div>
-                    </div>
-                </div>
-            </div>`;
-    });
-}
-        // Category filter
-        document.querySelectorAll('.cat-item').forEach(item => {
-            item.addEventListener('click', () => {
-                document.querySelectorAll('.cat-item').forEach(c => c.classList.remove('active'));
-                item.classList.add('active');
-                currentCategory = item.getAttribute('data-type');
-                renderListings();
-            });
+        onSnapshot(q, (snap) => {
+            allListings = snap.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .filter(item => hubRoles.includes((item.role || "").toLowerCase()));
+            
+            renderListings();
+        }, (error) => {
+            console.error("Firebase Error:", error);
+        });
+    }
+
+    function renderListings() {
+        const container = document.getElementById('hub-listings');
+        if (!container) return;
+
+        const searchInput = document.getElementById('hubSearch');
+        const search = searchInput ? searchInput.value.toLowerCase() : "";
+        
+        container.innerHTML = "";
+
+        let filtered = allListings.filter(item => {
+            const name = (item.hubServiceName || item.fullName || item.name || "").toLowerCase();
+            const specialty = (item.specialty || "").toLowerCase();
+            const matchesSearch = name.includes(search) || specialty.includes(search);
+            const matchesCategory = (currentCategory === 'all' || (item.role || "").toLowerCase() === currentCategory.toLowerCase());
+            return matchesSearch && matchesCategory;
         });
 
-        // Search filter
-        window.filterHub = () => renderListings();
-
-        // Booking Modal
-        let bookingFlatpickr = null;
-
-        function openBookingModal(providerId, providerName) {
-            document.getElementById('bookingProviderId').value = providerId;
-            document.getElementById('bookingProviderName').value = providerName;
-
-            const modal = new bootstrap.Modal(document.getElementById('bookingModal'));
-            modal.show();
-
-            // Initialize Flatpickr (date + time picker)
-            if (bookingFlatpickr) bookingFlatpickr.destroy();
-            bookingFlatpickr = flatpickr("#bookingDateTime", {
-                enableTime: true,
-                dateFormat: "Y-m-d H:i",
-                minDate: "today",
-                time_24hr: true,
-                defaultHour: 9,
-                defaultMinute: 0,
-                minuteIncrement: 15
-            });
+        if (filtered.length === 0) {
+            container.innerHTML = `
+                <div class="col-12 text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No results found in this category.</p>
+                </div>`;
+            return;
         }
 
-        // Handle form submission
-        document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+        filtered.forEach(item => {
+            const statusColor = item.hubStatus === 'Available' ? 'bg-success' : item.hubStatus === 'Busy' ? 'bg-warning' : 'bg-danger';
+            const statusText = item.hubStatus || 'Visit';
+            const nameDisplay = item.hubServiceName || item.fullName || item.name || "Health Provider";
+
+            container.innerHTML += `
+                <div class="col-6 col-md-4 col-lg-3 mb-4">
+                    <div class="hub-card h-100 border-0 shadow-sm bg-white" style="cursor:pointer; border-radius: 15px; overflow: hidden;">
+                        <div style="height: 140px; background: url('${item.photoURL || 'https://ui-avatars.com/api/?name='+nameDisplay+'&background=random'}') center/cover no-repeat; position: relative;">
+                            ${item.isVerified ? '<span class="badge bg-primary position-absolute top-0 start-0 m-2" style="font-size: 10px;"><i class="fas fa-check-circle"></i> Verified</span>' : ''}
+                            <span class="badge ${statusColor} position-absolute bottom-0 end-0 m-2">${statusText}</span>
+                        </div>
+                        <div class="p-3">
+                            <h6 class="fw-bold text-truncate mb-1">${nameDisplay}</h6>
+                            <p class="small text-muted mb-2 text-truncate"><i class="fas fa-map-marker-alt me-1"></i>${item.residence || item.location || 'Kigali'}</p>
+                            <div class="d-flex flex-column gap-2 mt-2">
+                                <span class="fw-bold text-primary small">${item.hubPrice ? parseInt(item.hubPrice).toLocaleString() + ' RWF' : 'Consult Free'}</span>
+                                <button class="btn btn-primary btn-sm rounded-pill w-100" onclick="openBookingModal('${item.id}', '${nameDisplay.replace(/'/g, "\\'")}')">
+                                    Book Now
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+        });
+    }
+
+    // Export to Window for HTML access
+    window.openBookingModal = (providerId, providerName) => {
+        const idInput = document.getElementById('bookingProviderId');
+        const nameInput = document.getElementById('bookingProviderName');
+        
+        if(idInput) idInput.value = providerId;
+        if(nameInput) nameInput.value = providerName;
+
+        const modalEl = document.getElementById('bookingModal');
+        if (modalEl) {
+            const modal = new bootstrap.Modal(modalEl);
+            modal.show();
+        }
+
+        if (bookingFlatpickr) bookingFlatpickr.destroy();
+        bookingFlatpickr = flatpickr("#bookingDateTime", {
+            enableTime: true,
+            dateFormat: "Y-m-d H:i",
+            minDate: "today",
+            time_24hr: true
+        });
+    };
+
+    window.filterHub = () => renderListings();
+
+    // Category filter logic
+    document.querySelectorAll('.cat-item').forEach(item => {
+        item.addEventListener('click', () => {
+            document.querySelectorAll('.cat-item').forEach(c => c.classList.remove('active'));
+            item.classList.add('active');
+            currentCategory = item.getAttribute('data-type');
+            renderListings();
+        });
+    });
+
+    // Booking submission
+    const bookingForm = document.getElementById('bookingForm');
+    if (bookingForm) {
+        bookingForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!currentUser) return;
 
             const providerId = document.getElementById('bookingProviderId').value;
             const dateTime = document.getElementById('bookingDateTime').value;
@@ -456,20 +454,17 @@ function renderListings() {
                     createdAt: serverTimestamp()
                 });
 
-                Swal.fire({
-                    title: 'Success!',
-                    text: 'Your appointment request has been sent.',
-                    icon: 'success',
-                    confirmButtonText: 'OK'
-                }).then(() => {
-                    bootstrap.Modal.getInstance(document.getElementById('bookingModal')).hide();
-                    document.getElementById('bookingForm').reset();
+                Swal.fire('Success!', 'Request sent successfully.', 'success').then(() => {
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('bookingModal'));
+                    if(modal) modal.hide();
+                    bookingForm.reset();
                 });
             } catch (err) {
-                console.error("Booking error:", err);
-                Swal.fire('Error', 'Could not book appointment. Try again.', 'error');
+                console.error(err);
+                Swal.fire('Error', 'Something went wrong.', 'error');
             }
         });
-    </script>
+    }
+</script>
 </body>
 </html>
