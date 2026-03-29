@@ -317,66 +317,84 @@
             }
         }
 
-        function loadHubContent() {
-            const hubRoles = ['hospital', 'doctor', 'pharmacy', 'gym', 'shop', 'clinic', 'nurse', 'mentor'];
-            const q = query(collection(db, "profiles"), where("isVerified", "==", true));
-            onSnapshot(q, (snap) => {
-                allListings = snap.docs
-                    .map(d => ({ id: d.id, ...d.data() }))
-                    .filter(item => hubRoles.includes(item.role));
-                renderListings();
+       let allListings = [];
+let currentCategory = 'all';
+
+function loadHubContent() {
+    const hubRoles = ['hospital', 'doctor', 'pharmacy', 'gym', 'shop', 'clinic', 'nurse', 'mentor'];
+    
+    // 1. Kuraho "isVerified == true" niba ushaka ko bose bagezaho bagaragara m mbere
+    // Cyangwa ube uzi neza ko muri Firebase handitse "true" (boolean) atari "True" (string)
+    const q = query(collection(db, "profiles")); 
+
+    onSnapshot(q, (snap) => {
+        allListings = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .filter(item => {
+                // Genzura niba role ihari kandi iri muri list yacu
+                const roleLower = (item.role || "").toLowerCase();
+                // Niba ushaka no kugenzura isVerified, koresha: && item.isVerified === true
+                return hubRoles.includes(roleLower); 
             });
-        }
+            
+        console.log("Data zagaragaye:", allListings.length); // Reba muri Console niba hari ibyaje
+        renderListings();
+    }, (error) => {
+        console.error("Firebase Error:", error);
+    });
+}
 
-        function renderListings() {
-            const container = document.getElementById('hub-listings');
-            const search = document.getElementById('hubSearch').value.toLowerCase();
-            container.innerHTML = "";
+function renderListings() {
+    const container = document.getElementById('hub-listings');
+    const searchInput = document.getElementById('hubSearch');
+    const search = searchInput ? searchInput.value.toLowerCase() : "";
+    
+    container.innerHTML = "";
 
-            let filtered = allListings.filter(item =>
-                (item.hubServiceName || item.name || "").toLowerCase().includes(search) ||
-                (item.specialty || "").toLowerCase().includes(search)
-            );
+    let filtered = allListings.filter(item => {
+        const name = (item.hubServiceName || item.name || "").toLowerCase();
+        const specialty = (item.specialty || "").toLowerCase();
+        const matchesSearch = name.includes(search) || specialty.includes(search);
+        
+        const matchesCategory = (currentCategory === 'all' || (item.role || "").toLowerCase() === currentCategory.toLowerCase());
+        
+        return matchesSearch && matchesCategory;
+    });
 
-            if (currentCategory !== 'all') {
-                filtered = filtered.filter(item => item.role === currentCategory);
-            }
+    if (filtered.length === 0) {
+        container.innerHTML = `
+            <div class="col-12 text-center py-5">
+                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No results found. Try another category or search.</p>
+            </div>`;
+        return;
+    }
 
-            if (filtered.length === 0) {
-                container.innerHTML = `
-                    <div class="col-12 text-center py-5">
-                        <i class="fas fa-search fa-3x text-muted mb-3"></i>
-                        <p class="text-muted">No results found in this category.</p>
-                    </div>`;
-                return;
-            }
+    filtered.forEach(item => {
+        // ... (Code yawe yo kurendera amakarita ikomeze gutya)
+        const statusColor = item.hubStatus === 'Available' ? 'bg-success' : item.hubStatus === 'Busy' ? 'bg-warning' : 'bg-danger';
+        const statusText = item.hubStatus || 'Visit';
+        const nameDisplay = item.hubServiceName || item.name || "Provider";
 
-            filtered.forEach(item => {
-                const statusColor = item.hubStatus === 'Available' ? 'bg-success' : item.hubStatus === 'Busy' ? 'bg-warning' : 'bg-danger';
-                const statusText = item.hubStatus || 'Visit';
-
-                container.innerHTML += `
-                    <div class="col-6 col-md-4 col-lg-3">
-                        <div class="hub-card h-100" style="cursor:pointer;">
-                            <div class="hub-img" style="background-image: url('${item.photoURL || 'https://ui-avatars.com/api/?name='+ (item.hubServiceName || item.name) +'&background=0d6efd&color=fff'}')">
-                                <span class="verified-badge"><i class="fas fa-check-circle me-1"></i> Verified</span>
-                                <span class="status-pill ${statusColor}">${statusText}</span>
-                            </div>
-                            <div class="hub-info">
-                                <h6 class="hub-name text-truncate">${item.hubServiceName || item.name}</h6>
-                                <p class="hub-location small mb-2"><i class="fas fa-map-marker-alt me-1"></i>${item.residence || item.location || 'Kigali'}</p>
-                                <div class="d-flex justify-content-between align-items-center mt-2">
-                                    <span class="price-tag">${item.hubPrice ? item.hubPrice.toLocaleString() + ' RWF' : 'Consult Free'}</span>
-                                    <button class="btn btn-book btn-sm" onclick="openBookingModal('${item.id}', '${item.hubServiceName || item.name}')">
-                                        Book Appointment
-                                    </button>
-                                </div>
-                            </div>
+        container.innerHTML += `
+            <div class="col-6 col-md-4 col-lg-3 mb-4">
+                <div class="hub-card h-100 border-0 shadow-sm" style="cursor:pointer; border-radius: 15px; overflow: hidden; background: white;">
+                    <div style="height: 140px; background: url('${item.photoURL || 'https://ui-avatars.com/api/?name='+nameDisplay+'&background=random'}') center/cover no-repeat; position: relative;">
+                        ${item.isVerified ? '<span class="badge bg-primary position-absolute top-0 start-0 m-2" style="font-size: 10px;"><i class="fas fa-check-circle"></i> Verified</span>' : ''}
+                        <span class="badge ${statusColor} position-absolute bottom-0 end-0 m-2">${statusText}</span>
+                    </div>
+                    <div class="p-3">
+                        <h6 class="fw-bold text-truncate mb-1">${nameDisplay}</h6>
+                        <p class="small text-muted mb-2"><i class="fas fa-map-marker-alt me-1"></i>${item.residence || item.location || 'Kigali'}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold text-primary small">${item.hubPrice ? item.hubPrice.toLocaleString() + ' RWF' : 'Free'}</span>
+                            <button class="btn btn-primary btn-sm rounded-pill" onclick="openBookingModal('${item.id}', '${nameDisplay}')" style="font-size: 10px;">Book</button>
                         </div>
-                    </div>`;
-            });
-        }
-
+                    </div>
+                </div>
+            </div>`;
+    });
+}
         // Category filter
         document.querySelectorAll('.cat-item').forEach(item => {
             item.addEventListener('click', () => {
