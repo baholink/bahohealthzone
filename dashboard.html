@@ -296,20 +296,20 @@
                 feedContainer.innerHTML = "<p class='text-center text-danger'>Failed to load stories.</p>";
             }
         }
-  async function loadExperts() {
+async function loadExperts() {
         const expertContainer = document.getElementById("experts-list");
         try {
+            // Liste y'abo ushaka kwerekana
             const targetRoles = ["doctor", "nurse", "midwife", "mentor", "hospital", "clinic", "pharmacy", "gym", "shop"];
 
-            // Query ikosoye
             const q = query(
                 collection(db, "profiles"), 
                 where("role", "in", targetRoles), 
-                limit(10)
+                limit(12) 
             );
             
             onSnapshot(q, (snap) => {
-                expertContainer.innerHTML = ""; // Kuraho spinner
+                expertContainer.innerHTML = ""; // Kuraho loader
                 
                 if (snap.empty) {
                     expertContainer.innerHTML = `
@@ -321,32 +321,45 @@
 
                 snap.forEach(docSnap => {
                     const ex = docSnap.data();
-                    const defaultImg = `https://ui-avatars.com/api/?name=${ex.fullName || 'Partner'}&background=random`;
+                    
+                    // --- KOSORA IZINA HANO ---
+                    // Niba 'fullName' idahari, akoreshe 'name', niba nayo idahari akoreshe 'role'
+                    const displayName = ex.fullName || ex.name || ex.displayName || (ex.role ? ex.role.toUpperCase() : 'Health Provider');
+                    
+                    // Guhitamo ifoto cyangwa Avatar ishingiye ku izina
+                    const defaultImg = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=random&color=fff`;
                     
                     expertContainer.innerHTML += `
-                        <div class="expert-card text-center bg-white p-3 shadow-sm" style="min-width:160px; border-radius:20px; border: 1px solid #eee; flex-shrink: 0;">
+                        <div class="expert-card text-center bg-white p-3 shadow-sm" style="min-width:160px; border-radius:20px; border: 1px solid #eee; flex-shrink: 0; transition: 0.3s;">
                             <div class="position-relative d-inline-block">
                                  <img src="${ex.photoURL || defaultImg}" 
                                      class="rounded-circle mb-2 border border-2 border-primary" 
                                      width="65" height="65" 
-                                     style="object-fit:cover;">
-                                 <span class="position-absolute bottom-0 end-0 badge rounded-circle bg-success p-1" style="border:2px solid white;">&nbsp;</span>
+                                     style="object-fit:cover; background: #f8f9fa;">
+                                 <span class="position-absolute bottom-0 end-0 badge rounded-circle bg-success p-1" style="border:2px solid white; width:12px; height:12px;">&nbsp;</span>
                             </div>
-                            <h6 class="fw-bold mb-1 small text-truncate" style="max-width: 130px;">${ex.fullName || 'Health Provider'}</h6>
-                            <p class="text-uppercase text-primary mb-2 fw-bold" style="font-size:9px; letter-spacing:0.5px;">${ex.role || 'Partner'}</p>
+                            
+                            <h6 class="fw-bold mb-1 small text-truncate" style="max-width: 130px;" title="${displayName}">
+                                ${displayName}
+                            </h6>
+                            
+                            <p class="text-uppercase text-primary mb-2 fw-bold" style="font-size:9px; letter-spacing:0.5px;">
+                                <i class="fas fa-certificate me-1"></i>${ex.role || 'Partner'}
+                            </p>
+                            
                             <button class="btn btn-sm btn-outline-primary rounded-pill px-3 w-100" 
-                                    style="font-size:10px;" 
-                                    onclick="location.href='chat.html?id=${docSnap.id}'">
+                                    style="font-size:10px; font-weight: 600;" 
+                                    onclick="location.href='private-chat.html?id=${docSnap.id}'">
                                 Connect
                             </button>
                         </div>`;
                 });
             }, (error) => {
-                console.error("Snapshot error:", error);
-                expertContainer.innerHTML = "<p class='text-danger small'>Access denied or Index missing.</p>";
+                console.error("Firestore Error:", error);
+                expertContainer.innerHTML = "<p class='text-danger small text-center w-100'>Error loading data.</p>";
             });
         } catch (e) { 
-            console.error("Error loading partners:", e); 
+            console.error("Catch Error:", e); 
         }
     }
         
