@@ -186,25 +186,37 @@
         const ADMIN_EMAIL = "rupaaime@gmail.com";
         let myData = null;
 
-        onAuthStateChanged(auth, async (user) => {
-            if (user) {
-                const snap = await getDoc(doc(db, "profiles", user.uid));
-                myData = snap.data() || {};
-                const isAdmin = user.email === ADMIN_EMAIL;
+       onAuthStateChanged(auth, async (user) => {
+    if (user) {
+        // 1. Kurura amakuru y'uwitubiriye (Profile data)
+        const snap = await getDoc(doc(db, "profiles", user.uid));
+        myData = snap.data() || {};
+        const isAdmin = user.email === ADMIN_EMAIL;
 
-                // 1. Setup UI
-                setupUI(user, myData, isAdmin);
-                
-                // 2. Load Content
-                loadMyContent(user.uid, isAdmin);
-                
-                // 3. Load Messages if Pro
-                if (myData.isVerified) {
-                    document.getElementById('btn-msgs').style.display = 'block';
-                    loadMessages(user.email);
-                }
-            } else { location.href = "auth.html"; }
-        });
+        // 2. Setup UI (Amazina, Ifoto, n'ibindi by'ibanze)
+        setupUI(user, myData, isAdmin);
+        
+        // 3. Load Content (Exams na Tips uyu muntu yashyizeho)
+        loadMyContent(user.uid, isAdmin);
+        
+        // 4. Kureba niba ari Umufatanyabikorwa (Provider/Pro) cyangwa Admin
+        // Kugira ngo ahabwe access ya Messages & Bookings
+        const isPartner = myData.isPro || myData.isVerified || isAdmin;
+
+        if (isPartner) {
+            const msgBtn = document.getElementById('btn-msgs');
+            if (msgBtn) msgBtn.style.display = 'block';
+
+            // Hamagara function imwe isoma ubutumwa bwose ikoresheje Email na UID
+            loadMessages(user.email, user.uid);
+        }
+
+    } else { 
+        // Niba adashatse kwinjira, musubize kuri login
+        location.href = "auth.html"; 
+    }
+});
+       
 
 async function setupUI(user, data, isAdmin) {
     document.getElementById('m-name').innerText = isAdmin ? "System Admin" : (data.name || "Provider");
@@ -328,83 +340,86 @@ window.openPrivateChat = async () => {
 
 
         
-       function loadMessages(userEmail, userId) {
+     function loadMessages(userEmail, userId) {
     const list = document.getElementById('messages-list');
     if (!list) return;
 
-    // 1. Reba ubutumwa bwa Market Hub (Messages)
+    // 1. Ubutumwa bwa Marketplace (Messages ku bicuruzwa)
     const qHub = query(collection(db, "hub_messages"), where("receiverEmail", "==", userEmail));
     
-    // 2. Reba ubutumwa bwa Booking (Appointments) - dukoresha 'providerId' kuko ari we ubwohererezwa
+    // 2. Booking/Appointments (Gahunda z'ubuvuzi/serivisi)
     const qBooking = query(collection(db, "appointments"), where("providerId", "==", userId));
 
-    let allContent = { messages: [], bookings: [] };
+    let allData = { msgs: [], books: [] };
 
-    // Function yo kurendera byose hamwe
-    const renderAll = () => {
-        const combined = [...allContent.messages, ...allContent.bookings];
-        
-        // Kuranga ubutumwa hagendewe ku gihe (Newest first)
+    const renderCombined = () => {
+        const combined = [...allData.msgs, ...allData.books];
+        // Shira ibishya hejuru
         combined.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
         if (combined.length === 0) {
-            list.innerHTML = '<p class="text-center py-5 text-muted small italic">Nta butumwa cyangwa booking urabona.</p>';
+            list.innerHTML = '<div class="text-center py-5 opacity-50"><i class="fas fa-comment-slash fa-3x mb-3"></i><p>Nta butumwa cyangwa Booking mufite.</p></div>';
             return;
         }
 
-        list.innerHTML = ""; // Hanagura rimwe gusa mbere yo kuzishyiramo
-        
+        list.innerHTML = ""; 
         combined.forEach(item => {
-            const dateStr = item.createdAt?.toDate().toLocaleString() || 'Just now';
+            const time = item.createdAt?.toDate().toLocaleString() || 'Ubu';
             
             if (item.reason) { 
-                // --- IYI NI BOOKING (Appointment) ---
+                // --- DESIGN YA BOOKING ---
                 list.innerHTML += `
-                    <div class="msg-card border-start border-warning border-4 p-3 bg-white mb-3 shadow-sm rounded">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="badge bg-warning text-dark" style="font-size:10px">📅 NEW BOOKING</span>
-                            <small class="text-muted" style="font-size:10px">${dateStr}</small>
+                    <div class="msg-card border-start border-warning border-5 shadow-sm mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span class="badge bg-warning text-dark mb-2"><i class="fas fa-calendar-check me-1"></i> APPOINTMENT</span>
+                            <small class="text-muted" style="font-size:10px">${time}</small>
                         </div>
-                        <h6 class="fw-bold mb-1 small">${item.userName}</h6>
-                        <p class="mb-1 small text-dark"><strong>Igihe:</strong> ${item.dateTime}</p>
-                        <p class="mb-2 small text-secondary italic">"${item.reason}"</p>
-                        <div class="d-flex gap-2 mt-2">
-                            <button class="btn btn-sm btn-success flex-grow-1 py-1" style="font-size:11px" onclick="updateBookingStatus('${item.id}', 'confirmed')">Emeza</button>
-                            <button class="btn btn-sm btn-outline-danger flex-grow-1 py-1" style="font-size:11px" onclick="updateBookingStatus('${item.id}', 'rejected')">Hagarika</button>
+                        <h6 class="fw-bold mb-1">${item.userName}</h6>
+                        <p class="small mb-1 text-primary"><i class="fas fa-clock me-1"></i>${item.dateTime}</p>
+                        <p class="small text-secondary italic mb-2">"${item.reason}"</p>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-success flex-grow-1" onclick="updateStatus('${item.id}', 'confirmed')">Emeza</button>
+                            <button class="btn btn-sm btn-outline-danger flex-grow-1" onclick="updateStatus('${item.id}', 'rejected')">Hagarika</button>
                         </div>
                     </div>`;
             } else {
-                // --- UYU NI UBUTUMWA (Hub Message) ---
+                // --- DESIGN Y'UBUTUMWA (Marketplace) ---
                 list.innerHTML += `
-                    <div class="msg-card border-start border-primary border-4 p-3 bg-white mb-3 shadow-sm rounded">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="badge bg-primary text-white" style="font-size:10px">💬 MESSAGE</span>
-                            <small class="text-muted" style="font-size:10px">${dateStr}</small>
+                    <div class="msg-card border-start border-primary border-5 shadow-sm mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span class="badge bg-primary mb-2"><i class="fas fa-shopping-cart me-1"></i> MARKET MSG</span>
+                            <small class="text-muted" style="font-size:10px">${time}</small>
                         </div>
-                        <h6 class="fw-bold mb-1 small">${item.senderName}</h6>
-                        <p class="mb-2 small text-secondary">"${item.text}"</p>
-                        <hr class="my-2 opacity-25">
-                        <small class="text-primary fw-bold" style="cursor:pointer; font-size:11px" onclick="window.location.href='mailto:${item.senderEmail}'">
-                            <i class="fas fa-reply me-1"></i> Subiza kuli Email
-                        </small>
+                        <h6 class="fw-bold mb-1">${item.senderName}</h6>
+                        <p class="small text-dark mb-2">"${item.text}"</p>
+                        <div class="d-flex justify-content-between align-items-center border-top pt-2">
+                            <small class="text-muted" style="font-size:10px">${item.senderEmail}</small>
+                            <a href="mailto:${item.senderEmail}" class="btn btn-sm btn-link text-primary p-0 text-decoration-none fw-bold" style="font-size:11px">
+                                <i class="fas fa-reply me-1"></i> SUBIZA
+                            </a>
+                        </div>
                     </div>`;
             }
         });
     };
 
-    // Listen to Hub Messages
-    onSnapshot(qHub, snap => {
-        allContent.messages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderAll();
-    });
-
-    // Listen to Appointments (Booking)
-    onSnapshot(qBooking, snap => {
-        allContent.bookings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderAll();
-    });
+    onSnapshot(qHub, s => { allData.msgs = s.docs.map(d => ({id: d.id, ...d.data()})); renderCombined(); });
+    onSnapshot(qBooking, s => { allData.books = s.docs.map(d => ({id: d.id, ...d.data()})); renderCombined(); });
 }
 
+        window.updateStatus = async (id, newStatus) => {
+    try {
+        await updateDoc(doc(db, "appointments", id), {
+            status: newStatus,
+            updatedAt: serverTimestamp()
+        });
+        Swal.fire('Byakunze!', `Appointment yagizwe ${newStatus}`, 'success');
+    } catch (err) {
+        Swal.fire('Ikosa', err.message, 'error');
+    }
+};
+
+        
     
        // --- 1. EXAM LOGIC (Kwandika no guhita ubona muri History) ---
 document.getElementById('addExamForm').addEventListener('submit', async (e) => {
