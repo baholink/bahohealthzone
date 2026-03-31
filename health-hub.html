@@ -368,33 +368,51 @@
             return;
         }
 
-       filtered.forEach(item => {
+     filtered.forEach(item => {
     const statusColor = item.hubStatus === 'Available' ? 'bg-success' : item.hubStatus === 'Busy' ? 'bg-warning' : 'bg-danger';
     const statusText = item.hubStatus || 'Visit';
     const nameDisplay = item.hubServiceName || item.fullName || item.name || "Health Provider";
+    
+    // Ifoto: niba nta photoURL ihari, koresha avatar ishingiye ku izina
+    const imgUrl = item.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(nameDisplay)}&background=0062ff&color=fff`;
 
     container.innerHTML += `
         <div class="col-6 col-md-4 col-lg-3 mb-4">
-            <div class="hub-card h-100 border-0 shadow-sm bg-white" style="border-radius: 15px; overflow: hidden;">
+            <div class="hub-card">
                 
-                <div class="hub-img-container" 
+                <div class="hub-img" 
                      onclick="location.href='profile.html?id=${item.id}'" 
-                     style="height: 140px; background: url('${item.photoURL || 'https://ui-avatars.com/api/?name='+nameDisplay+'&background=random'}') center/cover no-repeat; position: relative; cursor: pointer;">
+                     style="background-image: url('${imgUrl}'); cursor: pointer;">
                     
-                    ${item.isVerified ? '<span class="badge bg-primary position-absolute top-0 start-0 m-2" style="font-size: 10px;"><i class="fas fa-check-circle"></i> Verified</span>' : ''}
-                    <span class="badge ${statusColor} position-absolute bottom-0 end-0 m-2">${statusText}</span>
+                    ${item.isVerified ? `
+                        <div class="verified-badge">
+                            <i class="fas fa-check-circle me-1"></i> Verified
+                        </div>` : ''}
+                    
+                    <div class="status-pill ${statusColor}">
+                        ${statusText}
+                    </div>
                 </div>
 
-                <div class="p-3">
-                    <h6 class="fw-bold text-truncate mb-1" style="cursor:pointer;" onclick="location.href='profile.html?id=${item.id}'">${nameDisplay}</h6>
+                <div class="hub-info">
+                    <h6 class="hub-name text-truncate" 
+                        style="cursor:pointer;" 
+                        onclick="location.href='profile.html?id=${item.id}'">
+                        ${nameDisplay}
+                    </h6>
                     
-                    <p class="small text-muted mb-2 text-truncate"><i class="fas fa-map-marker-alt me-1"></i>${item.residence || item.location || 'Kigali'}</p>
+                    <p class="hub-location mb-3 text-truncate">
+                        <i class="fas fa-map-marker-alt me-1"></i>${item.residence || item.location || 'Kigali'}
+                    </p>
                     
-                    <div class="d-flex flex-column gap-2 mt-2">
-                        <span class="fw-bold text-primary small">${item.hubPrice ? parseInt(item.hubPrice).toLocaleString() + ' RWF' : 'Consult Free'}</span>
+                    <div class="d-flex flex-column gap-2">
+                        <div class="price-tag">
+                            ${item.hubPrice ? parseInt(item.hubPrice).toLocaleString() + ' RWF' : 'Consult Free'}
+                        </div>
                         
-                        <button class="btn btn-primary btn-sm rounded-pill w-100" onclick="event.stopPropagation(); openBookingModal('${item.id}', '${nameDisplay.replace(/'/g, "\\'")}')">
-                            Book Now
+                        <button class="btn-book btn-sm w-100" 
+                                onclick="openBookingModal('${item.id}', '${nameDisplay.replace(/'/g, "\\'")}')">
+                            Book Appointment
                         </button>
                     </div>
                 </div>
