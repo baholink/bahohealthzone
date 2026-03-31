@@ -328,30 +328,80 @@ window.openPrivateChat = async () => {
 
 
         
-        function loadMessages(userEmail) {
+       function loadMessages(userEmail, userId) {
     const list = document.getElementById('messages-list');
-    
-    // 1. Soma ubutumwa buvuye mu bakiriya (Market Hub)
+    if (!list) return;
+
+    // 1. Reba ubutumwa bwa Market Hub (Messages)
     const qHub = query(collection(db, "hub_messages"), where("receiverEmail", "==", userEmail));
     
-    onSnapshot(qHub, snap => {
-        list.innerHTML = snap.empty ? '<p class="text-center py-5 text-muted small italic">Nta butumwa bw\'abakiriya buraboneka.</p>' : '';
+    // 2. Reba ubutumwa bwa Booking (Appointments) - dukoresha 'providerId' kuko ari we ubwohererezwa
+    const qBooking = query(collection(db, "appointments"), where("providerId", "==", userId));
+
+    let allContent = { messages: [], bookings: [] };
+
+    // Function yo kurendera byose hamwe
+    const renderAll = () => {
+        const combined = [...allContent.messages, ...allContent.bookings];
         
-        snap.forEach(d => {
-            const m = d.data();
-            list.innerHTML += `
-                <div class="msg-card border-start border-primary border-4 p-3 bg-white mb-2 shadow-sm rounded">
-                    <div class="d-flex justify-content-between">
-                        <h6 class="fw-bold mb-1 small">${m.senderName}</h6>
-                        <small class="text-muted" style="font-size:9px">${m.createdAt?.toDate().toLocaleDateString() || 'Just now'}</small>
-                    </div>
-                    <p class="mb-0 small text-secondary">"${m.text}"</p>
-                    <hr class="my-2 opacity-25">
-                    <small class="text-primary" style="cursor:pointer" onclick="window.location.href='mailto:${m.senderEmail}'">
-                        <i class="fas fa-reply me-1"></i> Subiza kuli Email
-                    </small>
-                </div>`;
+        // Kuranga ubutumwa hagendewe ku gihe (Newest first)
+        combined.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+        if (combined.length === 0) {
+            list.innerHTML = '<p class="text-center py-5 text-muted small italic">Nta butumwa cyangwa booking urabona.</p>';
+            return;
+        }
+
+        list.innerHTML = ""; // Hanagura rimwe gusa mbere yo kuzishyiramo
+        
+        combined.forEach(item => {
+            const dateStr = item.createdAt?.toDate().toLocaleString() || 'Just now';
+            
+            if (item.reason) { 
+                // --- IYI NI BOOKING (Appointment) ---
+                list.innerHTML += `
+                    <div class="msg-card border-start border-warning border-4 p-3 bg-white mb-3 shadow-sm rounded">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-warning text-dark" style="font-size:10px">📅 NEW BOOKING</span>
+                            <small class="text-muted" style="font-size:10px">${dateStr}</small>
+                        </div>
+                        <h6 class="fw-bold mb-1 small">${item.userName}</h6>
+                        <p class="mb-1 small text-dark"><strong>Igihe:</strong> ${item.dateTime}</p>
+                        <p class="mb-2 small text-secondary italic">"${item.reason}"</p>
+                        <div class="d-flex gap-2 mt-2">
+                            <button class="btn btn-sm btn-success flex-grow-1 py-1" style="font-size:11px" onclick="updateBookingStatus('${item.id}', 'confirmed')">Emeza</button>
+                            <button class="btn btn-sm btn-outline-danger flex-grow-1 py-1" style="font-size:11px" onclick="updateBookingStatus('${item.id}', 'rejected')">Hagarika</button>
+                        </div>
+                    </div>`;
+            } else {
+                // --- UYU NI UBUTUMWA (Hub Message) ---
+                list.innerHTML += `
+                    <div class="msg-card border-start border-primary border-4 p-3 bg-white mb-3 shadow-sm rounded">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-primary text-white" style="font-size:10px">💬 MESSAGE</span>
+                            <small class="text-muted" style="font-size:10px">${dateStr}</small>
+                        </div>
+                        <h6 class="fw-bold mb-1 small">${item.senderName}</h6>
+                        <p class="mb-2 small text-secondary">"${item.text}"</p>
+                        <hr class="my-2 opacity-25">
+                        <small class="text-primary fw-bold" style="cursor:pointer; font-size:11px" onclick="window.location.href='mailto:${item.senderEmail}'">
+                            <i class="fas fa-reply me-1"></i> Subiza kuli Email
+                        </small>
+                    </div>`;
+            }
         });
+    };
+
+    // Listen to Hub Messages
+    onSnapshot(qHub, snap => {
+        allContent.messages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
+    });
+
+    // Listen to Appointments (Booking)
+    onSnapshot(qBooking, snap => {
+        allContent.bookings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
     });
 }
 
