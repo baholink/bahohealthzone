@@ -371,91 +371,132 @@ window.openPrivateChat = async () => {
            // ... (muri loadMessages, ahantu hareba Booking) ...
 
 if (item.reason) { 
-    let statusBadge = "";
-    let actionButtons = "";
-    let cardClass = "border-warning"; // Default ni Pending
-    let expiredAlert = "";
+                // --- APPOINTMENT CARD (ENGLISH & FULL FEATURES) ---
+                let statusBadge = "";
+                let actionButtons = "";
+                let cardClass = "border-warning"; 
+                let expiredAlert = "";
 
-    // 1. Reba niba igihe cyasabwe cyararenze (Simple date check)
-    // Twishakire niba 'dateTime' yarenze uyu munsi
-    const appointmentDate = new Date(item.dateTime);
-    const today = new Date();
-    if (appointmentDate < today && item.status === 'pending') {
-        expiredAlert = `<div class="text-danger fw-bold" style="font-size:9px"><i class="fas fa-exclamation-triangle"></i> IYI YARENGEJE IGIHE!</div>`;
-    }
+                // 1. Check if the appointment date has passed (for Pending items)
+                const appointmentDate = new Date(item.dateTime);
+                const today = new Date();
+                if (appointmentDate < today && item.status === 'pending') {
+                    expiredAlert = `<div class="text-danger fw-bold mb-1" style="font-size:10px">
+                                        <i class="fas fa-clock"></i> THIS APPOINTMENT HAS EXPIRED!
+                                    </div>`;
+                }
 
-    // 2. Hindura amabara bitewe na Status
-    if (item.status === 'confirmed') {
-        statusBadge = `<span class="badge bg-success">YEMEWE</span>`;
-        cardClass = "border-success";
-        actionButtons = `<small class="text-success small"><i class="fas fa-check-double"></i> Mwarabyemeje</small>`;
-    } else if (item.status === 'rejected') {
-        statusBadge = `<span class="badge bg-danger">IHAHAGITSWE</span>`;
-        cardClass = "border-danger text-muted";
-        actionButtons = `<p class="small text-danger mb-0" style="font-size:10px"><strong>Impamvu:</strong> ${item.rejectionReason || 'Nta mpamvu yatanzwe'}</p>`;
-    } else {
-        // Pending
-        statusBadge = `<span class="badge bg-warning text-dark">ITEGEREJE</span>`;
-        actionButtons = `
-            <div class="d-flex gap-2">
-                <button class="btn btn-sm btn-success flex-grow-1" onclick="updateStatus('${item.id}', 'confirmed')">Emeza</button>
-                <button class="btn btn-sm btn-outline-danger flex-grow-1" onclick="updateStatus('${item.id}', 'rejected')">Hagarika</button>
-            </div>`;
-    }
+                // 2. Configure UI based on Status
+                if (item.status === 'confirmed') {
+                    statusBadge = `<span class="badge bg-success">CONFIRMED</span>`;
+                    cardClass = "border-success";
+                    actionButtons = `
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <button class="btn btn-sm btn-outline-secondary px-3" style="font-size:11px" onclick="updateStatus('${item.id}', 'pending')">
+                                <i class="fas fa-undo me-1"></i> Undo
+                            </button>
+                            <button class="btn btn-sm text-danger" onclick="deleteAppointment('${item.id}')">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>`;
+                } else if (item.status === 'rejected') {
+                    statusBadge = `<span class="badge bg-danger">REJECTED</span>`;
+                    cardClass = "border-danger";
+                    actionButtons = `
+                        <div class="mb-2"><small class="text-danger italic" style="font-size:11px">Reason: ${item.rejectionReason || 'No reason provided'}</small></div>
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                            <button class="btn btn-sm btn-outline-secondary px-3" style="font-size:11px" onclick="updateStatus('${item.id}', 'pending')">
+                                <i class="fas fa-undo me-1"></i> Undo
+                            </button>
+                            <button class="btn btn-sm text-danger" onclick="deleteAppointment('${item.id}')">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>`;
+                } else {
+                    // PENDING STATUS
+                    statusBadge = `<span class="badge bg-warning text-dark">PENDING</span>`;
+                    cardClass = "border-warning";
+                    actionButtons = `
+                        <div class="d-flex gap-2 mt-1">
+                            <button class="btn btn-sm btn-success flex-grow-1 fw-bold" style="font-size:11px" onclick="updateStatus('${item.id}', 'confirmed')">Approve</button>
+                            <button class="btn btn-sm btn-danger flex-grow-1 fw-bold" style="font-size:11px" onclick="updateStatus('${item.id}', 'rejected')">Reject</button>
+                            <button class="btn btn-sm text-muted ms-1" onclick="deleteAppointment('${item.id}')">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>`;
+                }
 
-    list.innerHTML += `
-        <div class="msg-card border-start ${cardClass} border-5 shadow-sm mb-3 p-3 bg-white rounded">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                ${statusBadge}
-                <small class="text-muted" style="font-size:10px">${time}</small>
-            </div>
-            ${expiredAlert}
-            <h6 class="fw-bold mb-1 small">${item.userName}</h6>
-            <p class="small mb-1 text-dark"><strong>Igihe:</strong> ${item.dateTime}</p>
-            <p class="small text-secondary italic mb-2">"${item.reason}"</p>
-            <div class="border-top pt-2">
-                ${actionButtons}
-            </div>
-        </div>`;
-}
-        });
+                list.innerHTML += `
+                    <div class="msg-card border-start ${cardClass} border-5 shadow-sm mb-3 p-3 bg-white rounded animate__animated animate__fadeIn">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            ${statusBadge}
+                            <small class="text-muted" style="font-size:10px"><i class="fas fa-history me-1"></i>${time}</small>
+                        </div>
+                        ${expiredAlert}
+                        <h6 class="fw-bold mb-1 text-dark">${item.userName}</h6>
+                        <div class="mb-2">
+                            <small class="d-block text-primary fw-bold" style="font-size:11px">
+                                <i class="fas fa-calendar-day me-1"></i> ${item.dateTime}
+                            </small>
+                        </div>
+                        <p class="small text-secondary italic mb-2" style="line-height: 1.4;">"${item.reason}"</p>
+                        <div class="border-top pt-2">
+                            ${actionButtons}
+                        </div>
+                    </div>`;
+            }
+            
+
+          window.updateStatus = async (id, newStatus) => {
+    let updateData = { 
+        status: newStatus, 
+        updatedAt: serverTimestamp() 
     };
-
-    onSnapshot(qHub, s => { allData.msgs = s.docs.map(d => ({id: d.id, ...d.data()})); renderCombined(); });
-    onSnapshot(qBooking, s => { allData.books = s.docs.map(d => ({id: d.id, ...d.data()})); renderCombined(); });
-}
-
-           window.updateStatus = async (id, newStatus) => {
-    let reasonText = "";
     
-    // Niba ari "Rejected", banzza ubaze impamvu
     if (newStatus === 'rejected') {
         const { value: text } = await Swal.fire({
-            title: 'Impamvu yo guhagarika',
+            title: 'Rejection Reason',
             input: 'textarea',
-            inputPlaceholder: 'Andika hano kuki iyi appointment ihagaze...',
+            inputPlaceholder: 'Why is this appointment being rejected?',
             showCancelButton: true,
-            confirmButtonText: 'Ohereza',
+            confirmButtonText: 'Submit',
             confirmButtonColor: '#dc3545'
         });
-        
-        if (!text) return; // Niba nta mpamvu anditse, hagarika
-        reasonText = text;
+        if (!text) return;
+        updateData.rejectionReason = text;
+    } else if (newStatus === 'pending') {
+        // Igihe ukanze 'Undo', dusiba ya rejection reason yari ihari
+        updateData.rejectionReason = "";
     }
 
     try {
-        await updateDoc(doc(db, "appointments", id), {
-            status: newStatus,
-            rejectionReason: reasonText, // Ibika impamvu
-            updatedAt: serverTimestamp()
-        });
-        Swal.fire('Byakunze!', `Appointment yagizwe ${newStatus}`, 'success');
+        await updateDoc(doc(db, "appointments", id), updateData);
+        Swal.fire('Updated!', `Appointment is now ${newStatus}`, 'success');
     } catch (err) {
-        Swal.fire('Ikosa', err.message, 'error');
+        Swal.fire('Error', err.message, 'error');
     }
 };
 
-        
+    // --- 1. DELETE APPOINTMENT) ---      
+     window.deleteAppointment = async (id) => {
+    const result = await Swal.fire({
+        title: 'Are you sure?',
+        text: "This booking record will be permanently deleted!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'Yes, delete it!'
+    });
+
+    if (result.isConfirmed) {
+        try {
+            await deleteDoc(doc(db, "appointments", id));
+            Swal.fire('Deleted!', 'Record has been removed.', 'success');
+        } catch (err) {
+            Swal.fire('Error', err.message, 'error');
+        }
+    }
+};   
     
        // --- 1. EXAM LOGIC (Kwandika no guhita ubona muri History) ---
 document.getElementById('addExamForm').addEventListener('submit', async (e) => {
