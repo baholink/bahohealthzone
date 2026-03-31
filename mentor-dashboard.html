@@ -368,40 +368,56 @@ window.openPrivateChat = async () => {
         combined.forEach(item => {
             const time = item.createdAt?.toDate().toLocaleString() || 'Ubu';
             
-            if (item.reason) { 
-                // --- DESIGN YA BOOKING ---
-                list.innerHTML += `
-                    <div class="msg-card border-start border-warning border-5 shadow-sm mb-3">
-                        <div class="d-flex justify-content-between">
-                            <span class="badge bg-warning text-dark mb-2"><i class="fas fa-calendar-check me-1"></i> APPOINTMENT</span>
-                            <small class="text-muted" style="font-size:10px">${time}</small>
-                        </div>
-                        <h6 class="fw-bold mb-1">${item.userName}</h6>
-                        <p class="small mb-1 text-primary"><i class="fas fa-clock me-1"></i>${item.dateTime}</p>
-                        <p class="small text-secondary italic mb-2">"${item.reason}"</p>
-                        <div class="d-flex gap-2">
-                            <button class="btn btn-sm btn-success flex-grow-1" onclick="updateStatus('${item.id}', 'confirmed')">Emeza</button>
-                            <button class="btn btn-sm btn-outline-danger flex-grow-1" onclick="updateStatus('${item.id}', 'rejected')">Hagarika</button>
-                        </div>
-                    </div>`;
-            } else {
-                // --- DESIGN Y'UBUTUMWA (Marketplace) ---
-                list.innerHTML += `
-                    <div class="msg-card border-start border-primary border-5 shadow-sm mb-3">
-                        <div class="d-flex justify-content-between">
-                            <span class="badge bg-primary mb-2"><i class="fas fa-shopping-cart me-1"></i> MARKET MSG</span>
-                            <small class="text-muted" style="font-size:10px">${time}</small>
-                        </div>
-                        <h6 class="fw-bold mb-1">${item.senderName}</h6>
-                        <p class="small text-dark mb-2">"${item.text}"</p>
-                        <div class="d-flex justify-content-between align-items-center border-top pt-2">
-                            <small class="text-muted" style="font-size:10px">${item.senderEmail}</small>
-                            <a href="mailto:${item.senderEmail}" class="btn btn-sm btn-link text-primary p-0 text-decoration-none fw-bold" style="font-size:11px">
-                                <i class="fas fa-reply me-1"></i> SUBIZA
-                            </a>
-                        </div>
-                    </div>`;
-            }
+           // ... (muri loadMessages, ahantu hareba Booking) ...
+
+if (item.reason) { 
+    let statusBadge = "";
+    let actionButtons = "";
+    let cardClass = "border-warning"; // Default ni Pending
+    let expiredAlert = "";
+
+    // 1. Reba niba igihe cyasabwe cyararenze (Simple date check)
+    // Twishakire niba 'dateTime' yarenze uyu munsi
+    const appointmentDate = new Date(item.dateTime);
+    const today = new Date();
+    if (appointmentDate < today && item.status === 'pending') {
+        expiredAlert = `<div class="text-danger fw-bold" style="font-size:9px"><i class="fas fa-exclamation-triangle"></i> IYI YARENGEJE IGIHE!</div>`;
+    }
+
+    // 2. Hindura amabara bitewe na Status
+    if (item.status === 'confirmed') {
+        statusBadge = `<span class="badge bg-success">YEMEWE</span>`;
+        cardClass = "border-success";
+        actionButtons = `<small class="text-success small"><i class="fas fa-check-double"></i> Mwarabyemeje</small>`;
+    } else if (item.status === 'rejected') {
+        statusBadge = `<span class="badge bg-danger">IHAHAGITSWE</span>`;
+        cardClass = "border-danger text-muted";
+        actionButtons = `<p class="small text-danger mb-0" style="font-size:10px"><strong>Impamvu:</strong> ${item.rejectionReason || 'Nta mpamvu yatanzwe'}</p>`;
+    } else {
+        // Pending
+        statusBadge = `<span class="badge bg-warning text-dark">ITEGEREJE</span>`;
+        actionButtons = `
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-success flex-grow-1" onclick="updateStatus('${item.id}', 'confirmed')">Emeza</button>
+                <button class="btn btn-sm btn-outline-danger flex-grow-1" onclick="updateStatus('${item.id}', 'rejected')">Hagarika</button>
+            </div>`;
+    }
+
+    list.innerHTML += `
+        <div class="msg-card border-start ${cardClass} border-5 shadow-sm mb-3 p-3 bg-white rounded">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                ${statusBadge}
+                <small class="text-muted" style="font-size:10px">${time}</small>
+            </div>
+            ${expiredAlert}
+            <h6 class="fw-bold mb-1 small">${item.userName}</h6>
+            <p class="small mb-1 text-dark"><strong>Igihe:</strong> ${item.dateTime}</p>
+            <p class="small text-secondary italic mb-2">"${item.reason}"</p>
+            <div class="border-top pt-2">
+                ${actionButtons}
+            </div>
+        </div>`;
+}
         });
     };
 
@@ -409,10 +425,28 @@ window.openPrivateChat = async () => {
     onSnapshot(qBooking, s => { allData.books = s.docs.map(d => ({id: d.id, ...d.data()})); renderCombined(); });
 }
 
-        window.updateStatus = async (id, newStatus) => {
+           window.updateStatus = async (id, newStatus) => {
+    let reasonText = "";
+    
+    // Niba ari "Rejected", banzza ubaze impamvu
+    if (newStatus === 'rejected') {
+        const { value: text } = await Swal.fire({
+            title: 'Impamvu yo guhagarika',
+            input: 'textarea',
+            inputPlaceholder: 'Andika hano kuki iyi appointment ihagaze...',
+            showCancelButton: true,
+            confirmButtonText: 'Ohereza',
+            confirmButtonColor: '#dc3545'
+        });
+        
+        if (!text) return; // Niba nta mpamvu anditse, hagarika
+        reasonText = text;
+    }
+
     try {
         await updateDoc(doc(db, "appointments", id), {
             status: newStatus,
+            rejectionReason: reasonText, // Ibika impamvu
             updatedAt: serverTimestamp()
         });
         Swal.fire('Byakunze!', `Appointment yagizwe ${newStatus}`, 'success');
@@ -575,7 +609,8 @@ window.editHub = async (id) => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 };
-       
+
+        
     </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
