@@ -46,6 +46,14 @@
 
         .main-wrapper { max-width: 600px; margin: 0 auto; padding: 16px; }
 
+        /* Announcement Card */
+        #ann-box {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white; border-radius: 24px; border: none;
+            margin-bottom: 25px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
         /* Notification Styling */
         .notif-wrapper {
             position: relative; background-color: var(--danger);
@@ -68,6 +76,10 @@
         }
 
         .notif-card.unread { border-left: 5px solid var(--primary); }
+        .notif-card.unread::after {
+            content: ''; position: absolute; right: 45px; top: 20px;
+            width: 8px; height: 8px; background: var(--primary); border-radius: 50%;
+        }
 
         .icon-box {
             width: 50px; height: 50px; border-radius: 14px;
@@ -77,9 +89,9 @@
         }
 
         .notif-content { flex-grow: 1; min-width: 0; }
-        .notif-content h6 { font-size: 15px; font-weight: 700; margin: 0; }
-        .notif-content p { font-size: 13px; color: var(--text-muted); margin: 4px 0; }
-        .notif-content .time { font-size: 10px; color: #94a3b8; }
+        .notif-content h6 { font-size: 15px; font-weight: 700; margin: 0; color: var(--text-dark); }
+        .notif-content p { font-size: 13px; color: var(--text-muted); margin: 4px 0; line-height: 1.4; }
+        .notif-content .time { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
 
         #ptr-ui {
             height: 0; overflow: hidden; display: flex; align-items: center;
@@ -110,6 +122,15 @@
     <div id="ptr-ui"><i class="fas fa-circle-notch fa-spin me-2"></i> Refreshing...</div>
 
     <div class="main-wrapper">
+        <div id="ann-box" class="card">
+            <div class="card-body p-4">
+                <span class="badge bg-primary mb-2">OFFICIAL ANNOUNCEMENT</span>
+                <h6 id="ann-title" class="fw-bold fs-5">...</h6>
+                <p id="ann-text" class="small opacity-75 mb-3">...</p>
+                <a id="ann-link" href="#" target="_blank" class="btn btn-sm btn-light rounded-pill px-4 fw-bold d-none">Open Details <i class="fas fa-external-link-alt ms-2"></i></a>
+            </div>
+        </div>
+
         <div id="notif-list">
             <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
         </div>
@@ -117,7 +138,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getFirestore, collection, query, where, onSnapshot, orderBy, updateDoc, doc, deleteDoc, writeBatch, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, collection, query, where, onSnapshot, orderBy, updateDoc, doc, deleteDoc, writeBatch, getDocs, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
         const firebaseConfig = {
@@ -134,12 +155,30 @@
         const auth = getAuth(app);
         let userUID = null;
 
+        enableIndexedDbPersistence(db).catch(() => {});
+
         onAuthStateChanged(auth, (user) => {
-            if (user) { userUID = user.uid; loadInbox(user.uid); } 
-            else { window.location.href = "login.html"; }
+            if (user) { 
+                userUID = user.uid; 
+                loadApp(user.uid); 
+            } else { window.location.href = "login.html"; }
         });
 
-        function loadInbox(uid) {
+        function loadApp(uid) {
+            // 1. SOMA ITANGAZO RYA RUSANGE (Announcement)
+            onSnapshot(doc(db, "settings", "announcement"), snap => {
+                const annBox = document.getElementById('ann-box');
+                if (snap.exists()) {
+                    const d = snap.data();
+                    annBox.style.display = 'block';
+                    document.getElementById('ann-title').innerText = d.title;
+                    document.getElementById('ann-text').innerText = d.text;
+                    const linkBtn = document.getElementById('ann-link');
+                    if(d.link) { linkBtn.href = d.link; linkBtn.classList.remove('d-none'); }
+                } else { annBox.style.display = 'none'; }
+            });
+
+            // 2. SOMA INBOX (Notifications)
             const q = query(collection(db, "notifications"), where("userId", "==", uid), orderBy("createdAt", "desc"));
             onSnapshot(q, snap => {
                 const list = document.getElementById('notif-list');
@@ -160,7 +199,7 @@
                     const time = n.createdAt?.toDate().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) || "Now";
                     
                     const itemHtml = `
-                        <div class="notif-wrapper">
+                        <div class="notif-wrapper" id="wrapper-${id}">
                             <div class="swipe-action-icon">
                                 <i class="fas fa-trash-alt"></i>
                                 <i class="fas fa-trash-alt"></i>
@@ -176,9 +215,9 @@
                                 <div class="notif-content" onclick="window.markRead('${id}')">
                                     <h6 class="mb-0">${n.title}</h6>
                                     <p class="small mb-1">${n.message}</p>
-                                    <div class="time">${time} • Baho Health</div>
+                                    <div class="time">${time} • Baho Health Hub</div>
                                 </div>
-                                <button class="btn btn-sm text-danger p-0" onclick="window.delOne('${id}')">
+                                <button class="btn btn-sm text-danger p-2 ms-2" onclick="window.delOne('${id}')">
                                     <i class="fas fa-trash-alt"></i>
                                 </button>
                             </div>
@@ -224,7 +263,7 @@
                 if(card) card.style.transform = 'translateX(-100%)';
                 await deleteDoc(doc(db, "notifications", id)); 
             } catch(e){
-                Swal.fire('Error', 'Delete failed. Check Rules.', 'error');
+                console.error(e);
                 const card = document.getElementById(`card-${id}`);
                 if(card) card.style.transform = 'translateX(0)';
             }
@@ -232,7 +271,8 @@
 
         window.clearAll = async () => {
             const res = await Swal.fire({ 
-                title: 'Clear Inbox?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444'
+                title: 'Clear all notifications?', text: "Action cannot be undone!",
+                icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444'
             });
             if (res.isConfirmed) {
                 const q = query(collection(db, "notifications"), where("userId", "==", userUID));
@@ -242,6 +282,20 @@
                 await batch.commit();
             }
         };
+
+        // Pull to Refresh
+        let pStartY = 0;
+        document.addEventListener('touchstart', e => pStartY = e.touches[0].pageY);
+        document.addEventListener('touchmove', e => {
+            if (window.scrollY === 0 && e.touches[0].pageY > pStartY + 100) {
+                document.getElementById('ptr-ui').style.height = '60px';
+            }
+        });
+        document.addEventListener('touchend', () => {
+            if (document.getElementById('ptr-ui').style.height === '60px') {
+                setTimeout(() => { location.reload(); }, 500);
+            }
+        });
     </script>
 </body>
 </html>
