@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Results | Baho Health Hub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    
+    <style>
+        :root { --primary: #0062ff; --bg: #f8f9fa; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; }
+        .search-header { background: white; padding: 20px 0; border-bottom: 1px solid #eee; position: sticky; top: 0; z-index: 100; }
+        .result-card { background: white; border-radius: 15px; padding: 15px; margin-bottom: 15px; border: 1px solid rgba(0,0,0,0.05); transition: 0.3s; cursor: pointer; }
+        .result-card:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+        .category-badge { font-size: 10px; text-transform: uppercase; font-weight: 800; padding: 4px 10px; border-radius: 50px; margin-bottom: 8px; display: inline-block; }
+        .loading-spinner { display: none; text-align: center; padding: 50px; }
+    </style>
+</head>
+<body>
+
+    <div class="search-header shadow-sm">
+        <div class="container d-flex align-items-center gap-3">
+            <button class="btn btn-light rounded-circle" onclick="history.back()"><i class="fas fa-arrow-left"></i></button>
+            <div class="flex-grow-1">
+                <input type="text" id="mainSearchInput" class="form-control rounded-pill border-0 bg-light px-4" placeholder="Search again...">
+            </div>
+        </div>
+    </div>
+
+    <div class="container mt-4">
+        <h5 class="fw-bold mb-4" id="searchTitle">Searching...</h5>
+        
+        <div id="loading" class="loading-spinner">
+            <div class="spinner-border text-primary"></div>
+            <p class="mt-2 text-muted">Searching through the hub...</p>
+        </div>
+
+        <div id="searchResults">
+            </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        let searchQuery = urlParams.get('q')?.toLowerCase() || "";
+
+        const resultsContainer = document.getElementById("searchResults");
+        const loading = document.getElementById("loading");
+
+        if (searchQuery) {
+            document.getElementById("mainSearchInput").value = searchQuery;
+            performSearch(searchQuery);
+        }
+
+        async function performSearch(term) {
+            loading.style.display = "block";
+            resultsContainer.innerHTML = "";
+            document.getElementById("searchTitle").innerText = `Results for "${term}"`;
+
+            try {
+                const collections = [
+                    { name: 'profiles', type: 'Person/Expert', icon: 'fa-user-md', color: 'bg-primary-subtle text-primary' },
+                    { name: 'health_education', type: 'Lesson', icon: 'fa-book-open', color: 'bg-success-subtle text-success' },
+                    { name: 'jobs', type: 'Career', icon: 'fa-briefcase', color: 'bg-warning-subtle text-warning' }
+                ];
+
+                let foundCount = 0;
+
+                for (const col of collections) {
+                    const q = query(collection(db, col.name), limit(20));
+                    const snap = await getDocs(q);
+
+                    snap.forEach(docSnap => {
+                        const data = docSnap.data();
+                        const title = (data.fullName || data.title || data.jobTitle || "").toLowerCase();
+                        const desc = (data.description || data.role || data.category || "").toLowerCase();
+
+                        if (title.includes(term) || desc.includes(term)) {
+                            foundCount++;
+                            displayResult(docSnap.id, data, col);
+                        }
+                    });
+                }
+
+                if (foundCount === 0) {
+                    resultsContainer.innerHTML = `
+                        <div class="text-center py-5">
+                            <i class="fas fa-search-minus fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No results found for "${term}". Try another keyword.</p>
+                        </div>`;
+                }
+
+            } catch (error) {
+                console.error("Search error:", error);
+            } finally {
+                loading.style.display = "none";
+            }
+        }
+
+        function displayResult(id, data, config) {
+            const title = data.fullName || data.title || data.jobTitle || "Untitled";
+            const sub = data.role || data.category || data.company || "Details available";
+            
+            const html = `
+                <div class="result-card d-flex align-items-center gap-3" onclick="goToDetails('${id}', '${config.name}')">
+                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center" style="width:50px; height:50px; flex-shrink:0;">
+                        <i class="fas ${config.icon} text-muted"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <span class="category-badge ${config.color}">${config.type}</span>
+                        <h6 class="fw-bold mb-0">${title}</h6>
+                        <small class="text-muted">${sub}</small>
+                    </div>
+                    <i class="fas fa-chevron-right text-light"></i>
+                </div>`;
+            resultsContainer.insertAdjacentHTML('beforeend', html);
+        }
+
+        window.goToDetails = (id, col) => {
+            if (col === 'profiles') window.location.href = `profile.html?id=${id}`;
+            else if (col === 'health_education') window.location.href = `details.html?id=${id}&col=health_education`;
+            else window.location.href = `${col}.html`;
+        };
+
+        // Re-search on enter
+        document.getElementById("mainSearchInput").addEventListener("keypress", (e) => {
+            if (e.key === "Enter") {
+                const newQuery = e.target.value.trim();
+                if (newQuery) {
+                    window.location.href = `search.html?q=${encodeURIComponent(newQuery)}`;
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
