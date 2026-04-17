@@ -5,167 +5,142 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Baho Health Hub | Dashboard</title>
     <link rel="icon" href="icons/icon-192.png" type="image/png">
-    <link rel="manifest" href="manifest.json">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
         :root { --primary: #0062ff; --primary-dark: #004ecc; --success: #198754; --warning: #ffc107; --light: #f8f9fa; --gray: #6c757d; --dark: #212529; }
-        body { background: var(--light); font-family: 'Inter', system-ui, sans-serif; padding-bottom: 100px; min-height: 100vh; overflow-x: hidden; }
+        body { background: var(--light); font-family: 'Segoe UI', Roboto, sans-serif; padding-bottom: 100px; min-height: 100vh; }
         
-        /* Fix for Dangerous Flags: Clean transitions & Secure UI */
-        .top-bar { background: rgba(255,255,255,0.9); backdrop-filter: blur(10px); padding: 12px 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 1000; }
+        /* Dangerous Site Prevention: Clean URLs & Valid Meta */
+        .top-bar { background: white; padding: 12px 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 1000; }
         
-        .welcome-hero { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; padding: 60px 20px 80px; text-align: center; border-radius: 0 0 40px 40px; }
+        .welcome-hero { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; padding: 60px 20px; text-align: center; border-radius: 0 0 40px 40px; }
         
-        /* Search Bar Styling */
-        .search-container { max-width: 500px; margin: -30px auto 0; position: relative; z-index: 10; padding: 0 15px; }
-        .search-input { border-radius: 50px; padding: 15px 25px 15px 50px; border: none; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; outline: none; transition: 0.3s; }
-        .search-input:focus { box-shadow: 0 10px 25px rgba(0,98,255,0.2); }
-        .search-icon { position: absolute; left: 30px; top: 50%; transform: translateY(-50%); color: var(--gray); }
+        /* Search Bar Style */
+        .search-container { max-width: 500px; margin: -25px auto 30px; position: relative; z-index: 1001; }
+        .search-input { border-radius: 50px; padding: 15px 25px; border: none; box-shadow: 0 8px 25px rgba(0,0,0,0.1); width: 100%; outline: none; }
+        .search-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--primary); color: white; border: none; border-radius: 50%; width: 40px; height: 40px; }
 
-        /* Stat Card & Progress */
-        .stat-card { border-radius: 20px; padding: 20px; background: white; border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 4px 15px rgba(0,0,0,0.03); height: 100%; transition: 0.3s; }
-        .stat-card:hover { transform: translateY(-5px); }
+        .stat-card { border-radius: 20px; padding: 24px; background: white; box-shadow: 0 6px 20px rgba(0,0,0,0.05); transition: 0.3s; border: 1px solid rgba(0,0,0,0.02); }
+        .progress-circle { width: 90px; height: 90px; border-radius: 50%; border: 8px solid #f0f2f5; border-top: 8px solid var(--success); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; margin: 0 auto 12px; }
         
-        .progress-circle { 
-            width: 80px; height: 80px; border-radius: 50%; 
-            background: radial-gradient(closest-side, white 79%, transparent 80% 100%), conic-gradient(var(--success) 0%, #e9ecef 0%);
-            display: flex; align-items: center; justify-content: center; 
-            font-weight: 800; font-size: 1.2rem; margin: 0 auto 10px; 
-            color: var(--success); transition: 1s ease-in-out;
+        /* New Quiz Button Style */
+        .quiz-launcher-btn { 
+            background: linear-gradient(45deg, #ff8c00, #ff4500); 
+            color: white; border: none; border-radius: 15px; padding: 20px; 
+            width: 100%; font-weight: 800; font-size: 1.2rem;
+            box-shadow: 0 10px 20px rgba(255, 69, 0, 0.3);
+            transition: 0.3s; animation: pulse 2s infinite;
         }
-
-        /* Quiz Button - SHINING EFFECT */
-        .quiz-gate-btn {
-            background: linear-gradient(45deg, #ff0055, #ffcc00);
-            background-size: 200% 200%;
-            animation: gradientMove 3s ease infinite, pulse 2s infinite;
-            border: none; border-radius: 15px; color: white;
-            padding: 20px; width: 100%; font-weight: 800;
-            font-size: 1.2rem; letter-spacing: 1px;
-            box-shadow: 0 10px 20px rgba(255, 0, 85, 0.3);
-            text-transform: uppercase; margin-bottom: 30px;
-        }
-        @keyframes gradientMove { 0% {background-position: 0% 50%} 50% {background-position: 100% 50%} 100% {background-position: 0% 50%} }
-        @keyframes pulse { 0% {transform: scale(1)} 50% {transform: scale(1.02)} 100% {transform: scale(1)} }
-
-        .activity-item { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid #f1f1f1; }
-        .activity-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-right: 15px; flex-shrink: 0; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
         
-        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: white; border-top: 1px solid #eee; display: flex; justify-content: space-around; padding: 12px 0; z-index: 1000; box-shadow: 0 -5px 15px rgba(0,0,0,0.05); }
-        .nav-icon { font-size: 1.5rem; color: var(--gray); cursor: pointer; transition: 0.2s; }
-        .nav-icon.active { color: var(--primary); transform: translateY(-3px); }
-
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: white; border-top: 1px solid #eee; display: flex; justify-content: space-around; padding: 15px 0; z-index: 1000; }
+        .nav-icon { font-size: 1.5rem; color: var(--gray); cursor: pointer; }
+        .nav-icon.active { color: var(--primary); }
         .no-scrollbar::-webkit-scrollbar { display: none; }
     </style>
 </head>
 <body>
 
     <nav class="top-bar d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center gap-2">
-            <img src="icons/icon-192.png" width="35" alt="logo">
-            <h6 class="fw-bold mb-0 text-primary">Baho Health Hub</h6>
+        <div class="d-flex align-items-center gap-2" onclick="location.reload()" style="cursor:pointer;">
+            <img src="icons/icon-192.png" width="35" alt="Logo">
+            <h6 class="fw-bold mb-0 text-primary d-none d-md-block">Baho Health Hub</h6>
         </div>
         <div class="d-flex gap-3 align-items-center">
             <i class="fas fa-bell fs-5 text-secondary position-relative" onclick="location.href='notifications.html'" style="cursor:pointer;">
-                <span id="notif-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" style="font-size: 10px;">0</span>
+                <span id="notif-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 10px;">0</span>
             </i>
-            <img id="nav-avatar" src="https://ui-avatars.com/api/?name=User" class="rounded-circle shadow-sm" width="35" height="35" onclick="location.href='profile.html'" style="cursor:pointer; object-fit: cover;">
-            <button class="btn btn-sm btn-outline-danger border-0" id="logoutBtn"><i class="fas fa-power-off"></i></button>
+            <img id="nav-avatar" src="https://ui-avatars.com/api/?name=User" class="rounded-circle shadow-sm" width="35" onclick="location.href='profile.html'" style="cursor:pointer;">
+            <button class="btn btn-outline-danger btn-sm rounded-pill fw-bold" id="logoutBtn">Logout</button>
+            <button id="adminBtn" class="btn btn-dark btn-sm d-none rounded-pill" onclick="location.href='admin.html'">Admin</button>
         </div>
     </nav>
 
     <section class="welcome-hero">
         <div class="container">
-            <h3 class="fw-bold mb-1">Hi, <span id="user-firstname">User</span>! 👋</h3>
-            <p class="small opacity-75">Track your progress and stay healthy.</p>
+            <h2 class="fw-bold mb-2">Hi, <span id="user-firstname">User</span>!</h2>
+            <p class="small opacity-75">Track your health progress and keep learning.</p>
         </div>
     </section>
 
-    <div class="search-container">
-        <i class="fas fa-search search-icon"></i>
-        <input type="text" id="mainSearch" class="search-input" placeholder="Search lessons, experts, tools...">
+    <div class="container search-container">
+        <form id="searchForm">
+            <input type="text" class="search-input" id="globalSearch" placeholder="Search stories, mentors, or tools...">
+            <button type="submit" class="search-btn"><i class="fas fa-search"></i></button>
+        </form>
     </div>
 
-    <section class="container mt-5">
-        <div class="row g-3">
-            <div class="col-6 col-md-3">
-                <div class="stat-card text-center">
-                    <div class="progress-circle" id="circle-box"><span id="score-pct">0%</span></div>
-                    <h6 class="fw-bold small mb-1">Overall Score</h6>
-                    <small class="text-muted" id="score-raw">0/0 Points</small>
+    <section class="container mb-5">
+        <div class="row g-4">
+            <div class="col-md-8">
+                <div class="row g-3 text-center">
+                    <div class="col-6 col-md-3">
+                        <div class="stat-card">
+                            <div class="progress-circle text-success"><span id="quiz-progress">0%</span></div>
+                            <h6 class="fw-bold small m-0">Quiz Score</h6>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="stat-card h-100 d-flex flex-column justify-content-center">
+                            <h4 class="fw-bold text-primary mb-0" id="lessons-completed">0</h4>
+                            <small class="text-muted small">Lessons</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="stat-card h-100 d-flex flex-column justify-content-center">
+                            <h4 class="fw-bold text-success mb-0" id="mentor-connections">0</h4>
+                            <small class="text-muted small">Mentors</small>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="stat-card h-100 d-flex flex-column justify-content-center">
+                            <h4 class="fw-bold text-warning mb-0" id="job-applications">0</h4>
+                            <small class="text-muted small">Jobs</small>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-card text-center">
-                    <i class="fas fa-fire fa-2x text-warning mb-2"></i>
-                    <h5 class="fw-bold mb-0" id="lessons-completed">0</h5>
-                    <small class="text-muted small">Lessons Done</small>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-card text-center">
-                    <i class="fas fa-user-md fa-2x text-success mb-2"></i>
-                    <h5 class="fw-bold mb-0" id="mentor-connections">0</h5>
-                    <small class="text-muted small">Mentors</small>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-card text-center">
-                    <i class="fas fa-award fa-2x text-primary mb-2"></i>
-                    <h5 class="fw-bold mb-0" id="rank-name">Newbie</h5>
-                    <small class="text-muted small">Your Rank</small>
-                </div>
+            <div class="col-md-4">
+                <button class="quiz-launcher-btn h-100 d-flex align-items-center justify-content-center gap-3" onclick="location.href='exams.htm'">
+                    <i class="fas fa-lightbulb fa-2x"></i>
+                    <div class="text-start">
+                        <div class="small opacity-75">Ready for a challenge?</div>
+                        <div>TAKE DAILY QUIZ</div>
+                    </div>
+                </button>
             </div>
         </div>
     </section>
 
-    <section class="container mt-4">
-        <button class="quiz-gate-btn" onclick="location.href='exams.htm'">
-            <i class="fas fa-pen-alt me-2"></i> Take Today's Quiz
-        </button>
+    <section class="container mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold m-0"><i class="fas fa-user-md text-success me-2"></i>Health Experts</h6>
+            <a href="health-hub.html" class="text-success text-decoration-none small fw-bold">View More</a>
+        </div>
+        <div id="experts-list" class="d-flex gap-3 overflow-auto no-scrollbar pb-2">
+            <div class="spinner-border text-success mx-auto"></div>
+        </div>
     </section>
 
-    <section class="container mb-4">
-        <h6 class="fw-bold mb-3">Quick Tools</h6>
-        <div class="d-flex gap-3 overflow-auto no-scrollbar pb-2">
-            <div class="bg-white p-3 rounded-4 shadow-sm text-center" style="min-width: 110px;" onclick="location.href='tools.html'">
-                <i class="fas fa-calculator text-info fs-3 mb-2"></i><br><small class="fw-bold">Health Tools</small>
-            </div>
-            <div class="bg-white p-3 rounded-4 shadow-sm text-center" style="min-width: 110px;" onclick="location.href='videos.html'">
-                <i class="fas fa-play-circle text-danger fs-3 mb-2"></i><br><small class="fw-bold">Videos</small>
-            </div>
-            <div class="bg-white p-3 rounded-4 shadow-sm text-center" style="min-width: 110px;" onclick="location.href='jobs.html'">
-                <i class="fas fa-briefcase text-warning fs-3 mb-2"></i><br><small class="fw-bold">Jobs</small>
-            </div>
-            <div class="bg-white p-3 rounded-4 shadow-sm text-center" style="min-width: 110px;" onclick="location.href='donate.html'">
-                <i class="fas fa-hand-holding-heart text-success fs-3 mb-2"></i><br><small class="fw-bold">Donate</small>
-            </div>
+    <section class="container mb-5">
+        <h6 class="fw-bold mb-3"><i class="fas fa-newspaper text-primary me-2"></i>Insights & Stories</h6>
+        <div id="blog-feed" class="row g-3">
+            <div class="text-center py-4 text-muted small">Loading stories...</div>
         </div>
     </section>
 
     <section class="container mb-5 pb-5">
-        <div class="row g-4">
-            <div class="col-md-6">
-                <h6 class="fw-bold mb-3"><i class="fas fa-history me-2"></i>Activity Log</h6>
-                <div id="recent-activity" class="bg-white rounded-4 shadow-sm overflow-hidden">
-                    <div class="p-4 text-center text-muted">Loading your activity...</div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h6 class="fw-bold mb-0">Health Feed</h6>
-                    <a href="feed.html" class="small text-decoration-none">View All</a>
-                </div>
-                <div id="blog-feed" class="row g-3"></div>
-            </div>
+        <h6 class="fw-bold mb-3"><i class="fas fa-history text-warning me-2"></i>Recent Activity</h6>
+        <div id="recent-activity" class="bg-white rounded-4 shadow-sm overflow-hidden">
+            <div class="text-center text-muted py-4 small">Checking logs...</div>
         </div>
     </section>
 
-    <nav class="bottom-nav">
-        <i class="fas fa-home nav-icon active"></i>
+    <nav class="bottom-nav shadow-lg">
+        <i class="fas fa-home nav-icon active" onclick="location.href='index.html'"></i>
         <i class="fas fa-compass nav-icon" onclick="location.href='feed.html'"></i>
         <i class="fas fa-comment-dots nav-icon" onclick="location.href='community.html'"></i>
         <i class="fas fa-user nav-icon" onclick="location.href='profile.html'"></i>
@@ -189,115 +164,101 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        // --- AUTH & DATA ---
-        onAuthStateChanged(auth, (user) => {
-            if (!user) { location.href = "auth.html"; return; }
-
-            // Name Display
-            const name = user.displayName?.split(" ")[0] || "User";
-            document.getElementById("user-firstname").textContent = name;
-            document.getElementById("nav-avatar").src = user.photoURL || `https://ui-avatars.com/api/?name=${name}&background=0062ff&color=fff`;
-
-            // Real-time Dashboard Data
-            onSnapshot(doc(db, "profiles", user.uid), (snap) => {
-                if (snap.exists()) {
-                    const d = snap.data();
-                    
-                    // 1. CALCULATE PERCENTAGE
-                    const totalQuiz = d.totalQuizzesTaken || 0;
-                    const correctOnes = d.correctAnswers || 0;
-                    const pct = totalQuiz > 0 ? Math.round((correctOnes / (totalQuiz * 10)) * 100) : 0; // Assuming 10pts per quiz
-                    
-                    document.getElementById("score-pct").textContent = pct + "%";
-                    document.getElementById("score-raw").textContent = `${correctOnes} pts`;
-                    document.getElementById("circle-box").style.background = `radial-gradient(closest-side, white 79%, transparent 80% 100%), conic-gradient(var(--success) ${pct}%, #e9ecef ${pct}%)`;
-
-                    document.getElementById("lessons-completed").textContent = d.lessonsCompleted || 0;
-                    document.getElementById("mentor-connections").textContent = d.mentorConnections || 0;
-                    
-                    // Rank Logic
-                    let rank = "Newbie";
-                    if(pct > 20) rank = "Health Learner";
-                    if(pct > 50) rank = "Health Savvy";
-                    if(pct > 80) rank = "Health Expert";
-                    document.getElementById("rank-name").textContent = rank;
-                }
-            });
-
-            // Notifications
-            onSnapshot(query(collection(db, "notifications"), where("userId", "==", user.uid), where("read", "==", false)), s => {
-                const b = document.getElementById("notif-count");
-                b.textContent = s.size;
-                s.size > 0 ? b.classList.remove("d-none") : b.classList.add("d-none");
-            });
-
-            loadActivities(user.uid);
-            loadBlogs();
-        });
-
-        // --- SEARCH LOGIC (Universal) ---
-        document.getElementById('mainSearch').addEventListener('keypress', async (e) => {
-            if (e.key === 'Enter') {
-                const term = e.target.value.toLowerCase();
-                if(!term) return;
-                
-                Swal.fire({ title: 'Searching...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-                
-                // Simulating a cross-collection search (Lessons and Experts)
-                const q = query(collection(db, "health_education"), limit(5));
-                const snap = await getDocs(q);
-                Swal.close();
-                
-                // For simplicity, redirecting to feed with search param
+        // Global Search Logic
+        document.getElementById('searchForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const term = document.getElementById('globalSearch').value.toLowerCase();
+            if(term.length > 2) {
+                // Hano dushobora gufungura page ya search cyangwa tukayikorera hano
                 location.href = `feed.html?search=${term}`;
             }
         });
 
+        onAuthStateChanged(auth, (user) => {
+            if (!user) { window.location.replace("auth.html"); return; }
+
+            const name = user.displayName?.split(" ")[0] || "Health Enthusiast";
+            document.getElementById("user-firstname").textContent = name;
+            document.getElementById("nav-avatar").src = user.photoURL || `https://ui-avatars.com/api/?name=${name}&background=0062ff&color=fff`;
+
+            // Real-time Stats with Percentage Logic
+            onSnapshot(doc(db, "profiles", user.uid), (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    
+                    // Score Percentage Logic (Niba amakuru ari numbers, tuyakoremo percentage)
+                    let score = data.quizProgress || 0;
+                    if(typeof score === 'number') {
+                        document.getElementById("quiz-progress").textContent = score + "%";
+                    } else {
+                        document.getElementById("quiz-progress").textContent = score;
+                    }
+
+                    document.getElementById("lessons-completed").textContent = data.lessonsCompleted || "0";
+                    document.getElementById("mentor-connections").textContent = data.mentorConnections || "0";
+                    document.getElementById("job-applications").textContent = data.jobApplications || "0";
+                    
+                    if (data.isAdmin) document.getElementById("adminBtn").classList.remove("d-none");
+                }
+            });
+
+            // Notif Count
+            const notifQ = query(collection(db, "notifications"), where("userId", "==", user.uid), where("read", "==", false));
+            onSnapshot(notifQ, (snap) => {
+                const badge = document.getElementById("notif-count");
+                badge.textContent = snap.size;
+                badge.style.display = snap.size > 0 ? "block" : "none";
+            });
+
+            loadActivities(user.uid);
+            loadBlogs();
+            loadExperts();
+        });
+
+        // Load Real Activities
         async function loadActivities(uid) {
             const container = document.getElementById("recent-activity");
             const q = query(collection(db, "user_activity"), where("userId", "==", uid), orderBy("timestamp", "desc"), limit(5));
             
             onSnapshot(q, (snap) => {
+                container.innerHTML = "";
                 if (snap.empty) {
-                    container.innerHTML = "<div class='p-4 text-center text-muted small'>No recent activity found.</div>";
+                    container.innerHTML = "<div class='p-4 text-center text-muted'>No recent activity found.</div>";
                     return;
                 }
-                container.innerHTML = "";
-                snap.forEach(d => {
-                    const act = d.data();
-                    let iconBg = "#eef2ff", iconCol = "#0062ff", icon = "fa-dot-circle";
+                snap.forEach(doc => {
+                    const act = doc.data();
+                    let icon = 'fa-circle-check text-primary';
+                    if(act.action.includes("Quiz")) icon = 'fa-bolt text-warning';
                     
-                    if(act.action.includes("Quiz")) { iconBg = "#fffbeb"; iconCol = "#d97706"; icon = "fa-vial"; }
-                    if(act.action.includes("Lesson")) { iconBg = "#f0fdf4"; iconCol = "#16a34a"; icon = "fa-book-open"; }
-
                     container.innerHTML += `
-                        <div class="activity-item">
-                            <div class="activity-icon" style="background:${iconBg}; color:${iconCol};">
-                                <i class="fas ${icon} small"></i>
-                            </div>
+                        <div class="d-flex align-items-center p-3 border-bottom">
+                            <div class="bg-light rounded-circle p-2 me-3"><i class="fas ${icon} small"></i></div>
                             <div class="flex-grow-1">
-                                <p class="mb-0 small fw-bold text-dark">${act.action}</p>
-                                <small class="text-muted" style="font-size:10px;">${timeAgo(act.timestamp?.toDate())}</small>
+                                <div class="fw-bold small">${act.action}</div>
+                                <div class="text-muted" style="font-size:10px;">${act.details || ''}</div>
                             </div>
+                            <small class="text-muted" style="font-size:9px;">${timeAgo(act.timestamp?.toDate())}</small>
                         </div>`;
                 });
             });
         }
 
         async function loadBlogs() {
-            const container = document.getElementById("blog-feed");
-            const q = query(collection(db, "health_education"), orderBy("createdAt", "desc"), limit(2));
-            onSnapshot(q, s => {
-                container.innerHTML = "";
-                s.forEach(d => {
-                    const p = d.data();
-                    container.innerHTML += `
-                        <div class="col-12" onclick="location.href='details.html?id=${d.id}&col=health_education'">
-                            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-                                <img src="${p.image || 'https://via.placeholder.com/300x150'}" class="card-img-top" style="height:120px; object-fit:cover;">
+            const feedContainer = document.getElementById("blog-feed");
+            const q = query(collection(db, "health_education"), orderBy("createdAt", "desc"), limit(3));
+            
+            onSnapshot(q, (snap) => {
+                feedContainer.innerHTML = "";
+                snap.forEach(docSnap => {
+                    const post = docSnap.data();
+                    feedContainer.innerHTML += `
+                        <div class="col-md-4" onclick="location.href='details.html?id=${docSnap.id}&col=health_education'">
+                            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                                <img src="${post.image || 'https://via.placeholder.com/300x150'}" class="card-img-top" style="height:120px; object-fit:cover;">
                                 <div class="card-body p-3">
-                                    <h6 class="fw-bold small mb-1 text-truncate">${p.title}</h6>
-                                    <small class="text-primary fw-bold" style="font-size:10px;">Read More →</small>
+                                    <h6 class="fw-bold small mb-1 text-truncate">${post.title}</h6>
+                                    <small class="text-muted" style="font-size:10px;">${post.category || 'Health'}</small>
                                 </div>
                             </div>
                         </div>`;
@@ -305,19 +266,34 @@
             });
         }
 
+        async function loadExperts() {
+            const container = document.getElementById("experts-list");
+            const q = query(collection(db, "profiles"), where("role", "in", ["doctor", "nurse", "mentor"]), limit(8));
+            
+            onSnapshot(q, (snap) => {
+                container.innerHTML = "";
+                snap.forEach(docSnap => {
+                    const ex = docSnap.data();
+                    container.innerHTML += `
+                        <div class="text-center" style="min-width: 90px;" onclick="location.href='profile.html?id=${docSnap.id}'">
+                            <img src="${ex.photoURL || 'https://ui-avatars.com/api/?name='+ex.fullName}" class="rounded-circle border border-2 border-white shadow-sm mb-1" width="60" height="60" style="object-fit:cover;">
+                            <div class="fw-bold text-truncate small" style="width:80px;">${ex.fullName || 'Expert'}</div>
+                        </div>`;
+                });
+            });
+        }
+
         function timeAgo(date) {
-            if(!date) return "Just now";
             const seconds = Math.floor((new Date() - date) / 1000);
-            if (seconds < 60) return "Just now";
-            const minutes = Math.floor(seconds / 60);
-            if (minutes < 60) return minutes + "m ago";
-            const hours = Math.floor(minutes / 60);
-            if (hours < 24) return hours + "h ago";
-            return Math.floor(hours / 24) + "d ago";
+            let interval = Math.floor(seconds / 3600);
+            if (interval >= 1) return interval + "h ago";
+            interval = Math.floor(seconds / 60);
+            if (interval >= 1) return interval + "m ago";
+            return "Just now";
         }
 
         document.getElementById('logoutBtn').onclick = () => {
-            signOut(auth).then(() => location.href = "auth.html");
+            signOut(auth).then(() => { localStorage.clear(); window.location.replace("index.html"); });
         };
     </script>
 </body>
