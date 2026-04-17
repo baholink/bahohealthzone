@@ -1,346 +1,277 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Baho Health Hub | Dashboard</title>
-    
-    <link rel="icon" href="icons/icon-192.png" type="image/png">
-    <link rel="manifest" href="/manifest.json">
-    
+    <title>Search Results | Baho Health Hub</title>
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
-        :root { 
-            --primary: #0062ff; 
-            --primary-dark: #004ecc; 
-            --success: #198754; 
-            --warning: #ffc107; 
-            --light: #f8f9fa; 
-            --gray: #6c757d; 
-            --dark: #212529; 
-            --glass: rgba(255, 255, 255, 0.9);
+        :root { --primary: #0062ff; --bg: #f8f9fa; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; }
+        
+        .search-header {
+            background: white;
+            padding: 20px 0;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
         }
 
-        body { 
-            background: var(--light); 
-            font-family: 'Inter', system-ui, -apple-system, sans-serif; 
-            padding-bottom: 100px; 
-            min-height: 100vh; 
-            color: var(--dark);
-        }
-
-        /* Fixed Navigation */
-        .top-bar { 
-            background: var(--glass); 
-            backdrop-filter: blur(10px);
-            padding: 10px 20px; 
-            box-shadow: 0 2px 15px rgba(0,0,0,0.05); 
-            position: sticky; 
-            top: 0; 
-            z-index: 1050; 
-        }
-
-        .search-container {
-            flex-grow: 1;
-            margin: 0 15px;
-        }
-
-        .search-container .input-group {
+        .search-input-group {
             background: #f1f3f5;
             border-radius: 50px;
-            padding: 2px 12px;
-            transition: 0.3s;
+            padding: 5px 20px;
+            display: flex;
+            align-items: center;
+            max-width: 600px;
+            margin: auto;
         }
 
-        .search-container .input-group:focus-within {
-            background: #fff;
-            box-shadow: 0 0 0 3px rgba(0,98,255,0.1);
-        }
-
-        /* Hero Section */
-        .welcome-hero { 
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark)); 
-            color: white; 
-            padding: 80px 20px 80px; 
-            text-align: center; 
-            border-radius: 0 0 50px 50px; 
-            margin-bottom: -40px;
-        }
-
-        /* Quiz Attractive Button */
-        .quiz-banner-btn {
-            background: #ffc107;
-            color: #000;
+        .search-input-group input {
             border: none;
-            padding: 15px 35px;
-            border-radius: 50px;
-            font-weight: 800;
-            font-size: 1.1rem;
-            box-shadow: 0 10px 20px rgba(255, 193, 7, 0.3);
-            transition: 0.3s;
-            margin-top: 15px;
-            animation: bounce 2s infinite;
+            background: transparent;
+            box-shadow: none !important;
         }
+
+        .suggestions {
+            position: absolute; top: 100%; left: 0; right: 0;
+            background: white; border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            z-index: 1000; display: none; margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .suggestion-item {
+            padding: 12px 20px; cursor: pointer; border-bottom: 1px solid #f8f9fa;
+            transition: 0.2s;
+        }
+        .suggestion-item:hover { background: #e9ecef; }
+
+        .filter-btn {
+            border-radius: 50px; padding: 6px 20px; font-weight: 600;
+            font-size: 14px; border: 1px solid #dee2e6; background: white;
+        }
+        .filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .result-card {
+            border: none; border-radius: 20px; transition: 0.3s;
+            height: 100%; overflow: hidden;
+        }
+        .result-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important; }
+
+        .highlight { color: var(--primary); font-weight: bold; background: rgba(0,98,255,0.1); padding: 0 2px; border-radius: 3px; }
         
-        @keyframes bounce {
-            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
-            40% {transform: translateY(-5px);}
-            60% {transform: translateY(-3px);}
-        }
-
-        /* Stat Cards */
-        .stat-card { 
-            border-radius: 24px; padding: 25px; 
-            background: white; box-shadow: 0 10px 30px rgba(0,0,0,0.04); 
-            transition: all 0.3s ease; height: 100%;
-        }
-
-        .progress-circle { 
-            width: 85px; height: 85px; border-radius: 50%; 
-            background: conic-gradient(var(--success) 0% 0%, #eee 0% 100%); 
-            display: flex; align-items: center; justify-content: center; 
-            font-weight: 800; margin: 0 auto 15px; border: 5px solid white;
-        }
-
-        .bottom-nav { 
-            position: fixed; bottom: 0; width: 100%; 
-            background: var(--glass); backdrop-filter: blur(15px);
-            border-top: 1px solid rgba(0,0,0,0.05); 
-            display: flex; justify-content: space-around; 
-            padding: 15px 0; z-index: 1000; 
-        }
-        .nav-icon { font-size: 1.5rem; color: var(--gray); cursor: pointer; transition: 0.2s; }
-        .nav-icon.active { color: var(--primary); }
-
-        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .badge-type { font-size: 10px; letter-spacing: 1px; font-weight: 800; padding: 5px 10px; border-radius: 50px; }
+        .type-blog { background: #e7f3ff; color: #0062ff; }
+        .type-expert { background: #e6fffa; color: #00a388; }
     </style>
 </head>
 <body>
 
-    <nav class="top-bar d-flex align-items-center">
-        <div class="d-flex align-items-center gap-2" onclick="location.reload()" style="cursor:pointer">
-            <img src="icons/icon-192.png" width="35" alt="Logo">
-        </div>
-
-        <div class="search-container">
-            <div class="input-group">
-                <span class="input-group-text bg-transparent border-0">
-                    <i class="fas fa-search text-muted"></i>
-                </span>
-                <input type="text" id="searchInput" class="form-control border-0 bg-transparent" placeholder="Search the Hub...">
-            </div>
-        </div>
-
-        <div class="d-flex gap-2 align-items-center ms-auto">
-            <div class="position-relative me-2" onclick="location.href='notifications.html'" style="cursor:pointer;">
-                <i class="fas fa-bell fs-5 text-secondary"></i>
-                <span id="notif-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" style="font-size: 10px;">0</span>
-            </div>
-            <img id="nav-avatar" src="https://ui-avatars.com/api/?name=User" class="rounded-circle border" width="35" height="35" onclick="location.href='profile.html'" style="cursor:pointer;">
-            <button class="btn btn-outline-danger btn-sm rounded-circle border-0" id="logoutBtn"><i class="fas fa-power-off"></i></button>
-        </div>
-    </nav>
-
-    <section class="welcome-hero">
-        <div class="container">
-            <h2 class="fw-bold">Hi, <span id="user-firstname">Member</span>!</h2>
-            <p class="opacity-75 mb-3">Ready to test your knowledge today?</p>
-            
-            <button class="quiz-banner-btn" onclick="location.href='exams.html'">
-                <i class="fas fa-vial me-2"></i> START DAILY QUIZ
+<div class="search-header">
+    <div class="container">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <button class="btn btn-light rounded-circle" onclick="location.href='index.html'">
+                <i class="fas fa-arrow-left"></i>
             </button>
-
-            <div class="d-flex justify-content-center gap-2 mt-4 flex-wrap">
-                <button class="btn btn-light rounded-pill px-4 fw-bold shadow-sm btn-sm" onclick="location.href='education-hub.html'">Education</button>
-                <button class="btn btn-outline-light rounded-pill px-4 fw-bold btn-sm" onclick="location.href='health-hub.html'">Specialists</button>
+            <div class="search-input-group flex-grow-1 position-relative">
+                <i class="fas fa-search text-muted me-2"></i>
+                <input type="text" id="searchBox" class="form-control" placeholder="Search articles, doctors, tools...">
+                <div id="suggestions" class="suggestions"></div>
             </div>
         </div>
-    </section>
 
-    <section class="container mb-5 pt-2" style="margin-top: 20px;">
-        <div class="row g-3">
-            <div class="col-6 col-md-3">
-                <div class="stat-card text-center">
-                    <div class="progress-circle" id="circle-box"><span id="quiz-progress">0%</span></div>
-                    <small class="fw-bold text-muted">Quiz Score</small>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-card text-center">
-                    <i class="fas fa-book-open fa-2x text-primary mb-2"></i>
-                    <h4 class="fw-bold mb-0" id="lessons-completed">0</h4>
-                    <small class="text-muted">Lessons</small>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-card text-center">
-                    <i class="fas fa-handshake fa-2x text-success mb-2"></i>
-                    <h4 class="fw-bold mb-0" id="mentor-connections">0</h4>
-                    <small class="text-muted">Mentors</small>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="stat-card text-center">
-                    <i class="fas fa-briefcase fa-2x text-warning mb-2"></i>
-                    <h4 class="fw-bold mb-0" id="job-applications">0</h4>
-                    <small class="text-muted">Applications</small>
-                </div>
-            </div>
+        <div class="d-flex gap-2 justify-content-center overflow-auto no-scrollbar pb-2">
+            <button class="btn filter-btn active" data-filter="all">All Results</button>
+            <button class="btn filter-btn" data-filter="blog">Articles</button>
+            <button class="btn filter-btn" data-filter="expert">Experts & Doctors</button>
         </div>
-    </section>
+    </div>
+</div>
 
-    <section class="container mb-5">
-        <div class="section-header mb-3">
-            <h5 class="fw-bold">Quick Tools</h5>
-        </div>
-        <div class="row g-3">
-            <div class="col-6 col-md-3">
-                <div class="quick-card text-center h-100" onclick="location.href='tools.html'">
-                    <div class="p-3 bg-info-subtle rounded-4 mb-2 d-inline-block">
-                        <i class="fas fa-calculator text-info fs-3"></i>
-                    </div>
-                    <h6 class="fw-bold mb-0 small">Medical Tools</h6>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="quick-card text-center h-100" onclick="location.href='videos.html'">
-                    <div class="p-3 bg-danger-subtle rounded-4 mb-2 d-inline-block">
-                        <i class="fas fa-play-circle text-danger fs-3"></i>
-                    </div>
-                    <h6 class="fw-bold mb-0 small">Health TV</h6>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="quick-card text-center h-100" onclick="location.href='jobs.html'">
-                    <div class="p-3 bg-warning-subtle rounded-4 mb-2 d-inline-block">
-                        <i class="fas fa-search-dollar text-warning fs-3"></i>
-                    </div>
-                    <h6 class="fw-bold mb-0 small">Career Hub</h6>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="quick-card text-center h-100" onclick="location.href='community.html'">
-                    <div class="p-3 bg-primary-subtle rounded-4 mb-2 d-inline-block">
-                        <i class="fas fa-users text-primary fs-3"></i>
-                    </div>
-                    <h6 class="fw-bold mb-0 small">Connect</h6>
-                </div>
-            </div>
-        </div>
-    </section>
+<div class="container py-4">
+    <div id="status-msg" class="text-center py-5">
+        <div class="spinner-border text-primary mb-3"></div>
+        <p class="text-muted">Searching through Baho Health Database...</p>
+    </div>
+    
+    <div id="results" class="row g-4"></div>
+</div>
 
-    <section class="container mb-5">
-        <div class="section-header d-flex justify-content-between align-items-center mb-3">
-            <h5 class="fw-bold m-0">Health Insights</h5>
-            <a href="feed.html" class="text-primary text-decoration-none small">View All →</a>
-        </div>
-        <div id="blog-feed" class="row g-4"></div>
-    </section>
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    <nav class="bottom-nav shadow-lg">
-        <i class="fas fa-home nav-icon active" onclick="location.href='index.html'"></i>
-        <i class="fas fa-compass nav-icon" onclick="location.href='feed.html'"></i>
-        <i class="fas fa-comment-dots nav-icon" onclick="location.href='community.html'"></i>
-        <i class="fas fa-user nav-icon" onclick="location.href='profile.html'"></i>
-    </nav>
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910"
+    };
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, collection, query, where, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-            authDomain: "bahohealthzone-6b910.firebaseapp.com",
-            projectId: "bahohealthzone-6b910",
-            storageBucket: "bahohealthzone-6b910.appspot.com",
-            messagingSenderId: "932152774042",
-            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
-        };
+    const searchBox = document.getElementById("searchBox");
+    const resultsDiv = document.getElementById("results");
+    const suggestionsDiv = document.getElementById("suggestions");
+    const statusMsg = document.getElementById("status-msg");
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
+    let currentFilter = "all";
+    let allData = [];
 
-        // --- GLOBAL SEARCH LOGIC ---
-        const searchInput = document.getElementById("searchInput");
-        searchInput?.addEventListener("keypress", (e) => {
-            if (e.key === "Enter") {
-                const queryVal = searchInput.value.trim();
-                if (queryVal.length > 1) {
-                    window.location.href = `search.html?q=${encodeURIComponent(queryVal)}`;
-                }
-            }
-        });
+    // URL Query
+    const params = new URLSearchParams(window.location.search);
+    const initialQuery = params.get("q") || "";
+    searchBox.value = initialQuery;
 
-        // UI Updates
-        const updateProgressUI = (val) => {
-            const circle = document.getElementById('circle-box');
-            if(circle) circle.style.background = `conic-gradient(#198754 0% ${val}, #eee ${val} 100%)`;
-        };
-
-        // --- AUTH TRACKER ---
-        onAuthStateChanged(auth, (user) => {
-            if (!user) { window.location.replace("auth.html"); return; }
-
-            document.getElementById("user-firstname").textContent = user.displayName?.split(" ")[0] || "Member";
-            document.getElementById("nav-avatar").src = user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName}`;
-
-            // Listen to Profile
-            onSnapshot(doc(db, "profiles", user.uid), (snap) => {
-                if (snap.exists()) {
-                    const d = snap.data();
-                    const pVal = d.quizProgress || "0%";
-                    document.getElementById("quiz-progress").textContent = pVal;
-                    updateProgressUI(pVal);
-                    document.getElementById("lessons-completed").textContent = d.lessonsCompleted || "0";
-                    document.getElementById("mentor-connections").textContent = d.mentorConnections || "0";
-                    document.getElementById("job-applications").textContent = d.jobApplications || "0";
-                    if (d.isAdmin) document.getElementById("adminBtn")?.classList.remove("d-none");
-                }
-            });
-
-            // Notification Count
-            const nQuery = query(collection(db, "notifications"), where("userId", "==", user.uid), where("read", "==", false));
-            onSnapshot(nQuery, (snap) => {
-                const badge = document.getElementById("notif-count");
-                if (snap.size > 0) {
-                    badge.textContent = snap.size;
-                    badge.classList.remove("d-none");
-                } else badge.classList.add("d-none");
-            });
-
-            loadBlogs();
-        });
-
-        async function loadBlogs() {
-            const container = document.getElementById("blog-feed");
-            const q = query(collection(db, "health_education"), orderBy("createdAt", "desc"), limit(3));
-            onSnapshot(q, (snap) => {
-                container.innerHTML = "";
-                snap.forEach(docSnap => {
-                    const post = docSnap.data();
-                    container.innerHTML += `
-                        <div class="col-md-4">
-                            <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden">
-                                <img src="${post.image || 'https://images.unsplash.com/photo-1505751172107-5739a00943b5?auto=format&fit=crop&w=400'}" class="card-img-top" style="height:140px; object-fit:cover;">
-                                <div class="card-body">
-                                    <h6 class="fw-bold small mb-1">${post.title}</h6>
-                                    <p class="text-muted mb-2" style="font-size:11px;">${(post.description || "").substring(0,60)}...</p>
-                                    <a href="details.html?id=${docSnap.id}&col=health_education" class="btn btn-sm btn-link p-0 text-decoration-none fw-bold" style="font-size:11px;">Read More →</a>
-                                </div>
-                            </div>
-                        </div>`;
+    async function loadData() {
+        try {
+            // Fetch Blogs
+            const blogs = await getDocs(collection(db, "health_education"));
+            blogs.forEach(doc => {
+                const d = doc.data();
+                allData.push({
+                    type: "blog",
+                    id: doc.id,
+                    title: d.title || "Untitled Article",
+                    desc: d.description || d.category || "Health Insight",
+                    image: d.image || 'https://via.placeholder.com/150'
                 });
             });
+
+            // Fetch Profiles (Experts)
+            const experts = await getDocs(collection(db, "profiles"));
+            experts.forEach(doc => {
+                const d = doc.data();
+                const roles = ["doctor", "nurse", "midwife", "mentor", "specialist"];
+                if (roles.includes(d.role?.toLowerCase())) {
+                    allData.push({
+                        type: "expert",
+                        id: doc.id,
+                        title: d.fullName || d.displayName || "Health Provider",
+                        desc: d.role || "Specialist",
+                        image: d.photoURL || `https://ui-avatars.com/api/?name=${d.fullName}&background=random`
+                    });
+                }
+            });
+
+            statusMsg.style.display = "none";
+            runSearch(initialQuery);
+
+        } catch (err) {
+            statusMsg.innerHTML = `<p class="text-danger">Error loading data. Please try again.</p>`;
+            console.error(err);
+        }
+    }
+
+    function runSearch(q) {
+        if (!q) {
+            resultsDiv.innerHTML = `<div class="col-12 text-center text-muted mt-5"><i class="fas fa-search fa-3x mb-3 opacity-25"></i><p>Type something to start searching</p></div>`;
+            return;
         }
 
-        document.getElementById('logoutBtn').addEventListener('click', () => {
-            signOut(auth).then(() => window.location.replace("auth.html"));
+        const queryText = q.toLowerCase();
+        resultsDiv.innerHTML = "";
+
+        let results = allData.filter(item => 
+            item.title.toLowerCase().includes(queryText) || 
+            item.desc.toLowerCase().includes(queryText)
+        );
+
+        if (currentFilter !== "all") {
+            results = results.filter(r => r.type === currentFilter);
+        }
+
+        if (results.length === 0) {
+            resultsDiv.innerHTML = `<div class="col-12 text-center py-5"><h5 class="text-muted">No matches found for "${q}"</h5></div>`;
+            return;
+        }
+
+        results.forEach(r => {
+            const link = r.type === "blog" 
+                ? `details.html?id=${r.id}&col=health_education` 
+                : `profile.html?id=${r.id}`;
+            
+            const badgeClass = r.type === "blog" ? "type-blog" : "type-expert";
+
+            resultsDiv.innerHTML += `
+            <div class="col-md-6 col-lg-4">
+                <div class="card result-card shadow-sm h-100" onclick="location.href='${link}'" style="cursor:pointer">
+                    <div class="row g-0 align-items-center">
+                        <div class="col-4">
+                            <img src="${r.image}" class="img-fluid rounded-start object-fit-cover" style="height: 120px; width: 100%;">
+                        </div>
+                        <div class="col-8">
+                            <div class="card-body p-3">
+                                <span class="badge badge-type ${badgeClass} mb-2">${r.type.toUpperCase()}</span>
+                                <h6 class="fw-bold mb-1 text-dark">${highlight(r.title, queryText)}</h6>
+                                <p class="small text-muted mb-0">${highlight(r.desc, queryText)}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
         });
-    </script>
+    }
+
+    function highlight(text, q) {
+        if (!q) return text;
+        const regex = new RegExp(`(${q})`, "gi");
+        return text.replace(regex, `<span class="highlight">$1</span>`);
+    }
+
+    // Input Events
+    searchBox.addEventListener("input", (e) => {
+        const val = e.target.value.trim();
+        if (val.length > 1) {
+            runSearch(val);
+            showSuggestions(val);
+        } else {
+            suggestionsDiv.style.display = "none";
+        }
+    });
+
+    function showSuggestions(val) {
+        const matches = allData.filter(i => i.title.toLowerCase().includes(val.toLowerCase())).slice(0, 5);
+        if (matches.length > 0) {
+            suggestionsDiv.innerHTML = matches.map(m => `
+                <div class="suggestion-item" onclick="selectSuggestion('${m.title}')">
+                    <i class="fas fa-search text-muted me-2"></i> ${m.title}
+                </div>
+            `).join('');
+            suggestionsDiv.style.display = "block";
+        } else {
+            suggestionsDiv.style.display = "none";
+        }
+    }
+
+    window.selectSuggestion = (title) => {
+        searchBox.value = title;
+        suggestionsDiv.style.display = "none";
+        runSearch(title);
+    };
+
+    // Filter Logic
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            currentFilter = btn.dataset.filter;
+            runSearch(searchBox.value);
+        });
+    });
+
+    // Close suggestions on click outside
+    document.addEventListener("click", (e) => {
+        if (!e.target.closest(".search-input-group")) suggestionsDiv.style.display = "none";
+    });
+
+    loadData();
+</script>
+
 </body>
 </html>
