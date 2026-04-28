@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho-H-Zone | Smart Engine Pro</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { 
+            --primary: #0062ff; 
+            --success: #28a745; 
+            --danger: #dc3545; 
+            --bg: #f4f7fb; 
+            --gold: #f1c40f;
+        }
+        
+        body { background: var(--bg); font-family: 'Inter', sans-serif; padding-bottom: 100px; }
+
+        /* Google Translate Styling */
+        #google_translate_element {
+            padding: 10px;
+            text-align: right;
+            background: white;
+            border-bottom: 1px solid #eee;
+        }
+
+        .q-card { 
+            background: white; border-radius: 30px; padding: 25px; 
+            margin-top: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); border: none; 
+        }
+
+        .option-btn { 
+            display: block; width: 100%; text-align: left; padding: 18px; 
+            margin-bottom: 15px; border: 2px solid #edf2f7; border-radius: 20px; 
+            background: white; font-weight: 600; transition: 0.2s; cursor: pointer; 
+        }
+        .option-btn:hover:not(:disabled) { border-color: var(--primary); background: #f0f7ff; }
+
+        .correct { background: #d4edda !important; border-color: var(--success) !important; color: #155724 !important; }
+        .wrong { background: #f8d7da !important; border-color: var(--danger) !important; color: #721c24 !important; }
+
+        .explanation-box { 
+            background: #e7f3ff; border-left: 5px solid var(--primary); 
+            padding: 15px; border-radius: 12px; margin-top: 15px; display: none; 
+        }
+
+        .nav-footer { 
+            position: fixed; bottom: 0; left: 0; width: 100%; background: white; 
+            padding: 15px; display: flex; justify-content: space-between; 
+            align-items: center; box-shadow: 0 -5px 20px rgba(0,0,0,0.05); z-index: 1000; 
+        }
+
+        #pro-lock { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0, 98, 255, 0.98); z-index: 2000; display: none; 
+            flex-direction: column; align-items: center; justify-content: center; 
+            color: white; text-align: center; padding: 30px; backdrop-filter: blur(10px); 
+        }
+
+        .progress { height: 8px; border-radius: 10px; margin-bottom: 20px; }
+        .rank-badge { font-size: 1.2rem; font-weight: bold; padding: 10px 20px; border-radius: 50px; }
+    </style>
+</head>
+<body>
+
+<div id="google_translate_element"></div>
+
+<div id="pro-lock">
+    <i class="fas fa-crown text-warning mb-4" style="font-size: 80px;"></i>
+    <h2 class="fw-bold">Premium Content Locked!</h2>
+    <p class="mb-4 opacity-75">You have reached the free limit. Purchase tokens or upgrade to PRO to unlock all questions.</p>
+    <button class="btn btn-warning btn-lg rounded-pill px-5 fw-bold mb-3 shadow" onclick="location.href='shop.html'">UPGRADE TO PRO</button>
+    <br>
+    <button class="btn btn-link text-white text-decoration-none" onclick="location.href='dashboard.html'">Return Home</button>
+</div>
+
+<div class="container mt-3" id="quiz-ui">
+    <div class="progress"><div id="quiz-progress" class="progress-bar bg-primary" style="width: 0%"></div></div>
+    
+    <div id="main-content">
+        <div class="q-card">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <span class="badge bg-primary rounded-pill" id="q-count">Question 0/0</span>
+                <span id="pro-badge" class="badge bg-light text-primary border border-primary">FREE MODE</span>
+            </div>
+            
+            <h4 id="question-text" class="fw-bold mb-4">Fetching questions...</h4>
+            
+            <div id="options-container"></div>
+            
+            <div id="explanation-container" class="explanation-box">
+                <h6 class="fw-bold"><i class="fas fa-lightbulb text-warning me-2"></i>Explanation:</h6>
+                <p id="explanation-text" class="small mb-0"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="nav-footer" id="navigation">
+    <button class="btn btn-light rounded-pill px-4 fw-bold" id="prev-btn" disabled><i class="fas fa-chevron-left"></i></button>
+    <div class="text-center small fw-bold text-muted">Score: <span id="score-counter">0</span></div>
+    <button class="btn btn-primary rounded-pill px-4 fw-bold" id="next-btn">Next <i class="fas fa-chevron-right"></i></button>
+    <button class="btn btn-success rounded-pill px-4 d-none fw-bold" id="submit-btn">Finish Quiz</button>
+</div>
+
+<script type="text/javascript">
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'en',
+            includedLanguages: 'en,rw,fr,sw',
+            layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+        }, 'google_translate_element');
+    }
+</script>
+<script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let questions = [];
+    let currentIndex = 0;
+    let userAnswers = [];
+    let isProUser = false;
+    let score = 0;
+
+    onAuthStateChanged(auth, async (user) => {
+        if (!user) { window.location.href = "auth.html"; return; }
+        
+        // Check Subscription
+        const snap = await getDoc(doc(db, "profiles", user.uid));
+        if (snap.exists()) {
+            const data = snap.data();
+            isProUser = data.isPro || (data.tokens >= 100); 
+            if(isProUser) {
+                document.getElementById('pro-badge').className = "badge bg-warning text-dark border-0";
+                document.getElementById('pro-badge').innerHTML = "PRO ACCESS";
+            }
+        }
+
+        // Get CSV Link
+        const urlParams = new URLSearchParams(window.location.search);
+        let sheetUrl = urlParams.get('sheet');
+        if(sheetUrl) {
+            let finalLink = decodeURIComponent(sheetUrl);
+            if (finalLink.includes("docs.google.com/spreadsheets") && !finalLink.includes("pub?")) {
+                finalLink = finalLink.split('/edit')[0] + "/export?format=csv";
+            }
+            loadQuiz(finalLink);
+        }
+    });
+
+    function loadQuiz(url) {
+        Papa.parse(url, {
+            download: true,
+            header: false,
+            skipEmptyLines: true,
+            complete: function(results) {
+                const dataRows = results.data.slice(1);
+                questions = dataRows.map(cols => {
+                    if (cols.length >= 6) {
+                        let correctVal = (cols[5] || "").trim().toUpperCase();
+                        let ansIdx = ["A", "B", "C", "D"].indexOf(correctVal);
+                        if (ansIdx === -1) ansIdx = parseInt(correctVal) || 0;
+
+                        return {
+                            q: cols[0],
+                            opts: [cols[1], cols[2], cols[3], cols[4]],
+                            ansIndex: ansIdx,
+                            exp: cols[6] || "No detailed explanation available for this question."
+                        };
+                    }
+                    return null;
+                }).filter(i => i !== null);
+                
+                userAnswers = new Array(questions.length).fill(null);
+                renderQuestion();
+            }
+        });
+    }
+
+    function renderQuestion() {
+        if (currentIndex >= 10 && !isProUser) {
+            document.getElementById('pro-lock').style.display = 'flex';
+            return;
+        }
+
+        const q = questions[currentIndex];
+        const container = document.getElementById('options-container');
+        document.getElementById('question-text').innerText = q.q;
+        document.getElementById('q-count').innerText = `Question ${currentIndex + 1} of ${questions.length}`;
+        document.getElementById('quiz-progress').style.width = `${((currentIndex+1)/questions.length)*100}%`;
+        
+        container.innerHTML = '';
+        document.getElementById('explanation-container').style.display = 'none';
+        
+        q.opts.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<b>${String.fromCharCode(65 + i)}.</b> ${opt}`;
+            
+            if (userAnswers[currentIndex] !== null) {
+                btn.disabled = true;
+                if (i === q.ansIndex) btn.classList.add('correct');
+                if (i === userAnswers[currentIndex] && i !== q.ansIndex) btn.classList.add('wrong');
+                document.getElementById('explanation-container').style.display = 'block';
+                document.getElementById('explanation-text').innerText = q.exp;
+            } else {
+                btn.onclick = () => {
+                    userAnswers[currentIndex] = i;
+                    document.getElementById('explanation-container').style.display = 'block';
+                    document.getElementById('explanation-text').innerText = q.exp;
+
+                    if (i === q.ansIndex) {
+                        score++;
+                        document.getElementById('score-counter').innerText = score;
+                        btn.classList.add('correct');
+                        setTimeout(() => { if(currentIndex < questions.length - 1) { currentIndex++; renderQuestion(); } }, 2000);
+                    } else {
+                        btn.classList.add('wrong');
+                        document.querySelectorAll('.option-btn')[q.ansIndex].classList.add('correct');
+                    }
+                    document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+                };
+            }
+            container.appendChild(btn);
+        });
+
+        document.getElementById('prev-btn').disabled = currentIndex === 0;
+        const isLast = currentIndex === questions.length - 1;
+        document.getElementById('next-btn').classList.toggle('d-none', isLast);
+        document.getElementById('submit-btn').classList.toggle('d-none', !isLast);
+    }
+
+    document.getElementById('next-btn').onclick = () => { currentIndex++; renderQuestion(); };
+    document.getElementById('prev-btn').onclick = () => { currentIndex--; renderQuestion(); };
+    document.getElementById('submit-btn').onclick = () => showFinalResults();
+
+    async function showFinalResults() {
+        const percent = Math.round((score / questions.length) * 100);
+        const user = auth.currentUser;
+
+        if (user) {
+            try {
+                await addDoc(collection(db, "quiz_results"), {
+                    uid: user.uid,
+                    email: user.email,
+                    percent: percent,
+                    score: score,
+                    total: questions.length,
+                    timestamp: serverTimestamp()
+                });
+            } catch (e) { console.error("Firebase Sync Failed: ", e); }
+        }
+
+        let badgeClass = percent >= 80 ? "bg-success" : (percent >= 50 ? "bg-primary" : "bg-danger");
+        document.getElementById('navigation').style.display = 'none';
+        document.getElementById('main-content').innerHTML = `
+            <div class="q-card text-center">
+                <div class="rank-badge ${badgeClass} text-white px-4 py-2">${percent >= 80 ? "🔥 MASTER" : "⚡ COMPLETED"}</div>
+                <h1 class="display-2 fw-bold text-primary mt-3">${percent}%</h1>
+                <p class="h4 mb-4">You scored ${score} out of ${questions.length}</p>
+                <div class="d-grid gap-2 mb-4">
+                    ${percent >= 80 ? 
+                        `<button onclick="location.href='certificate.html'" class="btn btn-warning btn-lg rounded-pill py-3 fw-bold shadow">🎓 GET CERTIFICATE</button>` : 
+                        `<div class="alert alert-warning rounded-4 small">Score 80% or more to unlock your professional certificate.</div>`
+                    }
+                    <button onclick="location.reload()" class="btn btn-primary rounded-pill py-3 fw-bold">RETRY QUIZ</button>
+                    <button onclick="location.href='index.html'" class="btn btn-outline-secondary rounded-pill py-3">BACK TO HUB</button>
+                </div>
+            </div>`;
+    }
+</script>
+</body>
+</html>
