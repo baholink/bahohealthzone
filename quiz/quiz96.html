@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="rw">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,19 +11,19 @@
 
     <style>
         :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
-        body { background: var(--bg); font-family: 'Inter', sans-serif; margin: 0; color: #1e293b; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; }
         .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
         .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; }
         
-        /* Translator Style */
-        #google_translate_element { display: none; }
         .custom-translate { display: flex; gap: 5px; }
-        .lang-btn { padding: 5px 10px; border: 1px solid #ddd; border-radius: 5px; cursor: pointer; font-size: 12px; background: white; }
+        .lang-btn { padding: 5px 8px; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; font-size: 11px; background: white; font-weight: bold; }
+        #google_translate_element { display: none; }
 
         .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
-        .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: bold; text-transform: uppercase; margin-top: 5px; }
-        .badge-free { background: #e2e8f0; color: #475569; }
-        .badge-pro { background: #fef3c7; color: #92400e; border: 1px solid #fbbf24; }
+        .role-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 800; margin-top: 8px; text-transform: uppercase; }
+        .role-free { background: #e2e8f0; color: #475569; }
+        .role-pro { background: #fef3c7; color: #92400e; border: 1px solid #fbbf24; }
+        .role-admin { background: #dcfce7; color: #166534; border: 1px solid #22c55e; }
 
         .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
         .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
@@ -37,9 +37,9 @@
         
         .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
         .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
-        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
         
-        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; text-decoration: none; text-align: center; }
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; text-align: center; text-decoration: none; }
         .btn-primary { background: var(--primary); color: white; }
         .btn-locked { background: #94a3b8; color: white; cursor: not-allowed; }
     </style>
@@ -58,46 +58,65 @@
     </div>
 
     <div class="user-profile">
-        <div class="user-name" id="display-name">Guest User</div>
-        <div id="user-status-badge"></div>
-        <div id="user-stats" style="font-size: 0.8rem; color: #64748b; margin-top: 5px;">Checking access...</div>
+        <div class="user-name" id="display-name">Loading...</div>
+        <div id="user-role-ui"></div>
+        <div id="attempts-info" style="font-size: 0.8rem; color: #64748b; margin-top: 5px;"></div>
     </div>
 
     <div class="quiz-card">
         <div id="start-screen" style="padding: 50px; text-align: center;">
             <div style="font-size: 40px;">🩺</div>
-            <h2 id="q-title">Medical Quiz</h2>
+            <h2 id="quiz-title-display">Medical Knowledge Assessment</h2>
             <p>20 Questions | 20 Minutes | 70% to Pass</p>
-            <div id="access-message"></div>
+            <div id="access-warning"></div>
             <button id="start-btn" class="btn btn-primary" onclick="startQuiz()" style="display:none">START QUIZ</button>
         </div>
 
         <div id="quiz-ui" style="display:none">
             <div class="progress-container"><div id="fill"></div></div>
             <div class="timer-header">
-                <div style="font-size: 0.7rem; text-transform: uppercase;">Remaining</div>
-                <h2 id="timer-display">20:00</h2>
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
             </div>
+            
             <form id="quiz-form">
                 <div id="questions-container"></div>
                 <div style="padding: 30px;">
-                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT</button>
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
                 </div>
             </form>
         </div>
 
         <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
-            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary);">0%</h1>
-            <h2 id="result-status">Results</h2>
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
             <p id="score-text"></p>
+            
             <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
-            <button id="retake-btn" class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+            <button id="retake-btn-ui" class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
         </div>
     </div>
 
 <script>
-    // CONFIGURATION
-    const QUIZ_ID = "quiz_med_001"; // Changez ceci pour chaque fichier de quiz (+100)
+    // 1. CONFIGURATION - Hano niho uhindura kuri buri quiz
+    const QUIZ_ID = "cardio_001"; // ID idasangiwe n'indi quiz
+    const quizData = [
+        { 
+            question:"1. Pendant la systole (contraction) des ventricules :", 
+            options:["a) Les quatre valvules se ferment","b) Les quatre valvules s’ouvrent","c) Les valvules auriculo-ventriculaires se ferment et les valvules semi-lunaires s’ouvrent","d) Les valvules auriculo-ventriculaires s’ouvrent et les valvules semi-lunaires se ferment"], 
+            answer:2,
+            explanation:"Pendant la systole, les ventricules éjectent le sang. Les valvules auriculo-ventriculaires se ferment et les valvules semi-lunaires s’ouvrent."
+        },
+        { 
+            question:"2. Le stimulateur cardiaque normal est :", 
+            options:["a) Le nœud SA","b) Le nœud AV","c) Le faisceau de His","d) Les ventricules"], 
+            answer:0,
+            explanation:"Le nœud sino-auriculaire (SA) est le pacemaker physiologique."
+        }
+        // ... (Ongeramo izindi hano)
+    ];
+
+    // 2. FIREBASE INIT
     const firebaseConfig = {
         apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
         authDomain: "bahohealthzone-6b910.firebaseapp.com",
@@ -111,73 +130,75 @@
     const db = firebase.firestore();
     const auth = firebase.auth();
 
-    let isPro = false;
-    let hasTakenBefore = false;
-
-    // QUIZ DATA
-    const quizData = [
-        { 
-            question:"1. Pendant la systole (contraction) des ventricules :", 
-            options:["a) Les quatre valvules se ferment","b) Les quatre valvules s’ouvrent","c) Les valvules auriculo-ventriculaires se ferment et les valvules semi-lunaires s’ouvrent","d) Les valvules auriculo-ventriculaires s’ouvrent et les valvules semi-lunaires se ferment"], 
-            answer:2,
-            explanation:"Pendant la systole, les ventricules éjectent le sang. Les valvules AV se ferment pour éviter le reflux."
-        },
-        { 
-            question:"2. Le stimulateur cardiaque normal est :", 
-            options:["a) Le nœud SA","b) Le nœud AV","c) Le faisceau de His","d) Les ventricules"], 
-            answer:0,
-            explanation:"Le nœud sino-auriculaire (SA) est le pacemaker naturel."
-        },
-        // ... (Ajoutez les autres questions ici)
-    ];
-
+    let userRole = "user"; // default
+    let quizAttempts = 0;
     let timer;
     let secondsLeft = 20 * 60;
     let isReviewing = false;
 
-    // AUTH & ACCESS LOGIC
+    // 3. USER ACCESS & ROLE LOGIC
     auth.onAuthStateChanged(async (user) => {
         if (user) {
             document.getElementById("display-name").textContent = user.displayName || user.email;
             
-            // 1. Check if Pro
-            const userDoc = await db.collection("users").doc(user.uid).get();
-            isPro = userDoc.exists && userDoc.data().isPro === true;
+            // Reba profile muri Firestore
+            let userDoc = await db.collection("users").doc(user.uid).get();
             
-            // 2. Check Previous Attempts for THIS quiz
-            const attempts = await db.collection("quiz_results")
-                .where("uid", "==", user.uid)
-                .where("quizId", "==", QUIZ_ID)
-                .get();
+            if (!userDoc.exists) {
+                // Niba ari mushya, mukorere profile
+                await db.collection("users").doc(user.uid).set({
+                    email: user.email,
+                    role: "user", // Default role
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                userRole = "user";
+            } else {
+                userRole = userDoc.data().role || "user";
+            }
+
+            // Reba niba yarigeze akora IYI QUIZ (QUIZ_ID)
+            const quizStats = await db.collection("user_quiz_stats")
+                .doc(`${user.uid}_${QUIZ_ID}`).get();
             
-            hasTakenBefore = !attempts.empty;
-            updateAccessUI();
+            quizAttempts = quizStats.exists ? quizStats.data().count : 0;
+
+            renderUserUI();
         } else {
-            document.getElementById("access-message").innerHTML = "<p style='color:red'>Please login to take the quiz.</p>";
+            document.getElementById("display-name").textContent = "Guest";
+            document.getElementById("access-warning").innerHTML = "<p style='color:red'>Please login to start.</p>";
         }
     });
 
-    function updateAccessUI() {
-        const btn = document.getElementById("start-btn");
-        const msg = document.getElementById("access-message");
-        const badge = document.getElementById("user-status-badge");
+    function renderUserUI() {
+        const badge = document.getElementById("user-role-ui");
+        const startBtn = document.getElementById("start-btn");
+        const warning = document.getElementById("access-warning");
+        const attemptsUI = document.getElementById("attempts-info");
 
-        badge.innerHTML = isPro ? '<span class="badge badge-pro">PRO PLAN</span>' : '<span class="badge badge-free">FREE PLAN</span>';
+        // Role UI
+        badge.innerHTML = `<span class="role-badge role-${userRole}">${userRole}</span>`;
+        attemptsUI.innerHTML = `Attempts on this quiz: <b>${quizAttempts}</b>`;
 
-        if (!isPro && hasTakenBefore) {
-            btn.style.display = "none";
-            msg.innerHTML = `<div style="padding:15px; background:#fee2e2; border-radius:10px; color:#b91c1c; margin-bottom:10px;">
-                <b>Access Restricted:</b> Free users can only take this quiz once.<br>
-                <a href="upgrade.html" style="color:var(--primary)">Upgrade to PRO for unlimited retakes.</a>
-            </div>`;
-            document.getElementById("retake-btn").style.display = "none";
+        // Logic ya Pro vs Free
+        if (userRole === "pro" || userRole === "admin") {
+            startBtn.style.display = "block";
+            warning.innerHTML = "<p style='color:green'>✓ Unlimited Access Granted</p>";
         } else {
-            btn.style.display = "block";
-            msg.innerHTML = isPro ? "<p style='color:green'>✓ Unlimited Pro Access</p>" : "<p>You have 1 attempt remaining for this quiz.</p>";
+            if (quizAttempts >= 1) {
+                startBtn.style.display = "none";
+                warning.innerHTML = `<div style="padding:15px; background:#fee2e2; border-radius:10px; color:#b91c1c; margin:10px 0;">
+                    <b>Access Denied:</b> You have already used your 1 free attempt.<br>
+                    <a href="pricing.html" style="color:blue">Upgrade to PRO for unlimited retakes!</a>
+                </div>`;
+                document.getElementById("retake-btn-ui").style.display = "none";
+            } else {
+                startBtn.style.display = "block";
+                warning.innerHTML = "<p>Free Plan: 1 Attempt allowed.</p>";
+            }
         }
     }
 
-    // QUIZ ENGINE
+    // 4. QUIZ ENGINE
     function startQuiz() {
         document.getElementById("start-screen").style.display = "none";
         document.getElementById("quiz-ui").style.display = "block";
@@ -217,42 +238,57 @@
 
     document.getElementById("quiz-form").onsubmit = async (e) => {
         e.preventDefault();
-        if (isReviewing) {
-            location.reload();
-            return;
-        }
+        if (isReviewing) { location.reload(); return; }
         clearInterval(timer);
         await submitQuiz();
     };
 
     async function submitQuiz() {
+        const user = auth.currentUser;
+        if (!user) return;
+
         let score = 0;
         const form = new FormData(document.getElementById("quiz-form"));
         quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
         const percent = Math.round((score / quizData.length) * 100);
-        
-        const user = auth.currentUser;
-        if (user) {
-            await db.collection("quiz_results").add({
-                uid: user.uid,
-                quizId: QUIZ_ID,
-                score: score,
-                percent: percent,
-                timestamp: firebase.firestore.FieldValue.serverTimestamp()
-            });
-        }
 
+        // A. Bika Result
+        await db.collection("quiz_results").add({
+            uid: user.uid,
+            email: user.email,
+            quizId: QUIZ_ID,
+            score: score,
+            percent: percent,
+            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        // B. Update Attempt Counter specifically for this Quiz
+        const statsRef = db.collection("user_quiz_stats").doc(`${user.uid}_${QUIZ_ID}`);
+        await statsRef.set({
+            uid: user.uid,
+            quizId: QUIZ_ID,
+            count: firebase.firestore.FieldValue.increment(1),
+            lastAttempt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        // C. Show Results
         document.getElementById("quiz-ui").style.display = "none";
         document.getElementById("result-screen").style.display = "block";
         document.getElementById("final-percent").textContent = percent + "%";
-        document.getElementById("score-text").textContent = `Score: ${score} / ${quizData.length}`;
+        document.getElementById("score-text").textContent = `Scored ${score} / ${quizData.length}`;
+        
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Passed! 🏆";
+        } else {
+            document.getElementById("result-status").textContent = "Try Again Later!";
+        }
     }
 
     function toggleReview() {
         isReviewing = true;
         document.getElementById("result-screen").style.display = "none";
         document.getElementById("quiz-ui").style.display = "block";
-        document.getElementById("submit-btn").textContent = "FINISH REVIEW";
+        document.getElementById("submit-btn").textContent = "CLOSE & FINISH";
         document.querySelector('.quiz-card').classList.add('review-mode');
         
         const form = new FormData(document.getElementById("quiz-form"));
@@ -267,7 +303,7 @@
         });
     }
 
-    // TRANSLATOR
+    // TRANSLATOR LOGIC
     function googleTranslateElementInit() {
         new google.translate.TranslateElement({pageLanguage: 'fr'}, 'google_translate_element');
     }
