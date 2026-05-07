@@ -11,96 +11,93 @@
 
     <style>
         :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
-        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; margin: 0; color: #1e293b; }
         .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
-        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; }
         
         /* Translator Style */
-        #google_translate_element { padding: 5px; border-radius: 8px; border: 1px solid #e2e8f0; }
-        .goog-te-gadget span { display: none !important; } /* Hide "Powered by" */
+        #google_translate_element { display: none; }
+        .custom-translate { display: flex; gap: 5px; }
+        .lang-btn { padding: 5px 10px; border: 1px solid #ddd; border-radius: 5px; cursor: pointer; font-size: 12px; background: white; }
 
         .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
-        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
-        .badge-pro { background: gold; color: black; padding: 2px 8px; border-radius: 5px; font-size: 0.7rem; font-weight: bold; margin-left: 5px; }
-        
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: bold; text-transform: uppercase; margin-top: 5px; }
+        .badge-free { background: #e2e8f0; color: #475569; }
+        .badge-pro { background: #fef3c7; color: #92400e; border: 1px solid #fbbf24; }
+
         .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
         .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
         #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
         .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        
         .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
         .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
         .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
         .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        
         .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
         .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
-        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
-        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; }
+        
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; text-decoration: none; text-align: center; }
         .btn-primary { background: var(--primary); color: white; }
-        .btn-success { background: var(--accent); color: white; }
-        .lock-screen { padding: 40px; text-align: center; }
+        .btn-locked { background: #94a3b8; color: white; cursor: not-allowed; }
     </style>
 </head>
 <body>
 
     <div class="top-nav">
-        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <button class="back-btn" onclick="history.back()">⬅ Back</button>
+        <div class="custom-translate">
+            <button class="lang-btn" onclick="changeLang('en')">EN</button>
+            <button class="lang-btn" onclick="changeLang('fr')">FR</button>
+            <button class="lang-btn" onclick="changeLang('sw')">SW</button>
+            <button class="lang-btn" onclick="changeLang('rw')">RW</button>
+        </div>
         <div id="google_translate_element"></div>
     </div>
 
-    <div class="user-profile" id="user-header">
-        <div class="user-name"><span id="display-name">Guest User</span><span id="pro-badge" style="display:none" class="badge-pro">PRO</span></div>
-        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    <div class="user-profile">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-status-badge"></div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b; margin-top: 5px;">Checking access...</div>
     </div>
 
     <div class="quiz-card">
         <div id="start-screen" style="padding: 50px; text-align: center;">
             <div style="font-size: 40px;">🩺</div>
-            <h2>Medical Knowledge Assessment</h2>
+            <h2 id="q-title">Medical Quiz</h2>
             <p>20 Questions | 20 Minutes | 70% to Pass</p>
-            <div id="access-msg" style="margin-bottom: 20px; color: #64748b; font-size: 0.9rem;"></div>
-            <button id="start-btn" class="btn btn-primary" onclick="checkAccess()">START QUIZ</button>
-        </div>
-
-        <div id="lock-screen" style="display:none" class="lock-screen">
-            <div style="font-size: 40px;">🔒</div>
-            <h2>Quiz Locked</h2>
-            <p>You have already completed this quiz. Upgrade to <b>PRO</b> to retake this and 100+ other quizzes unlimited times!</p>
-            <button class="btn btn-success" onclick="alert('Redirect to payment...')">UPGRADE TO PRO</button>
-            <button class="btn" style="background:#e5e7eb" onclick="history.back()">GO BACK</button>
+            <div id="access-message"></div>
+            <button id="start-btn" class="btn btn-primary" onclick="startQuiz()" style="display:none">START QUIZ</button>
         </div>
 
         <div id="quiz-ui" style="display:none">
             <div class="progress-container"><div id="fill"></div></div>
             <div class="timer-header">
-                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
-                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+                <div style="font-size: 0.7rem; text-transform: uppercase;">Remaining</div>
+                <h2 id="timer-display">20:00</h2>
             </div>
-            
             <form id="quiz-form">
                 <div id="questions-container"></div>
                 <div style="padding: 30px;">
-                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT</button>
                 </div>
             </form>
         </div>
 
         <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
-            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
-            <h2 id="result-status">Result Processing...</h2>
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary);">0%</h1>
+            <h2 id="result-status">Results</h2>
             <p id="score-text"></p>
-            
-            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">
-                🎓 CLAIM CERTIFICATE
-            </button>
             <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
             <button id="retake-btn" class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
         </div>
     </div>
 
 <script>
-    // CONFIGURATION DU QUIZ (Changez cet ID pour chaque nouveau fichier)
-    const QUIZ_ID = "cardio_basics_001"; 
-
+    // CONFIGURATION
+    const QUIZ_ID = "quiz_med_001"; // Changez ceci pour chaque fichier de quiz (+100)
     const firebaseConfig = {
         apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
         authDomain: "bahohealthzone-6b910.firebaseapp.com",
@@ -114,70 +111,73 @@
     const db = firebase.firestore();
     const auth = firebase.auth();
 
+    let isPro = false;
+    let hasTakenBefore = false;
+
+    // QUIZ DATA
     const quizData = [
         { 
             question:"1. Pendant la systole (contraction) des ventricules :", 
             options:["a) Les quatre valvules se ferment","b) Les quatre valvules s’ouvrent","c) Les valvules auriculo-ventriculaires se ferment et les valvules semi-lunaires s’ouvrent","d) Les valvules auriculo-ventriculaires s’ouvrent et les valvules semi-lunaires se ferment"], 
             answer:2,
-            explanation:"Pendant la systole, les ventricules éjectent le sang. Les valvules auriculo-ventriculaires doivent se fermer pour éviter le reflux, et les valvules semi-lunaires s’ouvrent pour laisser passer le sang."
+            explanation:"Pendant la systole, les ventricules éjectent le sang. Les valvules AV se ferment pour éviter le reflux."
         },
-        // ... (Toutes les autres questions ici)
         { 
-            question:"20. Le grand os situé au-dessus de la rotule et en dessous de l’ischion est :", 
-            options:["a) Calcanéus","b) Fémur","c) Symphyse pubienne","d) Tibia"], 
-            answer:1,
-            explanation:"Le fémur est le plus long os du corps, situé entre la hanche et le genou."
-        }
+            question:"2. Le stimulateur cardiaque normal est :", 
+            options:["a) Le nœud SA","b) Le nœud AV","c) Le faisceau de His","d) Les ventricules"], 
+            answer:0,
+            explanation:"Le nœud sino-auriculaire (SA) est le pacemaker naturel."
+        },
+        // ... (Ajoutez les autres questions ici)
     ];
 
     let timer;
     let secondsLeft = 20 * 60;
     let isReviewing = false;
-    let userIsPro = false;
-    let hasAttempted = false;
 
+    // AUTH & ACCESS LOGIC
     auth.onAuthStateChanged(async (user) => {
         if (user) {
             document.getElementById("display-name").textContent = user.displayName || user.email;
             
-            // Vérifier si l'utilisateur est PRO
+            // 1. Check if Pro
             const userDoc = await db.collection("users").doc(user.uid).get();
-            userIsPro = userDoc.exists && userDoc.data().isPro === true;
+            isPro = userDoc.exists && userDoc.data().isPro === true;
             
-            if(userIsPro) document.getElementById("pro-badge").style.display = "inline";
-
-            // Vérifier s'il a déjà fait CE quiz spécifique
-            const snap = await db.collection("quiz_results")
-                                .where("uid", "==", user.uid)
-                                .where("quiz_id", "==", QUIZ_ID)
-                                .get();
+            // 2. Check Previous Attempts for THIS quiz
+            const attempts = await db.collection("quiz_results")
+                .where("uid", "==", user.uid)
+                .where("quizId", "==", QUIZ_ID)
+                .get();
             
-            hasAttempted = !snap.empty;
-            
-            if(hasAttempted && !userIsPro) {
-                document.getElementById("access-msg").innerHTML = "⚠️ You have already used your free attempt for this quiz.";
-            } else {
-                document.getElementById("access-msg").innerHTML = userIsPro ? "✅ Unlimited Pro Access" : "🎁 1 Free Attempt Remaining";
-            }
-            
-            document.getElementById("user-stats").textContent = `Previous attempts for this quiz: ${snap.size}`;
+            hasTakenBefore = !attempts.empty;
+            updateAccessUI();
+        } else {
+            document.getElementById("access-message").innerHTML = "<p style='color:red'>Please login to take the quiz.</p>";
         }
     });
 
-    async function checkAccess() {
-        if (!auth.currentUser) {
-            alert("Please login first");
-            return;
-        }
+    function updateAccessUI() {
+        const btn = document.getElementById("start-btn");
+        const msg = document.getElementById("access-message");
+        const badge = document.getElementById("user-status-badge");
 
-        if (hasAttempted && !userIsPro) {
-            document.getElementById("start-screen").style.display = "none";
-            document.getElementById("lock-screen").style.display = "block";
+        badge.innerHTML = isPro ? '<span class="badge badge-pro">PRO PLAN</span>' : '<span class="badge badge-free">FREE PLAN</span>';
+
+        if (!isPro && hasTakenBefore) {
+            btn.style.display = "none";
+            msg.innerHTML = `<div style="padding:15px; background:#fee2e2; border-radius:10px; color:#b91c1c; margin-bottom:10px;">
+                <b>Access Restricted:</b> Free users can only take this quiz once.<br>
+                <a href="upgrade.html" style="color:var(--primary)">Upgrade to PRO for unlimited retakes.</a>
+            </div>`;
+            document.getElementById("retake-btn").style.display = "none";
         } else {
-            startQuiz();
+            btn.style.display = "block";
+            msg.innerHTML = isPro ? "<p style='color:green'>✓ Unlimited Pro Access</p>" : "<p>You have 1 attempt remaining for this quiz.</p>";
         }
     }
 
+    // QUIZ ENGINE
     function startQuiz() {
         document.getElementById("start-screen").style.display = "none";
         document.getElementById("quiz-ui").style.display = "block";
@@ -187,21 +187,18 @@
 
     function renderQuestions() {
         const container = document.getElementById("questions-container");
-        container.innerHTML = "";
-        quizData.forEach((data, i) => {
-            container.innerHTML += `
-                <div class="q-block">
-                    <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
-                    ${data.options.map((opt, idx) => `
-                        <label class="opt-label" id="label-${i}-${idx}">
-                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
-                            <span>${opt}</span>
-                        </label>
-                    `).join('')}
-                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
-                </div>
-            `;
-        });
+        container.innerHTML = quizData.map((data, i) => `
+            <div class="q-block">
+                <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
+                ${data.options.map((opt, idx) => `
+                    <label class="opt-label" id="label-${i}-${idx}">
+                        <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                        <span>${opt}</span>
+                    </label>
+                `).join('')}
+                <div class="explanation" id="exp-${i}">💡 <b>Explication:</b> ${data.explanation}</div>
+            </div>
+        `).join('');
     }
 
     function startTimer() {
@@ -221,8 +218,7 @@
     document.getElementById("quiz-form").onsubmit = async (e) => {
         e.preventDefault();
         if (isReviewing) {
-            document.getElementById("quiz-ui").style.display = "none";
-            document.getElementById("result-screen").style.display = "block";
+            location.reload();
             return;
         }
         clearInterval(timer);
@@ -239,10 +235,8 @@
         if (user) {
             await db.collection("quiz_results").add({
                 uid: user.uid,
-                quiz_id: QUIZ_ID, // Important pour différencier les quiz
-                email: user.email,
+                quizId: QUIZ_ID,
                 score: score,
-                total: quizData.length,
                 percent: percent,
                 timestamp: firebase.firestore.FieldValue.serverTimestamp()
             });
@@ -251,26 +245,16 @@
         document.getElementById("quiz-ui").style.display = "none";
         document.getElementById("result-screen").style.display = "block";
         document.getElementById("final-percent").textContent = percent + "%";
-        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
-        
-        if(!userIsPro) {
-            document.getElementById("retake-btn").style.display = "none"; // Hide retake for free users
-        }
-
-        if (percent >= 70) {
-            document.getElementById("result-status").textContent = "Congratulations! 🏆";
-            document.getElementById("cert-btn").style.display = "block";
-        } else {
-            document.getElementById("result-status").textContent = "Keep Practicing!";
-        }
+        document.getElementById("score-text").textContent = `Score: ${score} / ${quizData.length}`;
     }
 
     function toggleReview() {
         isReviewing = true;
         document.getElementById("result-screen").style.display = "none";
         document.getElementById("quiz-ui").style.display = "block";
-        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.getElementById("submit-btn").textContent = "FINISH REVIEW";
         document.querySelector('.quiz-card').classList.add('review-mode');
+        
         const form = new FormData(document.getElementById("quiz-form"));
         quizData.forEach((q, i) => {
             const selected = form.get(`q${i}`);
@@ -281,16 +265,18 @@
             }
             document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
         });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Google Translate Configuration for 4 Languages
+    // TRANSLATOR
     function googleTranslateElementInit() {
-        new google.translate.TranslateElement({
-            pageLanguage: 'en',
-            includedLanguages: 'en,fr,sw,rw', // English, French, Swahili, Kinyarwanda
-            layout: google.translate.TranslateElement.InlineLayout.SIMPLE
-        }, 'google_translate_element');
+        new google.translate.TranslateElement({pageLanguage: 'fr'}, 'google_translate_element');
+    }
+    function changeLang(lang) {
+        const select = document.querySelector('.goog-te-combo');
+        if (select) {
+            select.value = lang;
+            select.dispatchEvent(new Event('change'));
+        }
     }
 </script>
 <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
