@@ -5,35 +5,31 @@
     <title>Baho-H-Zone | Admin Panel</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <style>
-        .table-responsive { overflow-x: auto; }
-        .payment-info { font-size: 0.85em; color: #555; }
-    </style>
 </head>
 <body class="bg-light">
 
-<nav class="navbar navbar-dark bg-primary mb-4">
-    <div class="container">
-        <span class="navbar-brand">Admin Dashboard</span>
-        <button class="btn btn-outline-light btn-sm" onclick="window.location.href='index.html'">Gusubira muri Quiz</button>
+<!-- Admin Login Overlay -->
+<div id="admin-login-modal" class="container mt-5" style="display:none; max-width: 400px;">
+    <div class="card p-4 shadow">
+        <h4>Admin Login</h4>
+        <input type="email" id="adminEmail" class="form-control mb-2" placeholder="Admin Email">
+        <input type="password" id="adminPass" class="form-control mb-2" placeholder="Password">
+        <button class="btn btn-primary w-100" onclick="loginAdmin()">Login</button>
     </div>
-</nav>
+</div>
 
-<div class="container-fluid">
-    <div class="card shadow-sm p-4">
-        <h4 class="mb-4">Abantu bose biyandikishije</h4>
-        <div class="table-responsive">
+<!-- Admin Dashboard -->
+<div id="admin-content" style="display:none;">
+    <nav class="navbar navbar-dark bg-primary mb-4">
+        <div class="container">
+            <span class="navbar-brand">Admin Dashboard</span>
+            <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+    <div class="container-fluid">
+        <div class="card shadow-sm p-4">
             <table class="table table-hover align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th>Amazina</th>
-                        <th>Email</th>
-                        <th>Payment Info</th>
-                        <th>Status</th>
-                        <th>Gen. Code</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
+                <thead><tr><th>Amazina</th><th>Email</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody id="user-table-body"></tbody>
             </table>
         </div>
@@ -42,68 +38,63 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
     import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-    // SHYIRAMO CONFIG YAWE HANO
-    const firebaseConfig = {
-            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-            authDomain: "bahohealthzone-6b910.firebaseapp.com",
-            projectId: "bahohealthzone-6b910",
-            storageBucket: "bahohealthzone-6b910.appspot.com",
-            messagingSenderId: "932152774042",
-            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
-        };
-    const db = getFirestore(initializeApp(firebaseConfig));
+    const firebaseConfig = { /* Shyiramo Config */ };
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const ADMIN_EMAIL = "rupaaime@gmail.com";
 
-    onSnapshot(collection(db, "quiz-profile"), (snapshot) => {
-        const tbody = document.getElementById("user-table-body");
-        tbody.innerHTML = "";
-        
-        snapshot.forEach((docSnap) => {
-            const user = docSnap.data();
-            const email = docSnap.id;
-            const isApproved = user.status === "approved";
-            const cleanId = email.replace(/[.@]/g, '_');
-
-            tbody.innerHTML += `
-                <tr>
-                    <td><b>${user.name || 'N/A'}</b></td>
-                    <td>${email}</td>
-                    <td class="payment-info">
-                        Method: ${user.method || 'N/A'}<br>
-                        Ref: <b>${user.ref || 'N/A'}</b>
-                    </td>
-                    <td><span class="badge ${isApproved ? 'bg-success' : 'bg-warning'}">${user.status}</span></td>
-                    <td>
-                        <input type="text" id="input-${cleanId}" value="${user.accessCode || ''}" class="form-control form-control-sm" style="width: 100px;">
-                    </td>
-                    <td>
-                        <div class="btn-group">
-                            <button class="btn btn-sm btn-success" onclick="approveUser('${email}', '${cleanId}')">Save</button>
-                            ${isApproved ? `<a href="https://wa.me/?text=Mwaramutse ${user.name}, Access code yawe kuri Baho-H-Zone ni: ${user.accessCode}. Urakoze!" target="_blank" class="btn btn-sm btn-info">WhatsApp</a>` : ''}
-                            <button class="btn btn-sm btn-danger" onclick="deleteUser('${email}')">Delete</button>
-                        </div>
-                    </td>
-                </tr>
-            `;
-        });
+    // 1. Check Login Status
+    onAuthStateChanged(auth, (user) => {
+        if (user && user.email === ADMIN_EMAIL) {
+            document.getElementById('admin-content').style.display = 'block';
+            document.getElementById('admin-login-modal').style.display = 'none';
+            loadData();
+        } else {
+            document.getElementById('admin-content').style.display = 'none';
+            document.getElementById('admin-login-modal').style.display = 'block';
+        }
     });
 
-    window.approveUser = async (email, cleanId) => {
-        const code = document.getElementById(`input-${cleanId}`).value;
-        if(!code) return Swal.fire('Error', 'Banza ushyiremo code!', 'error');
-        
-        await updateDoc(doc(db, "quiz-profile", email), {
-            status: "approved",
-            accessCode: code
-        });
-        Swal.fire('Success', 'User yahawe access!', 'success');
+    window.loginAdmin = async () => {
+        const email = document.getElementById('adminEmail').value;
+        const pass = document.getElementById('adminPass').value;
+        try {
+            await signInWithEmailAndPassword(auth, email, pass);
+        } catch {
+            Swal.fire('Error', 'Si Admin!', 'error');
+        }
     };
 
-    window.deleteUser = async (email) => {
-        if(confirm("Urashaka gusiba uyu muntu burundu?")) {
-            await deleteDoc(doc(db, "quiz-profile", email));
-        }
+    window.logout = () => signOut(auth);
+
+    function loadData() {
+        onSnapshot(collection(db, "quiz-profile"), (snapshot) => {
+            const tbody = document.getElementById("user-table-body");
+            tbody.innerHTML = "";
+            snapshot.forEach((docSnap) => {
+                const user = docSnap.data();
+                const email = docSnap.id;
+                tbody.innerHTML += `<tr>
+                    <td>${user.name}</td>
+                    <td>${email}</td>
+                    <td>${user.status}</td>
+                    <td>
+                        <input type="text" id="code-${email.replace('.','_')}" value="${user.accessCode || ''}" class="form-control-sm">
+                        <button class="btn btn-sm btn-success" onclick="approve('${email}')">Save</button>
+                    </td>
+                </tr>`;
+            });
+        });
+    }
+
+    window.approve = async (email) => {
+        const code = document.getElementById(`code-${email.replace('.','_')}`).value;
+        await updateDoc(doc(db, "quiz-profile", email), { status: "approved", accessCode: code });
+        Swal.fire('Saved!', '', 'success');
     };
 </script>
 </body>
