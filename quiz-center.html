@@ -2,31 +2,31 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Baho-H-Zone | Quiz Center</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Quiz Center</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
 <body class="bg-light">
 
-<div class="container mt-5">
-    <!-- AUTH SECTION -->
+<div class="container mt-3">
+    <!-- AUTH -->
     <div id="auth-section" class="card p-4 shadow-sm">
-        <h4 class="text-primary">Baho Quiz Center Login</h4>
-        <input type="email" id="loginEmail" class="form-control mb-2" placeholder="Enter your email">
+        <h4 class="text-primary">Login</h4>
+        <input type="email" id="loginEmail" class="form-control mb-2" placeholder="Your Email">
         <input type="text" id="loginCode" class="form-control mb-2" placeholder="Access Code">
-        <button class="btn btn-primary w-100" onclick="verifyAccess()">Login</button>
+        <button class="btn btn-primary w-100" onclick="verifyAccess()">Access Quiz</button>
         <hr>
-        <button class="btn btn-outline-success w-100" onclick="showRegisterForm()">Register New User</button>
+        <button class="btn btn-outline-success w-100" onclick="showRegisterForm()">Register</button>
     </div>
 
-    <!-- DASHBOARD -->
-    <div id="quiz-section" class="card p-4 shadow-sm" style="display:none;">
-        <div class="d-flex justify-content-between">
-            <h4>Welcome to Quiz Center</h4>
+    <!-- QUIZ DASHBOARD -->
+    <div id="quiz-section" style="display:none;">
+        <div class="d-flex justify-content-between mb-3">
+            <h5>Quiz Center</h5>
             <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
         </div>
-        <div id="status-alert" class="mt-3"></div>
-        <div id="quiz-grid" class="row g-2 mt-3"></div>
+        <div id="quiz-grid" class="row g-2"></div>
     </div>
 </div>
 
@@ -34,70 +34,60 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
     import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-    const firebaseConfig = {
-            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-            authDomain: "bahohealthzone-6b910.firebaseapp.com",
-            projectId: "bahohealthzone-6b910",
-            storageBucket: "bahohealthzone-6b910.appspot.com",
-            messagingSenderId: "932152774042",
-            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
-        };
+    const firebaseConfig = { /* Shyiramo Config yawe hano */ };
     const db = getFirestore(initializeApp(firebaseConfig));
 
-    // REGISTER FUNCTION
+    // REGISTER
     window.showRegisterForm = async () => {
         const { value: formValues } = await Swal.fire({
-            title: 'Register Profile',
-            html: '<input id="name" class="swal2-input" placeholder="Name">' +
-                  '<input id="email" class="swal2-input" placeholder="Email">' +
-                  '<input id="phone" class="swal2-input" placeholder="WhatsApp Number">',
+            title: 'Register',
+            html: '<input id="swal-name" class="swal2-input" placeholder="Name">' +
+                  '<input id="swal-email" class="swal2-input" placeholder="Email">' +
+                  '<input id="swal-phone" class="swal2-input" placeholder="WhatsApp">',
             preConfirm: () => ({
-                name: document.getElementById('name').value,
-                email: document.getElementById('email').value,
-                phone: document.getElementById('phone').value
+                name: document.getElementById('swal-name').value,
+                email: document.getElementById('swal-email').value,
+                phone: document.getElementById('swal-phone').value
             })
         });
 
         if (formValues && formValues.email) {
-            // FIX: Gukoresha doc(db, "collection", "id")
-            await setDoc(doc(db, "quiz-profile", formValues.email), {
-                ...formValues, status: "pending", accessCode: ""
-            });
-            Swal.fire('Success', 'Registered! Wait for admin approval.', 'success');
+            try {
+                await setDoc(doc(db, "quiz-profile", formValues.email), {
+                    ...formValues, status: "pending", accessCode: ""
+                });
+                Swal.fire('Success', 'Registered! Wait for Admin.', 'success');
+            } catch (e) { Swal.fire('Error', e.message, 'error'); }
         }
     };
 
-    // VERIFY ACCESS
+    // LOGIN & VERIFY
     window.verifyAccess = async () => {
-        const email = document.getElementById('loginEmail').value;
-        const code = document.getElementById('loginCode').value;
+        const email = document.getElementById('loginEmail').value.trim();
+        const code = document.getElementById('loginCode').value.trim();
         
-        if (!email) return Swal.fire('Error', 'Please enter email', 'error');
-
-        const userRef = doc(db, "quiz-profile", email);
-        const snap = await getDoc(userRef);
-
-        if (snap.exists() && snap.data().status === "approved" && snap.data().accessCode === code) {
-            localStorage.setItem("userEmail", email);
-            location.reload();
-        } else {
-            Swal.fire('Denied', 'Invalid code or not approved yet.', 'error');
-        }
+        try {
+            const docRef = doc(db, "quiz-profile", email);
+            const snap = await getDoc(docRef);
+            
+            if (snap.exists() && snap.data().status === "approved" && snap.data().accessCode === code) {
+                localStorage.setItem("userEmail", email);
+                location.reload();
+            } else {
+                Swal.fire('Denied', 'Check email/code or wait for approval.', 'error');
+            }
+        } catch (e) { Swal.fire('Error', 'Something went wrong!', 'error'); }
     };
 
-    // DASHBOARD INIT
+    // AUTO-LOAD DASHBOARD
     const savedEmail = localStorage.getItem("userEmail");
     if (savedEmail) {
         document.getElementById('auth-section').style.display = 'none';
         document.getElementById('quiz-section').style.display = 'block';
-        
-        // FIX: Hano niho ikosa rya "Even segments" ryavaga, 
-        // dukoresheje "doc(db, collection, email)" neza.
+
         onSnapshot(doc(db, "quiz-profile", savedEmail), (docSnap) => {
             if (docSnap.exists() && docSnap.data().status === "approved") {
                 renderQuizzes();
-            } else {
-                document.getElementById('status-alert').innerHTML = `<div class="alert alert-warning">Pending Approval...</div>`;
             }
         });
     }
@@ -105,8 +95,8 @@
     function renderQuizzes() {
         const grid = document.getElementById('quiz-grid');
         grid.innerHTML = "";
-        for(let i=1; i<=100; i++) {
-            grid.innerHTML += `<div class="col-4"><button class="btn btn-primary w-100" onclick="location.href='quiz${i}.html'">Quiz ${i}</button></div>`;
+        for(let i=1; i<=20; i++) {
+            grid.innerHTML += `<div class="col-6"><a href="/quizquiz${i}.html" class="btn btn-primary w-100">Quiz ${i}</a></div>`;
         }
     }
 
