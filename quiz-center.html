@@ -9,28 +9,23 @@
 <body class="bg-light">
 
 <div class="container mt-5">
-    <!-- 1. AUTH / REGISTER SECTION -->
+    <!-- 1. AUTH SECTION -->
     <div id="auth-section" class="card p-4 shadow-sm">
         <h4 class="text-primary">Kwinjira muri Quiz Center</h4>
-        <div id="login-form">
-            <input type="email" id="loginEmail" class="form-control mb-2" placeholder="Email yawe">
-            <input type="text" id="loginCode" class="form-control mb-2" placeholder="Access Code (Niba wayahawe)">
-            <button class="btn btn-primary w-100" onclick="verifyAccess()">Injira</button>
-            <hr>
-            <p class="text-center">Nta account ufite cyangwa urategereje approve?</p>
-            <button class="btn btn-outline-success w-100" onclick="showRegisterForm()">Iyandikishe / Kohereza Payment</button>
-        </div>
+        <input type="email" id="loginEmail" class="form-control mb-2" placeholder="Email yawe">
+        <input type="text" id="loginCode" class="form-control mb-2" placeholder="Access Code">
+        <button class="btn btn-primary w-100" onclick="verifyAccess()">Injira</button>
+        <hr>
+        <button class="btn btn-outline-success w-100" onclick="showRegisterForm()">Iyandikishe / Kohereza Payment</button>
     </div>
 
-    <!-- 2. QUIZ DASHBOARD SECTION -->
+    <!-- 2. DASHBOARD SECTION -->
     <div id="quiz-section" class="card p-4 shadow-sm" style="display:none;">
-        <div class="d-flex justify-content-between">
+        <div class="d-flex justify-content-between align-items-center">
             <h4>Baho Quiz Center</h4>
             <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
         </div>
-        <div id="quiz-content" class="mt-4">
-            <!-- Quiz list izahagaragara -->
-        </div>
+        <div id="quiz-content" class="mt-4"></div>
     </div>
 </div>
 
@@ -38,27 +33,22 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
     import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-    const firebaseConfig = {
-            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-            authDomain: "bahohealthzone-6b910.firebaseapp.com",
-            projectId: "bahohealthzone-6b910",
-            storageBucket: "bahohealthzone-6b910.appspot.com",
-            messagingSenderId: "932152774042",
-            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
-        };
+    const firebaseConfig = { /* Shyiramo Config yawe */ };
     const db = getFirestore(initializeApp(firebaseConfig));
 
-    // --- REGISTER FORM ---
+    // --- REGISTER FORM (Ifata na WhatsApp Number) ---
     window.showRegisterForm = async () => {
         const { value: formValues } = await Swal.fire({
             title: 'Iyandikishe',
             html: '<input id="reg-name" class="swal2-input" placeholder="Amazina">' +
                   '<input id="reg-email" class="swal2-input" placeholder="Email">' +
+                  '<input id="reg-whatsapp" class="swal2-input" placeholder="WhatsApp Number">' +
                   '<select id="reg-method" class="swal2-input"><option>MTN MoMo</option><option>Airtel Money</option></select>' +
-                  '<input id="reg-ref" class="swal2-input" placeholder="Payment Reference/Transaction ID">',
+                  '<input id="reg-ref" class="swal2-input" placeholder="Trans. ID">',
             preConfirm: () => ({
                 name: document.getElementById('reg-name').value,
                 email: document.getElementById('reg-email').value,
+                whatsapp: document.getElementById('reg-whatsapp').value,
                 method: document.getElementById('reg-method').value,
                 ref: document.getElementById('reg-ref').value
             })
@@ -71,11 +61,11 @@
                 accessCode: "",
                 createdAt: new Date()
             });
-            Swal.fire('Ubutumwa bwakiriwe!', 'Tegereza Admin akuapprove. Wandikire WhatsApp: 0780382909', 'info');
+            Swal.fire('Ubutumwa bwakiriwe!', 'Tegereza Admin akuapprove. Azakwandikira kuri WhatsApp.', 'success');
         }
     };
 
-    // --- VERIFY ACCESS ---
+    // --- VERIFY & LOAD QUIZ ---
     window.verifyAccess = async () => {
         const email = document.getElementById('loginEmail').value;
         const code = document.getElementById('loginCode').value;
@@ -84,23 +74,38 @@
         if (!snap.exists()) return Swal.fire('Error', 'Email ntiyabonetse!', 'error');
         
         const data = snap.data();
+        // Hano ni ho tureba niba "approved"
         if (data.status === "approved" && data.accessCode === code) {
             localStorage.setItem("userEmail", email);
-            location.reload();
+            loadDashboard(data);
         } else if (data.status === "pending") {
-            Swal.fire('Pending', 'Ubusabe bwawe buracyari Pending. Wandikire Admin kuri WhatsApp 0780382909!', 'warning');
+            Swal.fire('Pending', 'Ubusabe bwawe buracyari Pending. Tegereza Admin.', 'warning');
         } else {
-            Swal.fire('Error', 'Access Code si yo cyangwa ntabwo wemerewe!', 'error');
+            Swal.fire('Error', 'Access Code si yo!', 'error');
         }
     };
 
-    // --- LOAD DASHBOARD ---
-    const savedEmail = localStorage.getItem("userEmail");
-    if (savedEmail) {
+    function loadDashboard(data) {
         document.getElementById('auth-section').style.display = 'none';
         document.getElementById('quiz-section').style.display = 'block';
-        document.getElementById('quiz-content').innerHTML = `<h3>Murakaza neza!</h3><p>Quiz zose zirafunguye...</p>`;
+        
+        const container = document.getElementById('quiz-content');
+        container.innerHTML = `<div class="alert alert-success">Wemerewe kwinjira, ${data.name}!</div><div class="row g-2"></div>`;
+        const row = container.querySelector('.row');
+        
+        for(let i=1; i<=100; i++) {
+            row.innerHTML += `<div class="col-4"><button class="btn btn-outline-primary w-100" onclick="window.location.href='quiz/quiz${i}.html'">Q${i}</button></div>`;
+        }
     }
+
+    // Auto-load niba umuntu yaramaze kwemererwa
+    window.onload = async () => {
+        const email = localStorage.getItem("userEmail");
+        if(email) {
+            const snap = await getDoc(doc(db, "quiz-profile", email));
+            if(snap.exists() && snap.data().status === "approved") loadDashboard(snap.data());
+        }
+    };
 
     window.logout = () => { localStorage.clear(); location.reload(); };
 </script>
