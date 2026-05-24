@@ -145,55 +145,59 @@
         const ADMIN_EMAIL = "rupaaime@gmail.com";
         let myData = null, allVideos = [], savedIds = new Set(), currentCat = 'All', activeVId = null, allUsers = [];
 
-        onAuthStateChanged(auth, async (user) => {
-    // 1. Niba umuntu atarinjiye (Not logged in)
-    if (!user) {
-        console.log("Visitor mode: Showing public videos only.");
-        loadVideos(); // Yareba videos gusa ariko ntabwo yakora like cyangwa post comment
-        return; 
-    }
-
-    // 2. Niba yinjiriye, genzura niba ari "approved" muri quiz-profile
-    try {
-        const quizProfileRef = doc(db, "quiz-profile", user.email);
-        const quizSnap = await getDoc(quizProfileRef);
-
-        if (!quizSnap.exists() || quizSnap.data().status !== "approved") {
-            Swal.fire({
-                title: 'Pending Approval',
-                text: 'Urakaza neza! Isubire muri Quiz Center, uracyategereje ko Admin aku-approve.',
-                icon: 'warning',
-                confirmButtonText: 'Genda kuri Quiz Center'
-            }).then(() => {
-                window.location.href = "quiz-center.html"; 
-            });
+        
+    onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+            console.log("Visitor mode: Showing public videos only.");
+            loadVideos(); 
             return; 
         }
 
-        // 3. Niba ari approved, komeza Load y'amakuru ye (Full Access)
-        onSnapshot(doc(db, "profiles", user.uid), (snap) => {
-            myData = snap.data() || {};
-            document.getElementById('my-tokens').innerText = (myData.tokens || 0) + ' 🪙';
-            document.getElementById('my-photo').src = myData.photoURL || 'https://via.placeholder.com/40';
+        try {
+            // IGICE CY'INGENZI: Kureba niba ari "approved" muri quiz-profile
+            const quizSnap = await getDoc(doc(db, "quiz-profile", user.email));
             
-            if (user.email === ADMIN_EMAIL || myData.isVerified || myData.isMentor) {
-                document.getElementById('upload-section').classList.remove('d-none');
+            // Niba atari approved, mwereke ubutumwa bumwohereza kuri quiz-center
+            if (!quizSnap.exists() || quizSnap.data().status !== "approved") {
+                Swal.fire({
+                    title: 'Pending Approval',
+                    text: 'Urakaza neza! Ntabwo urabona uburenganzira bwo kureba izi videos. Kanda "OK" ujye kuri Quiz Center.',
+                    icon: 'warning',
+                    confirmButtonText: 'Genda kuri Quiz Center'
+                }).then(() => {
+                    window.location.href = "quiz-center.html"; 
+                });
+                return; 
             }
-        });
 
-        onSnapshot(collection(db, "profiles", user.uid, "savedVideos"), (snap) => {
-            savedIds = new Set(snap.docs.map(d => d.id));
-            renderVideos();
-        });
+            // Niba ari approved, komeza Load ya profile ye
+            onSnapshot(doc(db, "profiles", user.uid), (snap) => {
+                myData = snap.data() || {};
+                document.getElementById('my-tokens').innerText = (myData.tokens || 0) + ' 🪙';
+                document.getElementById('my-photo').src = myData.photoURL || 'https://via.placeholder.com/40';
+                
+                // Admin na Mentors bonyine ni bo babona Upload Button
+                if (user.email === ADMIN_EMAIL || myData.isVerified || myData.isMentor) {
+                    document.getElementById('upload-section').classList.remove('d-none');
+                }
+            });
 
-        loadVideos();
-        fetchAllUsers();
+            // Load Saved Videos
+            onSnapshot(collection(db, "profiles", user.uid, "savedVideos"), (snap) => {
+                savedIds = new Set(snap.docs.map(d => d.id));
+                renderVideos();
+            });
 
-    } catch (error) {
-        console.error("Error checking status:", error);
-    }
-});
+            loadVideos();
+            fetchAllUsers();
 
+        } catch (error) {
+            console.error("Error verifying status:", error);
+            loadVideos(); // N'iyo haba ikosa, reka arebe public videos
+        }
+    });
+
+    
         // --- GLOBAL FUNCTIONS (Needed for HTML onclick) ---
 
         window.renderVideos = () => {
