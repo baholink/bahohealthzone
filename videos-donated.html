@@ -146,44 +146,52 @@
         let myData = null, allVideos = [], savedIds = new Set(), currentCat = 'All', activeVId = null, allUsers = [];
 
         onAuthStateChanged(auth, async (user) => {
-    if (!user) { window.location.href = "auth.html"; return; }
-
-    // 1. Genzura status mu quiz-profile (Koresha email y'uwo muntu)
-    const quizProfileRef = doc(db, "quiz-profile", user.email);
-    const quizSnap = await getDoc(quizProfileRef);
-
-    if (!quizSnap.exists() || quizSnap.data().status !== "approved") {
-        // Niba atari approved, mwohereze kuri page y'integuza cyangwa ufunge screen
-        Swal.fire({
-            title: 'Pending Approval',
-            text: 'Isubire muri Quiz Center, uracyategereje ko Admin aku-approve.',
-            icon: 'warning',
-            confirmButtonText: 'Genda kuri Quiz Center'
-        }).then(() => {
-            window.location.href = "quiz-center.html"; 
-        });
-        return; // Hagarika execution niba atari approved
+    // 1. Niba umuntu atarinjiye (Not logged in)
+    if (!user) {
+        console.log("Visitor mode: Showing public videos only.");
+        loadVideos(); // Yareba videos gusa ariko ntabwo yakora like cyangwa post comment
+        return; 
     }
 
-    // 2. Niba ari approved, komeza ukore Load y'amakuru ye
-    onSnapshot(doc(db, "profiles", user.uid), (snap) => {
-        myData = snap.data() || {};
-        document.getElementById('my-tokens').innerText = (myData.tokens || 0) + ' 🪙';
-        document.getElementById('my-photo').src = myData.photoURL || 'https://via.placeholder.com/40';
-        
-        if (user.email === ADMIN_EMAIL || myData.isVerified || myData.isMentor) {
-            document.getElementById('upload-section').classList.remove('d-none');
+    // 2. Niba yinjiriye, genzura niba ari "approved" muri quiz-profile
+    try {
+        const quizProfileRef = doc(db, "quiz-profile", user.email);
+        const quizSnap = await getDoc(quizProfileRef);
+
+        if (!quizSnap.exists() || quizSnap.data().status !== "approved") {
+            Swal.fire({
+                title: 'Pending Approval',
+                text: 'Urakaza neza! Isubire muri Quiz Center, uracyategereje ko Admin aku-approve.',
+                icon: 'warning',
+                confirmButtonText: 'Genda kuri Quiz Center'
+            }).then(() => {
+                window.location.href = "quiz-center.html"; 
+            });
+            return; 
         }
-    });
 
-    // 3. Load Saved Videos
-    onSnapshot(collection(db, "profiles", user.uid, "savedVideos"), (snap) => {
-        savedIds = new Set(snap.docs.map(d => d.id));
-        renderVideos();
-    });
+        // 3. Niba ari approved, komeza Load y'amakuru ye (Full Access)
+        onSnapshot(doc(db, "profiles", user.uid), (snap) => {
+            myData = snap.data() || {};
+            document.getElementById('my-tokens').innerText = (myData.tokens || 0) + ' 🪙';
+            document.getElementById('my-photo').src = myData.photoURL || 'https://via.placeholder.com/40';
+            
+            if (user.email === ADMIN_EMAIL || myData.isVerified || myData.isMentor) {
+                document.getElementById('upload-section').classList.remove('d-none');
+            }
+        });
 
-    loadVideos();
-    fetchAllUsers();
+        onSnapshot(collection(db, "profiles", user.uid, "savedVideos"), (snap) => {
+            savedIds = new Set(snap.docs.map(d => d.id));
+            renderVideos();
+        });
+
+        loadVideos();
+        fetchAllUsers();
+
+    } catch (error) {
+        console.error("Error checking status:", error);
+    }
 });
 
         // --- GLOBAL FUNCTIONS (Needed for HTML onclick) ---
