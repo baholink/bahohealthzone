@@ -146,39 +146,45 @@
         let myData = null, allVideos = [], savedIds = new Set(), currentCat = 'All', activeVId = null, allUsers = [];
 
         onAuthStateChanged(auth, async (user) => {
-            if (!user) { window.location.href="auth.html"; return; }
-            
-            // 1. Get User Profile
-            onSnapshot(doc(db, "profiles", user.uid), (snap) => {
-                myData = snap.data() || {};
-                document.getElementById('my-tokens').innerText = (myData.tokens || 0) + ' 🪙';
-                document.getElementById('my-photo').src = myData.photoURL || 'https://via.placeholder.com/40';
-                if (user.email === ADMIN_EMAIL || myData.isVerified || myData.isMentor) {
-                    document.getElementById('upload-section').classList.remove('d-none');
-                }
-            });
+    if (!user) { window.location.href = "auth.html"; return; }
 
-            // 2. Get Saved Videos
-            onSnapshot(collection(db, "profiles", user.uid, "savedVideos"), (snap) => {
-                savedIds = new Set(snap.docs.map(d => d.id));
-                renderVideos();
-            });
+    // 1. Genzura status mu quiz-profile (Koresha email y'uwo muntu)
+    const quizProfileRef = doc(db, "quiz-profile", user.email);
+    const quizSnap = await getDoc(quizProfileRef);
 
-            loadVideos();
-            fetchAllUsers();
+    if (!quizSnap.exists() || quizSnap.data().status !== "approved") {
+        // Niba atari approved, mwohereze kuri page y'integuza cyangwa ufunge screen
+        Swal.fire({
+            title: 'Pending Approval',
+            text: 'Isubire muri Quiz Center, uracyategereje ko Admin aku-approve.',
+            icon: 'warning',
+            confirmButtonText: 'Genda kuri Quiz Center'
+        }).then(() => {
+            window.location.href = "quiz-center.html"; 
         });
+        return; // Hagarika execution niba atari approved
+    }
 
-        async function fetchAllUsers() {
-            const snap = await getDocs(collection(db, "profiles"));
-            allUsers = snap.docs.map(d => ({ id: d.id, name: d.data().name || 'User', photo: d.data().photoURL }));
+    // 2. Niba ari approved, komeza ukore Load y'amakuru ye
+    onSnapshot(doc(db, "profiles", user.uid), (snap) => {
+        myData = snap.data() || {};
+        document.getElementById('my-tokens').innerText = (myData.tokens || 0) + ' 🪙';
+        document.getElementById('my-photo').src = myData.photoURL || 'https://via.placeholder.com/40';
+        
+        if (user.email === ADMIN_EMAIL || myData.isVerified || myData.isMentor) {
+            document.getElementById('upload-section').classList.remove('d-none');
         }
+    });
 
-        function loadVideos() {
-            onSnapshot(collection(db, "videos"), (snap) => {
-                allVideos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                renderVideos();
-            });
-        }
+    // 3. Load Saved Videos
+    onSnapshot(collection(db, "profiles", user.uid, "savedVideos"), (snap) => {
+        savedIds = new Set(snap.docs.map(d => d.id));
+        renderVideos();
+    });
+
+    loadVideos();
+    fetchAllUsers();
+});
 
         // --- GLOBAL FUNCTIONS (Needed for HTML onclick) ---
 
