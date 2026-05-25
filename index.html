@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Health Hub | Your Free Health Community</title>
+    <meta name="description" content="Free health education, quizzes, verified mentors, medical tools, nursing resources & job opportunities — all in one trusted platform.">
+
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0062ff">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary: #0062ff;
+            --primary-dark: #004ecc;
+            --success: #198754;
+            --warning: #ffc107;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+        }
+
+        body { background: var(--light); font-family: system-ui, sans-serif; min-height: 100vh; margin: 0; }
+        .top-bar { background: white; padding: 14px 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 1000; }
+        .hero { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; padding: 160px 20px 100px; text-align: center; border-radius: 0 0 60px 60px; }
+        .feature-card { background: white; border-radius: 20px; padding: 40px 25px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); transition: all 0.4s; }
+        .feature-card:hover { transform: translateY(-10px); box-shadow: 0 20px 50px rgba(0,98,255,0.2); }
+        .donate-btn { background: linear-gradient(135deg, #28a745, #218838); color: white; border: none; border-radius: 50px; padding: 16px 50px; font-size: 1.3rem; font-weight: 700; box-shadow: 0 8px 25px rgba(40,167,69,0.35); transition: all 0.4s; }
+        .donate-btn:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(40,167,69,0.45); }
+        .lang-switcher { position: absolute; top: 20px; right: 20px; z-index: 1001; }
+        .lang-switcher .btn { background: rgba(255,255,255,0.95); border: 1px solid #dee2e6; color: var(--gray); font-weight: 600; padding: 8px 16px; border-radius: 50px !important; }
+        .lang-switcher .btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        footer { background: var(--dark); color: white; padding: 60px 0 30px; margin-top: 80px; }
+        .social-icons a { font-size: 1.8rem; color: white; margin: 0 16px; transition: all 0.3s; }
+        .social-icons a:hover { color: var(--primary); transform: translateY(-4px); }
+        
+        /* Kurinda ko page yishitinga uwinjiye akimara kuza */
+        #main-wrapper { opacity: 0; transition: opacity 0.3s ease; }
+        .auth-checked #main-wrapper { opacity: 1; }
+
+.quiz-pulse-btn {
+    background: linear-gradient(45deg, #007bff, #00d4ff);
+    color: white;
+    padding: 15px 40px;
+    font-size: 20px;
+    font-weight: bold;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0, 123, 255, 0.4);
+    transition: 0.3s;
+    animation: pulse 2s infinite;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.quiz-pulse-btn:hover {
+    background: linear-gradient(45deg, #0056b3, #009dff);
+    transform: scale(1.05);
+    box-shadow: 0 6px 20px rgba(0, 123, 255, 0.6);
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.7); }
+    70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(0, 123, 255, 0); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 123, 255, 0); }
+}
+
+        
+        /* WhatsApp Hub Styling */
+.whatsapp-hub-container {
+    position: fixed;
+    bottom: 90px; /* Iri hejuru kidogo ya Bottom Nav yawe */
+    right: 20px;
+    z-index: 1060;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.wa-main-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #25d366;
+    border: none;
+    color: white;
+    font-size: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.3s ease;
+    cursor: pointer;
+}
+
+.wa-main-btn:hover {
+    transform: scale(1.1);
+}
+
+.whatsapp-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 15px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(20px);
+    transition: all 0.3s ease;
+}
+
+.whatsapp-options.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+.wa-option-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.wa-label {
+    background: white;
+    color: #333;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    white-space: nowrap;
+    transition: 0.2s;
+}
+
+.wa-option-item:hover .wa-label {
+    background: #f1f3f5;
+    color: #0062ff;
+}
+
+.wa-icon-box {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+        
+    </style>
+</head>
+<body>
+
+<div id="main-wrapper">
+    <nav class="top-bar d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-3">
+            <img src="icons/icon-192.png" alt="Baho Health Hub Logo" width="42">
+            <h5 class="fw-bold mb-0 text-primary">Baho Health Hub</h5>
+        </div>
+        <div class="d-flex align-items-center gap-4">
+            <a href="quiz-center.html" class="btn btn-outline-primary btn-sm px-4 py-2 fw-bold" id="signinBtn">
+                DONATED quiz✍️
+            </a>
+        </div>
+    </nav>
+
+    <div class="lang-switcher">
+        <div class="btn-group shadow rounded-pill overflow-hidden">
+            <button class="btn btn-sm px-3 fw-bold lang-btn active" data-lang="en" onclick="switchLanguage('en')">EN</button>
+            <button class="btn btn-sm px-3 fw-bold lang-btn" data-lang="rw" onclick="switchLanguage('rw')">RW</button>
+            <button class="btn btn-sm px-3 fw-bold lang-btn" data-lang="fr" onclick="switchLanguage('fr')">FR</button>
+        </div>
+    </div>
+
+
+    <section class="hero">
+        <div class="container position-relative">
+            <h1 class="display-4 fw-bold mb-4" data-en="Your Health Hub" data-rw="Health Hub yawe" data-fr="Votre Centre de Santé">
+                Your Health Hub
+            </h1>
+            <p class="lead fs-4 mb-5" data-en="Free health education, interactive quizzes, verified mentors, medical tools & resources — all in one trusted platform." data-rw="Amasomo y'ubuzima ubuntu, quiz zikora interaktiv, abajyanama verified, ibikoresho bya medical & resources — byose hamwe mu rubuga rwizewe." data-fr="Éducation santé gratuite, quiz interactifs, mentors vérifiés, outils médicaux & ressources — tout sur une plateforme de confiance.">
+                Free health education, interactive quizzes, verified mentors, medical tools & resources — all in one trusted platform.
+            </p>
+
+             <div class="text-center my-5">
+    <a href="quiz-center.html" class="quiz-pulse-btn">
+        🚀 new Quizzes Room
+    </a>
+</div>
+
+        
+            <div class="d-flex justify-content-center gap-4 flex-wrap mb-5">
+                <a href="auth.html" class="btn btn-light btn-lg px-5 py-3 fw-bold shadow login-required" data-en="Get Started Free" data-rw="Tangira Ubuntu" data-fr="Commencer Gratuitement">
+                    Get Started Free
+                </a>
+                <a href="donate.html" class="btn donate-btn btn-lg shadow-lg" data-en="Support Free Access" data-rw="Fasha Kuboneka Ubuntu" data-fr="Soutenir l'accès gratuit">
+                    Support Free Access <i class="fas fa-heart ms-2"></i>
+                </a>
+            </div>
+
+            <p class="mt-3" data-en="Already a member?" data-rw="Uri umunyamuryango?" data-fr="Déjà membre ?">
+                Already a member?
+                <a href="quiz-center.html" class="btn btn-outline-light btn-sm px-4 py-2 fw-bold shadow-sm ms-2 login-required" data-en="Sign In" data-rw="Injira" data-fr="Se connecter">
+                    Sign In
+                </a>
+            </p>
+        </div>
+    </section>
+
+    <section class="container my-5 py-5">
+        <h2 class="text-center fw-bold mb-5" data-en="What You Get with Baho Health Hub" data-rw="Ibyo Uhabwa na Baho Health Hub" data-fr="Ce que vous obtenez avec Baho Health Hub">
+            What You Get with Baho Health Hub
+        </h2>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card text-center p-5">
+                    <i class="fas fa-graduation-cap fa-4x text-primary mb-4"></i>
+                    <h5 class="fw-bold mb-3" data-en="Free Education & Quizzes" data-rw="Amasomo & Quiz Ubuntu" data-fr="Éducation & Quiz Gratuits">
+                        Free Education & Quizzes
+                    </h5>
+                    <p class="text-muted mb-4" data-en="Learn health topics and test your knowledge anytime." data-rw="Wige ibijyanye n'ubuzima kandi wipimise ubumenyi bwawe igihe icyo ari cyo cyose." data-fr="Apprenez les sujets de santé et testez vos connaissances à tout moment.">
+                        Learn health topics and test your knowledge anytime.
+                    </p>
+                    <a href="education-hub.html" class="btn btn-outline-primary btn-lg px-5 login-required" data-en="Start Learning" data-rw="Tangira Kwiga" data-fr="Commencer à apprendre">
+                        Start Learning
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card text-center p-5">
+                    <i class="fas fa-user-md fa-4x text-success mb-4"></i>
+                    <h5 class="fw-bold mb-3" data-en="Verified Mentors" data-rw="Abajyanama Verified" data-fr="Mentors Vérifiés">
+                        Verified Mentors
+                    </h5>
+                    <p class="text-muted mb-4" data-en="Chat & learn from real nurses, doctors & health experts." data-rw="Vugana kandi wigire ku baganga nyabo n'abahanga mu buzima." data-fr="Discutez et apprenez auprès de vrais infirmiers, médecins et experts.">
+                        Chat & learn from real nurses, doctors & health experts.
+                    </p>
+                    <a href="health-hub.html" class="btn btn-outline-success btn-lg px-5 login-required" data-en="Connect with Mentors" data-rw="Hura n'Abajyanama" data-fr="Connecter avec les mentors">
+                        Connect with Mentors
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card text-center p-5">
+                    <i class="fas fa-tools fa-4x text-primary mb-4"></i>
+                    <h5 class="fw-bold mb-3" data-en="Medical Tools" data-rw="Ibikoresho bya Medical" data-fr="Outils Médicaux">
+                        Medical Tools
+                    </h5>
+                    <p class="text-muted mb-4" data-en="Explore calculators, trackers, guides & more — open to everyone." data-rw="Shaka calculators, trackers, guides n'ibindi — biboneka kuri bose." data-fr="Explorez des calculateurs, trackers, guides et plus — ouvert à tous.">
+                        Explore calculators, trackers, guides & more — open to everyone.
+                    </p>
+                    <a href="tools.html" class="btn btn-outline-primary btn-lg px-5" data-en="Explore Tools" data-rw="Shaka Ibikoresho" data-fr="Explorer les outils">
+                        Explore Tools
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card text-center p-5">
+                    <i class="fas fa-briefcase fa-4x text-warning mb-4"></i>
+                    <h5 class="fw-bold mb-3" data-en="Health Jobs & Careers" data-rw="Akazi k'Ubuzima" data-fr="Emplois Santé & Carrières">
+                        Health Jobs & Careers
+                    </h5>
+                    <p class="text-muted mb-4" data-en="Find and apply to real opportunities in healthcare." data-rw="Shaka kandi utange application ku akazi nyakuri mu buzima." data-fr="Trouvez et postulez à de vraies opportunités dans la santé.">
+                        Find and apply to real opportunities in healthcare.
+                    </p>
+                    <a href="jobs.html" class="btn btn-outline-warning btn-lg px-5 login-required" data-en="Browse Jobs" data-rw="Shaka Akazi" data-fr="Parcourir les emplois">
+                        Browse Jobs
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="bg-primary text-white py-5 text-center">
+        <div class="container">
+            <h3 class="mb-4 fw-bold" data-en="Ready to Join the Health Hub?" data-rw="Witeguye Kwinjira muri Health Hub?" data-fr="Prêt à rejoindre le Health Hub ?">
+                Ready to Join the Health Hub?
+            </h3>
+            <div class="d-flex justify-content-center gap-4 flex-wrap">
+                <a href="auth.html" class="btn btn-light btn-lg px-5 py-3 fw-bold shadow login-required" data-en="Join Now – Free" data-rw="Join Ubu – Ubuntu" data-fr="Rejoignez maintenant – Gratuit">
+                    Join Now – Free
+                </a>
+                <a href="donate.html" class="btn donate-btn btn-lg shadow-lg" data-en="Support Free Access" data-rw="Fasha Kuboneka Ubuntu" data-fr="Soutenir l'accès gratuit">
+                    Support Free Access <i class="fas fa-heart ms-2"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="row text-center text-md-start">
+                <div class="col-md-4 mb-5">
+                    <img src="icons/icon-192.png" alt="Baho Health Hub Logo" width="60" class="mb-3">
+                    <p class="small" data-en="Empowering health through free education, mentorship, tools and opportunity for all." data-rw="Gushimangira ubuzima binyuze mu masomo ubuntu, ubujyanama, ibikoresho n'amahirwe kuri bose." data-fr="Renforcer la santé grâce à une éducation gratuite, mentorat, outils et opportunités pour tous.">
+                        Empowering health through free education, mentorship, tools and opportunity for all.
+                    </p>
+                </div>
+                <div class="col-md-4 mb-5">
+                    <h5 class="fw-bold mb-3" data-en="Quick Links" data-rw="Iby'ingenzi" data-fr="Liens rapides">
+                        Quick Links
+                    </h5>
+                    <div class="d-flex flex-column gap-2">
+                        <a href="index.html" class="text-white">Home</a>
+                        <a href="tools.html" class="text-white">Medical Tools</a>
+                        <a href="privacy.html" class="text-white">Privacy Policy</a>
+                        <a href="terms.html" class="text-white">Terms of Service</a>
+                        <a href="contact.html" class="text-white">Contact Us</a>
+                         <a href="admin-quiz.html" class="text-white">-</a>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-5">
+                    <h5 class="fw-bold mb-3" data-en="Follow Us" data-rw="Dukurikire" data-fr="Suivez-nous">
+                        Follow Us
+                    </h5>
+                    <div class="social-icons">
+                        <a href="https://twitter.com/bahohealthzone" target="_blank"><i class="fab fa-x-twitter"></i></a>
+                        <a href="https://facebook.com/bahohealthzone" target="_blank"><i class="fab fa-facebook-f"></i></a>
+                        <a href="https://instagram.com/bahohealthzone" target="_blank"><i class="fab fa-instagram"></i></a>
+                        <a href="https://linkedin.com/company/bahohealthzone" target="_blank"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="https://wa.me/250780382909" target="_blank"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                </div>
+            </div>
+            <hr class="bg-white opacity-25 my-4">
+            <p class="text-center small mb-0">© <span id="current-year"></span> Baho Health Hub. All rights reserved.</p>
+        </div>
+    </footer>
+</div>
+
+    
+<!-- FIRST AID & REANIMATION HUB -->
+<section class="container mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold m-0"><i class="fas fa-heartbeat text-danger me-2"></i>First Aid & Emergency</h5>
+        <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2 fw-bold small">Ubutabazi Bwihuse</span>
+    </div>
+
+    <div class="row g-3">
+        <!-- IGIHAWE UMUTURAGE (CITIZEN FIRST AID) -->
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100 bg-white">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="p-3 bg-success-subtle rounded-4 text-success">
+                        <i class="fas fa-user-shield fs-4"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-0">Ibyo Umuturage Yakora (General First Aid)</h6>
+                        <small class="text-muted">Ubutabazi bw'ibanze mu muryango</small>
+                    </div>
+                </div>
+                
+                <div class="list-group list-group-flush small">
+                    <div class="list-group-item px-0 py-2 border-0 d-flex gap-2 align-items-start">
+                        <i class="fas fa-check-circle text-success mt-1"></i>
+                        <span><strong>Guhungabana (Shock):</strong> Muryamike areba hejuru, uzamure amaguru ye gato, ntiwamuha amazi uretse kumupfuka ngo agume ku kimeze kimwe.</span>
+                    </div>
+                    <div class="list-group-item px-0 py-2 border-0 d-flex gap-2 align-items-start">
+                        <i class="fas fa-check-circle text-success mt-1"></i>
+                        <span><strong>Kugira icyo kinya mu muhogo (Choking):</strong> Koresha uburyo bwa <em>Heimlich Maneuver</em> (gukanda mu nda uhanura hejuru imbere y'igifu).</span>
+                    </div>
+                    <div class="list-group-item px-0 py-2 border-0 d-flex gap-2 align-items-start">
+                        <i class="fas fa-check-circle text-success mt-1"></i>
+                        <span><strong>Gushya (Burns):</strong> Shira amazi akonje (atari amagano) aho yahiye akanya katari gashye, ntiw ryamisheho amavuta y'inka cyangwa colgate.</span>
+                    </div>
+                </div>
+                <button class="btn btn-light btn-sm rounded-pill mt-3 fw-bold text-success w-100" onclick="openFirstAidModal('citizen')">
+                    Fungura Ibisobanuro Byose <i class="fas fa-arrow-right ms-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- IGIHAWE NURSE (PROFESSIONAL REANIMATION) -->
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100 bg-white">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="p-3 bg-primary-subtle rounded-4 text-primary">
+                        <i class="fas fa-stethoscope fs-4"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold mb-0">Ibyo Nurse Yakora (Advanced CPR & Reanimation)</h6>
+                        <small class="text-muted">Protocols for Medical Professionals</small>
+                    </div>
+                </div>
+
+                <div class="list-group list-group-flush small">
+                    <div class="list-group-item px-0 py-2 border-0 d-flex gap-2 align-items-start">
+                        <i class="fas fa-notes-medical text-primary mt-1"></i>
+                        <span><strong>BLS Protocol (Adult CPR):</strong> Maintain a compression depth of 2-2.4 inches (5-6 cm) at a rate of 100-120 bpm. Ratio is 30:2.</span>
+                    </div>
+                    <div class="list-group-item px-0 py-2 border-0 d-flex gap-2 align-items-start">
+                        <i class="fas fa-notes-medical text-primary mt-1"></i>
+                        <span><strong>Airway Management:</strong> Ensure head-tilt, chin-lift unless a spinal injury is suspected (use jaw-thrust in suspected trauma).</span>
+                    </div>
+                    <div class="list-group-item px-0 py-2 border-0 d-flex gap-2 align-items-start">
+                        <i class="fas fa-notes-medical text-primary mt-1"></i>
+                        <span><strong>Defibrillation (AED):</strong> Analyze rhythm immediately upon AED arrival. Clear the patient before shocking VF/Pulseless VT.</span>
+                    </div>
+                </div>
+                <button class="btn btn-light btn-sm rounded-pill mt-3 fw-bold text-primary w-100" onclick="openFirstAidModal('nurse')">
+                    Open Advanced Guidelines <i class="fas fa-arrow-right ms-1"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+    
+<!-- WHATSAPP FLOATING HUB -->
+<div class="whatsapp-hub-container">
+    <!-- Amahitamo 3 afunguka iyo ukanze button -->
+    <div class="whatsapp-options" id="waOptions">
+        <!-- 1. Kwandikira Admin -->
+        <a href="https://wa.me/250780382909?text=Hello%20Baho%20Health%20Hub%20Admin,%20I%20have%20a%20question." target="_blank" class="wa-option-item text-decoration-none">
+            <span class="wa-label">Andikira Admin</span>
+            <div class="wa-icon-box bg-primary text-white">
+                <i class="fas fa-user-md"></i>
+            </div>
+        </a>
+        
+        <!-- 2. Kwinjira muri Group -->
+        <a href="https://chat.whatsapp.com/Jr5mAeX8rtT5L7vgHKIpmU" target="_blank" class="wa-option-item text-decoration-none">
+            <span class="wa-label">Watsapp Group</span>
+            <div class="wa-icon-box bg-success text-white">
+                <i class="fas fa-users"></i>
+            </div>
+        </a>
+        
+        <!-- 3. Kwiyandikisha kuri Channel -->
+        <a href="https://whatsapp.com/channel/0029VaAqv7K0Qeaq5mISMF12" target="_blank" class="wa-option-item text-decoration-none">
+            <span class="wa-label">WhatsApp Channel</span>
+            <div class="wa-icon-box bg-warning text-dark">
+                <i class="fas fa-bullhorn"></i>
+            </div>
+        </a>
+    </div>
+
+    <!-- Button Nyamukuru Igaragara hasi -->
+    <button class="wa-main-btn shadow-lg" id="waMainBtn" onclick="toggleWhatsAppHub()">
+        <i class="fab fa-whatsapp" id="waIcon"></i>
+    </button>
+</div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // Redirect logged in users
+                window.location.href = "dashboard.html";
+            } else {
+                // Show landing page content
+                document.body.classList.add('auth-checked');
+            }
+        });
+    </script>
+
+    <script>
+        function switchLanguage(lang) {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.lang === lang) btn.classList.add('active');
+            });
+
+            localStorage.setItem('baho_lang', lang);
+
+            document.querySelectorAll('[data-en]').forEach(el => {
+                const key = `data-${lang}`;
+                if (el.hasAttribute(key)) {
+                    el.textContent = el.getAttribute(key);
+                }
+            });
+        }
+
+        window.addEventListener('load', () => {
+            const saved = localStorage.getItem('baho_lang') || 'en';
+            switchLanguage(saved);
+            
+            // Auto Update Year
+            const yearSpan = document.getElementById('current-year');
+            if(yearSpan) yearSpan.textContent = new Date().getFullYear();
+        });
+    </script>
+
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('/service-worker.js')
+            .then(reg => console.log('SW Registered'))
+            .catch(err => console.log('SW Failed'));
+        });
+      }
+    </script>
+
+    <script>
+        document.querySelectorAll('.login-required').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                // This only triggers if Firebase hasn't redirected yet
+                e.preventDefault();
+                Swal.fire({
+                    title: 'Sign In Required',
+                    text: 'You need to sign in to access this feature.',
+                    icon: 'info',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sign In Now',
+                    cancelButtonText: 'Cancel'
+                }).then(result => {
+                    if (result.isConfirmed) {
+                        window.location.href = 'auth.html';
+                    }
+                });
+            });
+        });
+
+        function toggleWhatsAppHub() {
+    const options = document.getElementById("waOptions");
+    const icon = document.getElementById("waIcon");
+    
+    options.classList.toggle("show");
+    
+    // Ibihindura icon ikaba umusaraba (X) iyo bifunguye
+    if (options.classList.contains("show")) {
+        icon.className = "fas fa-times";
+        icon.style.transform = "rotate(90deg)";
+    } else {
+        icon.className = "fab fa-whatsapp";
+        icon.style.transform = "rotate(0deg)";
+    }
+}
+
+// Gufunga Hub iyo bakanze ahandi hantu ku paje
+document.addEventListener("click", (e) => {
+    if (!e.target.closest(".whatsapp-hub-container")) {
+        document.getElementById("waOptions").classList.remove("show");
+        document.getElementById("waIcon").className = "fab fa-whatsapp";
+    }
+});
+function openFirstAidModal(type) {
+    if (type === 'citizen') {
+        Swal.fire({
+            title: '<span style="color:#198754">Ubutabazi Bwihuse ku Muturage</span>',
+            html: `
+                <div class="text-start" style="font-size: 14px; line-height: 1.6;">
+                    <p class="fw-bold text-danger"><i class="fas fa-exclamation-triangle me-1"></i> Uhereye ku bintu by'ibanze:</p>
+                    <ol>
+                        <li><strong>Guhagarara k'Umutima (Cardiac Arrest):</strong> Niba umuntu atari guhumeka, kanda mu gatuza hagati (uburebure bwa 5cm) inshuro 100-120 mu munota umwe kugeza abaganga baje.</li>
+                        <li><strong>Kuva amaraso cyane:</strong> Kanda cyane aho amaraso ari kuva ukoresheje igitambaro gisukuye. Zamura icyo gice (ukuboko/ukuguru) hejuru y'umutima niba bishoboka.</li>
+                        <li><strong>Ubumara (Poisoning):</strong> Hamagara umuyoboro w'ubutabazi vuba. Ntiwiteze kumurukisha uretse iyo ubisabwe n'umuganga.</li>
+                    </ol>
+                    <div class="alert alert-success mt-2 p-2 small"><strong>Inama:</strong> Banza umenye neza ko aho uri n'uwayitse mutekanye (Scene Safety) mbere yo gutanga ubutabazi.</div>
+                </div>
+            `,
+            icon: 'info',
+            confirmButtonText: 'Sawa, Ndabyumvise',
+            confirmButtonColor: '#198754'
+        });
+    } else if (type === 'nurse') {
+        Swal.fire({
+            title: '<span style="color:#0062ff">Clinical Reanimation Protocol</span>',
+            html: `
+                <div class="text-start" style="font-size: 14px; line-height: 1.6;">
+                    <p class="fw-bold text-primary"><i class="fas fa-user-md me-1"></i> Advanced Nursing Interventions:</p>
+                    <ul>
+                        <li><strong>High-Quality CPR:</strong> Minimize interruptions in chest compressions (target chest compression fraction >60%). Allow full chest recoil.</li>
+                        <li><strong>Medication (ACLS):</strong> Administer Epinephrine 1 mg IV/IO every 3 to 5 minutes during cardiac arrest. Consider Amiodarone 300 mg for refractory VF/pVT.</li>
+                        <li><strong>Post-Cardiac Arrest Care:</strong> Monitor targeted temperature management (TTM), maintain oxygen saturation 92-98%, and avoid hypotension (systolic BP <90 mmHg).</li>
+                    </ul>
+                    <div class="alert alert-primary mt-2 p-2 small"><strong>Note:</strong> Always follow the latest AHA (American Heart Association) / ERC Guidelines in your respective clinical facility.</div>
+                </div>
+            `,
+            icon: 'medical',
+            confirmButtonText: 'Acknowledge Guidelines',
+            confirmButtonColor: '#0062ff'
+        });
+    }
+}
+
+    </script>
+
+</body>
+</html>
