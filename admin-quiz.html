@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho-H-Zone | Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body { background: #f4f6f9; }
+        .stat-card { border-radius: 16px; padding: 18px; color: white; }
+        .code-badge {
+            font-family: monospace; font-weight: 700; letter-spacing: 1px;
+            background: #eef2ff; color: #3730a3; padding: 3px 10px; border-radius: 6px; font-size: 0.85rem;
+        }
+        .countdown-ok { color: #198754; font-weight: 600; font-size: 0.78rem; }
+        .countdown-soon { color: #b45309; font-weight: 600; font-size: 0.78rem; }
+        .countdown-expired { color: #dc3545; font-weight: 700; font-size: 0.78rem; }
+        .badge-pending { background: #fff3cd; color: #997404; }
+        .badge-approved { background: #d1e7dd; color: #0a5132; }
+        .badge-blocked { background: #f8d7da; color: #842029; }
+        .status-badge { font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 50px; text-transform: uppercase; }
+        .action-btns .btn { font-size: 0.72rem; padding: 3px 8px; }
+        table td { vertical-align: middle; }
+    </style>
+</head>
+<body>
+
+<!-- Admin Login Overlay -->
+<div id="admin-login-modal" class="container mt-5" style="display:none; max-width: 400px;">
+    <div class="card p-4 shadow border-0 rounded-4">
+        <h4 class="fw-bold text-primary">Admin Login</h4>
+        <input type="email" id="adminEmail" class="form-control mb-2" placeholder="Admin Email">
+        <input type="password" id="adminPass" class="form-control mb-2" placeholder="Password">
+        <button class="btn btn-primary w-100 fw-bold" onclick="loginAdmin()">Login</button>
+    </div>
+</div>
+
+<!-- Admin Dashboard -->
+<div id="admin-content" style="display:none;">
+    <nav class="navbar navbar-dark bg-primary mb-4 shadow-sm">
+        <div class="container-fluid px-4">
+            <span class="navbar-brand fw-bold"><i class="fas fa-shield-halved me-2"></i>Admin Dashboard</span>
+            <button class="btn btn-outline-light btn-sm fw-bold" onclick="logout()"><i class="fas fa-power-off me-1"></i> Logout</button>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4">
+
+        <!-- STAT CARDS -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="stat-card" style="background:linear-gradient(135deg,#0062ff,#004ecc);">
+                    <small>Total Users</small>
+                    <h3 class="fw-bold mb-0" id="stat-total">0</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card" style="background:linear-gradient(135deg,#997404,#c99a1f);">
+                    <small>Pending</small>
+                    <h3 class="fw-bold mb-0" id="stat-pending">0</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card" style="background:linear-gradient(135deg,#198754,#12693f);">
+                    <small>Approved (active)</small>
+                    <h3 class="fw-bold mb-0" id="stat-approved">0</h3>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-card" style="background:linear-gradient(135deg,#dc3545,#a01f2c);">
+                    <small>Blocked</small>
+                    <h3 class="fw-bold mb-0" id="stat-blocked">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm p-4 border-0 rounded-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="fw-bold mb-0">Members (quiz-profile)</h5>
+                <input type="text" id="searchBox" class="form-control" style="max-width:260px;" placeholder="Search by name or email..." oninput="renderTable()">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                            <th>Access Code</th>
+                            <th>Expiry</th>
+                            <th>Requirement</th>
+                            <th>Donation</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="user-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const ADMIN_EMAIL = "rupaaime@gmail.com";
+    const WHATSAPP_ADMIN = "250780382909";
+    const ACCESS_DURATION_DAYS = 90; // ~3 months
+
+    let allUsers = []; // cached list from the live snapshot, used for search/filter + render
+
+    // ---------- ADMIN AUTH ----------
+    onAuthStateChanged(auth, (user) => {
+        if (user && user.email === ADMIN_EMAIL) {
+            document.getElementById('admin-content').style.display = 'block';
+            document.getElementById('admin-login-modal').style.display = 'none';
+            loadData();
+        } else {
+            document.getElementById('admin-content').style.display = 'none';
+            document.getElementById('admin-login-modal').style.display = 'block';
+        }
+    });
+
+    window.loginAdmin = async () => {
+        const email = document.getElementById('adminEmail').value;
+        const pass = document.getElementById('adminPass').value;
+        try {
+            await signInWithEmailAndPassword(auth, email, pass);
+        } catch {
+            Swal.fire('Error', 'Si Admin cyangwa ijambo ry\'ibanga ntibyo!', 'error');
+        }
+    };
+
+    window.logout = () => signOut(auth);
+
+    // ---------- HELPERS ----------
+    function genCode(len = 6) {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no confusing 0/O/1/I
+        let code = "";
+        for (let i = 0; i < len; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        return code;
+    }
+
+    function daysLeft(expiresAt) {
+        if (!expiresAt) return null;
+        const diffMs = new Date(expiresAt).getTime() - Date.now();
+        return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    }
+
+    function expiryBadge(expiresAt) {
+        if (!expiresAt) return '<span class="text-muted small">—</span>';
+        const d = daysLeft(expiresAt);
+        if (d <= 0) return '<span class="countdown-expired"><i class="fas fa-circle-exclamation"></i> Expired</span>';
+        if (d <= 7) return `<span class="countdown-soon">${d}d left</span>`;
+        return `<span class="countdown-ok">${d}d left</span>`;
+    }
+
+    function statusBadge(status) {
+        const map = { pending: 'badge-pending', approved: 'badge-approved', blocked: 'badge-blocked' };
+        return `<span class="status-badge ${map[status] || 'badge-pending'}">${status}</span>`;
+    }
+
+    function waLink(email, code) {
+        const text = encodeURIComponent(
+            `Mwaramutse! Konti yawe kuri Baho Health Hub yemewe.\nEmail: ${email}\nAccess Code: ${code}\n\nInjira hano ukoresheje email na code: [ongeraho link ya index.html]`
+        );
+        return `https://wa.me/?text=${text}`;
+    }
+
+    function emailLink(email, code) {
+        const subject = encodeURIComponent("Baho Health Hub — Your Access Code");
+        const body = encodeURIComponent(
+            `Hello,\n\nYour Baho Health Hub account has been approved.\n\nEmail: ${email}\nAccess Code: ${code}\n\nUse these to log in on the site.\n\n— Baho Health Hub Admin`
+        );
+        return `mailto:${email}?subject=${subject}&body=${body}`;
+    }
+
+    // ---------- LOAD + AUTO-EXPIRE CHECK ----------
+    function loadData() {
+        onSnapshot(collection(db, "quiz-profile"), (snapshot) => {
+            allUsers = [];
+            snapshot.forEach((docSnap) => {
+                allUsers.push({ email: docSnap.id, ...docSnap.data() });
+            });
+
+            // Auto-expire: any "approved" user whose expiresAt has passed goes back to "pending"
+            // and loses their access code, so it can no longer be used to log in.
+            // (This check runs whenever the Admin dashboard is open and receives snapshot updates —
+            //  a Cloud Function scheduled trigger would be needed to enforce this while nobody is
+            //  viewing the dashboard; ask if you'd like that added later.)
+            allUsers.forEach(u => {
+                if (u.status === 'approved' && u.expiresAt && daysLeft(u.expiresAt) <= 0) {
+                    updateDoc(doc(db, "quiz-profile", u.email), {
+                        status: 'pending',
+                        accessCode: '',
+                        expiresAt: null
+                    });
+                }
+            });
+
+            renderTable();
+        });
+    }
+
+    window.renderTable = function () {
+        const search = (document.getElementById('searchBox')?.value || '').toLowerCase();
+        const filtered = allUsers.filter(u =>
+            (u.name || '').toLowerCase().includes(search) || (u.email || '').toLowerCase().includes(search)
+        );
+
+        document.getElementById('stat-total').textContent = allUsers.length;
+        document.getElementById('stat-pending').textContent = allUsers.filter(u => u.status === 'pending').length;
+        document.getElementById('stat-approved').textContent = allUsers.filter(u => u.status === 'approved').length;
+        document.getElementById('stat-blocked').textContent = allUsers.filter(u => u.status === 'blocked').length;
+
+        const tbody = document.getElementById("user-table-body");
+        tbody.innerHTML = "";
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">No members found.</td></tr>`;
+            return;
+        }
+
+        filtered.forEach((u) => {
+            const email = u.email;
+            const safeId = email.replace(/[.@]/g, '_');
+            const code = u.accessCode || '';
+
+            let actions = '';
+            if (u.status === 'pending') {
+                actions += `<button class="btn btn-success" onclick="approveUser('${email}')"><i class="fas fa-check"></i> Approve</button>`;
+            }
+            if (u.status === 'approved') {
+                actions += `<button class="btn btn-outline-secondary" onclick="regenerateCode('${email}')"><i class="fas fa-rotate"></i> New Code</button>`;
+                actions += `<button class="btn btn-outline-danger" onclick="blockUser('${email}')"><i class="fas fa-ban"></i> Block</button>`;
+            }
+            if (u.status === 'blocked') {
+                actions += `<button class="btn btn-success" onclick="approveUser('${email}')"><i class="fas fa-unlock"></i> Unblock</button>`;
+            }
+            if (code) {
+                actions += `<button class="btn btn-outline-success" onclick="shareWhatsApp('${email}','${code}')" title="Share on WhatsApp"><i class="fab fa-whatsapp"></i></button>`;
+                actions += `<button class="btn btn-outline-primary" onclick="shareEmail('${email}','${code}')" title="Share via Email"><i class="fas fa-envelope"></i></button>`;
+            }
+            actions += `<button class="btn btn-outline-dark" onclick="deleteUser('${email}')" title="Delete"><i class="fas fa-trash"></i></button>`;
+
+            tbody.innerHTML += `<tr>
+                <td>${u.name || '—'}</td>
+                <td class="small">${email}</td>
+                <td>${statusBadge(u.status || 'pending')}</td>
+                <td>${code ? `<span class="code-badge" id="code-${safeId}">${code}</span>` : '<span class="text-muted small">—</span>'}</td>
+                <td>${u.status === 'approved' ? expiryBadge(u.expiresAt) : '<span class="text-muted small">—</span>'}</td>
+                <td>${u.requirementSubmitted ? '<span class="text-success">✅</span>' : '<span class="text-muted">❌</span>'}
+                    <button class="btn btn-sm btn-link p-0 ms-1" onclick="toggleFlag('${email}','requirementSubmitted',${!u.requirementSubmitted})" title="Toggle"><i class="fas fa-toggle-on"></i></button></td>
+                <td>${u.donationCompleted ? '<span class="text-success">✅</span>' : '<span class="text-muted">❌</span>'}
+                    <button class="btn btn-sm btn-link p-0 ms-1" onclick="toggleFlag('${email}','donationCompleted',${!u.donationCompleted})" title="Toggle"><i class="fas fa-toggle-on"></i></button></td>
+                <td class="action-btns d-flex gap-1 flex-wrap">${actions}</td>
+            </tr>`;
+        });
+    };
+
+    // ---------- ACTIONS ----------
+
+    // Approve (or unblock/reapprove): generates a fresh access code and starts a fresh
+    // 3-month (90 day) expiry countdown from right now.
+    window.approveUser = async (email) => {
+        const code = genCode();
+        const expiresAt = new Date(Date.now() + ACCESS_DURATION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
+        await updateDoc(doc(db, "quiz-profile", email), {
+            status: "approved",
+            accessCode: code,
+            approvedAt: new Date().toISOString(),
+            expiresAt
+        });
+
+        const result = await Swal.fire({
+            title: 'Approved!',
+            html: `Access code: <span class="code-badge">${code}</span><br><small class="text-muted">Valid for ${ACCESS_DURATION_DAYS} days.</small>`,
+            icon: 'success',
+            showDenyButton: true,
+            showCancelButton: true,
+            confirmButtonText: '<i class="fab fa-whatsapp"></i> WhatsApp',
+            denyButtonText: '<i class="fas fa-envelope"></i> Email',
+            cancelButtonText: 'Close'
+        });
+        if (result.isConfirmed) window.open(waLink(email, code), '_blank');
+        else if (result.isDenied) window.open(emailLink(email, code), '_blank');
+    };
+
+    // Generate a brand new code for an already-approved user and restart their 90-day clock.
+    window.regenerateCode = async (email) => {
+        const code = genCode();
+        const expiresAt = new Date(Date.now() + ACCESS_DURATION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
+        await updateDoc(doc(db, "quiz-profile", email), { accessCode: code, expiresAt });
+
+        const result = await Swal.fire({
+            title: 'New Code Generated',
+            html: `Access code: <span class="code-badge">${code}</span>`,
+            icon: 'success',
+            showDenyButton: true,
+            showCancelButton: true,
+            confirmButtonText: '<i class="fab fa-whatsapp"></i> WhatsApp',
+            denyButtonText: '<i class="fas fa-envelope"></i> Email',
+            cancelButtonText: 'Close'
+        });
+        if (result.isConfirmed) window.open(waLink(email, code), '_blank');
+        else if (result.isDenied) window.open(emailLink(email, code), '_blank');
+    };
+
+    // Block: keeps the account on record but revokes access immediately (clears the code).
+    window.blockUser = async (email) => {
+        const confirm = await Swal.fire({
+            title: 'Block this user?',
+            text: 'Their access code will stop working immediately.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, block'
+        });
+        if (!confirm.isConfirmed) return;
+
+        await updateDoc(doc(db, "quiz-profile", email), { status: "blocked", accessCode: "" });
+        Swal.fire('Blocked', '', 'success');
+    };
+
+    // Delete: permanently removes the member document.
+    window.deleteUser = async (email) => {
+        const confirm = await Swal.fire({
+            title: 'Delete this user?',
+            text: 'This cannot be undone.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, delete',
+            confirmButtonColor: '#dc3545'
+        });
+        if (!confirm.isConfirmed) return;
+
+        await deleteDoc(doc(db, "quiz-profile", email));
+        Swal.fire('Deleted', '', 'success');
+    };
+
+    // Toggle requirementSubmitted / donationCompleted flags (used by index.html access gating)
+    window.toggleFlag = async (email, field, value) => {
+        await updateDoc(doc(db, "quiz-profile", email), { [field]: value });
+    };
+
+    window.shareWhatsApp = (email, code) => window.open(waLink(email, code), '_blank');
+    window.shareEmail = (email, code) => window.open(emailLink(email, code), '_blank');
+</script>
+</body>
+</html>
