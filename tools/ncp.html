@@ -5,43 +5,52 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Baho Clinical Lab | Professional NCP System</title>
 
-     <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link rel="icon" href="../icons/icon-192.png" type="image/png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
-        :root { --primary: #0062ff; --admin: #ef4444; --mentor: #f59e0b; --ai: #6c5ce7; --bg: #f8fafc; }
+        :root { --primary: #0062ff; --admin: #ef4444; --mentor: #f59e0b; --student: #0ea5e9; --ai: #6c5ce7; --bg: #f8fafc; }
         body { background: var(--bg); font-family: 'Inter', sans-serif; color: #1e293b; }
 
-        /* Header */
         .lab-header { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: white; padding: 20px 0; border-radius: 0 0 30px 30px; border-bottom: 4px solid var(--primary); }
         .print-logo { display: none; width: 100px; height: auto; margin: 0 auto 15px auto; }
 
-        /* Badges */
         .badge-role { font-size: 10px; padding: 3px 12px; border-radius: 50px; font-weight: 800; text-transform: uppercase; display: inline-block; }
         .role-admin { background: #fee2e2; color: var(--admin); border: 1px solid var(--admin); }
-        .role-mentor { background: #fef3c7; color: var(--mentor); border: 1px solid var(--mentor); }
+        .role-mentor, .role-health-professional { background: #fef3c7; color: var(--mentor); border: 1px solid var(--mentor); }
+        .role-student, .role-medical-student { background: #e0f2fe; color: var(--student); border: 1px solid var(--student); }
+        .role-general-user { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
 
-        /* NCP Form */
         .challenge-card { background: white; border-radius: 20px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-top: -30px; }
+        .locked-notice { background: white; border-radius: 20px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-top: -30px; text-align: center; }
         .glass-input { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; font-size: 14px; margin-bottom: 10px; width: 100%; transition: 0.3s; }
         .glass-input:focus { border-color: var(--primary); outline: none; background: white; }
         .step-label { font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase; display: block; margin-bottom: 4px; }
 
-        /* NCP Display Card */
         .ncp-card { background: white; border-radius: 25px; padding: 35px; display:none; border: 1px solid #e2e8f0; box-shadow: 0 20px 50px rgba(0,0,0,0.08); position: relative; }
         .author-box { display: flex; align-items: center; padding: 12px; border-radius: 15px; cursor: pointer; transition: 0.3s; border: 1px solid transparent; }
         .author-box:hover { background: #f0f7ff; border-color: var(--primary); }
 
-        /* Clinical Grid */
         .ncp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-top: 20px; }
         .ncp-step { background: #f8fafc; border-radius: 15px; padding: 18px; border-top: 4px solid var(--primary); height: 100%; }
         .data-sub-label { font-size: 12px; color: #64748b; font-weight: bold; margin-top: 5px; display: block; }
 
-        /* AI & Comments */
         #ai-response { background: #f5f3ff; border: 2px dashed var(--ai); border-radius: 20px; display: none; margin-top: 20px; padding: 20px; }
         .comment-item { background: #f1f5f9; border-radius: 12px; padding: 12px; margin-bottom: 10px; font-size: 13px; border-left: 4px solid var(--primary); }
+
+        /* Browse grid + sort tabs */
+        .sort-tabs { display: flex; gap: 8px; margin: 16px 0; }
+        .sort-tab { border: 1px solid #e2e8f0; background: white; padding: 8px 18px; border-radius: 50px; font-size: 13px; font-weight: 700; color: #64748b; cursor: pointer; }
+        .sort-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .browse-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+        .browse-card { background: white; border-radius: 16px; padding: 16px; border: 1px solid #e2e8f0; cursor: pointer; transition: 0.25s; }
+        .browse-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,98,255,0.1); border-color: var(--primary); }
+        .browse-card h6 { font-weight: 800; margin-bottom: 6px; }
+        .browse-card .bc-meta { font-size: 11px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; }
+
+        .owner-actions { position: absolute; top: 20px; right: 20px; display: flex; gap: 6px; }
 
         @media print { 
             .no-print { display: none !important; } 
@@ -55,34 +64,32 @@
 
 <div class="lab-header text-center no-print">
     <div class="container px-4 d-flex justify-content-between align-items-center">
+        <a href="../health-hub.html" class="text-white"><i class="fas fa-arrow-left"></i></a>
         <h5 class="fw-bold mb-0"><i class="fas fa-notes-medical me-2"></i>BAHO CLINICAL LAB</h5>
-        <div id="user-info" class="small fw-bold border px-3 py-1 rounded-pill"><span id="user-display">Connecting...</span></div>
+        <div id="user-info" class="small fw-bold border px-3 py-1 rounded-pill"><span id="user-display">Guest</span></div>
     </div>
 </div>
 
 <div class="container py-4">
-    <div class="challenge-card mb-5 no-print">
-        <h6 class="fw-bold mb-3"><i class="fas fa-plus-circle text-primary me-2"></i>Draft New NCP Case</h6>
-        <div class="row g-2">
-            <div class="col-md-6"><span class="step-label">Case Title</span><input type="text" id="f-title" class="glass-input" placeholder="e.g. Severe Malaria Management"></div>
-            <div class="col-md-3"><span class="step-label">1. Assessment (Subjective)</span><textarea id="f-sub" class="glass-input" rows="1" placeholder="What patient says..."></textarea></div>
-            <div class="col-md-3"><span class="step-label">1. Assessment (Objective)</span><textarea id="f-obj" class="glass-input" rows="1" placeholder="What you observe/measure..."></textarea></div>
-            <div class="col-md-6"><span class="step-label">2. Nursing Diagnosis (PES)</span><textarea id="f-diag" class="glass-input" rows="1" placeholder="Problem + Related To + Evidence"></textarea></div>
-            <div class="col-md-6"><span class="step-label">3. Planning (SMART Goals)</span><textarea id="f-plan" class="glass-input" rows="1" placeholder="e.g. Temp will decrease to 37C in 2hrs"></textarea></div>
-            <div class="col-md-6"><span class="step-label">4. Interventions (NIC)</span><textarea id="f-int" class="glass-input" rows="2" placeholder="List nursing actions..."></textarea></div>
-            <div class="col-md-6"><span class="step-label">5. Evaluation</span><select id="f-eval" class="glass-input"><option value="Goal Met">Goal Met</option><option value="Goal Partially Met">Goal Partially Met</option><option value="Goal Not Met">Goal Not Met</option></select></div>
-            <div class="col-12"><span class="step-label">AI Pathophysiology Mechanism</span><textarea id="f-patho" class="glass-input" rows="1" placeholder="Describe the biological process for AI analysis..."></textarea></div>
-            <button class="btn btn-primary w-100 rounded-pill py-3 fw-bold shadow mt-2" onclick="publishNCP()">PUBLISH TO REPOSITORY</button>
-        </div>
-    </div>
 
-    <div class="mb-4 no-print position-relative">
-        <div class="input-group shadow-sm rounded-pill overflow-hidden border">
+    <!-- WRITE FORM — only for approved quiz-profile members -->
+    <div id="write-card-wrap" class="mb-5 no-print"></div>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 no-print">
+        <div class="input-group shadow-sm rounded-pill overflow-hidden border" style="max-width: 500px;">
             <span class="input-group-text bg-white border-0 ps-3"><i class="fas fa-search text-primary"></i></span>
             <input type="text" id="caseSearchInput" class="form-control border-0 py-3" placeholder="Search clinical cases (e.g. Malaria)..." onkeyup="filterCases()">
         </div>
-        <div id="searchResults" class="list-group position-absolute w-100 mt-1 shadow-lg d-none rounded-4 overflow-hidden" style="z-index: 2000;"></div>
+        <button class="btn btn-outline-primary rounded-pill fw-bold btn-sm" id="myNcpBtn" onclick="showMyNCPs()"><i class="fas fa-folder-open me-1"></i> My NCPs</button>
     </div>
+    <div id="searchResults" class="list-group w-100 mt-2 shadow-lg d-none rounded-4 overflow-hidden no-print" style="z-index: 2000;"></div>
+
+    <div class="sort-tabs no-print">
+        <div class="sort-tab active" data-sort="recent" onclick="setSort('recent')">Recently Added</div>
+        <div class="sort-tab" data-sort="views" onclick="setSort('views')">Most Searched</div>
+    </div>
+
+    <div id="browseGrid" class="browse-grid no-print mb-5"></div>
 
     <div id="ncp-display" class="ncp-card">
         <div class="text-center">
@@ -90,13 +97,15 @@
             <h4 class="fw-bold text-uppercase d-none d-print-block">Baho Health Nursing Care Plan Report</h4>
         </div>
 
+        <div class="owner-actions no-print" id="owner-actions"></div>
+
         <div class="d-flex justify-content-between align-items-start mb-4 border-bottom pb-3">
             <div class="author-box" id="author-profile-link">
                 <img id="v-img" src="" class="rounded-circle me-3 border border-primary p-1" width="60" height="60">
                 <div>
                     <h6 id="v-author" class="fw-bold mb-0">--</h6>
                     <div id="v-badge"></div>
-                    <small class="text-primary no-print">Nurse Profile <i class="fas fa-chevron-right ms-1"></i></small>
+                    <small class="text-muted no-print" id="v-meta"></small>
                 </div>
             </div>
             <div class="no-print d-flex gap-2">
@@ -144,18 +153,15 @@
         <div class="mt-5 border-top pt-4 no-print">
             <h6 class="fw-bold mb-3"><i class="far fa-comments me-2"></i>Clinical Discussions</h6>
             <div id="comments-list" class="mb-3"></div>
-            <div class="input-group">
-                <input type="text" id="comment-input" class="form-control rounded-start-pill px-4 shadow-none" placeholder="Type a professional comment...">
-                <button class="btn btn-primary rounded-end-pill px-4" onclick="addComment()"><i class="fas fa-paper-plane"></i></button>
-            </div>
+            <div id="comment-box-wrap"></div>
         </div>
     </div>
 </div>
 
 <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, where, doc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, where, doc, getDoc, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
     const firebaseConfig = {
         apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
@@ -171,45 +177,119 @@
     const auth = getAuth(app);
     const ncpCol = collection(db, "global_ncp");
     const commentCol = collection(db, "ncp_comments");
+    const MEMBERS_COLLECTION = "quiz-profile";
+    const ADMIN_EMAIL = "rupaaime@gmail.com";
 
-    let currentUser = null;
+    let memberProfile = null;   // quiz-profile doc for the logged-in session, or null
+    let isFirebaseAdmin = false; // Admin can override edit/delete on any NCP
     let localDB = {};
     let activeId = null;
+    let currentSort = 'recent';
 
-    // Example Content
+    const savedEmail = localStorage.getItem('userEmail');
+
+    // Example seed content (kept from the original, shown alongside real entries)
     const examples = {
         "malaria_1": {
-            title: "Severe Malaria", authorName: "Baho Clinical Expert", authorRole: "mentor",
+            title: "Severe Malaria", authorName: "Baho Clinical Expert", authorRole: "mentor", authorEmail: null,
             sub: "Patient complains of severe headache, chills, and muscle pain.",
             obj: "Body Temp: 40.2°C, Rapid pulse, Sweating.",
             diag: "Hyperthermia R/T systemic infection (Malaria) AEB Temp 40.2°C.",
             plan: "Body temperature will return to 37°C within 3 hours.",
             int: "Tepid sponging, Administer IV Paracetamol as prescribed, Hydration.",
-            eval: "Goal Met", patho: "Plasmodium parasites induce cytokine release causing hypothalamic reset."
+            eval: "Goal Met", patho: "Plasmodium parasites induce cytokine release causing hypothalamic reset.",
+            views: 0
         }
     };
 
-    onAuthStateChanged(auth, u => { if(u) { currentUser = u; document.getElementById('user-display').innerText = u.email.split('@')[0]; } });
+    // ---------- MEMBER SESSION (quiz-profile — controls who can WRITE) ----------
+    function renderUserBadge() {
+        const el = document.getElementById('user-display');
+        if (memberProfile) {
+            el.innerText = memberProfile.name || savedEmail;
+        } else if (savedEmail) {
+            el.innerText = savedEmail;
+        } else {
+            el.innerText = 'Guest';
+        }
+    }
 
+    function isApproved() {
+        return !!(memberProfile && memberProfile.status === 'approved');
+    }
+
+    function renderWriteCard() {
+        const wrap = document.getElementById('write-card-wrap');
+        if (isApproved()) {
+            wrap.innerHTML = `
+            <div class="challenge-card">
+                <h6 class="fw-bold mb-3"><i class="fas fa-plus-circle text-primary me-2"></i>Draft New NCP Case</h6>
+                <div class="row g-2">
+                    <div class="col-md-6"><span class="step-label">Case Title</span><input type="text" id="f-title" class="glass-input" placeholder="e.g. Severe Malaria Management"></div>
+                    <div class="col-md-3"><span class="step-label">1. Assessment (Subjective)</span><textarea id="f-sub" class="glass-input" rows="1" placeholder="What patient says..."></textarea></div>
+                    <div class="col-md-3"><span class="step-label">1. Assessment (Objective)</span><textarea id="f-obj" class="glass-input" rows="1" placeholder="What you observe/measure..."></textarea></div>
+                    <div class="col-md-6"><span class="step-label">2. Nursing Diagnosis (PES)</span><textarea id="f-diag" class="glass-input" rows="1" placeholder="Problem + Related To + Evidence"></textarea></div>
+                    <div class="col-md-6"><span class="step-label">3. Planning (SMART Goals)</span><textarea id="f-plan" class="glass-input" rows="1" placeholder="e.g. Temp will decrease to 37C in 2hrs"></textarea></div>
+                    <div class="col-md-6"><span class="step-label">4. Interventions (NIC)</span><textarea id="f-int" class="glass-input" rows="2" placeholder="List nursing actions..."></textarea></div>
+                    <div class="col-md-6"><span class="step-label">5. Evaluation</span><select id="f-eval" class="glass-input"><option value="Goal Met">Goal Met</option><option value="Goal Partially Met">Goal Partially Met</option><option value="Goal Not Met">Goal Not Met</option></select></div>
+                    <div class="col-12"><span class="step-label">AI Pathophysiology Mechanism</span><textarea id="f-patho" class="glass-input" rows="1" placeholder="Describe the biological process for AI analysis..."></textarea></div>
+                    <button class="btn btn-primary w-100 rounded-pill py-3 fw-bold shadow mt-2" onclick="publishNCP()">PUBLISH TO REPOSITORY</button>
+                </div>
+            </div>`;
+        } else if (savedEmail) {
+            wrap.innerHTML = `
+            <div class="locked-notice">
+                <i class="fas fa-hourglass-half fa-2x text-warning mb-3"></i>
+                <h6 class="fw-bold">Pending Approval</h6>
+                <p class="text-muted small mb-3">You can read and search every case already, but publishing new NCPs needs Admin approval on your account first.</p>
+                <a href="https://wa.me/250780382909" target="_blank" class="btn btn-success btn-sm rounded-pill px-4"><i class="fab fa-whatsapp me-1"></i> Contact Admin</a>
+            </div>`;
+        } else {
+            wrap.innerHTML = `
+            <div class="locked-notice">
+                <i class="fas fa-lock fa-2x text-primary mb-3"></i>
+                <h6 class="fw-bold">Want to publish your own NCP?</h6>
+                <p class="text-muted small mb-3">Everyone can read and search cases for free. Publishing needs an approved Baho Health Hub account.</p>
+                <a href="../quiz-reg.html" class="btn btn-primary btn-sm rounded-pill px-4">Login / Register</a>
+            </div>`;
+        }
+    }
+
+    if (savedEmail) {
+        onSnapshot(doc(db, MEMBERS_COLLECTION, savedEmail), (snap) => {
+            memberProfile = snap.exists() ? snap.data() : null;
+            renderUserBadge();
+            renderWriteCard();
+        });
+    } else {
+        renderWriteCard();
+    }
+
+    // Admin detection is separate (Firebase Auth) — lets Admin edit/delete any NCP.
+    // Doesn't block or gate anything for regular members.
+    onAuthStateChanged(auth, (user) => {
+        isFirebaseAdmin = !!(user && user.email === ADMIN_EMAIL);
+    });
+
+    // ---------- LOAD (public — everyone can read/search) ----------
     onSnapshot(query(ncpCol, orderBy("createdAt", "desc")), snap => {
         localDB = { ...examples };
         snap.forEach(d => { localDB[d.id] = { id: d.id, ...d.data() }; });
+        renderBrowseGrid();
         const urlId = new URLSearchParams(window.location.search).get('id');
-        if(urlId && localDB[urlId]) displayNCP(urlId);
+        if (urlId && localDB[urlId]) displayNCP(urlId);
     });
 
+    // ---------- PUBLISH (real Firestore-side enforcement: only approved members) ----------
     window.publishNCP = async () => {
-        if(!currentUser) return Swal.fire("Access Denied", "Please login first", "warning");
-        const title = document.getElementById('f-title').value;
-        if(!title) return Swal.fire("Error", "Enter case title", "error");
-
-        const prof = await getDoc(doc(db, "profiles", currentUser.uid));
-        const role = prof.exists() ? prof.data().role : "student";
+        if (!isApproved()) return Swal.fire("Access Denied", "Only approved members can publish.", "warning");
+        const title = document.getElementById('f-title').value.trim();
+        if (!title) return Swal.fire("Error", "Enter case title", "error");
 
         await addDoc(ncpCol, {
-            authorId: currentUser.uid,
-            authorName: currentUser.email.split('@')[0],
-            authorRole: (currentUser.email === "rupaaime@gmail.com") ? "admin" : role,
+            authorEmail: savedEmail,
+            authorName: memberProfile.name || savedEmail,
+            authorRole: (memberProfile.userType || 'General User').toLowerCase().replace(/\s+/g, '-'),
             title,
             sub: document.getElementById('f-sub').value,
             obj: document.getElementById('f-obj').value,
@@ -218,34 +298,78 @@
             int: document.getElementById('f-int').value,
             eval: document.getElementById('f-eval').value,
             patho: document.getElementById('f-patho').value,
+            views: 0,
             createdAt: serverTimestamp()
         });
         Swal.fire("Published!", "NCP added to the database.", "success");
         document.querySelectorAll('.glass-input').forEach(i => i.value = "");
     };
 
+    // ---------- BROWSE + SORT ----------
+    window.setSort = (mode) => {
+        currentSort = mode;
+        document.querySelectorAll('.sort-tab').forEach(t => t.classList.toggle('active', t.dataset.sort === mode));
+        renderBrowseGrid();
+    };
+
+    function sortedList(list) {
+        return list.slice().sort((a, b) => {
+            if (currentSort === 'views') return (b.views || 0) - (a.views || 0);
+            const at = a.createdAt?.seconds || 0, bt = b.createdAt?.seconds || 0;
+            return bt - at;
+        });
+    }
+
+    function renderBrowseGrid() {
+        const grid = document.getElementById('browseGrid');
+        const list = sortedList(Object.entries(localDB).map(([id, d]) => ({ id, ...d })));
+        grid.innerHTML = list.map(d => `
+            <div class="browse-card" onclick="displayNCP('${d.id}')">
+                <span class="badge-role role-${d.authorRole || 'general-user'} mb-2">${(d.authorRole || 'member').replace(/-/g, ' ')}</span>
+                <h6>${d.title}</h6>
+                <div class="bc-meta"><span>By ${d.authorName}</span><span><i class="fas fa-eye me-1"></i>${d.views || 0}</span></div>
+            </div>`).join('') || `<p class="text-muted small">No NCP cases yet — be the first to publish one!</p>`;
+    }
+
     window.filterCases = () => {
         const val = document.getElementById('caseSearchInput').value.toLowerCase();
         const res = document.getElementById('searchResults');
         res.innerHTML = "";
-        if(!val) return res.classList.add('d-none');
+        if (!val) { res.classList.add('d-none'); return; }
 
-        Object.values(localDB).forEach(d => {
-            if(d.title.toLowerCase().includes(val)) {
-                const btn = document.createElement('button');
-                btn.className = "list-group-item list-group-item-action py-3 d-flex justify-content-between align-items-center";
-                btn.innerHTML = `<div><strong>${d.title}</strong><br><small>Nurse: ${d.authorName}</small></div>
-                                 <span class="badge-role role-${d.authorRole || 'student'}">${d.authorRole || 'student'}</span>`;
-                btn.onclick = () => { displayNCP(d.id || "malaria_1"); res.classList.add('d-none'); };
-                res.appendChild(btn);
-            }
+        const matches = sortedList(Object.entries(localDB).map(([id, d]) => ({ id, ...d })))
+            .filter(d => d.title.toLowerCase().includes(val) || (d.authorName || '').toLowerCase().includes(val));
+
+        matches.forEach(d => {
+            const btn = document.createElement('button');
+            btn.className = "list-group-item list-group-item-action py-3 d-flex justify-content-between align-items-center";
+            btn.innerHTML = `<div><strong>${d.title}</strong><br><small>Nurse: ${d.authorName}</small></div>
+                             <span class="badge-role role-${d.authorRole || 'general-user'}">${(d.authorRole || 'member').replace(/-/g, ' ')}</span>`;
+            btn.onclick = () => { displayNCP(d.id); res.classList.add('d-none'); };
+            res.appendChild(btn);
         });
         res.classList.remove('d-none');
     };
 
-    function displayNCP(id) {
+    // ---------- MY NCPs ----------
+    window.showMyNCPs = () => {
+        if (!savedEmail) return Swal.fire('Login Required', 'Log in to see the NCPs you\'ve published.', 'info');
+        const mine = Object.entries(localDB).map(([id, d]) => ({ id, ...d })).filter(d => d.authorEmail === savedEmail);
+        const html = mine.length
+            ? mine.map(d => `<div class="swal-service-item" style="text-align:left; cursor:pointer;" onclick="Swal.close(); displayNCP('${d.id}')">
+                <div><strong>${d.title}</strong><br><small class="text-muted">${d.views || 0} views</small></div>
+                <i class="fas fa-chevron-right text-primary"></i>
+              </div>`).join('')
+            : `<p class="text-muted small text-center">You haven't published any NCPs yet.</p>`;
+        Swal.fire({ title: 'My NCPs', html, confirmButtonText: 'Close' });
+    };
+
+    // ---------- DISPLAY ----------
+    window.displayNCP = function (id) {
         activeId = id;
         const d = localDB[id];
+        if (!d) return;
+
         document.getElementById('v-title').innerText = d.title;
         document.getElementById('v-author').innerText = d.authorName;
         document.getElementById('v-sub').innerText = d.sub;
@@ -254,27 +378,68 @@
         document.getElementById('v-plan').innerText = d.plan;
         document.getElementById('v-int').innerText = d.int;
         document.getElementById('v-eval').innerText = d.eval;
-        document.getElementById('v-img').src = `https://ui-avatars.com/api/?name=${d.authorName}&background=random`;
-        document.getElementById('v-badge').innerHTML = `<span class="badge-role role-${d.authorRole}">${d.authorRole}</span>`;
-        
-        // Dynamic Profile Link (Fixed UID Path)
+        document.getElementById('v-img').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(d.authorName)}&background=random`;
+        document.getElementById('v-badge').innerHTML = `<span class="badge-role role-${d.authorRole || 'general-user'}">${(d.authorRole || 'member').replace(/-/g, ' ')}</span>`;
+        document.getElementById('v-meta').innerText = `${d.views || 0} views`;
+
         document.getElementById('author-profile-link').onclick = () => {
-            if(d.authorId) window.location.href = `../profile.html?uid=${d.authorId}`;
-            else Swal.fire("System Example", "This profile is managed by Baho Admin.", "info");
+            Swal.fire("Author", `Cases on Baho Health Hub are published by approved members like ${d.authorName}.`, "info");
         };
+
+        // Owner/Admin actions
+        const isOwner = savedEmail && d.authorEmail === savedEmail;
+        const ownerActions = document.getElementById('owner-actions');
+        ownerActions.innerHTML = (isOwner || isFirebaseAdmin) ? `
+            <button class="btn btn-light rounded-circle border shadow-sm" onclick="editNCP('${id}')" title="Edit"><i class="fas fa-edit text-primary"></i></button>
+            <button class="btn btn-light rounded-circle border shadow-sm" onclick="deleteNCP('${id}')" title="Delete"><i class="fas fa-trash text-danger"></i></button>
+        ` : '';
+
+        // Comment box — only approved members can post, but everyone can read
+        document.getElementById('comment-box-wrap').innerHTML = isApproved() ? `
+            <div class="input-group">
+                <input type="text" id="comment-input" class="form-control rounded-start-pill px-4 shadow-none" placeholder="Type a professional comment...">
+                <button class="btn btn-primary rounded-end-pill px-4" onclick="addComment()"><i class="fas fa-paper-plane"></i></button>
+            </div>` : `<p class="small text-muted">Login as an approved member to join the discussion.</p>`;
 
         document.getElementById('ncp-display').style.display = "block";
         document.getElementById('ai-response').style.display = "none";
         document.getElementById('ncp-display').scrollIntoView({ behavior: 'smooth' });
         loadComments(id);
-    }
+
+        // Track "most searched" — public write is fine, this is just a counter
+        if (d.id !== 'malaria_1') {
+            updateDoc(doc(db, "global_ncp", id), { views: increment(1) }).catch(() => {});
+        }
+    };
+
+    window.editNCP = async (id) => {
+        const d = localDB[id];
+        const { value: newTitle } = await Swal.fire({
+            title: 'Edit Case Title',
+            input: 'text',
+            inputValue: d.title,
+            showCancelButton: true
+        });
+        if (newTitle && newTitle.trim()) {
+            await updateDoc(doc(db, "global_ncp", id), { title: newTitle.trim() });
+            Swal.fire('Updated', '', 'success');
+        }
+    };
+
+    window.deleteNCP = async (id) => {
+        const res = await Swal.fire({ title: 'Delete this NCP?', text: 'This cannot be undone.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444' });
+        if (!res.isConfirmed) return;
+        await deleteDoc(doc(db, "global_ncp", id));
+        document.getElementById('ncp-display').style.display = 'none';
+        Swal.fire('Deleted', '', 'success');
+    };
 
     window.triggerAI = () => {
         const d = localDB[activeId];
         document.getElementById('ai-response').style.display = "block";
         document.getElementById('ai-text').innerHTML = `
             <b>Mechanism of Disease:</b> ${d.patho || "Pathophysiological cascade involving cellular and systemic response."} <br><br>
-            <b>Clinical Advice:</b> For <i>${d.title}</i>, priority is addressing the <i>${d.diag.split('R/T')[0]}</i>. 
+            <b>Clinical Advice:</b> For <i>${d.title}</i>, priority is addressing the <i>${(d.diag || '').split('R/T')[0]}</i>. 
             Ensure your intervention "${d.int}" is documented every hour. 
             Since Evaluation is "${d.eval}", consider ${d.eval === 'Goal Met' ? 'maintaining maintenance care.' : 're-adjusting the NIC strategy.'}
         `;
@@ -292,18 +457,21 @@
     }
 
     window.addComment = async () => {
-        const txt = document.getElementById('comment-input').value;
-        if(!txt || !currentUser) return;
-        await addDoc(commentCol, { ncpId: activeId, uName: currentUser.email.split('@')[0], text: txt, createdAt: serverTimestamp() });
-        document.getElementById('comment-input').value = "";
+        const input = document.getElementById('comment-input');
+        const txt = input?.value.trim();
+        if (!txt || !isApproved()) return;
+        await addDoc(commentCol, { ncpId: activeId, uName: memberProfile.name || savedEmail, text: txt, createdAt: serverTimestamp() });
+        input.value = "";
     };
 
+    // ---------- SHARE — public, works for everyone ----------
     window.shareNCP = () => {
         const link = window.location.origin + window.location.pathname + "?id=" + activeId;
-        if(navigator.share) {
-            navigator.share({ title: 'Baho NCP: ' + localDB[activeId].title, url: link });
+        if (navigator.share) {
+            navigator.share({ title: 'Baho NCP: ' + localDB[activeId].title, url: link }).catch(() => {});
         } else {
-            Swal.fire("Share Link", link, "info");
+            navigator.clipboard?.writeText(link);
+            Swal.fire("Link Copied!", link, "success");
         }
     };
 </script>
