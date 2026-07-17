@@ -25,7 +25,6 @@
             margin: 0;
         }
 
-        /* Loading Card */
         .access-card { 
             background: white; 
             padding: 45px; 
@@ -39,7 +38,6 @@
 
         .spinner-custom { color: var(--primary-blue); }
 
-        /* Floating Google Translate Wrapper */
         #google_translate_element {
             position: fixed;
             top: 20px;
@@ -52,7 +50,6 @@
             border: 1px solid #eee;
         }
 
-        /* Hide Google Bar */
         .goog-te-banner-frame.skiptranslate, .goog-te-gadget-icon { display: none !important; }
         body { top: 0px !important; }
         .goog-te-gadget-simple {
@@ -68,6 +65,10 @@
             letter-spacing: 0.5px;
         }
         .action-btn:hover { transform: translateY(-2px); }
+
+        .status-pill { font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 50px; text-transform: uppercase; letter-spacing: .5px; display: inline-block; margin-bottom: 14px; }
+        .status-pill.pending { background: #fff3cd; color: #997404; }
+        .status-pill.incomplete { background: #cfe2ff; color: #084298; }
     </style>
 </head>
 <body>
@@ -78,18 +79,11 @@
         <div id="status-icon" class="mb-4">
             <div class="spinner-border spinner-custom" style="width: 3.5rem; height: 3.5rem;" role="status"></div>
         </div>
-        
-        <h4 id="status-text" class="fw-bold mb-2 notranslate-system">Access Verification...</h4>
-        <p class="text-muted mb-4" id="status-sub">Checking your credentials to secure international health standards.</p>
-        
-        <div id="action-area" class="d-none">
-            <button class="btn btn-primary btn-lg w-100 rounded-pill action-btn mb-3 shadow" onclick="window.location.href='donate.html'">
-                <i class="fas fa-heart me-2"></i> Support Baho Health
-            </button>
-            <button class="btn btn-link text-secondary w-100 text-decoration-none fw-bold" onclick="window.location.href='quiz.html'">
-                Go Back
-            </button>
-        </div>
+
+        <h4 id="status-text" class="fw-bold mb-2 notranslate-system">Verifying Access...</h4>
+        <p class="text-muted mb-4" id="status-sub">Checking your Baho Health Hub membership status.</p>
+
+        <div id="action-area" class="d-none"></div>
     </div>
 
     <script type="text/javascript">
@@ -106,10 +100,9 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-        // CONFIGURATION
         const firebaseConfig = {
             apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
             authDomain: "bahohealthzone-6b910.firebaseapp.com",
@@ -120,73 +113,111 @@
         };
 
         const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
         const db = getFirestore(app);
+        const auth = getAuth(app);
+        const MEMBERS_COLLECTION = "quiz-profile";
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+        const WHATSAPP_ADMIN = "250780382909";
 
         const urlParams = new URLSearchParams(window.location.search);
         const sheetUrl = urlParams.get('sheet');
-        const examId = urlParams.get('id');
-        const ADMIN_UID = "yWBzEqBMbeYnt3IY5M30i75sYBi2"; 
-
-        onAuthStateChanged(auth, async (user) => {
-            if (!user) { window.location.href = "auth.html"; return; }
-            
-            if (!sheetUrl) { 
-                updateStatus("Invalid Link", "The requested exam content could not be located.", "fa-exclamation-triangle text-danger");
-                return; 
-            }
-
-            try {
-                // 1. Fetch User Profile
-                const userSnap = await getDoc(doc(db, "profiles", user.uid));
-                const uData = userSnap.data() || {};
-
-                // 2. Security Checks
-                let isOwner = false;
-                if (examId) {
-                    const examSnap = await getDoc(doc(db, "exams", examId));
-                    if (examSnap.exists() && examSnap.data().authorId === user.uid) isOwner = true;
-                }
-
-                const isAdmin = (user.uid === ADMIN_UID || uData.isAdmin === true);
-                const isPro = (uData.isPro === true || uData.isDonator === true);
-
-                if (isAdmin || isOwner || isPro) {
-                    updateStatus("Access Granted", "Security check passed. Redirecting to engine...", "fa-check-circle text-success");
-                    setTimeout(() => {
-                        window.location.href = `engine_main_display.html?sheet=${encodeURIComponent(sheetUrl)}`;
-                    }, 2000);
-                } else {
-                    showDonatePrompt();
-                }
-
-            } catch (error) {
-                console.error("Auth Error:", error);
-                updateStatus("System Error", "Communication with server failed. Please refresh.", "fa-sync text-warning");
-            }
-        });
 
         function updateStatus(title, sub, iconClass) {
             document.getElementById('status-text').innerText = title;
             document.getElementById('status-sub').innerText = sub;
-            document.getElementById('status-icon').innerHTML = `<i class="fas ${iconClass} fa-3xl mb-3" style="font-size: 3.5rem;"></i>`;
+            document.getElementById('status-icon').innerHTML = `<i class="fas ${iconClass}" style="font-size: 3.5rem;"></i>`;
         }
 
-        async function showDonatePrompt() {
-            updateStatus("Premium Content", "This module requires a Pro Membership or one-time donation.", "fa-lock text-primary");
-            document.getElementById('action-area').classList.remove('d-none');
+        function showAction(html) {
+            const area = document.getElementById('action-area');
+            area.innerHTML = html;
+            area.classList.remove('d-none');
+        }
 
-            Swal.fire({
-                title: 'International Access',
-                text: 'To maintain high-quality health education servers, this exam is reserved for supporters.',
-                icon: 'lock',
-                confirmButtonText: 'Become a Supporter',
-                confirmButtonColor: '#0062ff',
-                showCancelButton: true,
-                footer: '<a href="index.html">Return to Home</a>'
-            }).then((result) => {
-                if (result.isConfirmed) window.location.href = "donate.html";
-            });
+        if (!sheetUrl) {
+            updateStatus("Invalid Link", "The requested exam content could not be located.", "fa-exclamation-triangle text-danger");
+        } else {
+            checkAccess();
+        }
+
+        // Lightweight Admin bypass — Admin can always open any exam, via Firebase
+        // Auth (separate identity system from regular quiz-profile members, same
+        // as the rest of the site). Doesn't block or delay the member-side check.
+        let isFirebaseAdmin = false;
+        onAuthStateChanged(auth, (user) => {
+            isFirebaseAdmin = !!(user && user.email === ADMIN_EMAIL);
+            if (isFirebaseAdmin && sheetUrl) grantAccess();
+        });
+
+        // ---------- MAIN CHECK — verified against quiz-profile, not Firebase Auth ----------
+        async function checkAccess() {
+            const email = localStorage.getItem('userEmail');
+
+            if (!email) {
+                updateStatus("Login Required", "Please log in with your Baho Health Hub account to open this exam.", "fa-lock text-primary");
+                showAction(`
+                    <a href="quiz-reg.html" class="btn btn-primary btn-lg w-100 rounded-pill action-btn mb-3 shadow">
+                        <i class="fas fa-sign-in-alt me-2"></i> Login / Register
+                    </a>
+                    <button class="btn btn-link text-secondary w-100 text-decoration-none fw-bold" onclick="window.location.href='quiz-center.html'">Go Back</button>
+                `);
+                return;
+            }
+
+            let profile = null;
+            try {
+                const snap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
+                profile = snap.exists() ? snap.data() : null;
+            } catch (err) {
+                updateStatus("System Error", "Communication with server failed. Please refresh.", "fa-sync text-warning");
+                return;
+            }
+
+            if (!profile) {
+                updateStatus("Account Not Found", "We couldn't find your membership. Please register.", "fa-user-slash text-danger");
+                showAction(`<a href="quiz-reg.html" class="btn btn-primary btn-lg w-100 rounded-pill action-btn shadow">Register Now</a>`);
+                return;
+            }
+
+            if (profile.status !== 'approved') {
+                updateStatus("Pending Approval", "Your account is awaiting Admin approval before you can open exams.", "fa-hourglass-half text-warning");
+                const waText = encodeURIComponent(`Mwaramutse Admin, ndashaka kwemererwa konti yanjye. Email yanjye ni ${email}`);
+                showAction(`
+                    <a href="https://wa.me/${WHATSAPP_ADMIN}?text=${waText}" target="_blank" class="btn btn-success btn-lg w-100 rounded-pill action-btn mb-3 shadow">
+                        <i class="fab fa-whatsapp me-2"></i> Contact Admin
+                    </a>
+                    <button class="btn btn-link text-secondary w-100 text-decoration-none fw-bold" onclick="window.location.href='quiz-center.html'">Go Back</button>
+                `);
+                return;
+            }
+
+            if (!profile.requirementSubmitted || !profile.donationCompleted) {
+                const missing = [];
+                if (!profile.requirementSubmitted) missing.push('submit the requirement form');
+                if (!profile.donationCompleted) missing.push('complete your donation');
+                updateStatus("Almost There", `You're approved! Please ${missing.join(' and ')} to unlock exam content.`, "fa-lock text-primary");
+                const waText = encodeURIComponent(`Mwaramutse Admin, ndashaka gutanga requirement form yanjye. Email yanjye ni ${email}`);
+                showAction(`
+                    <a href="https://wa.me/${WHATSAPP_ADMIN}?text=${waText}" target="_blank" class="btn btn-primary btn-lg w-100 rounded-pill action-btn mb-3 shadow">
+                        <i class="fas fa-file-signature me-2"></i> Submit Requirement
+                    </a>
+                    <button class="btn btn-success btn-lg w-100 rounded-pill action-btn mb-3 shadow" onclick="window.location.href='donate.html'">
+                        <i class="fas fa-heart me-2"></i> Support Baho Health
+                    </button>
+                    <button class="btn btn-link text-secondary w-100 text-decoration-none fw-bold" onclick="window.location.href='quiz-center.html'">Go Back</button>
+                `);
+                return;
+            }
+
+            grantAccess();
+        }
+
+        function grantAccess() {
+            if (!sheetUrl) return;
+            updateStatus("Access Granted", "Verification passed. Redirecting to engine...", "fa-check-circle text-success");
+            setTimeout(() => {
+                window.location.href = `engine_main_display.html?sheet=${encodeURIComponent(sheetUrl)}`;
+            }, 1200);
         }
     </script>
 </body>
