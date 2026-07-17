@@ -9,6 +9,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
 
     <style>
         :root { 
@@ -19,9 +20,8 @@
             --glass: rgba(255, 255, 255, 0.9);
         }
 
-        body { background: var(--bg); font-family: 'Inter', sans-serif; padding-bottom: 100px; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; padding-bottom: 100px; margin: 0; }
 
-        /* Floating Google Translate UI */
         #google_translate_element { display: none; }
         .translate-wrapper {
             position: fixed; top: 20px; right: 20px; z-index: 3000;
@@ -31,58 +31,35 @@
             animation: slideIn 0.5s ease-out;
         }
         @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-        
         .translate-wrapper i { color: var(--primary); font-size: 1.2rem; }
-        .goog-te-combo {
-            border: none !important; font-weight: 600; font-size: 13px;
-            background: transparent; outline: none; cursor: pointer; color: #444;
-        }
+        .goog-te-combo { border: none !important; font-weight: 600; font-size: 13px; background: transparent; outline: none; cursor: pointer; color: #444; }
 
-        /* Quiz UI Styles */
-        .q-card { 
-            background: white; border-radius: 30px; padding: 30px; 
-            margin-top: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); 
-            border: none; position: relative;
-        }
+        .q-card { background: white; border-radius: 30px; padding: 30px; margin-top: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); border: none; position: relative; }
 
-        .option-btn { 
-            display: block; width: 100%; text-align: left; 
-            padding: 20px; margin-bottom: 15px; border: 2px solid #edf2f7; 
-            border-radius: 20px; background: white; font-weight: 600; 
-            transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; 
-        }
-        .option-btn:hover:not(:disabled) { 
-            background: #f8fbff; border-color: var(--primary); 
-            transform: translateX(10px); 
-        }
+        .option-btn { display: block; width: 100%; text-align: left; padding: 20px; margin-bottom: 15px; border: 2px solid #edf2f7; border-radius: 20px; background: white; font-weight: 600; transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        .option-btn:hover:not(:disabled) { background: #f8fbff; border-color: var(--primary); transform: translateX(10px); }
 
         .correct { background: #d4edda !important; border-color: var(--success) !important; color: #155724 !important; }
         .wrong { background: #f8d7da !important; border-color: var(--danger) !important; color: #721c24 !important; }
 
-        .explanation-box { 
-            background: #e7f3ff; border-left: 6px solid var(--primary); 
-            padding: 20px; border-radius: 18px; margin-top: 20px; 
-            display: none; animation: fadeIn 0.4s;
-        }
+        .explanation-box { background: #e7f3ff; border-left: 6px solid var(--primary); padding: 20px; border-radius: 18px; margin-top: 20px; display: none; animation: fadeIn 0.4s; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-        .nav-footer { 
-            position: fixed; bottom: 0; left: 0; width: 100%; 
-            background: var(--glass); backdrop-filter: blur(10px);
-            padding: 20px; display: flex; justify-content: space-between; 
-            align-items: center; box-shadow: 0 -5px 25px rgba(0,0,0,0.05); z-index: 1000; 
-        }
+        .nav-footer { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--glass); backdrop-filter: blur(10px); padding: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 -5px 25px rgba(0,0,0,0.05); z-index: 1000; }
 
-        #pro-lock { 
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
-            background: rgba(0, 98, 255, 0.98); z-index: 4000; 
-            display: none; flex-direction: column; align-items: center; 
-            justify-content: center; color: white; text-align: center; 
-            padding: 30px; backdrop-filter: blur(15px); 
-        }
-
-        .progress { height: 10px; border-radius: 10px; margin-bottom: 25px; background: #e2e8f0; }
+        .progress { height: 10px; border-radius: 10px; margin-bottom: 15px; background: #e2e8f0; }
         .score-pill { background: #f1f5f9; color: var(--primary); padding: 5px 15px; border-radius: 50px; font-weight: 800; }
+
+        /* Innovation: per-question timer ring */
+        .timer-badge { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; padding: 5px 14px; border-radius: 50px; background: #f1f5f9; color: var(--primary); }
+        .timer-badge.low { background: #fde8e8; color: var(--danger); animation: pulse-timer 1s infinite; }
+        @keyframes pulse-timer { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        /* Review screen */
+        .review-item { background: white; border-radius: 16px; padding: 16px; margin-bottom: 12px; border-left: 5px solid #e2e8f0; text-align: left; }
+        .review-item.review-correct { border-left-color: var(--success); }
+        .review-item.review-wrong { border-left-color: var(--danger); }
+        .review-item .rq-label { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px; }
     </style>
 </head>
 <body>
@@ -102,29 +79,20 @@
     <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </div>
 
-<div id="pro-lock">
-    <i class="fas fa-crown text-warning mb-4" style="font-size: 80px;"></i>
-    <h2 class="fw-bold">Continue as a Member!</h2>
-    <p class="mb-4 opacity-75">The remaining questions are for PRO users. Purchase 100 tokens or upgrade to PRO to unlock full access.</p>
-    <button class="btn btn-warning btn-lg rounded-pill px-5 fw-bold mb-3 shadow" onclick="location.href='shop.html'">UPGRADE TO PRO</button>
-    <br>
-    <button class="btn btn-link text-white text-decoration-none" onclick="location.href='quiz.html'">Back to Quiz Home</button>
-</div>
-
 <div class="container mt-4" id="quiz-ui">
     <div class="progress"><div id="quiz-progress" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 0%"></div></div>
-    
+
     <div id="main-content">
         <div class="q-card">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <span class="badge bg-primary rounded-pill px-3" id="q-count">Loading...</span>
-                <span id="pro-badge" class="badge bg-light text-primary border border-primary">FREE ACCESS</span>
+                <span class="timer-badge" id="timer-badge"><i class="far fa-clock"></i> <span id="timer-value">60</span>s</span>
             </div>
-            
+
             <h4 id="question-text" class="fw-bold mb-4 notranslate_this">Fetching your questions...</h4>
-            
+
             <div id="options-container"></div>
-            
+
             <div id="explanation-container" class="explanation-box">
                 <h6 class="fw-bold text-primary"><i class="fas fa-lightbulb text-warning me-2"></i> Explanation:</h6>
                 <p id="explanation-text" class="small mb-0 text-dark"></p>
@@ -142,7 +110,6 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
     import { getFirestore, doc, getDoc, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -155,89 +122,169 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
     const db = getFirestore(app);
+    const MEMBERS_COLLECTION = "quiz-profile";
 
     let questions = [];
     let currentIndex = 0;
     let userAnswers = [];
-    let isProUser = false;
     let score = 0;
+    let sheetUrl = null;
+    let progressKey = null;
 
-    // --- AUTH & DATA LOADING ---
-    onAuthStateChanged(auth, async (user) => {
-        if (!user) { window.location.href = "auth.html"; return; }
-        
-        const snap = await getDoc(doc(db, "profiles", user.uid));
-        if (snap.exists()) {
-            const data = snap.data();
-            isProUser = data.isPro || (data.tokens >= 100); 
-            if(isProUser) {
-                document.getElementById('pro-badge').className = "badge bg-warning text-dark border-0";
-                document.getElementById('pro-badge').innerHTML = "PRO ACCESS";
-            }
+    const TIME_PER_Q = 60;
+    let timeLeft = TIME_PER_Q;
+    let timerInterval = null;
+
+    // ---------- DEFENSE-IN-DEPTH ACCESS CHECK ----------
+    // The access guard (quiz_engine.html) already verifies quiz-profile status
+    // before sending someone here. This re-checks in case someone bookmarks or
+    // directly opens this URL, bypassing the guard — same "every gated page
+    // checks itself too" pattern used across the rest of the site.
+    async function verifyAndStart() {
+        const params = new URLSearchParams(window.location.search);
+        sheetUrl = params.get('sheet');
+        if (!sheetUrl) {
+            document.getElementById('question-text').innerText = "Invalid Link";
+            return;
         }
 
-        const urlParams = new URLSearchParams(window.location.search);
-        let sheetUrl = urlParams.get('sheet');
-        if(sheetUrl) {
-            let finalLink = decodeURIComponent(sheetUrl);
-            if (finalLink.includes("docs.google.com/spreadsheets") && !finalLink.includes("pub?")) {
-                finalLink = finalLink.split('/edit')[0] + "/export?format=csv";
-            }
-            loadQuiz(finalLink);
+        const email = localStorage.getItem('userEmail');
+        if (!email) return redirectToGuard();
+
+        try {
+            const snap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
+            const profile = snap.exists() ? snap.data() : null;
+            const unlocked = profile && profile.status === 'approved' && profile.requirementSubmitted && profile.donationCompleted;
+            if (!unlocked) return redirectToGuard();
+        } catch (e) {
+            return redirectToGuard();
         }
-    });
+
+        let finalLink = decodeURIComponent(sheetUrl);
+        if (finalLink.includes("docs.google.com/spreadsheets") && !finalLink.includes("pub?")) {
+            finalLink = finalLink.split('/edit')[0] + "/export?format=csv";
+        }
+        progressKey = 'baho_quiz_progress_' + btoa(finalLink).slice(0, 40);
+        loadQuiz(finalLink);
+    }
+
+    function redirectToGuard() {
+        window.location.href = `quiz_engine.html?sheet=${encodeURIComponent(sheetUrl || '')}`;
+    }
+
+    verifyAndStart();
 
     function loadQuiz(url) {
         Papa.parse(url, {
-            download: true,
-            header: false,
-            skipEmptyLines: true,
-            complete: function(results) {
+            download: true, header: false, skipEmptyLines: true,
+            complete: function (results) {
                 const dataRows = results.data.slice(1);
                 questions = dataRows.map(cols => {
                     if (cols.length >= 6) {
                         let correctVal = (cols[5] || "").trim().toUpperCase();
-                        let ansIdx = (correctVal === "A" || correctVal === "0") ? 0 : 
-                                     (correctVal === "B" || correctVal === "1") ? 1 : 
+                        let ansIdx = (correctVal === "A" || correctVal === "0") ? 0 :
+                                     (correctVal === "B" || correctVal === "1") ? 1 :
                                      (correctVal === "C" || correctVal === "2") ? 2 : 3;
-                        return {
-                            q: cols[0],
-                            opts: [cols[1], cols[2], cols[3], cols[4]],
-                            ansIndex: ansIdx,
-                            exp: cols[6] || "No explanation provided for this question."
-                        };
+                        return { q: cols[0], opts: [cols[1], cols[2], cols[3], cols[4]], ansIndex: ansIdx, exp: cols[6] || "No explanation provided for this question." };
                     }
                     return null;
                 }).filter(i => i !== null);
                 userAnswers = new Array(questions.length).fill(null);
-                renderQuestion();
+
+                checkForSavedProgress();
             }
         });
     }
 
-    function renderQuestion() {
-        // PRO Lock logic
-        if (currentIndex >= 10 && !isProUser) {
-            document.getElementById('pro-lock').style.display = 'flex';
-            return;
+    // ---------- INNOVATION: RESUME PROGRESS ----------
+    function checkForSavedProgress() {
+        const raw = localStorage.getItem(progressKey);
+        if (raw) {
+            try {
+                const saved = JSON.parse(raw);
+                if (saved.total === questions.length && saved.currentIndex > 0) {
+                    Swal.fire({
+                        title: 'Resume where you left off?',
+                        text: `You were on question ${saved.currentIndex + 1} of ${questions.length}.`,
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: 'Resume',
+                        cancelButtonText: 'Start Over'
+                    }).then(r => {
+                        if (r.isConfirmed) {
+                            currentIndex = saved.currentIndex;
+                            userAnswers = saved.userAnswers;
+                            score = saved.score;
+                            document.getElementById('score-counter').innerText = score;
+                        } else {
+                            localStorage.removeItem(progressKey);
+                        }
+                        renderQuestion();
+                    });
+                    return;
+                }
+            } catch (e) { /* ignore corrupt saved state */ }
         }
+        renderQuestion();
+    }
 
+    function saveProgress() {
+        if (!progressKey) return;
+        localStorage.setItem(progressKey, JSON.stringify({ currentIndex, userAnswers, score, total: questions.length }));
+    }
+
+    // ---------- INNOVATION: PER-QUESTION TIMER ----------
+    function startTimer() {
+        clearInterval(timerInterval);
+        timeLeft = TIME_PER_Q;
+        updateTimerUI();
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            updateTimerUI();
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                handleTimeout();
+            }
+        }, 1000);
+    }
+
+    function updateTimerUI() {
+        const badge = document.getElementById('timer-badge');
+        document.getElementById('timer-value').innerText = timeLeft;
+        badge.classList.toggle('low', timeLeft <= 10);
+    }
+
+    function handleTimeout() {
+        if (userAnswers[currentIndex] !== null) return;
+        userAnswers[currentIndex] = -1; // marks as unanswered/timed-out
+        const q = questions[currentIndex];
+        const opts = document.querySelectorAll('.option-btn');
+        opts.forEach(b => b.disabled = true);
+        if (opts[q.ansIndex]) opts[q.ansIndex].classList.add('correct');
+        showExplanation(q.exp + " (Time's up!)");
+        saveProgress();
+        setTimeout(() => {
+            if (currentIndex < questions.length - 1) { currentIndex++; renderQuestion(); }
+        }, 1800);
+    }
+
+    function renderQuestion() {
         const q = questions[currentIndex];
         const container = document.getElementById('options-container');
         document.getElementById('question-text').innerText = q.q;
         document.getElementById('q-count').innerText = `Question ${currentIndex + 1} of ${questions.length}`;
-        document.getElementById('quiz-progress').style.width = `${((currentIndex+1)/questions.length)*100}%`;
-        
+        document.getElementById('quiz-progress').style.width = `${((currentIndex + 1) / questions.length) * 100}%`;
+
         container.innerHTML = '';
         document.getElementById('explanation-container').style.display = 'none';
-        
+        clearInterval(timerInterval);
+
         q.opts.forEach((opt, i) => {
             const btn = document.createElement('button');
             btn.className = 'option-btn';
             btn.innerHTML = `<span class="me-2 text-primary">${String.fromCharCode(65 + i)}.</span> ${opt}`;
-            
+
             if (userAnswers[currentIndex] !== null) {
                 btn.disabled = true;
                 if (i === q.ansIndex) btn.classList.add('correct');
@@ -245,6 +292,7 @@
                 showExplanation(q.exp);
             } else {
                 btn.onclick = () => {
+                    clearInterval(timerInterval);
                     userAnswers[currentIndex] = i;
                     showExplanation(q.exp);
 
@@ -252,10 +300,12 @@
                         score++;
                         document.getElementById('score-counter').innerText = score;
                         btn.classList.add('correct');
-                        setTimeout(() => { if(currentIndex < questions.length - 1) { currentIndex++; renderQuestion(); } }, 1800);
+                        saveProgress();
+                        setTimeout(() => { if (currentIndex < questions.length - 1) { currentIndex++; renderQuestion(); } }, 1800);
                     } else {
                         btn.classList.add('wrong');
                         document.querySelectorAll('.option-btn')[q.ansIndex].classList.add('correct');
+                        saveProgress();
                     }
                     document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
                 };
@@ -267,6 +317,13 @@
         const isLast = currentIndex === questions.length - 1;
         document.getElementById('next-btn').classList.toggle('d-none', isLast);
         document.getElementById('submit-btn').classList.toggle('d-none', !isLast);
+
+        if (userAnswers[currentIndex] === null) {
+            document.getElementById('timer-badge').style.visibility = 'visible';
+            startTimer();
+        } else {
+            document.getElementById('timer-badge').style.visibility = 'hidden';
+        }
     }
 
     function showExplanation(text) {
@@ -280,20 +337,21 @@
     document.getElementById('submit-btn').onclick = () => showFinalResults();
 
     async function showFinalResults() {
+        clearInterval(timerInterval);
         const percent = Math.round((score / questions.length) * 100);
-        const user = auth.currentUser;
+        const email = localStorage.getItem('userEmail');
 
-        if (user) {
+        if (email) {
             try {
                 await addDoc(collection(db, "quiz_results"), {
-                    uid: user.uid,
-                    email: user.email,
-                    percent: percent,
-                    score: score,
-                    total: questions.length,
-                    timestamp: serverTimestamp()
+                    email, percent, score, total: questions.length, timestamp: serverTimestamp()
                 });
             } catch (e) { console.error("Database Error: ", e); }
+        }
+        localStorage.removeItem(progressKey);
+
+        if (percent >= 80 && window.confetti) {
+            confetti({ particleCount: 150, spread: 90, origin: { y: 0.6 } });
         }
 
         let badgeClass = percent >= 80 ? "bg-success" : (percent >= 50 ? "bg-primary" : "bg-danger");
@@ -304,15 +362,35 @@
                 <h1 class="display-1 fw-bold text-primary mt-2">${percent}%</h1>
                 <p class="h5 text-secondary mb-4">You got ${score} out of ${questions.length} correct!</p>
                 <div class="d-grid gap-3">
-                    ${percent >= 80 ? 
-                        `<button onclick="location.href='certificate.html'" class="btn btn-warning btn-lg rounded-pill py-3 fw-bold shadow">🎓 GET CERTIFICATE</button>` : 
+                    ${percent >= 80 ?
+                        `<button onclick="location.href='certificate.html'" class="btn btn-warning btn-lg rounded-pill py-3 fw-bold shadow">🎓 GET CERTIFICATE</button>` :
                         `<div class="alert alert-info rounded-4 small">Reach 80% to earn your professional certificate.</div>`
                     }
+                    <button onclick="showReview()" class="btn btn-dark rounded-pill py-3 fw-bold"><i class="fas fa-list-check me-2"></i>REVIEW ANSWERS</button>
                     <button onclick="location.reload()" class="btn btn-primary rounded-pill py-3 fw-bold">RETRY QUIZ</button>
-                    <button onclick="location.href='quiz.html'" class="btn btn-outline-secondary rounded-pill py-3">BACK TO HUB</button>
+                    <button onclick="location.href='quiz-center.html'" class="btn btn-outline-secondary rounded-pill py-3">BACK TO HUB</button>
                 </div>
-            </div>`;
+            </div>
+            <div id="review-section" class="mt-4"></div>`;
     }
+
+    // ---------- INNOVATION: DETAILED ANSWER REVIEW ----------
+    window.showReview = () => {
+        const section = document.getElementById('review-section');
+        section.innerHTML = questions.map((q, i) => {
+            const userIdx = userAnswers[i];
+            const isCorrect = userIdx === q.ansIndex;
+            const userAnswerText = userIdx === -1 ? '<em>Not answered (time out)</em>' : (userIdx !== null ? q.opts[userIdx] : '<em>Not answered</em>');
+            return `<div class="review-item ${isCorrect ? 'review-correct' : 'review-wrong'}">
+                <div class="rq-label">Question ${i + 1} — ${isCorrect ? 'Correct' : 'Incorrect'}</div>
+                <p class="fw-bold mb-2">${q.q}</p>
+                <p class="small mb-1"><strong>Your answer:</strong> ${userAnswerText}</p>
+                ${!isCorrect ? `<p class="small mb-1 text-success"><strong>Correct answer:</strong> ${q.opts[q.ansIndex]}</p>` : ''}
+                <p class="small text-muted mb-0">${q.exp}</p>
+            </div>`;
+        }).join('');
+        section.scrollIntoView({ behavior: 'smooth' });
+    };
 </script>
 </body>
 </html>
