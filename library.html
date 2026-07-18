@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho-H-Zone | Library</title>
+
+    <meta http-equiv="Content-Security-Policy" 
+          content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com; 
+                   script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; 
+                   style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; 
+                   img-src * data: blob:; 
+                   font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:;
+                   connect-src *;
+                   frame-src *;">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { primary: {
+                50: '#eef4ff', 100: '#dbe7ff', 200: '#b3ceff',
+                400: '#4d8eff', 500: '#1a75ff', 600: '#0062ff', 700: '#004ecc', 900: '#003191'
+            } } } }
+        }
+    </script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; margin: 0; }
+
+        .module-card { background: white; border-radius: 24px; padding: 16px; border: 1px solid #f1f5f9; transition: all 0.3s ease; }
+        .module-card:active { transform: scale(0.98); }
+
+        .viewer-container { position: fixed; inset: 0; background: white; z-index: 2000; display: none; flex-direction: column; width: 100vw; height: 100vh; }
+        iframe { width: 100%; height: 100%; border: none; }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+
+        .cat-scroller, .continue-scroller { display: flex; overflow-x: auto; gap: 8px; scrollbar-width: none; padding-bottom: 4px; }
+        .cat-scroller::-webkit-scrollbar, .continue-scroller::-webkit-scrollbar { display: none; }
+        .cat-pill { white-space: nowrap; padding: 7px 18px; border-radius: 50px; background: white; border: 1px solid #e2e8f0; cursor: pointer; font-size: 12px; font-weight: 700; color: #64748b; }
+        .cat-pill.active { background: #0062ff; color: white; border-color: #0062ff; }
+
+        .sort-tab { padding: 6px 14px; border-radius: 50px; font-size: 11px; font-weight: 700; cursor: pointer; color: #94a3b8; }
+        .sort-tab.active { background: #eef4ff; color: #0062ff; }
+
+        .continue-card { min-width: 140px; background: white; border: 1px solid #f1f5f9; border-radius: 16px; padding: 10px; cursor: pointer; }
+
+        .new-badge { background: #fee2e2; color: #dc2626; font-size: 8px; font-weight: 800; padding: 2px 6px; border-radius: 6px; margin-left: 6px; text-transform: uppercase; }
+
+        .page-section.locked-section { filter: blur(4px) grayscale(60%); pointer-events: none; user-select: none; }
+        .gate-overlay { position: fixed; inset: 0; z-index: 900; display: none; align-items: center; justify-content: center; background: rgba(15,23,42,0.55); backdrop-filter: blur(2px); padding: 20px; }
+        .gate-overlay.show { display: flex; }
+        .gate-card { background: white; border-radius: 28px; padding: 30px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,0.25); }
+    </style>
+</head>
+<body class="pb-20">
+
+    <header class="p-4 flex items-center justify-between sticky top-0 bg-white/80 backdrop-blur-md z-50 border-b border-gray-100">
+        <div class="flex items-center space-x-3">
+            <button onclick="location.href='education-hub.html'" class="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-slate-600">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <div>
+                <h1 class="font-extrabold text-lg text-primary-600 leading-none">LIBRARY</h1>
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Baho Medical Hub</p>
+            </div>
+        </div>
+        <div id="admin-add-btn" class="hidden">
+            <button onclick="openAdminModal()" class="bg-primary-600 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-lg shadow-primary-200">
+                <i class="fas fa-plus mr-1"></i> ADD
+            </button>
+        </div>
+    </header>
+
+    <main class="page-section" id="page-content">
+        <div class="p-4">
+            <div class="relative mb-3">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 text-sm"></i>
+                <input type="text" id="searchInput" placeholder="Search library..." oninput="renderLibrary()" class="w-full pl-10 pr-4 py-3 bg-white border border-slate-100 rounded-2xl text-sm shadow-sm outline-none focus:ring-2 focus:ring-primary-500">
+            </div>
+
+            <div class="cat-scroller mb-3" id="cat-scroller">
+                <div class="cat-pill active" data-cat="All" onclick="setCategory('All', this)">All</div>
+                <div class="cat-pill" data-cat="Saved" onclick="setCategory('Saved', this)">Read Later ⭐</div>
+                <div class="cat-pill" data-cat="Nursing" onclick="setCategory('Nursing', this)">Nursing</div>
+                <div class="cat-pill" data-cat="Midwifery" onclick="setCategory('Midwifery', this)">Midwifery</div>
+                <div class="cat-pill" data-cat="Pharmacy" onclick="setCategory('Pharmacy', this)">Pharmacy</div>
+                <div class="cat-pill" data-cat="Ethics" onclick="setCategory('Ethics', this)">Ethics</div>
+                <div class="cat-pill" data-cat="Research" onclick="setCategory('Research', this)">Research</div>
+                <div class="cat-pill" data-cat="General" onclick="setCategory('General', this)">General</div>
+            </div>
+
+            <div class="flex gap-2 mb-4">
+                <div class="sort-tab active" data-sort="recent" onclick="setSort('recent')">Recently Added</div>
+                <div class="sort-tab" data-sort="views" onclick="setSort('views')">Trending</div>
+            </div>
+
+            <div id="continue-section" class="hidden mb-4">
+                <h3 class="text-[10px] font-bold uppercase text-slate-400 mb-2">Continue Reading</h3>
+                <div class="continue-scroller" id="continue-strip"></div>
+            </div>
+        </div>
+
+        <main id="library-list" class="p-4 pt-0 space-y-4">
+            <div class="text-center py-20 text-slate-400">
+                <div class="spinner-border spinner-border-sm mb-3"></div>
+                <p class="text-xs font-bold uppercase">Loading Resources...</p>
+            </div>
+        </main>
+    </main>
+
+    <div class="gate-overlay" id="gate-overlay">
+        <div class="gate-card">
+            <i class="fas fa-lock fa-2x text-primary-600 mb-3"></i>
+            <h5 class="fw-bold mb-2" id="gate-title">Members Only</h5>
+            <p class="text-muted small mb-4" id="gate-text">The Library needs an approved Baho Health Hub account.</p>
+            <button class="btn btn-primary w-100 rounded-pill fw-bold mb-2" id="gate-primary-btn" style="background:#0062ff; border-color:#0062ff;">Login / Register</button>
+            <a href="education-hub.html" class="text-muted small text-decoration-none">← Back to Education Hub</a>
+        </div>
+    </div>
+
+    <div id="content-viewer" class="viewer-container">
+        <header class="p-3 flex justify-between items-center border-b bg-white shadow-sm">
+            <button onclick="closeViewer()" class="w-10 h-10 flex items-center justify-center text-slate-500">
+                <i class="fas fa-times"></i>
+            </button>
+            <h3 id="viewer-title" class="text-xs font-bold uppercase truncate flex-1 px-4 text-center text-slate-700">Document View</h3>
+            <button id="viewer-share" onclick="shareViewerDoc()" class="w-10 h-10 flex items-center justify-center text-primary-600">
+                <i class="fas fa-share-alt"></i>
+            </button>
+        </header>
+        <div class="flex-1 bg-slate-900">
+            <iframe id="viewer-iframe" src="" allow="autoplay"></iframe>
+        </div>
+    </div>
+
+    <div id="admin-modal" class="fixed inset-0 bg-black/50 hidden z-[3000] flex items-center justify-center p-6 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-sm rounded-[32px] p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-primary-600">Add New Resource</h3>
+                <button onclick="closeAdminModal()" class="text-slate-400"><i class="fas fa-times"></i></button>
+            </div>
+            <input type="text" id="m-title" placeholder="Title (e.g. Nursing Ethics)" class="w-full p-3 bg-slate-50 rounded-xl text-sm border-0 focus:ring-2 focus:ring-primary-500">
+            <input type="text" id="m-link" placeholder="PDF Link (Google Drive/Direct)" class="w-full p-3 bg-slate-50 rounded-xl text-sm border-0 focus:ring-2 focus:ring-primary-500">
+            <select id="m-category" class="w-full p-3 bg-slate-50 rounded-xl text-sm border-0 focus:ring-2 focus:ring-primary-500">
+                <option value="Nursing">Nursing</option>
+                <option value="Midwifery">Midwifery</option>
+                <option value="Pharmacy">Pharmacy</option>
+                <option value="Ethics">Ethics</option>
+                <option value="Research">Research</option>
+                <option value="General">General</option>
+            </select>
+
+            <button onclick="saveModule()" class="w-full bg-primary-600 text-white py-3 rounded-xl font-bold text-sm shadow-lg shadow-primary-100">
+                SAVE RESOURCE
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, getDoc, updateDoc, deleteDoc, increment, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23",
+            measurementId: "G-E47GN9H5GJ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const MEMBERS_COLLECTION = "quiz-profile";
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+        const WHATSAPP_ADMIN = "250780382909";
+
+        let memberProfile = null, isFirebaseAdmin = false;
+        let allDocs = [], currentCategory = 'All', currentSort = 'recent';
+        const NEW_DAYS = 5;
+
+        function getVisitorId() {
+            let id = localStorage.getItem('userEmail');
+            if (!id) {
+                id = localStorage.getItem('baho_visitor_id');
+                if (!id) { id = 'guest_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('baho_visitor_id', id); }
+            }
+            return id;
+        }
+        function getReadLater() { return JSON.parse(localStorage.getItem('baho_library_saved') || '[]'); }
+        function setReadLater(list) { localStorage.setItem('baho_library_saved', JSON.stringify(list)); }
+        function getContinueReading() { return JSON.parse(localStorage.getItem('baho_continue_reading') || '[]'); }
+
+        // ---------- PAGE-LEVEL MEMBERSHIP GATE ----------
+        function getAccessState() {
+            if (!memberProfile) return 'guest';
+            if (memberProfile.status !== 'approved') return 'pending';
+            if (!memberProfile.requirementSubmitted || !memberProfile.donationCompleted) return 'incomplete';
+            return 'unlocked';
+        }
+
+        function applyGate() {
+            const state = getAccessState();
+            const overlay = document.getElementById('gate-overlay');
+            const content = document.getElementById('page-content');
+            const title = document.getElementById('gate-title');
+            const text = document.getElementById('gate-text');
+            const btn = document.getElementById('gate-primary-btn');
+            const savedEmail = localStorage.getItem('userEmail');
+            const waText = encodeURIComponent(`Mwaramutse Admin, ndashaka gutanga requirement form yanjye. Email yanjye ni ${savedEmail || ''}`);
+
+            if (state === 'unlocked') {
+                overlay.classList.remove('show');
+                content.classList.remove('locked-section');
+                loadLibrary();
+                renderContinueReading();
+                return;
+            }
+
+            content.classList.add('locked-section');
+            overlay.classList.add('show');
+
+            if (state === 'guest') {
+                title.innerText = 'Members Only';
+                text.innerText = 'The Library needs an approved Baho Health Hub account.';
+                btn.innerText = 'Login / Register';
+                btn.onclick = () => window.location.href = 'quiz-reg.html';
+            } else if (state === 'pending') {
+                title.innerText = 'Pending Approval';
+                text.innerText = 'Your account is awaiting Admin approval.';
+                btn.innerText = 'Contact Admin on WhatsApp';
+                btn.onclick = () => window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${waText}`, '_blank');
+            } else {
+                title.innerText = 'Almost There';
+                text.innerText = "You're approved! Submit the requirement form and complete your donation to unlock.";
+                btn.innerText = 'Submit Requirement';
+                btn.onclick = () => window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${waText}`, '_blank');
+            }
+        }
+
+        const savedEmail = localStorage.getItem('userEmail');
+        if (savedEmail) {
+            onSnapshot(doc(db, MEMBERS_COLLECTION, savedEmail), (snap) => { memberProfile = snap.exists() ? snap.data() : null; applyGate(); });
+        } else { applyGate(); }
+
+        // Admin add/edit/delete stays Firebase-Auth-based (real enforcement),
+        // same pattern as Baho Studio and videos.html.
+        onAuthStateChanged(auth, (user) => {
+            isFirebaseAdmin = !!(user && user.email === ADMIN_EMAIL);
+            document.getElementById('admin-add-btn').classList.toggle('hidden', !isFirebaseAdmin);
+        });
+
+        function loadLibrary() {
+            onSnapshot(query(collection(db, "library"), orderBy("timestamp", "desc")), (snap) => {
+                allDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderLibrary();
+            });
+        }
+
+        window.setCategory = (cat, el) => {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+            el.classList.add('active');
+            renderLibrary();
+        };
+
+        window.setSort = (mode) => {
+            currentSort = mode;
+            document.querySelectorAll('.sort-tab').forEach(t => t.classList.toggle('active', t.dataset.sort === mode));
+            renderLibrary();
+        };
+
+        function sortDocs(list) {
+            return list.slice().sort((a, b) => currentSort === 'views' ? (b.views || 0) - (a.views || 0) : (b.timestamp || 0) - (a.timestamp || 0));
+        }
+
+        window.renderLibrary = () => {
+            const search = (document.getElementById('searchInput').value || '').toLowerCase();
+            const readLater = getReadLater();
+            const visitorId = getVisitorId();
+
+            let filtered = allDocs.filter(d => (d.title || '').toLowerCase().includes(search));
+            if (currentCategory === 'Saved') filtered = filtered.filter(d => readLater.includes(d.id));
+            else if (currentCategory !== 'All') filtered = filtered.filter(d => d.category === currentCategory);
+            filtered = sortDocs(filtered);
+
+            const list = document.getElementById('library-list');
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="text-center py-20 text-slate-400 text-xs font-bold">NO RESOURCES FOUND</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(m => {
+                const hasLiked = m.likes && m.likes.includes(visitorId);
+                const isSaved = readLater.includes(m.id);
+                const isNew = m.timestamp && (Date.now() - m.timestamp) < NEW_DAYS * 24 * 60 * 60 * 1000;
+                return `
+                    <div class="module-card shadow-sm space-y-3">
+                        <div class="flex items-center justify-between" onclick="openDoc('${m.id}')" style="cursor:pointer">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-primary-50 text-primary-600 rounded-2xl flex items-center justify-center text-lg">
+                                    <i class="fas fa-file-pdf"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="text-[12px] font-extrabold text-slate-800 leading-tight uppercase">${m.title} ${isNew ? '<span class="new-badge">New</span>' : ''}</h3>
+                                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-primary-50 text-primary-600">${m.category || 'General'}</span>
+                                    <span class="text-[9px] text-slate-400 ms-2"><i class="fas fa-eye"></i> ${m.views || 0}</span>
+                                </div>
+                            </div>
+                            <i class="fas fa-chevron-right text-slate-300 text-xs"></i>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-3 border-t border-slate-50">
+                            <button onclick="toggleLike(event, '${m.id}', ${hasLiked ? 'true' : 'false'})" class="text-[10px] font-bold flex items-center ${hasLiked ? 'text-rose-500' : 'text-slate-400'}">
+                                <i class="${hasLiked ? 'fas' : 'far'} fa-heart mr-1"></i> ${m.likes ? m.likes.length : 0}
+                            </button>
+                            <div class="flex items-center gap-3">
+                                <button onclick="toggleReadLater(event, '${m.id}')" class="text-[10px] font-bold ${isSaved ? 'text-amber-500' : 'text-slate-400'}"><i class="${isSaved ? 'fas' : 'far'} fa-bookmark"></i></button>
+                                <button onclick="shareContent(event, '${(m.title || '').replace(/'/g, "\\'")}', '${m.id}')" class="text-slate-400 text-[10px]"><i class="fas fa-share-alt"></i></button>
+                                ${isFirebaseAdmin ? `<button onclick="deleteDocItem(event, '${m.id}')" class="text-rose-400 text-[10px] font-bold">DELETE</button>` : ''}
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        };
+
+        // ---------- OPEN / READ-LATER / CONTINUE READING ----------
+        window.openDoc = async (id) => {
+            const snap = await getDoc(doc(db, "library", id));
+            if (!snap.exists()) return;
+            const m = snap.data();
+            openViewer(m.title, m.link, id, m.category);
+            updateDoc(doc(db, "library", id), { views: increment(1) }).catch(() => {});
+            addToContinueReading(id, m.title);
+        };
+
+        function addToContinueReading(id, title) {
+            let list = getContinueReading().filter(c => c.id !== id);
+            list.unshift({ id, title });
+            localStorage.setItem('baho_continue_reading', JSON.stringify(list.slice(0, 6)));
+            renderContinueReading();
+        }
+
+        function renderContinueReading() {
+            const list = getContinueReading();
+            const section = document.getElementById('continue-section');
+            if (!list.length) { section.classList.add('hidden'); return; }
+            section.classList.remove('hidden');
+            document.getElementById('continue-strip').innerHTML = list.map(c => `
+                <div class="continue-card" onclick="openDoc('${c.id}')">
+                    <i class="fas fa-file-pdf text-primary-600 mb-1"></i>
+                    <p class="text-[10px] font-bold text-slate-700 truncate">${c.title}</p>
+                </div>`).join('');
+        }
+
+        window.toggleReadLater = (e, id) => {
+            e.stopPropagation();
+            let list = getReadLater();
+            if (list.includes(id)) list = list.filter(x => x !== id); else list.push(id);
+            setReadLater(list);
+            renderLibrary();
+        };
+
+        let activeDocId = null;
+        window.openViewer = (title, link, id) => {
+            activeDocId = id;
+            document.getElementById('viewer-title').innerText = title;
+            let finalLink = link;
+            if (link.includes('docs.google.com')) finalLink = link.replace('/edit', '/preview').replace('/view', '/preview');
+            document.getElementById('viewer-iframe').src = finalLink;
+            document.getElementById('content-viewer').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeViewer = () => {
+            document.getElementById('content-viewer').style.display = 'none';
+            document.getElementById('viewer-iframe').src = "";
+            document.body.style.overflow = 'auto';
+            activeDocId = null;
+        };
+
+        window.shareViewerDoc = () => { if (activeDocId) shareContent(null, document.getElementById('viewer-title').innerText, activeDocId); };
+
+        window.shareContent = (e, title, id) => {
+            if (e) e.stopPropagation();
+            const url = `${location.origin}${location.pathname}?doc=${id}`;
+            if (navigator.share) navigator.share({ title, url }).catch(() => {});
+            else { navigator.clipboard?.writeText(url); Swal.fire('Link Copied', url, 'success'); }
+        };
+
+        // ---------- ADMIN: ADD / DELETE (Firebase Auth, real enforcement) ----------
+        window.saveModule = async () => {
+            const title = document.getElementById('m-title').value.trim();
+            const link = document.getElementById('m-link').value.trim();
+            const category = document.getElementById('m-category').value;
+
+            if (!title || !link) return Swal.fire('Error', 'Uzuza neza!', 'error');
+
+            const user = auth.currentUser;
+            await addDoc(collection(db, "library"), {
+                title, link, category,
+                authorId: user.uid,
+                authorEmail: user.email,
+                likes: [], views: 0,
+                timestamp: Date.now()
+            });
+
+            closeAdminModal();
+            Swal.fire('Saved', 'Resource added successfully', 'success');
+        };
+
+        window.toggleLike = async (e, id, hasLiked) => {
+            e.stopPropagation();
+            const visitorId = getVisitorId();
+            await updateDoc(doc(db, "library", id), { likes: hasLiked ? arrayRemove(visitorId) : arrayUnion(visitorId) });
+        };
+
+        window.deleteDocItem = async (e, id) => {
+            e.stopPropagation();
+            const res = await Swal.fire({ title: 'Are you sure?', text: "Iri somo rirasibwa burundu!", icon: 'warning', showCancelButton: true });
+            if (res.isConfirmed) await deleteDoc(doc(db, "library", id));
+        };
+
+        window.openAdminModal = () => document.getElementById('admin-modal').classList.remove('hidden');
+        window.closeAdminModal = () => document.getElementById('admin-modal').classList.add('hidden');
+    </script>
+</body>
+</html>
