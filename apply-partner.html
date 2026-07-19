@@ -6,7 +6,7 @@
     <title>Become a Partner | Baho Health Hub</title>
 
     <link rel="icon" href="icons/icon-192.png" type="image/png">
-    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link class="apple-touch-icon" href="icons/icon-192.png">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -58,10 +58,6 @@
         .form-label { font-weight: 700; color: var(--text-dark); font-size: 0.95rem; margin-bottom: 6px; }
         .form-control-baho { border-radius: 14px; padding: 14px 16px; border: 1px solid #d1d9e6; background: #fafcff; font-size: 1rem; transition: all 0.3s; }
         .form-control-baho:focus { border-color: var(--baho-blue); box-shadow: 0 0 0 0.25rem rgba(0,98,255,0.15); background: white; }
-
-        .file-upload-wrapper { position: relative; overflow: hidden; display: inline-block; }
-        .file-upload-wrapper input[type=file] { font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; }
-        .btn-upload { background: var(--baho-blue); color: white; padding: 12px 24px; border-radius: 12px; cursor: pointer; font-weight: 600; }
 
         .btn-submit { background: linear-gradient(135deg, var(--baho-blue), var(--baho-blue-dark)); color: white; border: none; padding: 16px; border-radius: 16px; font-weight: 700; font-size: 1.1rem; width: 100%; margin-top: 25px; transition: all 0.3s; }
         .btn-submit:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,98,255,0.3); }
@@ -118,7 +114,7 @@
                                         <option value="Lab Technician">Lab Technician</option>
                                         <option value="Other Professional">Other Medical Professional</option>
                                     </optgroup>
-                                    <optgroup label="ORGANIZATIONS / FACILITIES" id="opt-organization">
+                                    <optgroup label="ORGANIZATIONS / FACILITIES" id="opt-organization" disabled>
                                         <option value="Clinic">Clinic / Polyclinic</option>
                                         <option value="Hospital">Hospital / Medical Center</option>
                                         <option value="Pharmacy">Pharmacy / Drug Shop</option>
@@ -139,15 +135,10 @@
                                 <input type="text" id="licenseNo" class="form-control-baho form-control" placeholder="e.g. RMC/2025/12345" required>
                             </div>
 
+                            <!-- BIHINDUTSE: Hakuyeho File Upload hajyamo National ID / Registration Number -->
                             <div class="col-md-6">
-                                <label class="form-label">Upload License/ID Photo (PDF/JPG)</label>
-                                <div class="file-upload-wrapper w-100">
-                                    <button type="button" class="btn btn-outline-primary w-100 btn-upload">
-                                        <i class="fas fa-upload me-2"></i> Choose File
-                                    </button>
-                                    <input type="file" id="licenseFile" accept=".jpg,.jpeg,.png,.pdf" required>
-                                </div>
-                                <small id="fileName" class="text-muted d-block mt-2"></small>
+                                <label class="form-label" id="label-nid">National ID Number</label>
+                                <input type="text" id="nationalId" class="form-control-baho form-control" placeholder="e.g. 11995XXXXXXXXXXXXXXXX" maxlength="16" required>
                             </div>
 
                             <div class="col-md-6">
@@ -194,7 +185,6 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
@@ -207,13 +197,6 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
-        const storage = getStorage(app);
-
-        // Applying is now a PUBLIC form — no Firebase Auth sign-in required.
-        // Admin reviews every submission (in the future admin-mentor.html) and,
-        // once approved, sets the applicant up with real Firebase Auth access
-        // for their Provider Dashboard — that account-creation step happens on
-        // Admin's side, not here.
 
         // Switch type — also filters the category dropdown to the relevant optgroup
         window.switchType = (type) => {
@@ -230,29 +213,36 @@
             document.getElementById('label-name').innerText = isIndividual ? "Full Name" : "Organization / Facility Name";
             document.getElementById('label-work').innerText = isIndividual ? "Workplace / Clinic" : "Physical Address / Location";
             document.getElementById('fullName').placeholder = isIndividual ? "e.g. Dr. Aime Rukundo" : "e.g. Baho Medical Center";
+            
+            // Guhindura label ya National ID bitewe n'icyo araitsemo
+            document.getElementById('label-nid').innerText = isIndividual ? "National ID Number" : "Company Registration Number (TIN)";
+            document.getElementById('nationalId').placeholder = isIndividual ? "e.g. 11995XXXXXXXXXXXXXXXX" : "e.g. 102345678";
+            if (isIndividual) {
+                document.getElementById('nationalId').setAttribute('maxlength', '16');
+            } else {
+                document.getElementById('nationalId').removeAttribute('maxlength');
+            }
         };
-
-        // File upload preview
-        document.getElementById('licenseFile').addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            document.getElementById('fileName').innerText = file ? file.name : "";
-        });
 
         // Form submission
         document.getElementById('partnerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
 
-            const file = document.getElementById('licenseFile').files[0];
-            if (!file) {
-                Swal.fire('Error', 'Please upload your license/ID photo.', 'error');
+            const nationalIdValue = document.getElementById('nationalId').value.trim();
+            const appTypeValue = document.getElementById('appType').value;
+
+            // Niba ari Umuntu (Individual), turebe ko ID ifite imibare 16 neza
+            if (appTypeValue === 'individual' && nationalIdValue.length !== 16) {
+                Swal.fire('Error', 'National ID must be exactly 16 digits.', 'error');
                 return;
             }
 
             const formData = {
-                appType: document.getElementById('appType').value,
+                appType: appTypeValue,
                 category: document.getElementById('appCategory').value,
                 fullName: document.getElementById('fullName').value.trim(),
                 licenseNo: document.getElementById('licenseNo').value.trim(),
+                nationalId: nationalIdValue, // BIHINDUTSE: Byoherezwa gutya nta storage ikoreshejwe
                 specialty: document.getElementById('specialty').value.trim(),
                 email: document.getElementById('workEmail').value.trim(),
                 phone: document.getElementById('workPhone').value.trim(),
@@ -263,7 +253,7 @@
                 reviewed: false
             };
 
-            if (!formData.category || !formData.fullName || !formData.licenseNo || !formData.specialty || !formData.email || !formData.phone || !formData.address) {
+            if (!formData.category || !formData.fullName || !formData.licenseNo || !formData.nationalId || !formData.specialty || !formData.email || !formData.phone || !formData.address) {
                 Swal.fire('Error', 'Please fill in all required fields.', 'error');
                 return;
             }
@@ -273,13 +263,7 @@
             Swal.fire({ title: 'Submitting...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
             try {
-                // Real upload to Firebase Storage (this used to just save the filename).
-                const safeName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
-                const storageRef = ref(storage, `partner_licenses/${Date.now()}_${safeName}`);
-                await uploadBytes(storageRef, file);
-                formData.licenseFileUrl = await getDownloadURL(storageRef);
-                formData.licenseFileName = file.name;
-
+                // Byoherezwa directly muri Firestore mu buryo bworoshye
                 await addDoc(collection(db, "partner_applications"), formData);
 
                 const waText = encodeURIComponent(`Mwaramutse Admin, natanze application yo kuba Partner kuri Baho Health Hub. Amazina: ${formData.fullName}, Email: ${formData.email}`);
