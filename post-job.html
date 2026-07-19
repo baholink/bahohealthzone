@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post/Edit Job | Baho-H-Zone</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root { --primary: #0062ff; --bg: #f0f4f8; --verified: #00c853; }
+        body { background-color: var(--bg); font-family: 'Inter', sans-serif; padding-bottom: 50px; margin: 0; }
+
+        .form-card { background: white; border-radius: 30px; padding: 30px; margin-top: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.08); }
+        .form-control, .form-select { border-radius: 12px; padding: 14px; border: 1.5px solid #eef2f6; margin-bottom: 18px; background: #f8fafc; font-size: 15px; }
+        .form-control:focus { background: white; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(0,98,255,0.1); }
+
+        .btn-post { background: var(--primary); color: white; border-radius: 18px; padding: 18px; width: 100%; border: none; font-weight: 800; font-size: 16px; margin-top: 10px; transition: 0.3s; }
+        .btn-post:disabled { opacity: .6; }
+
+        .label-custom { font-weight: 700; font-size: 11px; color: #64748b; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px; display: block; }
+        .section-title { border-left: 4px solid var(--primary); padding-left: 12px; margin-bottom: 20px; color: #1e293b; font-weight: 800; margin-top: 25px; }
+
+        .v-info { background: #e0f2fe; padding: 15px; border-radius: 15px; display: flex; align-items: center; margin-bottom: 20px; border: 1px solid #bae6fd; }
+        .v-info i { font-size: 24px; color: var(--primary); margin-right: 12px; }
+        .v-info small { color: #0369a1; font-weight: 600; line-height: 1.3; }
+        .method-box { background: #f1f5f9; border-radius: 15px; padding: 15px; margin-bottom: 20px; border: 1px dashed #cbd5e1; }
+
+        .gate-card { background: white; border-radius: 28px; padding: 40px 30px; max-width: 420px; margin: 60px auto; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.1); }
+
+        .applicant-item { background: #f8fafc; border-radius: 14px; padding: 12px 16px; margin-bottom: 8px; }
+        .my-job-item { background: white; border: 1px solid #eef2f6; border-radius: 16px; padding: 14px; margin-bottom: 10px; cursor: pointer; }
+        .my-job-item:hover { border-color: var(--primary); }
+    </style>
+</head>
+<body>
+    <div class="container" id="gate-container" style="display:none;">
+        <div class="gate-card">
+            <i class="fas fa-lock fa-2x text-primary mb-3"></i>
+            <h5 class="fw-bold mb-2" id="gate-title">Partners Only</h5>
+            <p class="text-muted small mb-4" id="gate-text">Posting jobs is limited to approved Baho Health Hub partners.</p>
+            <button class="btn btn-primary w-100 rounded-pill fw-bold mb-2" id="gate-btn">Login / Register</button>
+            <a href="jobs.html" class="text-muted small text-decoration-none">← Back to Jobs</a>
+        </div>
+    </div>
+
+    <div class="container" id="form-container" style="display:none;">
+        <div class="d-flex align-items-center mt-4 px-2">
+            <a href="jobs.html" class="text-dark bg-white rounded-circle shadow-sm p-2 me-3" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;text-decoration:none;"><i class="fas fa-chevron-left"></i></a>
+            <div>
+                <h4 class="mb-0 fw-bold" id="page-title">Post a Job</h4>
+                <p class="text-muted small mb-0">Fill in the details for the medical vacancy</p>
+            </div>
+        </div>
+
+        <div class="form-card mx-1">
+            <div id="v-status-box"></div>
+            <h6 class="section-title" style="margin-top:0;">1. Basic Info</h6>
+
+            <label class="label-custom">Job Title *</label>
+            <input type="text" id="job-title" class="form-control" placeholder="e.g. Registered Nurse" required>
+            <label class="label-custom">Hospital / Organization *</label>
+            <input type="text" id="hospital-name" class="form-control" placeholder="e.g. King Faisal Hospital" required>
+            <div class="row">
+                <div class="col-6">
+                    <label class="label-custom">Location</label>
+                    <input type="text" id="location" class="form-control" placeholder="e.g. Kigali">
+                </div>
+                <div class="col-6">
+                    <label class="label-custom">Job Type</label>
+                    <select id="job-type" class="form-select">
+                        <option value="Full-time">Full-time</option>
+                        <option value="Part-time">Part-time</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Internship">Internship</option>
+                        <option value="Volunteer">Volunteer</option>
+                    </select>
+                </div>
+            </div>
+
+            <h6 class="section-title">2. Application Method</h6>
+            <div class="method-box">
+                <label class="label-custom">Where should they apply? *</label>
+                <select id="app-method" class="form-select" onchange="toggleExternalLink()">
+                    <option value="baho">Apply via Baho App (Chat & Profile)</option>
+                    <option value="external">Apply via External Link (Website)</option>
+                    <option value="both">Both (Baho & Website)</option>
+                </select>
+                <div id="external-link-container" style="display: none; margin-top: 15px;">
+                    <label class="label-custom">Official Application Link *</label>
+                    <input type="url" id="external-link" class="form-control" placeholder="https://hospital.com/careers/job123" required>
+                </div>
+            </div>
+
+            <h6 class="section-title">3. Requirements & More</h6>
+            <div class="row">
+                <div class="col-6">
+                    <label class="label-custom">Salary (Optional)</label>
+                    <input type="text" id="salary" class="form-control" placeholder="e.g. 400k - 600k">
+                </div>
+                <div class="col-6">
+                    <label class="label-custom">Deadline</label>
+                    <input type="date" id="deadline" class="form-control">
+                </div>
+            </div>
+            <label class="label-custom">Experience Needed (Optional)</label>
+            <input type="text" id="experience" class="form-control" placeholder="e.g. 2+ Years">
+            <label class="label-custom">Logo or Hospital Image URL</label>
+            <input type="text" id="image-url" class="form-control" placeholder="Paste image link here...">
+            <label class="label-custom">Description & Responsibilities *</label>
+            <textarea id="description" class="form-control" rows="8" placeholder="List all duties, requirements, and benefits..." required></textarea>
+            <button class="btn-post" id="publish-btn">
+                <i class="fas fa-check-circle me-2"></i> <span id="btn-text">Publish Now</span>
+            </button>
+        </div>
+
+        <!-- My Postings & Applicants — only relevant once you've published something -->
+        <div class="form-card mx-1 mt-3" id="my-postings-card" style="display:none;">
+            <h6 class="section-title" style="margin-top:0;">My Job Postings & Applicants</h6>
+            <div id="my-postings-list"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, where, doc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const MEMBERS_COLLECTION = "quiz-profile";
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const editId = urlParams.get('edit');
+
+        let memberProfile = null, isFirebaseAdmin = false;
+        const savedEmail = localStorage.getItem('userEmail');
+
+        // ---------- ACCESS: approved quiz-profile partner, or Admin ----------
+        function canPost() {
+            return isFirebaseAdmin || !!(memberProfile && memberProfile.status === 'approved' && memberProfile.role === 'partner');
+        }
+
+        function applyGate() {
+            const gate = document.getElementById('gate-container');
+            const form = document.getElementById('form-container');
+
+            if (canPost()) {
+                gate.style.display = 'none';
+                form.style.display = 'block';
+                showVerifiedStatus();
+                if (editId) prepareEditMode(editId);
+                loadMyPostings();
+                return;
+            }
+
+            gate.style.display = 'block';
+            form.style.display = 'none';
+            const title = document.getElementById('gate-title');
+            const text = document.getElementById('gate-text');
+            const btn = document.getElementById('gate-btn');
+
+            if (!savedEmail) {
+                title.innerText = 'Partners Only';
+                text.innerText = 'Posting jobs is limited to approved Baho Health Hub partners.';
+                btn.innerText = 'Login / Register';
+                btn.onclick = () => window.location.href = 'quiz-reg.html';
+            } else if (!memberProfile || memberProfile.role !== 'partner') {
+                title.innerText = 'Partners Only';
+                text.innerText = "Your account isn't registered as a partner yet.";
+                btn.innerText = 'Apply to Become a Partner';
+                btn.onclick = () => window.location.href = 'apply-partner.html';
+            } else {
+                title.innerText = 'Pending Approval';
+                text.innerText = 'Your partner account is awaiting Admin approval.';
+                btn.innerText = 'Contact Admin on WhatsApp';
+                btn.onclick = () => window.open('https://wa.me/250780382909', '_blank');
+            }
+        }
+
+        if (savedEmail) {
+            onSnapshot(doc(db, MEMBERS_COLLECTION, savedEmail), (snap) => { memberProfile = snap.exists() ? snap.data() : null; applyGate(); });
+        } else { applyGate(); }
+
+        onAuthStateChanged(auth, (user) => {
+            isFirebaseAdmin = !!(user && user.email === ADMIN_EMAIL);
+            applyGate();
+        });
+
+        function showVerifiedStatus() {
+            const box = document.getElementById('v-status-box');
+            box.innerHTML = `
+                <div class="v-info" style="background: #ecfdf5; border-color: #a7f3d0;">
+                    <i class="fas fa-check-circle" style="color: #059669;"></i>
+                    <small style="color: #065f46;">${isFirebaseAdmin ? "You're posting as Admin." : "You're an approved partner."} This post will be marked as <b>OFFICIAL</b>.</small>
+                </div>`;
+        }
+
+        window.toggleExternalLink = () => {
+            const method = document.getElementById('app-method').value;
+            document.getElementById('external-link-container').style.display = (method === 'external' || method === 'both') ? 'block' : 'none';
+        };
+
+        async function prepareEditMode(id) {
+            document.getElementById('page-title').innerText = "Update Job Post";
+            document.getElementById('btn-text').innerText = "Save Changes";
+            const snap = await getDoc(doc(db, "jobs", id));
+            if (snap.exists()) {
+                const d = snap.data();
+                document.getElementById('job-title').value = d.title || '';
+                document.getElementById('hospital-name').value = d.hospitalName || '';
+                document.getElementById('location').value = d.location || '';
+                document.getElementById('job-type').value = d.type || 'Full-time';
+                document.getElementById('app-method').value = d.appMethod || 'baho';
+                document.getElementById('external-link').value = d.externalLink || '';
+                document.getElementById('salary').value = d.salary || '';
+                document.getElementById('deadline').value = d.deadline || '';
+                document.getElementById('experience').value = d.experience || '';
+                document.getElementById('image-url').value = d.imageUrl || '';
+                document.getElementById('description').value = d.description || '';
+                toggleExternalLink();
+            }
+        }
+
+        document.getElementById('publish-btn').onclick = async () => {
+            const btn = document.getElementById('publish-btn');
+            const jobData = {
+                title: document.getElementById('job-title').value.trim(),
+                hospitalName: document.getElementById('hospital-name').value.trim(),
+                location: document.getElementById('location').value.trim() || 'Rwanda',
+                type: document.getElementById('job-type').value,
+                appMethod: document.getElementById('app-method').value,
+                externalLink: document.getElementById('external-link').value.trim(),
+                salary: document.getElementById('salary').value.trim(),
+                deadline: document.getElementById('deadline').value,
+                experience: document.getElementById('experience').value.trim(),
+                imageUrl: document.getElementById('image-url').value.trim() || 'https://via.placeholder.com/150',
+                description: document.getElementById('description').value.trim(),
+                jobOwnerEmail: isFirebaseAdmin ? ADMIN_EMAIL : savedEmail,
+                isVerified: true, // only approved partners/Admin can reach this page at all
+                updatedAt: serverTimestamp()
+            };
+
+            if (!jobData.title || !jobData.hospitalName || !jobData.description) return Swal.fire('Error', 'Please fill required fields!', 'error');
+            if ((jobData.appMethod === 'external' || jobData.appMethod === 'both') && !jobData.externalLink) return Swal.fire('Error', 'Please provide the external application link when selecting External or Both.', 'error');
+
+            btn.disabled = true;
+            Swal.fire({ title: 'Publishing...', didOpen: () => Swal.showLoading() });
+            try {
+                if (editId) {
+                    await updateDoc(doc(db, "jobs", editId), jobData);
+                } else {
+                    jobData.createdAt = serverTimestamp();
+                    await addDoc(collection(db, "jobs"), jobData);
+                }
+                Swal.fire({ icon: 'success', title: 'Job Posted!', timer: 1500, showConfirmButton: false }).then(() => window.location.href = "jobs.html");
+            } catch (e) {
+                Swal.fire('Error', e.message, 'error');
+                btn.disabled = false;
+            }
+        };
+
+        // ---------- MY POSTINGS & APPLICANTS ----------
+        // Shows every job this partner owns, and who applied to each — reads
+        // from job_applications, which job-details.html (not built yet) would
+        // write to when someone applies "via Baho App".
+        function loadMyPostings() {
+            const ownerEmail = isFirebaseAdmin ? ADMIN_EMAIL : savedEmail;
+            if (!ownerEmail) return;
+
+            const q = query(collection(db, "jobs"), where("jobOwnerEmail", "==", ownerEmail));
+            onSnapshot(q, (snap) => {
+                const jobs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                const card = document.getElementById('my-postings-card');
+                const list = document.getElementById('my-postings-list');
+
+                if (!jobs.length) { card.style.display = 'none'; return; }
+                card.style.display = 'block';
+
+                list.innerHTML = jobs.map(j => `
+                    <div class="my-job-item" onclick="toggleApplicants('${j.id}')">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong class="small">${j.title}</strong>
+                            <span class="badge bg-primary-subtle text-primary" id="count-${j.id}">…</span>
+                        </div>
+                        <div id="applicants-${j.id}" class="mt-2" style="display:none;"></div>
+                    </div>`).join('');
+
+                jobs.forEach(j => watchApplicants(j.id));
+            });
+        }
+
+        function watchApplicants(jobId) {
+            const q = query(collection(db, "job_applications"), where("jobId", "==", jobId));
+            onSnapshot(q, (snap) => {
+                const countEl = document.getElementById(`count-${jobId}`);
+                if (countEl) countEl.innerText = `${snap.size} applicant${snap.size === 1 ? '' : 's'}`;
+                const container = document.getElementById(`applicants-${jobId}`);
+                if (!container) return;
+                container.innerHTML = snap.docs.map(d => {
+                    const a = d.data();
+                    return `<div class="applicant-item small">
+                        <strong>${a.applicantName || 'Applicant'}</strong> — ${a.applicantEmail || a.applicantPhone || ''}
+                        ${a.message ? `<div class="text-muted mt-1">${a.message}</div>` : ''}
+                    </div>`;
+                }).join('') || `<p class="small text-muted">No applicants yet.</p>`;
+            });
+        }
+
+        window.toggleApplicants = (jobId) => {
+            const el = document.getElementById(`applicants-${jobId}`);
+            if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        };
+    </script>
+</body>
+</html>
