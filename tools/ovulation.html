@@ -101,7 +101,7 @@
                 </div>
             </div>
             <div class="calendar-container" id="calendar-render">
-                </div>
+            </div>
         </div>
 
         <div class="dash-card">
@@ -110,63 +110,58 @@
         </div>
     </div>
 
-    [attachment_0](attachment)
+    <script>
+        let chartInstance = null;
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, setDoc, collection, query, orderBy, limit, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
-            authDomain: "baho-app-123.firebaseapp.com",
-            projectId: "baho-app-123",
-            storageBucket: "baho-app-123.firebasestorage.app",
-            messagingSenderId: "539661717588",
-            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-
-        let userUid = null;
-
-        onAuthStateChanged(auth, (user) => {
-            if (!user) { window.location.href="auth.html"; return; }
-            userUid = user.uid;
+        // Tangira usoma amakuru nabitswe muri browser
+        document.addEventListener('DOMContentLoaded', () => {
             loadUserCycleData();
         });
 
-        // 1. KUBARA NO KUBIKA (Firebase Integration)
-        window.calculateAndSave = async () => {
+        // 1. KUBARA NO KUBIKA (Kubika muri LocalStorage)
+        window.calculateAndSave = () => {
             const lDate = document.getElementById('lastDate').value;
             const cLen = parseInt(document.getElementById('cycleLen').value);
 
             if(!lDate) return Swal.fire('Error', 'Shyiramo itariki imihango yaherukiryeho', 'error');
 
-            const data = {
+            const currentData = {
                 lastDate: lDate,
-                cycleLength: cLen,
-                timestamp: serverTimestamp()
+                cycleLength: cLen
             };
 
-            await addDoc(collection(db, "profiles", userUid, "fertility_history"), data);
-            await setDoc(doc(db, "profiles", userUid, "current_cycle", "latest"), data);
+            // Bika ukwezi kw'imihango kwa ganda
+            localStorage.setItem('baho_current_cycle', JSON.stringify(currentData));
+
+            // Bika mu ruhererekane rw'amateka (history)
+            let history = JSON.parse(localStorage.getItem('baho_cycle_history') || '[]');
+            history.push({
+                lastDate: lDate,
+                cycleLength: cLen,
+                timestamp: new Date().toISOString()
+            });
+            localStorage.setItem('baho_cycle_history', JSON.stringify(history));
+
+            updateDashboard(lDate, cLen);
+            renderCalendar(lDate, cLen);
+            updateAIChance(cLen);
+            loadChartData();
             
             Swal.fire('Byakunze!', 'Amakuru yawe yabitswe neza.', 'success');
         };
 
         // 2. LOAD DATA & SYNC UI
         function loadUserCycleData() {
-            onSnapshot(doc(db, "profiles", userUid, "current_cycle", "latest"), (snap) => {
-                if (snap.exists()) {
-                    const data = snap.data();
-                    updateDashboard(data.lastDate, data.cycleLength);
-                    renderCalendar(data.lastDate, data.cycleLength);
-                    updateAIChance(data.cycleLength);
-                }
-            });
+            const savedCycle = localStorage.getItem('baho_current_cycle');
+            if (savedCycle) {
+                const data = JSON.parse(savedCycle);
+                document.getElementById('lastDate').value = data.lastDate;
+                document.getElementById('cycleLen').value = data.cycleLength;
+
+                updateDashboard(data.lastDate, data.cycleLength);
+                renderCalendar(data.lastDate, data.cycleLength);
+                updateAIChance(data.cycleLength);
+            }
             loadChartData();
         }
 
@@ -246,23 +241,26 @@
         }
 
         // 6. ANALYTICS CHART
-        async function loadChartData() {
-            const q = query(collection(db, "profiles", userUid, "fertility_history"), orderBy("timestamp", "desc"), limit(6));
-            const snap = await getDocs(q);
-            const cycles = [];
-            const dates = [];
-            snap.forEach(d => {
-                cycles.push(d.data().cycleLength);
-                dates.push(new Date(d.data().lastDate).toLocaleDateString());
-            });
+        function loadChartData() {
+            const history = JSON.parse(localStorage.getItem('baho_cycle_history') || '[]');
+            const recentHistory = history.slice(-6);
+            
+            const cycles = recentHistory.map(d => d.cycleLength);
+            const dates = recentHistory.map(d => new Date(d.lastDate).toLocaleDateString());
 
-            new Chart(document.getElementById('cycleChart'), {
+            const ctx = document.getElementById('cycleChart').getContext('2d');
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: dates.reverse(),
+                    labels: dates,
                     datasets: [{
                         label: 'Cycle Length',
-                        data: cycles.reverse(),
+                        data: cycles,
                         borderColor: '#ff477e',
                         tension: 0.4,
                         fill: true,
