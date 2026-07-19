@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Admin | Control Center</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        :root { --primary: #0062ff; --bg: #f4f6f9; }
+        body { background: var(--bg); font-family: system-ui, sans-serif; margin: 0; }
+        .sidebar { width: 230px; background: #0f172a; min-height: 100vh; position: fixed; top: 0; left: 0; z-index: 200; padding: 20px 0; }
+        .sidebar .brand { color: white; font-weight: 800; padding: 0 20px 20px; font-size: 15px; }
+        .sidebar a { display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #94a3b8; text-decoration: none; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .sidebar a.active, .sidebar a:hover { background: rgba(255,255,255,0.06); color: white; border-left: 3px solid var(--primary); }
+        .main-content { margin-left: 230px; padding: 24px; }
+        @media (max-width: 900px) { .sidebar { width: 70px; } .sidebar .brand, .sidebar a span { display: none; } .sidebar a { justify-content: center; } .main-content { margin-left: 70px; } }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+        .stat-card { border-radius: 16px; padding: 18px; color: white; }
+        .code-badge { font-family: monospace; font-weight: 700; letter-spacing: 1px; background: #eef2ff; color: #3730a3; padding: 3px 10px; border-radius: 6px; font-size: 0.85rem; }
+        .status-badge { font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 50px; text-transform: uppercase; }
+        .badge-pending { background: #fff3cd; color: #997404; }
+        .badge-approved { background: #d1e7dd; color: #0a5132; }
+        .badge-blocked { background: #f8d7da; color: #842029; }
+        .badge-partner { background: #e0e7ff; color: #3730a3; }
+        .action-btns .btn { font-size: 0.72rem; padding: 3px 8px; }
+        table td { vertical-align: middle; }
+        .countdown-ok { color: #198754; font-weight: 600; font-size: 0.78rem; }
+        .countdown-soon { color: #b45309; font-weight: 600; font-size: 0.78rem; }
+        .countdown-expired { color: #dc3545; font-weight: 700; font-size: 0.78rem; }
+    </style>
+</head>
+<body>
+
+    <!-- Admin Login -->
+    <div id="admin-login-modal" class="container mt-5" style="display:none; max-width: 400px;">
+        <div class="card p-4 shadow border-0 rounded-4">
+            <h4 class="fw-bold text-primary">Baho Admin Login</h4>
+            <input type="email" id="adminEmail" class="form-control mb-2" placeholder="Admin Email">
+            <input type="password" id="adminPass" class="form-control mb-2" placeholder="Password">
+            <button class="btn btn-primary w-100 fw-bold" onclick="loginAdmin()">Login</button>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="admin-content" style="display:none;">
+        <div class="sidebar">
+            <div class="brand"><i class="fas fa-shield-halved me-2"></i>BAHO ADMIN</div>
+            <a data-tab="dashboard" class="active" onclick="showTab('dashboard', this)"><i class="fas fa-chart-pie"></i><span>Dashboard</span></a>
+            <a data-tab="members" onclick="showTab('members', this)"><i class="fas fa-users"></i><span>Members</span></a>
+            <a data-tab="partners" onclick="showTab('partners', this)"><i class="fas fa-user-shield"></i><span>Partner Applications</span></a>
+            <a data-tab="quizzes" onclick="showTab('quizzes', this)"><i class="fas fa-pen"></i><span>Quiz Engine</span></a>
+            <a data-tab="jobs" onclick="showTab('jobs', this)"><i class="fas fa-briefcase"></i><span>Jobs</span></a>
+            <a data-tab="library" onclick="showTab('library', this)"><i class="fas fa-book"></i><span>Library</span></a>
+            <a data-tab="content" onclick="showTab('content', this)"><i class="fas fa-newspaper"></i><span>Content</span></a>
+            <a onclick="logout()"><i class="fas fa-power-off"></i><span>Logout</span></a>
+        </div>
+
+        <div class="main-content">
+
+            <!-- DASHBOARD -->
+            <div id="tab-dashboard" class="tab-panel active">
+                <h4 class="fw-bold mb-4">Overview</h4>
+                <div class="row g-3">
+                    <div class="col-6 col-md-3"><div class="stat-card" style="background:linear-gradient(135deg,#0062ff,#004ecc);"><small>Total Members</small><h3 class="fw-bold mb-0" id="stat-members">0</h3></div></div>
+                    <div class="col-6 col-md-3"><div class="stat-card" style="background:linear-gradient(135deg,#997404,#c99a1f);"><small>Pending Approvals</small><h3 class="fw-bold mb-0" id="stat-pending">0</h3></div></div>
+                    <div class="col-6 col-md-3"><div class="stat-card" style="background:linear-gradient(135deg,#3730a3,#4f46e5);"><small>Partners</small><h3 class="fw-bold mb-0" id="stat-partners">0</h3></div></div>
+                    <div class="col-6 col-md-3"><div class="stat-card" style="background:linear-gradient(135deg,#198754,#12693f);"><small>Pending Applications</small><h3 class="fw-bold mb-0" id="stat-app-pending">0</h3></div></div>
+                    <div class="col-6 col-md-3"><div class="stat-card" style="background:linear-gradient(135deg,#dc3545,#a01f2c);"><small>Jobs Posted</small><h3 class="fw-bold mb-0" id="stat-jobs">0</h3></div></div>
+                    <div class="col-6 col-md-3"><div class="stat-card" style="background:linear-gradient(135deg,#0ea5e9,#0369a1);"><small>Library Resources</small><h3 class="fw-bold mb-0" id="stat-library">0</h3></div></div>
+                    <div class="col-6 col-md-3"><div class="stat-card" style="background:linear-gradient(135deg,#7c3aed,#5b21b6);"><small>Quiz Sheets Live</small><h3 class="fw-bold mb-0" id="stat-sheets">0</h3></div></div>
+                </div>
+                <div class="alert alert-warning rounded-4 mt-4 small">
+                    <i class="fas fa-triangle-exclamation me-2"></i><strong>Visitor analytics (link clicks, minutes on site, live users by location) is not built yet</strong> — it needs a small tracking script added to every page plus a new collection to log visits. I can build that as a follow-up; ask me when you're ready.
+                </div>
+            </div>
+
+            <!-- MEMBERS -->
+            <div id="tab-members" class="tab-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <h4 class="fw-bold mb-0">Members (quiz-profile)</h4>
+                    <input type="text" id="memberSearch" class="form-control" style="max-width:260px;" placeholder="Search name or email..." oninput="renderMembers()">
+                </div>
+                <div class="card border-0 shadow-sm rounded-4 p-3">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light"><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Role</th><th>Code</th><th>Expiry</th><th>Req.</th><th>Donation</th><th>Actions</th></tr></thead>
+                            <tbody id="members-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PARTNER APPLICATIONS -->
+            <div id="tab-partners" class="tab-panel">
+                <h4 class="fw-bold mb-3">Partner Applications</h4>
+                <div id="partners-list" class="row g-3"></div>
+            </div>
+
+            <!-- QUIZ ENGINE -->
+            <div id="tab-quizzes" class="tab-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="fw-bold mb-0">Quiz Engine Links</h4>
+                    <button class="btn btn-primary btn-sm rounded-pill fw-bold" onclick="addQuizSheet()"><i class="fas fa-plus me-1"></i>Add Quiz Sheet</button>
+                </div>
+                <p class="text-muted small">These appear live in the "Live Exam Engine" dropdown on quiz-center.html.</p>
+                <div id="quizzes-list" class="list-group"></div>
+            </div>
+
+            <!-- JOBS -->
+            <div id="tab-jobs" class="tab-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="fw-bold mb-0">Jobs</h4>
+                    <button class="btn btn-primary btn-sm rounded-pill fw-bold" onclick="openJobModal()"><i class="fas fa-plus me-1"></i>Post Job</button>
+                </div>
+                <div id="jobs-list" class="row g-3"></div>
+            </div>
+
+            <!-- LIBRARY -->
+            <div id="tab-library" class="tab-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="fw-bold mb-0">Library Resources</h4>
+                    <button class="btn btn-primary btn-sm rounded-pill fw-bold" onclick="openLibraryModal()"><i class="fas fa-plus me-1"></i>Add Resource</button>
+                </div>
+                <div id="library-list" class="row g-3"></div>
+            </div>
+
+            <!-- CONTENT -->
+            <div id="tab-content" class="tab-panel">
+                <h4 class="fw-bold mb-3">Content</h4>
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
+                    <h6 class="fw-bold">Blog Posts</h6>
+                    <p class="text-muted small">Full editor with images, video embeds, PDFs, and formatting lives in Baho Studio.</p>
+                    <a href="add-post.html" class="btn btn-outline-primary btn-sm rounded-pill fw-bold">Open Baho Studio <i class="fas fa-arrow-up-right-from-square ms-1"></i></a>
+                </div>
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                    <h6 class="fw-bold">Trending Banner</h6>
+                    <p class="text-muted small">Shows on feed.html and details.html.</p>
+                    <div class="input-group">
+                        <input type="text" id="trendingInput" class="form-control" placeholder="Enter trending alert text...">
+                        <button class="btn btn-primary fw-bold" onclick="saveTrending()">Update</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, setDoc, getDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+        const WHATSAPP_ADMIN = "250780382909";
+        const ACCESS_DURATION_DAYS = 90;
+
+        let allMembers = [], allPartnerApps = [], allQuizSheets = [], allJobs = [], allLibrary = [];
+
+        // ---------- ADMIN AUTH ----------
+        onAuthStateChanged(auth, (user) => {
+            if (user && user.email === ADMIN_EMAIL) {
+                document.getElementById('admin-content').style.display = 'block';
+                document.getElementById('admin-login-modal').style.display = 'none';
+                loadAll();
+            } else {
+                document.getElementById('admin-content').style.display = 'none';
+                document.getElementById('admin-login-modal').style.display = 'block';
+            }
+        });
+
+        window.loginAdmin = async () => {
+            try { await signInWithEmailAndPassword(auth, document.getElementById('adminEmail').value, document.getElementById('adminPass').value); }
+            catch { Swal.fire('Error', 'Invalid admin credentials.', 'error'); }
+        };
+        window.logout = () => signOut(auth);
+
+        // ---------- TABS ----------
+        window.showTab = (tab, el) => {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+            if (el) el.classList.add('active');
+        };
+
+        function loadAll() {
+            onSnapshot(collection(db, "quiz-profile"), (snap) => {
+                allMembers = snap.docs.map(d => ({ email: d.id, ...d.data() }));
+                renderMembers();
+                updateStats();
+            });
+            onSnapshot(query(collection(db, "partner_applications"), orderBy("appliedAt", "desc")), (snap) => {
+                allPartnerApps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderPartners();
+                updateStats();
+            });
+            onSnapshot(collection(db, "quiz_sheets"), (snap) => {
+                allQuizSheets = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderQuizSheets();
+                updateStats();
+            });
+            onSnapshot(query(collection(db, "jobs"), orderBy("createdAt", "desc")), (snap) => {
+                allJobs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderJobs();
+                updateStats();
+            });
+            onSnapshot(collection(db, "library"), (snap) => {
+                allLibrary = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderLibrary();
+                updateStats();
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('stat-members').innerText = allMembers.length;
+            document.getElementById('stat-pending').innerText = allMembers.filter(m => m.status === 'pending').length;
+            document.getElementById('stat-partners').innerText = allMembers.filter(m => m.role === 'partner').length;
+            document.getElementById('stat-app-pending').innerText = allPartnerApps.filter(a => a.status === 'pending').length;
+            document.getElementById('stat-jobs').innerText = allJobs.length;
+            document.getElementById('stat-library').innerText = allLibrary.length;
+            document.getElementById('stat-sheets').innerText = allQuizSheets.length;
+        }
+
+        // ---------- HELPERS (shared) ----------
+        function genCode(len = 6) {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let c = ""; for (let i = 0; i < len; i++) c += chars[Math.floor(Math.random() * chars.length)];
+            return c;
+        }
+        function daysLeft(expiresAt) { if (!expiresAt) return null; return Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 86400000); }
+        function expiryBadge(expiresAt) {
+            if (!expiresAt) return '<span class="text-muted small">—</span>';
+            const d = daysLeft(expiresAt);
+            if (d <= 0) return '<span class="countdown-expired">Expired</span>';
+            if (d <= 7) return `<span class="countdown-soon">${d}d left</span>`;
+            return `<span class="countdown-ok">${d}d left</span>`;
+        }
+        function waLink(email, code) {
+            const text = encodeURIComponent(`Mwaramutse! Konti yawe kuri Baho Health Hub yemewe.\nEmail: ${email}\nAccess Code: ${code}\n\nInjira kuri quiz-reg.html ukoresheje email na code.`);
+            return `https://wa.me/?text=${text}`;
+        }
+        function emailLink(email, code) {
+            const subject = encodeURIComponent("Baho Health Hub — Your Access Code");
+            const body = encodeURIComponent(`Hello,\n\nYour account has been approved.\n\nEmail: ${email}\nAccess Code: ${code}\n\n— Baho Health Hub Admin`);
+            return `mailto:${email}?subject=${subject}&body=${body}`;
+        }
+
+        // ================= MEMBERS =================
+        window.renderMembers = () => {
+            const search = (document.getElementById('memberSearch')?.value || '').toLowerCase();
+            const filtered = allMembers.filter(m => (m.name || '').toLowerCase().includes(search) || m.email.toLowerCase().includes(search));
+            const tbody = document.getElementById('members-tbody');
+
+            tbody.innerHTML = filtered.map(m => {
+                const code = m.accessCode || '';
+                let actions = '';
+                if (m.status === 'pending') actions += `<button class="btn btn-success" onclick="approveMember('${m.email}')"><i class="fas fa-check"></i></button>`;
+                if (m.status === 'approved') {
+                    actions += `<button class="btn btn-outline-secondary" onclick="regenerateCode('${m.email}')"><i class="fas fa-rotate"></i></button>`;
+                    actions += `<button class="btn btn-outline-danger" onclick="blockMember('${m.email}')"><i class="fas fa-ban"></i></button>`;
+                }
+                if (m.status === 'blocked') actions += `<button class="btn btn-success" onclick="approveMember('${m.email}')"><i class="fas fa-unlock"></i></button>`;
+                if (code) {
+                    actions += `<button class="btn btn-outline-success" onclick="shareWA('${m.email}','${code}')"><i class="fab fa-whatsapp"></i></button>`;
+                    actions += `<button class="btn btn-outline-primary" onclick="shareEmailBtn('${m.email}','${code}')"><i class="fas fa-envelope"></i></button>`;
+                }
+                actions += `<button class="btn btn-outline-dark" onclick="editMember('${m.email}')" title="Edit details"><i class="fas fa-user-edit"></i></button>`;
+                actions += m.role === 'partner'
+                    ? `<button class="btn btn-outline-secondary" onclick="setRole('${m.email}','student')" title="Revert to student">Student</button>`
+                    : `<button class="btn btn-outline-secondary" onclick="setRole('${m.email}','partner')" title="Promote to partner">Partner</button>`;
+                actions += `<button class="btn btn-outline-dark" onclick="deleteMember('${m.email}')"><i class="fas fa-trash"></i></button>`;
+
+                return `<tr>
+                    <td>${m.name || '—'}</td>
+                    <td class="small">${m.email}</td>
+                    <td class="small">${m.phone || '—'}</td>
+                    <td><span class="status-badge badge-${m.status || 'pending'}">${m.status || 'pending'}</span></td>
+                    <td>${m.role === 'partner' ? '<span class="status-badge badge-partner">Partner</span>' : '<span class="text-muted small">Student</span>'}</td>
+                    <td>${code ? `<span class="code-badge">${code}</span>` : '<span class="text-muted small">—</span>'}</td>
+                    <td>${m.status === 'approved' ? expiryBadge(m.expiresAt) : '<span class="text-muted small">—</span>'}</td>
+                    <td>${m.requirementSubmitted ? '✅' : '❌'} <button class="btn btn-sm btn-link p-0" onclick="toggleFlag('${m.email}','requirementSubmitted',${!m.requirementSubmitted})"><i class="fas fa-toggle-on"></i></button></td>
+                    <td>${m.donationCompleted ? '✅' : '❌'} <button class="btn btn-sm btn-link p-0" onclick="toggleFlag('${m.email}','donationCompleted',${!m.donationCompleted})"><i class="fas fa-toggle-on"></i></button></td>
+                    <td class="action-btns d-flex gap-1 flex-wrap">${actions}</td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="10" class="text-center text-muted py-4">No members yet.</td></tr>`;
+        };
+
+        window.approveMember = async (email) => {
+            const code = genCode();
+            const expiresAt = new Date(Date.now() + ACCESS_DURATION_DAYS * 86400000).toISOString();
+            await updateDoc(doc(db, "quiz-profile", email), { status: "approved", accessCode: code, approvedAt: new Date().toISOString(), expiresAt });
+            const r = await Swal.fire({ title: 'Approved!', html: `Code: <span class="code-badge">${code}</span>`, icon: 'success', showDenyButton: true, showCancelButton: true, confirmButtonText: 'WhatsApp', denyButtonText: 'Email', cancelButtonText: 'Close' });
+            if (r.isConfirmed) window.open(waLink(email, code), '_blank');
+            else if (r.isDenied) window.open(emailLink(email, code), '_blank');
+        };
+        window.regenerateCode = async (email) => {
+            const code = genCode();
+            const expiresAt = new Date(Date.now() + ACCESS_DURATION_DAYS * 86400000).toISOString();
+            await updateDoc(doc(db, "quiz-profile", email), { accessCode: code, expiresAt });
+            const r = await Swal.fire({ title: 'New Code', html: `<span class="code-badge">${code}</span>`, icon: 'success', showDenyButton: true, showCancelButton: true, confirmButtonText: 'WhatsApp', denyButtonText: 'Email', cancelButtonText: 'Close' });
+            if (r.isConfirmed) window.open(waLink(email, code), '_blank');
+            else if (r.isDenied) window.open(emailLink(email, code), '_blank');
+        };
+        window.blockMember = async (email) => {
+            const c = await Swal.fire({ title: 'Block this user?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Block' });
+            if (c.isConfirmed) { await updateDoc(doc(db, "quiz-profile", email), { status: "blocked", accessCode: "" }); }
+        };
+        window.deleteMember = async (email) => {
+            const c = await Swal.fire({ title: 'Delete this user?', text: 'Cannot be undone.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545' });
+            if (c.isConfirmed) await deleteDoc(doc(db, "quiz-profile", email));
+        };
+        window.toggleFlag = async (email, field, value) => { await updateDoc(doc(db, "quiz-profile", email), { [field]: value }); };
+        window.shareWA = (email, code) => window.open(waLink(email, code), '_blank');
+        window.shareEmailBtn = (email, code) => window.open(emailLink(email, code), '_blank');
+        window.setRole = async (email, role) => { await updateDoc(doc(db, "quiz-profile", email), { role }); };
+
+        window.editMember = async (email) => {
+            const m = allMembers.find(x => x.email === email);
+            const { value } = await Swal.fire({
+                title: 'Edit Member',
+                html: `<input id="e-name" class="swal2-input" placeholder="Full Name" value="${m.name || ''}">
+                       <input id="e-phone" class="swal2-input" placeholder="Phone" value="${m.phone || ''}">
+                       <input id="e-location" class="swal2-input" placeholder="Location" value="${m.location || ''}">
+                       <p class="small text-muted">Email is the account ID and can't be edited here.</p>`,
+                confirmButtonText: 'Save',
+                showCancelButton: true,
+                preConfirm: () => ({ name: document.getElementById('e-name').value.trim(), phone: document.getElementById('e-phone').value.trim(), location: document.getElementById('e-location').value.trim() })
+            });
+            if (value) await updateDoc(doc(db, "quiz-profile", email), value);
+        };
+
+        // ================= PARTNER APPLICATIONS =================
+        window.renderPartners = () => {
+            const container = document.getElementById('partners-list');
+            const pending = allPartnerApps.filter(a => a.status === 'pending');
+            container.innerHTML = pending.map(a => `
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="fw-bold mb-1">${a.fullName}</h6>
+                            <span class="status-badge badge-pending">${a.appType}</span>
+                        </div>
+                        <p class="small mb-1"><b>Category:</b> ${a.category} | <b>License:</b> ${a.licenseNo}</p>
+                        <p class="small mb-1"><b>Email:</b> ${a.email} | <b>Phone:</b> ${a.phone}</p>
+                        <p class="small mb-1"><b>Address:</b> ${a.address}</p>
+                        <p class="small text-muted mb-2">${a.description || 'No bio provided.'}</p>
+                        ${a.licenseFileUrl ? `<a href="${a.licenseFileUrl}" target="_blank" class="small text-primary d-block mb-2"><i class="fas fa-file me-1"></i>View License/ID</a>` : ''}
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-success btn-sm flex-fill fw-bold" onclick="approvePartner('${a.id}','${a.email}','${a.fullName.replace(/'/g, "\\'")}')">Approve & Create Account</button>
+                            <button class="btn btn-outline-danger btn-sm" onclick="rejectPartner('${a.id}')">Reject</button>
+                        </div>
+                    </div>
+                </div>`).join('') || `<p class="text-muted small">No pending applications.</p>`;
+        };
+
+        window.approvePartner = async (appId, email, name) => {
+            const code = genCode();
+            const expiresAt = new Date(Date.now() + ACCESS_DURATION_DAYS * 86400000).toISOString();
+            // Partners get an approved quiz-profile account with role:'partner'.
+            // requirement/donation flags don't apply to partners the way they do
+            // to students, so both are marked satisfied automatically.
+            await setDoc(doc(db, "quiz-profile", email), {
+                name, email, status: "approved", accessCode: code, role: "partner",
+                requirementSubmitted: true, donationCompleted: true,
+                approvedAt: new Date().toISOString(), expiresAt, createdAt: new Date().toISOString()
+            }, { merge: true });
+            await updateDoc(doc(db, "partner_applications", appId), { status: "approved" });
+
+            const r = await Swal.fire({ title: 'Partner Approved!', html: `Login code: <span class="code-badge">${code}</span>`, icon: 'success', showDenyButton: true, showCancelButton: true, confirmButtonText: 'WhatsApp', denyButtonText: 'Email', cancelButtonText: 'Close' });
+            if (r.isConfirmed) window.open(waLink(email, code), '_blank');
+            else if (r.isDenied) window.open(emailLink(email, code), '_blank');
+        };
+        window.rejectPartner = async (appId) => {
+            const c = await Swal.fire({ title: 'Reject application?', icon: 'warning', showCancelButton: true });
+            if (c.isConfirmed) await updateDoc(doc(db, "partner_applications", appId), { status: "rejected" });
+        };
+
+        // ================= QUIZ ENGINE LINKS =================
+        window.renderQuizSheets = () => {
+            document.getElementById('quizzes-list').innerHTML = allQuizSheets.map(s => `
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div><strong>${s.title}</strong><br><small class="text-muted text-truncate d-inline-block" style="max-width:400px;">${s.url}</small></div>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteQuizSheet('${s.id}')"><i class="fas fa-trash"></i></button>
+                </div>`).join('') || `<p class="text-muted small">No quiz sheets yet.</p>`;
+        };
+        window.addQuizSheet = async () => {
+            const { value } = await Swal.fire({
+                title: 'Add Quiz Sheet',
+                html: `<input id="qs-title" class="swal2-input" placeholder="e.g. NURSE LICENSE EXAM 2026">
+                       <input id="qs-url" class="swal2-input" placeholder="Published Google Sheet CSV link">`,
+                confirmButtonText: 'Add', showCancelButton: true,
+                preConfirm: () => ({ title: document.getElementById('qs-title').value.trim(), url: document.getElementById('qs-url').value.trim() })
+            });
+            if (value && value.title && value.url) await addDoc(collection(db, "quiz_sheets"), { ...value, createdAt: serverTimestamp() });
+        };
+        window.deleteQuizSheet = async (id) => { await deleteDoc(doc(db, "quiz_sheets", id)); };
+
+        // ================= JOBS =================
+        window.renderJobs = () => {
+            document.getElementById('jobs-list').innerHTML = allJobs.map(j => `
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 p-3">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="fw-bold mb-1">${j.title}</h6>
+                            ${j.isVerified ? '<span class="status-badge badge-approved">Official</span>' : ''}
+                        </div>
+                        <p class="small text-primary fw-bold mb-1">${j.hospitalName}</p>
+                        <p class="small text-muted mb-2">${j.location || ''} • ${j.type || ''} • ${j.salary || ''}</p>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-primary btn-sm" onclick="openJobModal('${j.id}')"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-outline-danger btn-sm" onclick="deleteJobItem('${j.id}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>`).join('') || `<p class="text-muted small">No jobs posted yet.</p>`;
+        };
+        window.openJobModal = async (editId) => {
+            const j = editId ? allJobs.find(x => x.id === editId) : {};
+            const { value } = await Swal.fire({
+                title: editId ? 'Edit Job' : 'Post Job',
+                html: `
+                    <input id="j-title" class="swal2-input" placeholder="Job Title" value="${j.title || ''}">
+                    <input id="j-hospital" class="swal2-input" placeholder="Hospital / Facility Name" value="${j.hospitalName || ''}">
+                    <input id="j-location" class="swal2-input" placeholder="Location" value="${j.location || ''}">
+                    <select id="j-type" class="swal2-input"><option ${j.type === 'Full-time' ? 'selected' : ''}>Full-time</option><option ${j.type === 'Part-time' ? 'selected' : ''}>Part-time</option><option ${j.type === 'Internship' ? 'selected' : ''}>Internship</option><option ${j.type === 'Volunteer' ? 'selected' : ''}>Volunteer</option></select>
+                    <input id="j-salary" class="swal2-input" placeholder="Salary (e.g. Negotiable)" value="${j.salary || ''}">
+                    <textarea id="j-desc" class="swal2-textarea" placeholder="Description">${j.description || ''}</textarea>
+                    <label class="d-block small text-start"><input type="checkbox" id="j-verified" ${j.isVerified ? 'checked' : ''}> Mark as Official</label>`,
+                confirmButtonText: 'Save', showCancelButton: true,
+                preConfirm: () => ({
+                    title: document.getElementById('j-title').value.trim(),
+                    hospitalName: document.getElementById('j-hospital').value.trim(),
+                    location: document.getElementById('j-location').value.trim(),
+                    type: document.getElementById('j-type').value,
+                    salary: document.getElementById('j-salary').value.trim(),
+                    description: document.getElementById('j-desc').value.trim(),
+                    isVerified: document.getElementById('j-verified').checked
+                })
+            });
+            if (!value || !value.title) return;
+            if (editId) await updateDoc(doc(db, "jobs", editId), value);
+            else await addDoc(collection(db, "jobs"), { ...value, jobOwnerEmail: ADMIN_EMAIL, createdAt: serverTimestamp() });
+        };
+        window.deleteJobItem = async (id) => {
+            const c = await Swal.fire({ title: 'Delete job?', icon: 'warning', showCancelButton: true });
+            if (c.isConfirmed) await deleteDoc(doc(db, "jobs", id));
+        };
+
+        // ================= LIBRARY =================
+        window.renderLibrary = () => {
+            document.getElementById('library-list').innerHTML = allLibrary.map(l => `
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 p-3">
+                        <h6 class="fw-bold mb-1">${l.title}</h6>
+                        <span class="status-badge badge-partner">${l.category || 'General'}</span>
+                        <div class="d-flex gap-2 mt-2">
+                            <a href="${l.link}" target="_blank" class="btn btn-outline-secondary btn-sm"><i class="fas fa-eye"></i></a>
+                            <button class="btn btn-outline-danger btn-sm" onclick="deleteLibraryItem('${l.id}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>`).join('') || `<p class="text-muted small">No resources yet.</p>`;
+        };
+        window.openLibraryModal = async () => {
+            const { value } = await Swal.fire({
+                title: 'Add Library Resource',
+                html: `<input id="l-title" class="swal2-input" placeholder="Title">
+                       <input id="l-link" class="swal2-input" placeholder="PDF Link">
+                       <select id="l-cat" class="swal2-input"><option>Nursing</option><option>Midwifery</option><option>Pharmacy</option><option>Ethics</option><option>Research</option><option>General</option></select>`,
+                confirmButtonText: 'Save', showCancelButton: true,
+                preConfirm: () => ({ title: document.getElementById('l-title').value.trim(), link: document.getElementById('l-link').value.trim(), category: document.getElementById('l-cat').value })
+            });
+            if (value && value.title && value.link) await addDoc(collection(db, "library"), { ...value, authorEmail: ADMIN_EMAIL, likes: [], views: 0, timestamp: Date.now() });
+        };
+        window.deleteLibraryItem = async (id) => {
+            const c = await Swal.fire({ title: 'Delete resource?', icon: 'warning', showCancelButton: true });
+            if (c.isConfirmed) await deleteDoc(doc(db, "library", id));
+        };
+
+        // ================= CONTENT: TRENDING BANNER =================
+        window.saveTrending = async () => {
+            const text = document.getElementById('trendingInput').value.trim();
+            if (!text) return;
+            await setDoc(doc(db, "settings", "trending"), { text, date: new Date() });
+            Swal.fire('Updated', 'Banner is live on feed.html and details.html', 'success');
+        };
+        (async () => {
+            try {
+                const snap = await getDoc(doc(db, "settings", "trending"));
+                if (snap.exists()) document.getElementById('trendingInput').value = snap.data().text;
+            } catch (e) {}
+        })();
+    </script>
+</body>
+</html>
