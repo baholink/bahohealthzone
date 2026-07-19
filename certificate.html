@@ -1,4 +1,4 @@
-here<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -14,7 +14,7 @@ here<!DOCTYPE html>
 
     <style>
         :root {
-            --primary: #2563eb;
+            --primary: #0062ff;
             --engine-dark: #0f172a;
             --engine-gold: #d97706;
             --border-light: #e2e8f0;
@@ -108,12 +108,12 @@ here<!DOCTYPE html>
         .participant-name {
             font-family: 'Inter', sans-serif;
             font-weight: 700;
-            font-size: 36px;
+            font-size: 34px;
             color: var(--engine-dark);
             border-bottom: 2px dashed #cbd5e1;
             display: inline-block;
-            padding-left: 30px;
-            padding-right: 30px;
+            padding-left: 20px;
+            padding-right: 20px;
             margin: 15px 0;
         }
 
@@ -173,7 +173,7 @@ here<!DOCTYPE html>
 
     <!-- ACTION CONTROLS BAR -->
     <div class="action-bar d-flex justify-content-between align-items-center">
-        <button class="btn btn-light border rounded-pill px-3 fw-bold btn-sm" onclick="location.href='dashboard.html'">
+        <button class="btn btn-light border rounded-pill px-3 fw-bold btn-sm" onclick="location.href='index.html'">
             <i class="fas fa-arrow-left me-1"></i> Dashboard
         </button>
         <button class="btn btn-primary rounded-pill px-4 fw-bold btn-sm shadow-sm" onclick="window.print()">
@@ -202,7 +202,7 @@ here<!DOCTYPE html>
 
             <!-- Recipient Metadata -->
             <p class="cert-to">This technical validation award is proudly presented to</p>
-            <h1 class="participant-name" id="certStudentName">Loading Name...</h1>
+            <h1 class="participant-name" id="certStudentName">Loading Operator...</h1>
 
             <!-- Reason & Specs -->
             <p class="cert-reason">
@@ -225,7 +225,7 @@ here<!DOCTYPE html>
                     <div class="mx-auto d-flex align-items-center justify-content-center" style="width: 75px; height: 75px; border-radius: 50%; border: 2px dashed var(--engine-gold); color: var(--engine-gold);">
                         <i class="fas fa-shield-alt fa-2x"></i>
                     </div>
-                    <small class="text-uppercase tracking-wider fw-bold muted" style="font-size: 9px; display:block; margin-top:5px; color: #94a3b8;">Verified System</small>
+                    <small class="text-uppercase tracking-wider fw-bold" style="font-size: 9px; display:block; margin-top:5px; color: #94a3b8;">Verified System</small>
                 </div>
                 <div class="col-4 text-center">
                     <div class="sig-block">
@@ -237,57 +237,60 @@ here<!DOCTYPE html>
         </div>
     </div>
 
-    <!-- Firebase / Dynamic Parameters Hook -->
+    <!-- Firebase / quiz-profile Fetching Logic -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-        // Your Firebase Configuration Setup
         const firebaseConfig = {
             apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
             authDomain: "bahohealthzone-6b910.firebaseapp.com",
             projectId: "bahohealthzone-6b910",
-            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
             messagingSenderId: "932152774042",
             appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
         };
 
         const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
         const db = getFirestore(app);
+        const MEMBERS_COLLECTION = "quiz-profile";
 
-        // Parse runtime URL query metrics (e.g., certificate.html?module=Internal%20Medicine)
+        // Parse routing URL query strings
         const urlParams = new URLSearchParams(window.location.search);
         const moduleNameParam = urlParams.get('module') || "Smart Health Simulator Core";
         document.getElementById('certModuleName').innerHTML = `<i class="fas fa-microchip me-1"></i> ${moduleNameParam.toUpperCase()} • VALIDATED`;
 
-        // Generate today's date dynamically
+        // Chrono Engine Date
         const today = new Date();
-        document.getElementById('certDate').innerText = today.toLocaleDateString('en-GB'); // Formats as DD/MM/YYYY
+        document.getElementById('certDate').innerText = today.toLocaleDateString('en-GB');
 
-        // Generate unique dynamic crypto validation ID
+        // Dynamic Crypto Token Verification
         const pseudoCryptoID = "BHH-" + Math.floor(100000 + Math.random() * 900000) + "-ENG";
         document.getElementById('certID').innerText = pseudoCryptoID;
 
-        // Populate User authentication metrics
-        onAuthStateChanged(auth, async (user) => {
-            if (user) {
+        // Fetch User profile directly from local email token using quiz-profile matrix
+        async function syncUserProfile() {
+            const userEmail = localStorage.getItem("userEmail");
+            
+            if (userEmail) {
                 try {
-                    const userDoc = await getDoc(doc(db, "users", user.uid));
-                    if (userDoc.exists() && userDoc.data().fullName) {
-                        document.getElementById('certStudentName').innerText = userDoc.data().fullName;
+                    const snap = await getDoc(doc(db, MEMBERS_COLLECTION, userEmail.trim().toLowerCase()));
+                    if (snap.exists() && snap.data().name) {
+                        document.getElementById('certStudentName').innerText = snap.data().name;
                     } else {
-                        document.getElementById('certStudentName').innerText = user.displayName || "Baho Health Operator";
+                        document.getElementById('certStudentName').innerText = "Baho Health Operator";
                     }
-                } catch(e) {
-                    document.getElementById('certStudentName').innerText = user.displayName || "Baho Health Operator";
+                } catch (err) {
+                    console.error("Matrix compilation failure:", err);
+                    document.getElementById('certStudentName').innerText = "Baho Health Operator";
                 }
             } else {
-                // If accessed globally without user context fallback
+                // Global fallback if no active login session found
                 document.getElementById('certStudentName').innerText = "Verified Global Achiever";
             }
-        });
+        }
+
+        syncUserProfile();
     </script>
 </body>
 </html>
