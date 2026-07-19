@@ -22,17 +22,32 @@
 
         body { background: var(--bg); font-family: 'Inter', sans-serif; padding-bottom: 100px; margin: 0; }
 
-        #google_translate_element { display: none; }
+        /* BYAKOSOWE: Google Translate widget isanzwe ishyirwa mu ruziga rwiza rwihinduranya */
+        #google_translate_element { display: none !important; }
+        .skiptranslate iframe, .goog-te-banner-frame { display: none !important; }
+        body { top: 0px !important; }
+
         .translate-wrapper {
             position: fixed; top: 20px; right: 20px; z-index: 3000;
-            background: white; padding: 5px 15px; border-radius: 50px;
+            background: white; padding: 6px 16px; border-radius: 50px;
             box-shadow: 0 5px 25px rgba(0,0,0,0.15); border: 2px solid var(--primary);
             display: flex; align-items: center; gap: 10px;
             animation: slideIn 0.5s ease-out;
         }
         @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
         .translate-wrapper i { color: var(--primary); font-size: 1.2rem; }
-        .goog-te-combo { border: none !important; font-weight: 600; font-size: 13px; background: transparent; outline: none; cursor: pointer; color: #444; }
+        
+        /* Dropdown nshya ikora neza kuri Kinyarwanda na Swahili */
+        .baho-lang-select {
+            border: none;
+            font-weight: 600;
+            font-size: 13px;
+            background: transparent;
+            outline: none;
+            cursor: pointer;
+            color: #444;
+            padding-right: 5px;
+        }
 
         .q-card { background: white; border-radius: 30px; padding: 30px; margin-top: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); border: none; position: relative; }
 
@@ -50,12 +65,10 @@
         .progress { height: 10px; border-radius: 10px; margin-bottom: 15px; background: #e2e8f0; }
         .score-pill { background: #f1f5f9; color: var(--primary); padding: 5px 15px; border-radius: 50px; font-weight: 800; }
 
-        /* Innovation: per-question timer ring */
         .timer-badge { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; padding: 5px 14px; border-radius: 50px; background: #f1f5f9; color: var(--primary); }
         .timer-badge.low { background: #fde8e8; color: var(--danger); animation: pulse-timer 1s infinite; }
         @keyframes pulse-timer { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
-        /* Review screen */
         .review-item { background: white; border-radius: 16px; padding: 16px; margin-bottom: 12px; border-left: 5px solid #e2e8f0; text-align: left; }
         .review-item.review-correct { border-left-color: var(--success); }
         .review-item.review-wrong { border-left-color: var(--danger); }
@@ -64,19 +77,16 @@
 </head>
 <body>
 
+<!-- BYAKOSOWE: Select element ikora neza ifatanije na cookie ya Google Translate -->
 <div class="translate-wrapper shadow">
     <i class="fas fa-language"></i>
+    <select class="baho-lang-select" id="bahoLanguageSelector" onchange="changeBahoLanguage(this.value)">
+        <option value="en">English</option>
+        <option value="rw">Kinyarwanda</option>
+        <option value="fr">Français</option>
+        <option value="sw">Kiswahili</option>
+    </select>
     <div id="google_translate_element"></div>
-    <script type="text/javascript">
-        function googleTranslateElementInit() {
-            new google.translate.TranslateElement({
-                pageLanguage: 'en', 
-                includedLanguages: 'en,rw,sw,fr', 
-                layout: google.translate.TranslateElement.InlineLayout.SIMPLE
-            }, 'google_translate_element');
-        }
-    </script>
-    <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </div>
 
 <div class="container mt-4" id="quiz-ui">
@@ -89,7 +99,7 @@
                 <span class="timer-badge" id="timer-badge"><i class="far fa-clock"></i> <span id="timer-value">60</span>s</span>
             </div>
 
-            <h4 id="question-text" class="fw-bold mb-4 notranslate_this">Fetching your questions...</h4>
+            <h4 id="question-text" class="fw-bold mb-4">Fetching your questions...</h4>
 
             <div id="options-container"></div>
 
@@ -107,6 +117,35 @@
     <button class="btn btn-primary rounded-pill px-4 fw-bold" id="next-btn">Next <i class="fas fa-chevron-right ms-2"></i></button>
     <button class="btn btn-success rounded-pill px-4 d-none fw-bold" id="submit-btn">Finish Result</button>
 </div>
+
+<!-- BYAKOSOWE: Script ihamagara Google Translate ikayinjiza mu buryo bugezweho -->
+<script type="text/javascript">
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'en',
+            layout: google.translate.TranslateElement.InlineLayout.HORIZONTAL,
+            autoDisplay: false
+        }, 'google_translate_element');
+        
+        // Kureba niba hari ururimi rwari rwasakaye mbere rukagirwa amahitamo (Sync dropdown with cookie)
+        const currentLang = document.cookie.match('(^|;)\\s*googtrans\\s*=\\s*([^;]+)');
+        if (currentLang) {
+            const langCode = currentLang[2].split('/').pop();
+            const selector = document.getElementById('bahoLanguageSelector');
+            if (selector) selector.value = langCode;
+        }
+    }
+
+    function changeBahoLanguage(langCode) {
+        // Guhindura ururimi dukoresheje inzira ya Cookie directly ituma n'iziri muri JS zihinduka
+        document.cookie = "googtrans=/en/" + langCode + "; path=/";
+        document.cookie = "googtrans=/en/" + langCode + "; domain=" + window.location.hostname + "; path=/";
+        
+        // Reloading page niyo yonyine ituma na ya magambo avanywe muri Google sheet yihindura mu rurimi rushya
+        window.location.reload();
+    }
+</script>
+<script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
@@ -136,11 +175,6 @@
     let timeLeft = TIME_PER_Q;
     let timerInterval = null;
 
-    // ---------- DEFENSE-IN-DEPTH ACCESS CHECK ----------
-    // The access guard (quiz_engine.html) already verifies quiz-profile status
-    // before sending someone here. This re-checks in case someone bookmarks or
-    // directly opens this URL, bypassing the guard — same "every gated page
-    // checks itself too" pattern used across the rest of the site.
     async function verifyAndStart() {
         const params = new URLSearchParams(window.location.search);
         sheetUrl = params.get('sheet');
@@ -197,7 +231,6 @@
         });
     }
 
-    // ---------- INNOVATION: RESUME PROGRESS ----------
     function checkForSavedProgress() {
         const raw = localStorage.getItem(progressKey);
         if (raw) {
@@ -234,7 +267,6 @@
         localStorage.setItem(progressKey, JSON.stringify({ currentIndex, userAnswers, score, total: questions.length }));
     }
 
-    // ---------- INNOVATION: PER-QUESTION TIMER ----------
     function startTimer() {
         clearInterval(timerInterval);
         timeLeft = TIME_PER_Q;
@@ -257,7 +289,7 @@
 
     function handleTimeout() {
         if (userAnswers[currentIndex] !== null) return;
-        userAnswers[currentIndex] = -1; // marks as unanswered/timed-out
+        userAnswers[currentIndex] = -1;
         const q = questions[currentIndex];
         const opts = document.querySelectorAll('.option-btn');
         opts.forEach(b => b.disabled = true);
@@ -374,7 +406,6 @@
             <div id="review-section" class="mt-4"></div>`;
     }
 
-    // ---------- INNOVATION: DETAILED ANSWER REVIEW ----------
     window.showReview = () => {
         const section = document.getElementById('review-section');
         section.innerHTML = questions.map((q, i) => {
