@@ -2,221 +2,664 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Baho Health Hub | Login / Register</title>
-
-    <meta name="robots" content="noindex, nofollow, noarchive">
-    <meta name="googlebot" content="noindex, nofollow">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>BahoHealthZone Chat</title>
     <link rel="icon" type="image/png" href="icons/icon-192.png">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
     <style>
         :root {
-            --primary: #0062ff;
-            --primary-dark: #004ecc;
-            --light-bg: #f8faff;
+            --green: #25D366;
+            --blue: #34B7F1;
+            --white: #ffffff;
+            --light-bg: #f5f5f5;
+            --chat-bg: #e5ddd5;
+            --sent-bg: #dcf8c6;
+            --received-bg: #ffffff;
+            --ai-bg: #e1f5fe;
+            --text-dark: #2c3e50;
+            --safe-bottom: env(safe-area-inset-bottom, 10px);
         }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            margin: 0; min-height: 100vh;
-            display: flex; align-items: center; justify-content: center;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             background: linear-gradient(135deg, #f0f4ff, #ffffff);
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            /* No scrolling on body – the app container handles its own height */
         }
-        .auth-card {
-            background: #ffffff;
-            border-radius: 24px; padding: 45px 35px;
-            width: 100%; max-width: 440px;
-            box-shadow: 0 15px 35px rgba(0, 98, 255, 0.08);
-            border: 1px solid #eef2f7;
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            height: 100vh;
+            height: 100dvh; /* dynamic viewport height for mobile browsers */
+            background: var(--white);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 30px rgba(0, 98, 255, 0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ---------- HEADER ---------- */
+        .header {
+            background: linear-gradient(90deg, var(--green), var(--blue));
+            color: white;
+            padding: 15px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .profile-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .profile-pic {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .profile-info {
+            min-width: 0;
+        }
+
+        .profile-info h3 {
+            font-size: 18px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .profile-info small {
+            font-size: 12px;
+            opacity: 0.9;
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-btns {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            backdrop-filter: blur(5px);
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        /* ---------- GREETING BANNER ---------- */
+        .greeting-banner {
+            background: var(--blue);
+            color: white;
             text-align: center;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            flex-shrink: 0;
         }
-        .logo-img { width: 80px; height: 80px; margin-bottom: 25px; border-radius: 20px; }
-        .auth-input {
-            border-radius: 12px; padding: 14px 16px;
-            border: 1.5px solid #e2e8f0; margin-bottom: 15px;
-            width: 100%; font-size: 15px; outline: none; transition: 0.2s;
+
+        /* ---------- MESSAGES AREA ---------- */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 12px;
+            background: var(--chat-bg);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            scroll-behavior: smooth;
         }
-        .auth-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(0,98,255,0.1); }
-        select.auth-input { background: white; }
-        .btn-main {
-            background: var(--primary); color: white; border: none;
-            border-radius: 12px; padding: 14px; width: 100%;
-            font-weight: 700; transition: 0.3s; margin-top: 10px;
+
+        .message-row {
+            display: flex;
+            max-width: 85%;
+            animation: fadeIn 0.2s ease;
         }
-        .btn-main:hover { background: var(--primary-dark); transform: translateY(-1px); }
-        .toggle-link { color: var(--primary); cursor: pointer; font-weight: 700; text-decoration: none; }
-        .row-2 { display: flex; gap: 10px; }
-        .row-2 .auth-input { flex: 1; }
-        .back-home { color: #94a3b8; font-size: 13px; text-decoration: none; font-weight: 600; }
-        .back-home:hover { color: var(--primary); }
+
+        .message-row.sent {
+            align-self: flex-end;
+            justify-content: flex-end;
+        }
+
+        .message-row.received {
+            align-self: flex-start;
+        }
+
+        .bubble {
+            padding: 10px 14px;
+            border-radius: 18px;
+            font-size: 15px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .sent .bubble {
+            background: var(--sent-bg);
+            border-top-right-radius: 4px;
+        }
+
+        .received .bubble {
+            background: var(--received-bg);
+            border-top-left-radius: 4px;
+        }
+
+        .ai-message .bubble {
+            background: var(--ai-bg);
+            border: 1px solid #81d4fa;
+            border-top-left-radius: 4px;
+        }
+
+        .sender-name {
+            font-weight: 700;
+            color: var(--green);
+            font-size: 13px;
+            margin-bottom: 2px;
+        }
+
+        .message-meta {
+            display: flex;
+            justify-content: flex-end;
+            font-size: 11px;
+            color: #667;
+            margin-top: 4px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ---------- INPUT AREA ---------- */
+        .input-area {
+            display: flex;
+            padding: 10px 12px;
+            padding-bottom: calc(10px + var(--safe-bottom));
+            background: #f0f0f0;
+            border-top: 1px solid #ddd;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            outline: none;
+            background: white;
+            box-shadow: inset 0 1px 4px rgba(0,0,0,0.05);
+        }
+
+        .send-btn {
+            width: 50px;
+            height: 50px;
+            background: var(--green);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 6px rgba(37, 211, 102, 0.3);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+            background: #1da851;
+        }
+
+        /* ---------- MODAL ---------- */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 28px 24px;
+            width: 90%;
+            max-width: 380px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .modal-content h2 {
+            color: var(--green);
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 12px 16px;
+            margin: 10px 0;
+            border: 1.5px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .modal-content input:focus {
+            border-color: var(--blue);
+        }
+
+        .modal-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-btns button {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        #saveProfile {
+            background: var(--green);
+            color: white;
+        }
+
+        #closeModal {
+            background: #ccc;
+        }
+
+        /* ---------- RESPONSIVE TWEAKS ---------- */
+        @media (min-width: 500px) {
+            .app-container {
+                border-radius: 20px;
+                height: 95vh;
+                height: 95dvh;
+                margin: 10px;
+                box-shadow: 0 0 40px rgba(0,0,0,0.15);
+            }
+        }
     </style>
 </head>
 <body>
-
-<div class="auth-card">
-    <a href="index.html" class="back-home d-inline-block mb-3"><i class="fas fa-arrow-left me-1"></i> Back to Home</a>
-    <img src="icons/icon-192.png" alt="Baho Logo" class="logo-img">
-
-    <h3 id="auth-title" class="fw-bold text-dark">Welcome Back</h3>
-    <p id="auth-subtitle" class="text-muted mb-4">Your health journey continues here.</p>
-
-    <div id="auth-form">
-        <!-- SIGN UP ONLY FIELDS -->
-        <div id="signup-fields" style="display:none;">
-            <input type="text" id="full-name" class="auth-input" placeholder="Full Name">
-            <div class="row-2">
-                <input type="tel" id="phone" class="auth-input" placeholder="Phone Number">
-                <input type="text" id="location" class="auth-input" placeholder="Location (District)">
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="profile-area">
+                <div class="profile-pic" id="profileInitials">👤</div>
+                <div class="profile-info">
+                    <h3 id="displayName">User</h3>
+                    <small id="userEmail">email</small>
+                </div>
             </div>
-            <select id="user-role" class="auth-input">
-                <option value="General User">General User</option>
-                <option value="Medical Student">Medical Student</option>
-                <option value="Health Professional">Health Professional</option>
-            </select>
+            <div class="header-btns">
+                <button class="icon-btn" id="settingsBtn" title="Settings"><i class="fas fa-cog"></i></button>
+                <button class="icon-btn" id="logoutBtn" title="Logout"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
         </div>
 
-        <input type="email" id="email" class="auth-input" placeholder="Email Address">
+        <!-- Greeting -->
+        <div class="greeting-banner" id="greetingBanner"></div>
 
-        <!-- LOGIN ONLY FIELD -->
-        <input type="text" id="access-code" class="auth-input" placeholder="Access Code">
+        <!-- Chat messages -->
+        <div class="chat-messages" id="chatMessages"></div>
 
-        <button class="btn-main" id="submit-btn">Sign In</button>
+        <!-- Input -->
+        <div class="input-area">
+            <input type="text" id="messageInput" placeholder="Type a message... ( @bot to ask AI )" />
+            <button class="send-btn" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+        </div>
     </div>
 
-    <div class="small text-muted mt-4">
-        <span id="toggle-text">Don't have an account?</span>
-        <span class="toggle-link ms-1" id="toggle-btn">Sign Up</span>
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <h2><i class="fas fa-user-edit"></i> Profile Settings</h2>
+            <input type="text" id="editName" placeholder="Your name" />
+            <input type="text" id="editPhone" placeholder="Phone number" />
+            <div class="modal-btns">
+                <button id="closeModal">Cancel</button>
+                <button id="saveProfile">Save</button>
+            </div>
+        </div>
     </div>
-</div>
 
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
-    const firebaseConfig = {
-        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-        authDomain: "bahohealthzone-6b910.firebaseapp.com",
-        projectId: "bahohealthzone-6b910",
-        storageBucket: "bahohealthzone-6b910.appspot.com",
-        messagingSenderId: "932152774042",
-        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
-    };
+    <script>
+        (function() {
+            // ---------- FIREBASE INIT ----------
+            const firebaseConfig = {
+                apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+                authDomain: "bahohealthzone-6b910.firebaseapp.com",
+                projectId: "bahohealthzone-6b910",
+                storageBucket: "bahohealthzone-6b910.appspot.com",
+                messagingSenderId: "932152774042",
+                appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+            };
+            firebase.initializeApp(firebaseConfig);
+            const db = firebase.firestore();
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const MEMBERS_COLLECTION = "quiz-profile"; // same unified collection used across the whole site
-    const WHATSAPP_ADMIN = "250780382909";
+            // ---------- SESSION CHECK ----------
+            const CURRENT_USER_EMAIL = localStorage.getItem('userEmail');
+            if (!CURRENT_USER_EMAIL) {
+                window.location.replace('quiz-reg.html');
+                return;
+            }
 
-    let isLogin = true;
+            // ---------- DOM ELEMENTS ----------
+            const chatMessages = document.getElementById('chatMessages');
+            const messageInput = document.getElementById('messageInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const settingsBtn = document.getElementById('settingsBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const settingsModal = document.getElementById('settingsModal');
+            const closeModal = document.getElementById('closeModal');
+            const saveProfileBtn = document.getElementById('saveProfile');
+            const editName = document.getElementById('editName');
+            const editPhone = document.getElementById('editPhone');
+            const displayNameEl = document.getElementById('displayName');
+            const userEmailEl = document.getElementById('userEmail');
+            const profileInitials = document.getElementById('profileInitials');
+            const greetingBanner = document.getElementById('greetingBanner');
 
-    // If already logged in, no need to be here
-    if (localStorage.getItem('userEmail')) {
-        window.location.replace('index.html');
-    }
+            let currentUserProfile = null;
 
-    // ---------- TOGGLE LOGIN / REGISTER ----------
-    document.getElementById('toggle-btn').onclick = () => {
-        isLogin = !isLogin;
-        document.getElementById('auth-title').textContent = isLogin ? "Welcome Back" : "Create Account";
-        document.getElementById('auth-subtitle').textContent = isLogin ? "Your health journey continues here." : "Join our medical community today.";
-        document.getElementById('signup-fields').style.display = isLogin ? 'none' : 'block';
-        document.getElementById('access-code').style.display = isLogin ? 'block' : 'none';
-        document.getElementById('submit-btn').textContent = isLogin ? "Sign In" : "Sign Up";
-        document.getElementById('toggle-text').textContent = isLogin ? "Don't have an account?" : "Already have an account?";
-        document.getElementById('toggle-btn').textContent = isLogin ? "Sign Up" : "Sign In";
-    };
+            // ---------- LOAD USER PROFILE ----------
+            async function loadProfile() {
+                try {
+                    const docRef = db.collection('quiz-profile').doc(CURRENT_USER_EMAIL);
+                    const docSnap = await docRef.get();
+                    if (docSnap.exists && docSnap.data().status === 'approved') {
+                        currentUserProfile = docSnap.data();
+                        currentUserProfile.email = CURRENT_USER_EMAIL;
+                        updateUIWithProfile();
+                    } else {
+                        // Fallback – account might have been removed/not approved
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Session Expired',
+                            text: 'Your account is no longer valid. Please log in again.',
+                        }).then(() => {
+                            localStorage.removeItem('userEmail');
+                            window.location.replace('quiz-reg.html');
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error loading profile:', error);
+                    Swal.fire('Error', 'Could not load your profile. Check connection.', 'error');
+                }
+            }
 
-    // ---------- EMAIL VALIDATION ----------
-    function isValidEmail(email) {
-        return email.includes('@') && email.includes('.') && email.indexOf('@') > 0;
-    }
+            function updateUIWithProfile() {
+                const name = currentUserProfile.name || 'User';
+                displayNameEl.textContent = name;
+                userEmailEl.textContent = CURRENT_USER_EMAIL;
+                profileInitials.textContent = name.charAt(0).toUpperCase();
+                greetingBanner.textContent = `👋 Welcome back, ${name}!`;
+                editName.value = name;
+                editPhone.value = currentUserProfile.phone || '';
+            }
 
-    // ---------- SIGN IN ----------
-    async function handleLogin() {
-        const email = document.getElementById('email').value.trim().toLowerCase();
-        const code = document.getElementById('access-code').value.trim();
+            // ---------- SETTINGS ----------
+            settingsBtn.addEventListener('click', () => {
+                settingsModal.style.display = 'flex';
+            });
 
-        if (!email) return Swal.fire("Required", "Please enter your email.", "warning");
-        if (!isValidEmail(email)) return Swal.fire("Invalid Email", "That doesn't look like a valid email address. Please check it — or Sign Up if you don't have an account yet.", "warning");
-        if (!code) return Swal.fire("Required", "Please enter your access code.", "warning");
+            closeModal.addEventListener('click', () => {
+                settingsModal.style.display = 'none';
+            });
 
-        const snap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
+            saveProfileBtn.addEventListener('click', async () => {
+                const newName = editName.value.trim();
+                const newPhone = editPhone.value.trim();
+                if (!newName) {
+                    Swal.fire('Required', 'Name cannot be empty.', 'warning');
+                    return;
+                }
+                try {
+                    await db.collection('quiz-profile').doc(CURRENT_USER_EMAIL).update({
+                        name: newName,
+                        phone: newPhone
+                    });
+                    currentUserProfile.name = newName;
+                    currentUserProfile.phone = newPhone;
+                    updateUIWithProfile();
+                    settingsModal.style.display = 'none';
+                    Swal.fire('Saved!', 'Your profile has been updated.', 'success');
+                } catch (err) {
+                    console.error(err);
+                    Swal.fire('Error', 'Update failed. Please try again.', 'error');
+                }
+            });
 
-        if (snap.exists() && snap.data().status === "approved" && snap.data().accessCode === code) {
-            localStorage.setItem("userEmail", email);
-            window.location.replace("index.html");
-        } else if (snap.exists() && snap.data().status !== "approved") {
-            Swal.fire('Still Pending', 'Your account has not been approved yet. Please wait for Admin or contact them on WhatsApp.', 'info');
-        } else if (!snap.exists()) {
-            Swal.fire({
-                title: "No Account Found",
-                text: "We couldn't find an account with that email. Would you like to register?",
-                icon: 'info',
-                showCancelButton: true,
-                confirmButtonText: 'Sign Up'
-            }).then(r => { if (r.isConfirmed) document.getElementById('toggle-btn').click(); });
-        } else {
-            Swal.fire('Error', 'Invalid email or access code. Check WhatsApp for updates.', 'error');
-        }
-    }
+            // ---------- LOGOUT ----------
+            logoutBtn.addEventListener('click', () => {
+                Swal.fire({
+                    title: 'Logout?',
+                    text: 'You will need your access code to re-enter.',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, logout'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        localStorage.removeItem('userEmail');
+                        window.location.replace('quiz-reg.html');
+                    }
+                });
+            });
 
-    // ---------- SIGN UP ----------
-    async function handleRegister() {
-        const name = document.getElementById('full-name').value.trim();
-        const phone = document.getElementById('phone').value.trim();
-        const location = document.getElementById('location').value.trim();
-        const userType = document.getElementById('user-role').value;
-        const email = document.getElementById('email').value.trim().toLowerCase();
+            // ---------- REAL‑TIME MESSAGES ----------
+            function listenMessages() {
+                db.collection('messages')
+                    .orderBy('timestamp', 'asc')
+                    .onSnapshot(snapshot => {
+                        chatMessages.innerHTML = '';
+                        snapshot.forEach(doc => {
+                            renderMessage(doc.data(), doc.id);
+                        });
+                        // Auto‑scroll to bottom
+                        chatMessages.scrollTop = chatMessages.scrollHeight;
+                    }, error => {
+                        console.error('Messages listener error:', error);
+                    });
+            }
 
-        if (!name) return Swal.fire("Required", "Please enter your full name.", "warning");
-        if (!email) return Swal.fire("Required", "Please enter your email.", "warning");
-        if (!isValidEmail(email)) return Swal.fire("Invalid Email", "Please enter a valid email address (it must contain an '@' and a domain, e.g. name@example.com) to register.", "warning");
-        if (!phone) return Swal.fire("Required", "Please enter your phone number.", "warning");
-        if (!location) return Swal.fire("Required", "Please enter your location.", "warning");
+            function renderMessage(msg, id) {
+                const isMine = msg.from === CURRENT_USER_EMAIL;
+                const isAI = msg.isAI === true;
 
-        const existing = await getDoc(doc(db, MEMBERS_COLLECTION, email));
-        if (existing.exists()) {
-            return Swal.fire({
-                title: "Account Already Exists",
-                text: "This email is already registered. Try logging in instead.",
-                icon: 'info',
-                showCancelButton: true,
-                confirmButtonText: 'Go to Login'
-            }).then(r => { if (r.isConfirmed) document.getElementById('toggle-btn').click(); });
-        }
+                const row = document.createElement('div');
+                row.className = `message-row ${isMine ? 'sent' : 'received'} ${isAI ? 'ai-message' : ''}`;
 
-        await setDoc(doc(db, MEMBERS_COLLECTION, email), {
-            name, email, phone, location, userType,
-            status: "pending",
-            accessCode: "",
-            requirementSubmitted: false,
-            donationCompleted: false,
-            createdAt: new Date().toISOString()
-        });
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
 
-        const waText = encodeURIComponent(`Hello Admin, I just registered on Baho Health Hub. My name is ${name}, email: ${email}, phone: ${phone}.`);
-        Swal.fire({
-            title: 'Registered!',
-            html: `Wait for Admin to approve your account.<br><br><a href="https://wa.me/${WHATSAPP_ADMIN}?text=${waText}" target="_blank" class="btn btn-success">Message Admin on WhatsApp</a>`,
-            icon: 'success'
-        }).then(() => {
-            isLogin = true;
-            document.getElementById('toggle-btn').click();
-        });
-    }
+                // Sender name for received messages (not AI)
+                if (!isMine && !isAI) {
+                    const nameSpan = document.createElement('div');
+                    nameSpan.className = 'sender-name';
+                    nameSpan.textContent = msg.fromName || msg.from;
+                    bubble.appendChild(nameSpan);
+                }
 
-    document.getElementById('submit-btn').onclick = () => {
-        if (isLogin) handleLogin(); else handleRegister();
-    };
+                const textDiv = document.createElement('div');
+                textDiv.textContent = msg.text;
+                bubble.appendChild(textDiv);
 
-    // Enter key submits
-    document.getElementById('auth-form').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('submit-btn').click(); }
-    });
-</script>
+                const meta = document.createElement('div');
+                meta.className = 'message-meta';
+                const time = msg.timestamp ? new Date(msg.timestamp.toDate()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                meta.textContent = time;
+                bubble.appendChild(meta);
+
+                row.appendChild(bubble);
+                chatMessages.appendChild(row);
+            }
+
+            // ---------- SEND MESSAGE ----------
+            async function sendMessage(text) {
+                if (!text.trim()) return;
+                const userName = currentUserProfile?.name || 'User';
+                try {
+                    await db.collection('messages').add({
+                        from: CURRENT_USER_EMAIL,
+                        fromName: userName,
+                        text: text.trim(),
+                        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                        isAI: false
+                    });
+                } catch (err) {
+                    console.error('Send error:', err);
+                    Swal.fire('Error', 'Message not sent. Please try again.', 'error');
+                }
+            }
+
+            sendBtn.addEventListener('click', () => {
+                const text = messageInput.value;
+                sendMessage(text);
+                messageInput.value = '';
+                // AI trigger
+                if (text.trim().toLowerCase().startsWith('@bot')) {
+                    handleAIQuery(text.trim());
+                }
+            });
+
+            messageInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    sendBtn.click();
+                }
+            });
+
+            // ---------- AI ASSISTANT ----------
+            async function handleAIQuery(fullText) {
+                const query = fullText.replace(/^@bot\s*/i, '').trim();
+                if (!query) {
+                    addAIMessage("Please type something after @bot. Example: @bot John");
+                    return;
+                }
+
+                addAIMessage("🔍 Searching profiles...");
+
+                try {
+                    const snapshot = await db.collection('quiz-profile')
+                        .where('status', '==', 'approved')
+                        .get();
+
+                    const profiles = [];
+                    snapshot.forEach(doc => {
+                        profiles.push({ id: doc.id, ...doc.data() });
+                    });
+
+                    const queryLower = query.toLowerCase();
+                    const results = profiles.filter(p =>
+                        (p.name && p.name.toLowerCase().includes(queryLower)) ||
+                        (p.email && p.email.toLowerCase().includes(queryLower)) ||
+                        (p.phone && p.phone.includes(query))
+                    );
+
+                    if (results.length === 0) {
+                        addAIMessage("❌ No approved profile matches your search. Try a different name, email or phone.");
+                    } else {
+                        let reply = "📋 **Profiles found:**\n";
+                        results.forEach((p, idx) => {
+                            reply += `${idx+1}. ${p.name || 'No name'} - 📧 ${p.email} - 📞 ${p.phone || 'N/A'}\n`;
+                        });
+                        addAIMessage(reply);
+                    }
+                } catch (err) {
+                    console.error('AI error:', err);
+                    addAIMessage("⚠️ AI assistant could not complete the search. Try again later.");
+                }
+            }
+
+            async function addAIMessage(text) {
+                try {
+                    await db.collection('messages').add({
+                        from: 'ai-bot',
+                        fromName: '🤖 AI Assistant',
+                        text: text,
+                        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                        isAI: true
+                    });
+                } catch (err) {
+                    console.error('AI message error:', err);
+                }
+            }
+
+            // ---------- START ----------
+            loadProfile().then(() => {
+                listenMessages();
+            });
+
+            // Close modal on background click
+            window.addEventListener('click', (e) => {
+                if (e.target === settingsModal) {
+                    settingsModal.style.display = 'none';
+                }
+            });
+        })();
+    </script>
+    <!-- SweetAlert2 for alerts (already used in quiz-reg) -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </body>
 </html>
