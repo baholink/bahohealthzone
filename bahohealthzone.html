@@ -1,390 +1,830 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BahoHealthZone Chat</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: #f5f5f5;
-      display: flex; justify-content: center; align-items: center;
-      height: 100vh; margin: 0;
-    }
-    .app-container {
-      width: 100%; max-width: 500px; height: 100vh;
-      background: white; display: flex; flex-direction: column;
-      box-shadow: 0 0 20px rgba(0,0,0,0.1);
-      overflow: hidden; position: relative;
-    }
-    /* Header */
-    .header {
-      background: linear-gradient(90deg, #25D366, #34B7F1);
-      color: white; padding: 15px 20px;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .profile-area {
-      display: flex; align-items: center; gap: 10px;
-    }
-    .profile-pic {
-      width: 45px; height: 45px; border-radius: 50%;
-      background: white; display: flex; align-items: center;
-      justify-content: center; font-size: 20px; color: #25D366;
-      font-weight: bold;
-    }
-    .profile-info h3 { font-size: 18px; }
-    .profile-info small { font-size: 12px; opacity: 0.9; }
-    .header-btns { display: flex; gap: 10px; }
-    .icon-btn {
-      background: rgba(255,255,255,0.2); border: none;
-      color: white; font-size: 20px; width: 40px; height: 40px;
-      border-radius: 50%; cursor: pointer; transition: 0.3s;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .icon-btn:hover { background: rgba(255,255,255,0.4); }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>BahoHealthZone Chat</title>
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --green: #25D366;
+            --blue: #34B7F1;
+            --white: #ffffff;
+            --light-bg: #f5f5f5;
+            --sidebar-bg: #ffffff;
+            --chat-bg: #e5ddd5;
+            --sent-bg: #dcf8c6;
+            --received-bg: #ffffff;
+            --ai-bg: #e1f5fe;
+            --text-dark: #2c3e50;
+            --safe-bottom: env(safe-area-inset-bottom, 10px);
+        }
 
-    /* Messages */
-    .chat-messages {
-      flex: 1; padding: 15px; overflow-y: auto;
-      background: #e5ddd5; display: flex; flex-direction: column;
-      gap: 10px;
-    }
-    .message-row {
-      display: flex; max-width: 80%;
-    }
-    .message-row.sent {
-      align-self: flex-end;
-      justify-content: flex-end;
-    }
-    .message-row.received {
-      align-self: flex-start;
-    }
-    .bubble {
-      padding: 10px 14px; border-radius: 18px;
-      font-size: 15px; line-height: 1.4;
-      word-wrap: break-word; position: relative;
-    }
-    .sent .bubble {
-      background: #dcf8c6; border-top-right-radius: 4px;
-    }
-    .received .bubble {
-      background: white; border-top-left-radius: 4px;
-    }
-    .ai-message .bubble {
-      background: #e1f5fe; border: 1px solid #81d4fa;
-      font-style: italic; border-top-left-radius: 4px;
-    }
-    .message-meta {
-      display: flex; justify-content: space-between;
-      font-size: 11px; color: #666; margin-top: 4px;
-    }
-    .sender-name { font-weight: bold; color: #25D366; font-size: 12px; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
 
-    /* Input area */
-    .input-area {
-      display: flex; padding: 10px; background: #f0f0f0;
-      border-top: 1px solid #ddd;
-    }
-    .input-area input {
-      flex: 1; padding: 12px 18px; border: none;
-      border-radius: 25px; font-size: 16px; outline: none;
-    }
-    .send-btn {
-      width: 50px; height: 50px; margin-left: 10px;
-      background: #25D366; border: none; border-radius: 50%;
-      color: white; font-size: 22px; cursor: pointer;
-      transition: 0.3s; display: flex; align-items: center;
-      justify-content: center;
-    }
-    .send-btn:hover { background: #1da851; }
+        body {
+            background: linear-gradient(135deg, #f0f4ff, #ffffff);
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
 
-    /* Settings modal */
-    .modal {
-      display: none; position: fixed; top: 0; left: 0;
-      width: 100%; height: 100%; background: rgba(0,0,0,0.4);
-      justify-content: center; align-items: center; z-index: 10;
-    }
-    .modal-content {
-      background: white; border-radius: 20px; padding: 30px;
-      width: 90%; max-width: 400px;
-    }
-    .modal-content h2 { color: #25D366; margin-bottom: 20px; }
-    .modal-content input {
-      width: 100%; padding: 12px; margin: 10px 0;
-      border: 1px solid #ddd; border-radius: 10px; font-size: 16px;
-    }
-    .modal-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
-    .modal-btns button {
-      padding: 10px 20px; border: none; border-radius: 8px;
-      cursor: pointer; font-weight: bold;
-    }
-    #saveProfile { background: #25D366; color: white; }
-    #closeModal { background: #ccc; }
+        .app {
+            width: 100%;
+            max-width: 1200px;
+            height: 100vh;
+            height: 100dvh;
+            background: var(--white);
+            display: flex;
+            box-shadow: 0 0 40px rgba(0, 98, 255, 0.1);
+            overflow: hidden;
+            border-radius: 0;
+        }
 
-    .greeting-banner {
-      background: #34B7F1; color: white; text-align: center;
-      padding: 10px; font-size: 14px; font-weight: 500;
-    }
-  </style>
+        @media (min-width: 768px) {
+            .app {
+                border-radius: 20px;
+                height: 95vh;
+                height: 95dvh;
+            }
+        }
+
+        /* ========== SIDEBAR ========== */
+        .sidebar {
+            width: 320px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease;
+            z-index: 10;
+        }
+
+        .sidebar-header {
+            background: linear-gradient(90deg, var(--green), var(--blue));
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .sidebar-header .logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            backdrop-filter: blur(5px);
+        }
+
+        .search-bar {
+            padding: 10px 15px;
+            background: #f8f8f8;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 25px;
+            background: #fff;
+            font-size: 0.9rem;
+            outline: none;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        }
+
+        .contacts {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .contact-item:hover {
+            background: #e8f5f2;
+        }
+
+        .contact-item.active {
+            background: #d4f0e8;
+            border-left: 4px solid var(--green);
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .avatar.user {
+            background: var(--blue);
+            color: white;
+        }
+
+        .avatar.ai {
+            background: var(--green);
+            color: white;
+        }
+
+        .contact-info {
+            min-width: 0;
+        }
+
+        .contact-name {
+            font-weight: 600;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .contact-email {
+            font-size: 0.8rem;
+            color: #888;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ========== CHAT AREA ========== */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--chat-bg);
+        }
+
+        .chat-header {
+            padding: 15px 20px;
+            background: linear-gradient(90deg, var(--green), var(--blue));
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-header .avatar {
+            width: 40px;
+            height: 40px;
+            font-size: 1rem;
+            margin-right: 0;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .message-row {
+            display: flex;
+            max-width: 75%;
+        }
+
+        .message-row.sent {
+            align-self: flex-end;
+        }
+
+        .message-row.received {
+            align-self: flex-start;
+        }
+
+        .bubble {
+            padding: 10px 15px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+            position: relative;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .sent .bubble {
+            background: var(--sent-bg);
+            border-bottom-right-radius: 4px;
+        }
+
+        .received .bubble {
+            background: var(--received-bg);
+            border-bottom-left-radius: 4px;
+        }
+
+        .ai-message .bubble {
+            background: var(--ai-bg);
+            border: 1px solid #81d4fa;
+            border-bottom-left-radius: 4px;
+        }
+
+        .sender-name {
+            font-weight: 700;
+            color: var(--green);
+            font-size: 0.8rem;
+            margin-bottom: 2px;
+        }
+
+        .timestamp {
+            font-size: 0.7rem;
+            color: #667;
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        .input-area {
+            padding: 12px 15px;
+            padding-bottom: calc(12px + var(--safe-bottom));
+            background: #f0f0f0;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            border-top: 1px solid #ddd;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1rem;
+            outline: none;
+            background: white;
+            box-shadow: inset 0 1px 4px rgba(0,0,0,0.05);
+        }
+
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            background: var(--green);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 6px rgba(37, 211, 102, 0.3);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+            background: #1da851;
+        }
+
+        .no-chat {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #888;
+            font-style: italic;
+            background: #f5f6fa;
+        }
+
+        /* ========== SETTINGS MODAL ========== */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .modal-content h2 {
+            color: var(--green);
+            margin-bottom: 20px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1.5px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .modal-content input:focus {
+            border-color: var(--blue);
+        }
+
+        .modal-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-btns button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        #saveProfile {
+            background: var(--green);
+            color: white;
+        }
+
+        #closeModal {
+            background: #ccc;
+        }
+
+        /* ========== HAMBURGER (mobile) ========== */
+        .hamburger {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        @media (max-width: 767px) {
+            .app {
+                max-width: 100%;
+                border-radius: 0;
+                height: 100vh;
+                height: 100dvh;
+            }
+            .sidebar {
+                position: absolute;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                transform: translateX(-100%);
+                width: 280px;
+                box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .hamburger {
+                display: block;
+                margin-right: 10px;
+            }
+            .chat-header {
+                padding-left: 15px;
+            }
+        }
+    </style>
 </head>
 <body>
-  <div class="app-container">
-    <!-- Header -->
-    <div class="header">
-      <div class="profile-area">
-        <div class="profile-pic" id="profileInitials">👤</div>
-        <div class="profile-info">
-          <h3 id="displayName">User</h3>
-          <small id="userEmail">email</small>
+    <div class="app">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>💬 BahoHealthZone</h2>
+                <button class="logout-btn" id="logoutBtn">Logout</button>
+            </div>
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="Search users...">
+            </div>
+            <div class="contacts" id="contactsList"></div>
         </div>
-      </div>
-      <div class="header-btns">
-        <button class="icon-btn" id="settingsBtn" title="Settings">⚙️</button>
-        <button class="icon-btn" id="logoutBtn" title="Logout">↩️</button>
-      </div>
-    </div>
 
-    <!-- Greeting -->
-    <div class="greeting-banner" id="greetingBanner"></div>
+        <!-- Main Chat -->
+        <div class="chat-area" id="chatArea">
+            <!-- Chat header (dynamic) -->
+            <div class="chat-header" id="chatHeader" style="display: none;">
+                <button class="hamburger" id="hamburgerBtn"><i class="fas fa-bars"></i></button>
+                <div class="avatar" id="chatAvatar"></div>
+                <div>
+                    <div style="font-weight:600;" id="chatName"></div>
+                    <div style="font-size:0.8rem; opacity:0.9;" id="chatEmail"></div>
+                </div>
+                <div style="flex:1;"></div>
+                <button class="logout-btn" id="settingsChatBtn" title="Profile Settings"><i class="fas fa-cog"></i></button>
+            </div>
 
-    <!-- Chat messages -->
-    <div class="chat-messages" id="chatMessages"></div>
+            <!-- Messages container -->
+            <div class="messages" id="messagesContainer" style="display: none;"></div>
 
-    <!-- Input -->
-    <div class="input-area">
-      <input type="text" id="messageInput" placeholder="Type a message... ( @bot to ask AI )" />
-      <button class="send-btn" id="sendBtn">➤</button>
-    </div>
-  </div>
+            <!-- No chat selected -->
+            <div class="no-chat" id="noChat">
+                <div style="text-align:center;">
+                    <i class="fas fa-comments" style="font-size:3rem; color:#ccc;"></i>
+                    <p style="margin-top:10px;">Select a contact to start chatting</p>
+                </div>
+            </div>
 
-  <!-- Settings modal -->
-  <div class="modal" id="settingsModal">
-    <div class="modal-content">
-      <h2>⚙️ Profile Settings</h2>
-      <input type="text" id="editName" placeholder="Your name" />
-      <input type="text" id="editPhone" placeholder="Phone number" />
-      <div class="modal-btns">
-        <button id="closeModal">Cancel</button>
-        <button id="saveProfile">Save</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Firebase SDK -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
-  <script>
-    // ---------- Initialization ----------
-    const firebaseConfig = {
-      apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-      authDomain: "bahohealthzone-6b910.firebaseapp.com",
-      projectId: "bahohealthzone-6b910",
-      storageBucket: "bahohealthzone-6b910.appspot.com",
-      messagingSenderId: "932152774042",
-      appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
-    };
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
-
-    const CURRENT_USER_EMAIL = localStorage.getItem('bahohealthzone_user');
-    if (!CURRENT_USER_EMAIL) {
-      window.location.href = 'quiz-reg.html';
-      throw new Error('Not logged in');
-    }
-
-    // UI elements
-    const chatMessages = document.getElementById('chatMessages');
-    const messageInput = document.getElementById('messageInput');
-    const sendBtn = document.getElementById('sendBtn');
-    const settingsBtn = document.getElementById('settingsBtn');
-    const logoutBtn = document.getElementById('logoutBtn');
-    const settingsModal = document.getElementById('settingsModal');
-    const closeModal = document.getElementById('closeModal');
-    const saveProfile = document.getElementById('saveProfile');
-    const editName = document.getElementById('editName');
-    const editPhone = document.getElementById('editPhone');
-    const displayNameEl = document.getElementById('displayName');
-    const userEmailEl = document.getElementById('userEmail');
-    const profileInitials = document.getElementById('profileInitials');
-    const greetingBanner = document.getElementById('greetingBanner');
-
-    let currentUserProfile = null;
-
-    // ---------- Load User Profile ----------
-    async function loadProfile() {
-      try {
-        const docSnap = await db.collection('quiz-profile').doc(CURRENT_USER_EMAIL).get();
-        if (docSnap.exists) {
-          currentUserProfile = docSnap.data();
-          currentUserProfile.email = CURRENT_USER_EMAIL;
-          displayNameEl.textContent = currentUserProfile.name || 'User';
-          userEmailEl.textContent = CURRENT_USER_EMAIL;
-          const initials = (currentUserProfile.name || 'U').charAt(0).toUpperCase();
-          profileInitials.textContent = initials;
-          greetingBanner.textContent = `👋 Welcome back, ${currentUserProfile.name || 'friend'}!`;
-          editName.value = currentUserProfile.name || '';
-          editPhone.value = currentUserProfile.phone || '';
-        } else {
-          // Fallback
-          displayNameEl.textContent = 'Guest';
-          userEmailEl.textContent = CURRENT_USER_EMAIL;
-          greetingBanner.textContent = `👋 Welcome!`;
-        }
-      } catch (err) {
-        console.error('Error loading profile:', err);
-      }
-    }
-
-    // ---------- Settings Modal ----------
-    settingsBtn.addEventListener('click', () => {
-      settingsModal.style.display = 'flex';
-    });
-    closeModal.addEventListener('click', () => {
-      settingsModal.style.display = 'none';
-    });
-    saveProfile.addEventListener('click', async () => {
-      const newName = editName.value.trim();
-      const newPhone = editPhone.value.trim();
-      if (!newName) return alert('Name is required.');
-      try {
-        await db.collection('quiz-profile').doc(CURRENT_USER_EMAIL).update({
-          name: newName,
-          phone: newPhone
-        });
-        displayNameEl.textContent = newName;
-        profileInitials.textContent = newName.charAt(0).toUpperCase();
-        currentUserProfile.name = newName;
-        currentUserProfile.phone = newPhone;
-        settingsModal.style.display = 'none';
-        greetingBanner.textContent = `👋 Welcome back, ${newName}!`;
-      } catch (err) {
-        console.error(err);
-        alert('Update failed. Check console.');
-      }
-    });
-
-    // ---------- Logout ----------
-    logoutBtn.addEventListener('click', () => {
-      localStorage.removeItem('bahohealthzone_user');
-      window.location.href = 'quiz-reg.html';
-    });
-
-    // ---------- Real‑time Messages ----------
-    function listenMessages() {
-      db.collection('messages')
-        .orderBy('timestamp', 'asc')
-        .onSnapshot(snapshot => {
-          chatMessages.innerHTML = '';
-          snapshot.forEach(doc => {
-            const msg = doc.data();
-            displayMessage(msg, doc.id);
-          });
-          chatMessages.scrollTop = chatMessages.scrollHeight;
-        });
-    }
-
-    function displayMessage(msg, id) {
-      const div = document.createElement('div');
-      const isMine = msg.from === CURRENT_USER_EMAIL;
-      const isAI = msg.isAI === true;
-
-      div.className = `message-row ${isMine ? 'sent' : 'received'} ${isAI ? 'ai-message' : ''}`;
-      div.innerHTML = `
-        <div class="bubble">
-          ${!isMine && !isAI ? `<div class="sender-name">${msg.fromName || msg.from}</div>` : ''}
-          <div>${msg.text}</div>
-          <div class="message-meta">
-            <span>${msg.timestamp ? new Date(msg.timestamp.toDate()).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : ''}</span>
-          </div>
+            <!-- Input area -->
+            <div class="input-area" id="inputArea" style="display: none;">
+                <input type="text" id="messageInput" placeholder="Type a message...">
+                <button class="send-btn" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+            </div>
         </div>
-      `;
-      chatMessages.appendChild(div);
-    }
+    </div>
 
-    // ---------- Send Message ----------
-    async function sendMessage(text) {
-      if (!text.trim()) return;
-      const userName = currentUserProfile?.name || 'User';
-      await db.collection('messages').add({
-        from: CURRENT_USER_EMAIL,
-        fromName: userName,
-        text: text.trim(),
-        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-        isAI: false
-      });
-    }
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <h2><i class="fas fa-user-edit"></i> Profile Settings</h2>
+            <input type="text" id="editName" placeholder="Your name">
+            <input type="text" id="editPhone" placeholder="Phone number">
+            <div class="modal-btns">
+                <button id="closeModal">Cancel</button>
+                <button id="saveProfile">Save</button>
+            </div>
+        </div>
+    </div>
 
-    sendBtn.addEventListener('click', () => {
-      const text = messageInput.value;
-      sendMessage(text);
-      messageInput.value = '';
-      // Check for AI command
-      if (text.trim().toLowerCase().startsWith('@bot')) {
-        handleAIQuery(text.trim());
-      }
-    });
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    messageInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        sendBtn.click();
-      }
-    });
+    <script>
+        (function() {
+            const firebaseConfig = {
+                apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+                authDomain: "bahohealthzone-6b910.firebaseapp.com",
+                projectId: "bahohealthzone-6b910",
+                storageBucket: "bahohealthzone-6b910.appspot.com",
+                messagingSenderId: "932152774042",
+                appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+            };
+            firebase.initializeApp(firebaseConfig);
+            const db = firebase.firestore();
 
-    // ---------- AI Assistant ----------
-    async function handleAIQuery(fullText) {
-      const query = fullText.replace(/^@bot\s*/i, '').trim();
-      if (!query) {
-        addAIMessage("Please ask something after @bot. Example: @bot John");
-        return;
-      }
+            const currentUserEmail = localStorage.getItem('userEmail');
+            if (!currentUserEmail) {
+                window.location.replace('quiz-reg.html');
+                return;
+            }
 
-      addAIMessage("🔍 Searching profiles...");
+            // ---------- DOM ----------
+            const sidebar = document.getElementById('sidebar');
+            const contactsList = document.getElementById('contactsList');
+            const searchInput = document.getElementById('searchInput');
+            const chatHeader = document.getElementById('chatHeader');
+            const messagesContainer = document.getElementById('messagesContainer');
+            const noChat = document.getElementById('noChat');
+            const inputArea = document.getElementById('inputArea');
+            const messageInput = document.getElementById('messageInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const hamburgerBtn = document.getElementById('hamburgerBtn');
+            const chatAvatar = document.getElementById('chatAvatar');
+            const chatName = document.getElementById('chatName');
+            const chatEmail = document.getElementById('chatEmail');
+            const settingsChatBtn = document.getElementById('settingsChatBtn');
+            const settingsModal = document.getElementById('settingsModal');
+            const closeModal = document.getElementById('closeModal');
+            const saveProfileBtn = document.getElementById('saveProfile');
+            const editName = document.getElementById('editName');
+            const editPhone = document.getElementById('editPhone');
+            const logoutBtn = document.getElementById('logoutBtn');
 
-      try {
-        const snapshot = await db.collection('quiz-profile').get();
-        const profiles = [];
-        snapshot.forEach(doc => {
-          profiles.push({ id: doc.id, ...doc.data() });
-        });
+            let allProfiles = [];
+            let currentChatPartner = null; // email of the person/AI we are chatting with
+            let currentUserProfile = null;
+            let messagesUnsubscribe = null;
 
-        const queryLower = query.toLowerCase();
-        // Search by name, email, phone
-        const results = profiles.filter(p =>
-          (p.name && p.name.toLowerCase().includes(queryLower)) ||
-          (p.email && p.email.toLowerCase().includes(queryLower)) ||
-          (p.phone && p.phone.includes(query))
-        );
+            // AI constant
+            const AI_EMAIL = 'ai-bot@bahohealthzone.com';
+            const AI_NAME = '🤖 AI Assistant';
 
-        if (results.length === 0) {
-          addAIMessage("❌ No matching profile found. Try a different name or email.");
-        } else {
-          let reply = "📋 **Profiles found:**\n";
-          results.forEach((p, idx) => {
-            reply += `${idx+1}. ${p.name || 'No name'} - 📧 ${p.email} - 📞 ${p.phone || 'N/A'}\n`;
-          });
-          addAIMessage(reply);
-        }
-      } catch (err) {
-        console.error(err);
-        addAIMessage("⚠️ AI error. Please try later.");
-      }
-    }
+            // ---------- LOAD USER PROFILE ----------
+            async function loadUserProfile() {
+                const docSnap = await db.collection('quiz-profile').doc(currentUserEmail).get();
+                if (docSnap.exists && docSnap.data().status === 'approved') {
+                    currentUserProfile = docSnap.data();
+                    currentUserProfile.email = currentUserEmail;
+                    editName.value = currentUserProfile.name || '';
+                    editPhone.value = currentUserProfile.phone || '';
+                } else {
+                    Swal.fire('Session Expired', 'Please log in again.', 'error').then(() => {
+                        localStorage.removeItem('userEmail');
+                        window.location.replace('quiz-reg.html');
+                    });
+                }
+            }
 
-    async function addAIMessage(text) {
-      await db.collection('messages').add({
-        from: 'ai-bot',
-        fromName: '🤖 AI Assistant',
-        text: text,
-        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-        isAI: true
-      });
-    }
+            // ---------- LOAD CONTACTS ----------
+            async function loadContacts() {
+                const snapshot = await db.collection('quiz-profile')
+                    .where('status', '==', 'approved')
+                    .get();
+                const profiles = [];
+                snapshot.forEach(doc => {
+                    if (doc.id !== currentUserEmail) {
+                        profiles.push({ email: doc.id, ...doc.data() });
+                    }
+                });
+                // AI first
+                allProfiles = [
+                    { email: AI_EMAIL, name: AI_NAME, isAI: true },
+                    ...profiles
+                ];
+                renderContacts(allProfiles);
+            }
 
-    // ---------- Start ----------
-    loadProfile();
-    listenMessages();
-  </script>
+            function renderContacts(list) {
+                contactsList.innerHTML = '';
+                list.forEach(contact => {
+                    const div = document.createElement('div');
+                    div.className = 'contact-item';
+                    if (currentChatPartner === contact.email) div.classList.add('active');
+                    div.onclick = () => openChat(contact);
+                    const initial = contact.isAI ? '🤖' : (contact.name || contact.email).charAt(0).toUpperCase();
+                    div.innerHTML = `
+                        <div class="avatar ${contact.isAI ? 'ai' : 'user'}">${initial}</div>
+                        <div class="contact-info">
+                            <div class="contact-name">${contact.name || 'Unknown'}</div>
+                            <div class="contact-email">${contact.email}</div>
+                        </div>
+                    `;
+                    contactsList.appendChild(div);
+                });
+            }
+
+            searchInput.addEventListener('input', () => {
+                const query = searchInput.value.toLowerCase();
+                const filtered = allProfiles.filter(c =>
+                    (c.name && c.name.toLowerCase().includes(query)) ||
+                    c.email.toLowerCase().includes(query)
+                );
+                renderContacts(filtered);
+            });
+
+            // ---------- OPEN CHAT ----------
+            function openChat(contact) {
+                currentChatPartner = contact.email;
+
+                // Update UI
+                noChat.style.display = 'none';
+                messagesContainer.style.display = 'flex';
+                inputArea.style.display = 'flex';
+                chatHeader.style.display = 'flex';
+
+                chatName.textContent = contact.name || contact.email;
+                chatEmail.textContent = contact.isAI ? 'AI Health Expert' : contact.email;
+                chatAvatar.innerHTML = contact.isAI ? '🤖' : (contact.name || contact.email).charAt(0).toUpperCase();
+                chatAvatar.className = `avatar ${contact.isAI ? 'ai' : 'user'}`;
+
+                // Highlight sidebar
+                document.querySelectorAll('.contact-item').forEach(el => el.classList.remove('active'));
+                const activeEl = document.querySelector(`.contact-item[onclick*="${contact.email}"]`);
+                if (activeEl) activeEl.classList.add('active');
+
+                // Load messages
+                if (messagesUnsubscribe) messagesUnsubscribe();
+                const chatId = getChatId(currentUserEmail, contact.email);
+                messagesUnsubscribe = db.collection('messages')
+                    .where('chatId', '==', chatId)
+                    .orderBy('timestamp', 'asc')
+                    .onSnapshot(snapshot => {
+                        messagesContainer.innerHTML = '';
+                        snapshot.forEach(doc => renderMessage(doc.data()));
+                        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    });
+
+                messageInput.value = '';
+                // Close sidebar on mobile
+                if (window.innerWidth < 768) sidebar.classList.remove('open');
+            }
+
+            function getChatId(email1, email2) {
+                return [email1, email2].sort().join('_');
+            }
+
+            function renderMessage(msg) {
+                const isMine = msg.senderEmail === currentUserEmail;
+                const isAI = msg.senderEmail === AI_EMAIL;
+                const row = document.createElement('div');
+                row.className = `message-row ${isMine ? 'sent' : 'received'} ${isAI ? 'ai-message' : ''}`;
+
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+
+                if (!isMine && !isAI) {
+                    const nameEl = document.createElement('div');
+                    nameEl.className = 'sender-name';
+                    nameEl.textContent = msg.senderName || msg.senderEmail;
+                    bubble.appendChild(nameEl);
+                }
+
+                const textEl = document.createElement('div');
+                textEl.textContent = msg.text;
+                bubble.appendChild(textEl);
+
+                const timeEl = document.createElement('div');
+                timeEl.className = 'timestamp';
+                const time = msg.timestamp ? new Date(msg.timestamp.toDate()).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) : '';
+                timeEl.textContent = time;
+                bubble.appendChild(timeEl);
+
+                row.appendChild(bubble);
+                messagesContainer.appendChild(row);
+            }
+
+            // ---------- SEND MESSAGE ----------
+            async function sendMessage() {
+                const text = messageInput.value.trim();
+                if (!text || !currentChatPartner) return;
+                const chatId = getChatId(currentUserEmail, currentChatPartner);
+                try {
+                    await db.collection('messages').add({
+                        chatId,
+                        senderEmail: currentUserEmail,
+                        receiverEmail: currentChatPartner,
+                        senderName: currentUserProfile?.name || 'User',
+                        text,
+                        timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                        isAI: false
+                    });
+                    messageInput.value = '';
+                    // AI response if chatting with AI
+                    if (currentChatPartner === AI_EMAIL) {
+                        setTimeout(() => generateAIResponse(text), 800);
+                    }
+                } catch (err) {
+                    Swal.fire('Error', 'Message not sent.', 'error');
+                }
+            }
+
+            sendBtn.addEventListener('click', sendMessage);
+            messageInput.addEventListener('keypress', e => {
+                if (e.key === 'Enter') sendMessage();
+            });
+
+            // ---------- AI LOGIC ----------
+            async function generateAIResponse(userText) {
+                const lower = userText.toLowerCase();
+                let reply = '';
+
+                // Fetch own profile for personal answers
+                const ownProfile = currentUserProfile;
+
+                // Check if user is asking about another person (e.g., "tell me about John", "find john@example.com")
+                const searchQuery = userText.replace(/^(@bot\s*|tell me about |find |who is |info about )/i, '').trim();
+                if (searchQuery && (lower.includes('about') || lower.includes('find') || lower.includes('who is') || lower.includes('info'))) {
+                    // Search all profiles
+                    const snapshot = await db.collection('quiz-profile')
+                        .where('status', '==', 'approved')
+                        .get();
+                    const results = [];
+                    snapshot.forEach(doc => {
+                        const d = doc.data();
+                        if (d.name && d.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            d.email && d.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            d.phone && d.phone.includes(searchQuery)) {
+                            results.push({ email: doc.id, ...d });
+                        }
+                    });
+                    if (results.length === 0) {
+                        reply = `❌ No profile found matching "${searchQuery}".`;
+                    } else {
+                        reply = '📋 **Search results:**\n';
+                        results.forEach((p, i) => {
+                            reply += `${i+1}. ${p.name || 'N/A'} - 📧 ${p.email} - 📞 ${p.phone || 'N/A'}\n`;
+                        });
+                    }
+                }
+                // Personal health questions
+                else if (lower.includes('my profile') || lower.includes('who am i')) {
+                    reply = `👤 Your profile:\nName: ${ownProfile.name}\nEmail: ${ownProfile.email}\nPhone: ${ownProfile.phone || 'Not set'}\nRole: ${ownProfile.userType || 'N/A'}`;
+                }
+                else if (lower.includes('hello') || lower.includes('hi') || lower.includes('hey')) {
+                    reply = `Hello ${ownProfile.name || 'there'}! I'm your BahoHealthZone AI. Ask me anything about health, your profile, or find other members.`;
+                }
+                else if (lower.includes('tip') || lower.includes('health')) {
+                    const tips = [
+                        "💧 Drink at least 8 glasses of water daily.",
+                        "🏃‍♀️ Exercise for 30 minutes most days.",
+                        "🥗 Eat colorful fruits and vegetables.",
+                        "😴 Adults need 7-9 hours of sleep.",
+                        "🧘 Manage stress with meditation."
+                    ];
+                    reply = tips[Math.floor(Math.random() * tips.length)];
+                }
+                else {
+                    reply = `I can help with:\n• "my profile" - see your details\n• "find [name]" - search other members\n• "health tip" - get a random tip\nJust ask!`;
+                }
+
+                // Send AI reply
+                const chatId = getChatId(currentUserEmail, AI_EMAIL);
+                await db.collection('messages').add({
+                    chatId,
+                    senderEmail: AI_EMAIL,
+                    receiverEmail: currentUserEmail,
+                    senderName: AI_NAME,
+                    text: reply,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    isAI: true
+                });
+            }
+
+            // ---------- SETTINGS ----------
+            function openSettings() {
+                settingsModal.style.display = 'flex';
+            }
+            settingsChatBtn.addEventListener('click', openSettings);
+            closeModal.addEventListener('click', () => settingsModal.style.display = 'none');
+            window.addEventListener('click', e => {
+                if (e.target === settingsModal) settingsModal.style.display = 'none';
+            });
+
+            saveProfileBtn.addEventListener('click', async () => {
+                const name = editName.value.trim();
+                const phone = editPhone.value.trim();
+                if (!name) return Swal.fire('Required', 'Name cannot be empty.', 'warning');
+                try {
+                    await db.collection('quiz-profile').doc(currentUserEmail).update({ name, phone });
+                    currentUserProfile.name = name;
+                    currentUserProfile.phone = phone;
+                    settingsModal.style.display = 'none';
+                    Swal.fire('Saved!', 'Profile updated.', 'success');
+                    // Reload contacts to reflect name changes
+                    loadContacts();
+                } catch (err) {
+                    Swal.fire('Error', 'Update failed.', 'error');
+                }
+            });
+
+            // ---------- LOGOUT ----------
+            logoutBtn.addEventListener('click', () => {
+                Swal.fire({
+                    title: 'Logout?',
+                    text: 'You will need your access code to re-enter.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes'
+                }).then(res => {
+                    if (res.isConfirmed) {
+                        localStorage.removeItem('userEmail');
+                        window.location.replace('quiz-reg.html');
+                    }
+                });
+            });
+
+            // ---------- MOBILE SIDEBAR TOGGLE ----------
+            hamburgerBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('open');
+            });
+
+            // Close sidebar when clicking outside on mobile
+            document.getElementById('chatArea').addEventListener('click', (e) => {
+                if (window.innerWidth < 768 && sidebar.classList.contains('open') &&
+                    !e.target.closest('.sidebar') && !e.target.closest('.hamburger')) {
+                    sidebar.classList.remove('open');
+                }
+            });
+
+            // ---------- START ----------
+            loadUserProfile().then(() => {
+                loadContacts();
+            });
+        })();
+    </script>
 </body>
 </html>
