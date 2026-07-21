@@ -3,191 +3,173 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Baho Health Zone | Partner Dashboard</title>
+    <title>Baho-H-Zone | Provider Portal</title>
 
     <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link rel="manifest" href="/manifest.json">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <style>
-        :root { 
-            --baho-blue: #0062ff; 
-            --bg: #f8fafc; 
-            --dark-slate: #0f172a;
-            --gold-accent: #d97706;
-        }
-        body { background: var(--bg); font-family: 'Inter', sans-serif; padding-bottom: 80px; }
-        .card-custom { border: none; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
-        .nav-mentor { background: white; padding: 15px; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; z-index: 1000; }
-        
-        /* Tab Navigation Control */
-        .nav-pills .nav-link { color: #64748b; border-radius: 12px; padding: 10px 20px; font-weight: 600; transition: 0.3s; margin-right: 5px; }
+        :root { --baho-blue: #0062ff; --bg: #f8fafc; }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; padding-bottom: 80px; margin: 0; }
+        .card-custom { border: none; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .nav-mentor { background: white; padding: 15px; border-bottom: 1px solid #eee; position: sticky; top: 0; z-index: 1000; }
+
+        .nav-pills .nav-link { color: #666; border-radius: 12px; padding: 10px 20px; font-weight: 600; transition: 0.3s; margin-right: 5px; }
         .nav-pills .nav-link.active { background-color: var(--baho-blue) !important; color: white !important; }
-        
-        .form-label { font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
-        .form-control, .form-select { border-radius: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 14px; transition: all 0.2s; }
-        .form-control:focus, .form-select:focus { background: white; border-color: var(--baho-blue); box-shadow: 0 0 0 3px rgba(0, 98, 255, 0.1); }
-        
-        /* Message & Appointment cards styling */
-        .msg-card { background: white; border-radius: 15px; padding: 15px; margin-bottom: 15px; transition: 0.2s; border: 1px solid #e2e8f0; }
-        .msg-card:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.04); }
-        
-        /* Restricted Pending View Overlays */
-        .restricted-overlay { max-width: 550px; margin: 60px auto; text-align: center; padding: 40px 20px; }
+
+        .form-label { font-size: 11px; font-weight: 800; color: #444; text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-control, .form-select { border-radius: 12px; padding: 12px; background: #f9f9f9; border: 1px solid #eee; font-size: 14px; }
+
+        .msg-card { background: white; border-radius: 15px; padding: 15px; margin-bottom: 10px; border-left: 5px solid var(--baho-blue); transition: 0.2s; }
+        .msg-card:hover { transform: translateX(5px); }
+
+        .gate-card { background: white; border-radius: 28px; padding: 40px 30px; max-width: 420px; margin: 60px auto; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.1); }
     </style>
 </head>
 <body>
 
-    <!-- TOP NAVIGATION HEADER BAR -->
     <div class="nav-mentor shadow-sm mb-4">
         <div class="container d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center">
-                <a href="health-hub.html" class="text-dark me-3 text-decoration-none"><i class="fas fa-arrow-left fa-lg"></i></a>
-                <h5 class="fw-bold mb-0 text-dark">Provider Portal Dashboard</h5>
+                <a href="health-hub.html" class="text-dark me-3"><i class="fas fa-arrow-left"></i></a>
+                <h5 class="fw-bold mb-0">Provider Portal</h5>
             </div>
-            <div id="mentor-badge" class="badge bg-secondary px-3 py-2 rounded-pill font-monospace">Checking Session...</div>
+            <div id="mentor-badge" class="badge bg-primary p-2">Checking Access...</div>
         </div>
     </div>
 
-    <!-- MAIN APP WRAPPER CONTROLLER -->
-    <div class="container" id="main-dashboard-wrapper" style="display: none;">
+    <!-- ACCESS GATE -->
+    <div class="container" id="gate-container" style="display:none;">
+        <div class="gate-card">
+            <i class="fas fa-lock fa-2x text-primary mb-3" id="gate-icon"></i>
+            <h5 class="fw-bold mb-2" id="gate-title">Partners Only</h5>
+            <p class="text-muted small mb-4" id="gate-text">This portal is for approved Baho Health Hub partners.</p>
+            <button class="btn btn-primary w-100 rounded-pill fw-bold mb-2" id="gate-btn">Login / Register</button>
+            <a href="health-hub.html" class="text-muted small text-decoration-none">← Back to Health Hub</a>
+        </div>
+    </div>
+
+    <div class="container" id="dashboard-container" style="display:none;">
         <div class="row g-4">
-            
-            <!-- LEFT PROFILE SIDEBAR CONTEXT -->
             <div class="col-lg-4">
                 <div class="card card-custom p-4 bg-white text-center">
-                    <img id="m-photo" src="https://ui-avatars.com/api/?name=Hub+Partner" class="rounded-circle mb-3 border p-1 mx-auto shadow-sm" width="90" height="90">
-                    <h5 id="m-name" class="fw-bold mb-1">---</h5>
-                    <small id="m-role" class="text-primary fw-bold text-uppercase tracking-wider block mb-3" style="font-size: 11px;">---</small>
-                    <div id="m-email" class="text-muted small mb-3">---</div>
-                    <hr class="text-muted opacity-25">
-                    <div class="row">
-                        <div class="col-6 border-end">
-                            <small class="text-muted d-block small mb-1">Operational Status</small>
-                            <span class="text-success fw-bold small"><i class="fas fa-check-circle me-1"></i> Active Listing</span>
-                        </div>
-                        <div class="col-6">
-                            <small class="text-muted d-block small mb-1">Hub Access</small>
-                            <span id="m-status-badge" class="text-primary fw-bold small"><i class="fas fa-shield-alt me-1"></i> Approved</span>
-                        </div>
+                    <img id="m-photo" src="https://via.placeholder.com/100" class="rounded-circle mb-3 border p-1 mx-auto" width="80" height="80">
+                    <h6 id="m-name" class="fw-bold mb-0">---</h6>
+                    <small id="m-role" class="text-primary fw-bold text-uppercase">---</small>
+                    <hr>
+                    <div class="text-center">
+                        <small class="text-muted d-block small">Status</small>
+                        <span class="text-success fw-bold small"><i class="fas fa-check-circle"></i> Verified Partner</span>
                     </div>
                 </div>
             </div>
-            
-            <!-- RIGHT OPERATIONS MATRIX MANAGEMENT -->
+
             <div class="col-lg-8">
                 <div class="card card-custom p-4 bg-white shadow-sm">
-                    <ul class="nav nav-pills mb-4 overflow-auto flex-nowrap pb-2" id="pills-tab" role="tablist">
-                        <li class="nav-item">
-                            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-hub"><i class="fas fa-store me-2"></i>HUB PROFILE</button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-msgs"><i class="fas fa-inbox me-2"></i>MESSAGES & BOOKINGS</button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-exam"><i class="fas fa-file-signature me-2"></i>PUBLISH EXAMS</button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-tips"><i class="fas fa-lightbulb me-2"></i>HEALTH TIPS</button>
-                        </li>
+                    <ul class="nav nav-pills mb-4 overflow-auto flex-nowrap" id="pills-tab" role="tablist">
+                        <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-hub"><i class="fas fa-store me-2"></i>HUB LISTING</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-msgs"><i class="fas fa-envelope me-2"></i>MESSAGES & BOOKINGS</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-exam"><i class="fas fa-file-csv me-2"></i>EXAMS</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-tips"><i class="fas fa-lightbulb me-2"></i>ARTICLES</button></li>
                     </ul>
 
                     <div class="tab-content">
-                        
-                        <!-- TAB A: HUB CONSOLIDATED DATA FIELD -->
                         <div class="tab-pane fade show active" id="tab-hub">
                             <form id="updateHubForm">
                                 <div class="mb-3">
-                                    <label class="form-label">Service or Business Name</label>
-                                    <input type="text" id="h-name" class="form-control" placeholder="Ex: Baho Pharmacy / Dr. Uwineza" required>
+                                    <label class="form-label">Business / Service Name</label>
+                                    <input type="text" id="h-name" class="form-control" placeholder="Ex: Baho Pharmacy / Dr. Aime" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Photo / Logo URL</label>
+                                    <input type="url" id="h-photo" class="form-control" placeholder="https://...">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Bio / Specialty</label>
+                                    <textarea id="h-bio" class="form-control" rows="2" placeholder="Ex: Pediatrics, General Medicine, 10 years experience..."></textarea>
                                 </div>
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Consultation / Service Price (Tokens)</label>
-                                        <input type="number" id="h-price" class="form-control" value="0" min="0" required>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Hub Structural Category</label>
-                                        <select id="h-role" class="form-select" required>
+                                        <label class="form-label">Category</label>
+                                        <select id="h-category" class="form-select" disabled>
+                                            <option value="hospital">Hospital</option>
                                             <option value="doctor">Doctor</option>
                                             <option value="pharmacy">Pharmacy</option>
                                             <option value="gym">Gym & Wellness</option>
-                                            <option value="hospital">Hospital/Clinic</option>
+                                            <option value="shop">Shop</option>
+                                            <option value="clinic">Clinic</option>
+                                        </select>
+                                        <small class="text-muted" style="font-size:10px;">Set during approval — contact Admin to change.</small>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Current Status</label>
+                                        <select id="h-status" class="form-select">
+                                            <option value="Available">Available</option>
+                                            <option value="Busy">Busy</option>
+                                            <option value="Away">Away</option>
                                         </select>
                                     </div>
                                 </div>
-                                <div class="mb-4">
-                                    <label class="form-label">Working Hours / Facility Guidelines</label>
-                                    <input type="text" id="h-info" class="form-control" placeholder="Ex: Open 24/7 / Mon-Fri 8AM-5PM" required>
-                                </div>
-                                <button type="submit" id="hub-submit-btn" class="btn btn-primary w-100 fw-bold rounded-pill py-2.5 text-white shadow-sm text-uppercase">Vugurura Amakuru y'Ikigo</button>
-                            </form>
-                        </div>
-
-                        <!-- TAB B: CLIENT MESSAGES & APPOINTMENTS GRID -->
-                        <div class="tab-pane fade" id="tab-msgs">
-                            <h6 class="fw-bold mb-3 text-dark"><i class="fas fa-envelope-open-text me-2 text-primary"></i>Ubutumwa n'Asasi z'Abakiriya</h6>
-                            <div id="messages-list">
-                                <div class="text-center text-muted py-5 italic small">Nta butumwa cyangwa gahunda z'abakiriya ziraboneka...</div>
-                            </div>
-                        </div>
-
-                        <!-- TAB C: PUBLISH EXAMS CONTEXT -->
-                        <div class="tab-pane fade" id="tab-exam">
-                            <form id="addExamForm">
-                                <div class="mb-3"><label class="form-label">Exam Title</label><input type="text" id="e-title" class="form-control" placeholder="Ex: First Aid & Diagnostics Essentials" required></div>
                                 <div class="row">
-                                    <div class="col-6 mb-3"><label class="form-label">Access Cost (Tokens)</label><input type="number" id="e-cost" class="form-control" value="50" min="0"></div>
-                                    <div class="col-6 mb-3"><label class="form-label">Subject Category</label><input type="text" id="e-cat" class="form-control" placeholder="Ex: Medical Basics" required></div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Consultation Price (RWF, 0 = Free)</label>
+                                        <input type="number" id="h-price" class="form-control" value="0">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Location</label>
+                                        <input type="text" id="h-location" class="form-control" placeholder="Ex: Kigali, Nyarugenge">
+                                    </div>
                                 </div>
-                                <div class="mb-3"><label class="form-label">Google Sheets CSV Production Link</label><input type="url" id="e-link" class="form-control" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" required></div>
-                                <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-bold text-uppercase shadow-sm">Publish New Exam</button>
+                                <div class="mb-4">
+                                    <label class="form-label">Working Hours / Info</label>
+                                    <input type="text" id="h-info" class="form-control" placeholder="Open 24/7">
+                                </div>
+                                <button type="submit" id="hub-submit-btn" class="btn btn-warning w-100 fw-bold rounded-pill text-white py-2 shadow-sm text-uppercase">Update Hub Listing</button>
                             </form>
                         </div>
 
-                        <!-- TAB D: PUBLISH HEALTH EDUCATION TIPS -->
+                        <div class="tab-pane fade" id="tab-msgs">
+                            <h6 class="fw-bold mb-3"><i class="fas fa-inbox me-2"></i>Ubutumwa n'Ibisabwa (Bookings)</h6>
+                            <div id="messages-list"><p class="text-center text-muted py-5 fst-italic small">Nta butumwa buraboneka...</p></div>
+                        </div>
+
+                        <div class="tab-pane fade" id="tab-exam">
+                            <p class="small text-muted">Published here shows up live in Quiz Center's "Live Exam Engine" dropdown for every member.</p>
+                            <form id="addExamForm">
+                                <div class="mb-3"><label class="form-label">Exam Title</label><input type="text" id="e-title" class="form-control" required></div>
+                                <div class="mb-3"><label class="form-label">Google Sheet CSV Link</label><input type="url" id="e-link" class="form-control" placeholder="Published CSV Link" required></div>
+                                <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 shadow-sm fw-bold">PUBLISH EXAM</button>
+                            </form>
+                        </div>
+
                         <div class="tab-pane fade" id="tab-tips">
+                            <p class="small text-muted">Publishes to the public Health Blog (feed.html).</p>
                             <form id="addTipForm">
-                                <div class="mb-3"><label class="form-label">Tip / Article Title</label><input type="text" id="t-title" class="form-control" placeholder="Ex: Understanding Cardiovascular Health" required></div>
-                                <div class="mb-3"><label class="form-label">Cover Image URL</label><input type="url" id="t-image" class="form-control" placeholder="https://images.unsplash.com/..."></div>
-                                <div class="mb-3"><label class="form-label">Brief Description Summary</label><input type="text" id="t-desc" class="form-control" placeholder="Short preview line for the timeline feed..." required></div>
-                                <div class="mb-3"><label class="form-label">Full Article Educational Content</label><textarea id="t-body" class="form-control" rows="5" placeholder="Write full text here..." required></textarea></div>
-                                <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-bold text-uppercase shadow-sm">Publish Health Tip</button>
+                                <div class="mb-3"><label class="form-label">Title</label><input type="text" id="t-title" class="form-control" required></div>
+                                <div class="mb-3"><label class="form-label">Image URL</label><input type="url" id="t-image" class="form-control"></div>
+                                <div class="mb-3"><label class="form-label">Short Desc</label><input type="text" id="t-desc" class="form-control" required></div>
+                                <div class="mb-3"><label class="form-label">Content</label><textarea id="t-body" class="form-control" rows="5" required></textarea></div>
+                                <button type="submit" class="btn btn-success w-100 rounded-pill py-2 shadow-sm fw-bold">PUBLISH ARTICLE</button>
                             </form>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- FOOTER COMPILATION CONTENT HISTORY LIST -->
             <div class="col-12 mt-4">
-                <h6 class="fw-bold text-secondary mb-3 text-uppercase tracking-wider" style="font-size: 12px;"><i class="fas fa-history me-2"></i>Ibintu uherutse gutangaza ku rubuga</h6>
+                <h6 class="fw-bold text-muted mb-3 text-uppercase fst-italic small"><i class="fas fa-history me-2"></i>Ibintu uherutse gutangaza</h6>
                 <div id="my-content-list" class="row g-3"></div>
             </div>
         </div>
     </div>
 
-    <!-- LOCK SCREEN STATE FOR PENDING PARTNERS -->
-    <div class="container" id="restricted-pending-view" style="display: none;">
-        <div class="card card-custom p-5 bg-white shadow-sm restricted-overlay">
-            <div class="text-center">
-                <div class="mx-auto d-flex align-items-center justify-content-center bg-light text-warning rounded-circle mb-4" style="width: 80px; height: 80px;">
-                    <i class="fas fa-clock fa-3x"></i>
-                </div>
-                <h4 class="fw-bold text-dark mb-2">Gahunda yawe iteregereje kwemeza</h4>
-                <p class="text-muted small mb-4">Ubusabe bwawe bwo kuba Umufatanyabikorwa (Partner) buracyasuzumwa na Admin. Genda udasibye kureba hano, sisitemu izahita izura imiyoboro yose nimara kwomezwa.</p>
-                <a href="health-hub.html" class="btn btn-outline-secondary rounded-pill btn-sm px-4"><i class="fas fa-home me-2"></i>Subira Inyuma</a>
-            </div>
-        </div>
-    </div>
-
-
-    <!-- DATA INTEGRITY SYSTEM ARCHITECTURE SCRIPT -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getFirestore, doc, getDoc, updateDoc, collection, addDoc, query, where, onSnapshot, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, where, doc, getDoc, updateDoc, setDoc, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
@@ -201,313 +183,256 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const MEMBERS_COLLECTION = "quiz-profile";
+        const WHATSAPP_ADMIN = "250780382909";
 
-        let sessionEmail = null;
-        let activeProfileData = null;
+        let memberProfile = null;
+        const savedEmail = localStorage.getItem('userEmail');
 
-        // Verify active token inside Unified Session Matrix
-        async function runUnifiedSessionInitialization() {
-            const storedEmail = localStorage.getItem("userEmail");
-            if (!storedEmail) {
-                window.location.href = "auth.html";
+        // ---------- ACCESS GATE: role must be 'partner', status must be 'approved' ----------
+        function applyGate() {
+            const gate = document.getElementById('gate-container');
+            const dash = document.getElementById('dashboard-container');
+            const badge = document.getElementById('mentor-badge');
+
+            const isApprovedPartner = memberProfile && memberProfile.role === 'partner' && memberProfile.status === 'approved';
+
+            if (isApprovedPartner) {
+                gate.style.display = 'none';
+                dash.style.display = 'block';
+                badge.innerText = 'VERIFIED PARTNER';
+                badge.className = 'badge bg-success p-2';
+                setupUI(memberProfile);
+                loadMyContent(savedEmail);
+                loadMessages(savedEmail);
                 return;
             }
-            
-            sessionEmail = storedEmail.trim().toLowerCase();
-            const profileDocRef = doc(db, MEMBERS_COLLECTION, sessionEmail);
-            
-            try {
-                const docSnap = await getDoc(profileDocRef);
-                if (docSnap.exists()) {
-                    activeProfileData = docSnap.data();
-                    
-                    // Access Matrix Validation: Must be role 'partner' or explicit professional sub-categories
-                    const partnerRoles = ['partner', 'doctor', 'pharmacy', 'gym', 'hospital'];
-                    const isAuthorizedPartner = partnerRoles.includes(activeProfileData.role);
 
-                    if (!isAuthorizedPartner) {
-                        Swal.fire('Urugero rwa Access', 'Ubu burenganzira ni ubw\'abafatanyabikorwa gusa.', 'error').then(() => {
-                            window.location.href = "health-hub.html";
-                        });
-                        return;
-                    }
+            gate.style.display = 'block';
+            dash.style.display = 'none';
+            badge.innerText = 'No Access';
+            badge.className = 'badge bg-secondary p-2';
 
-                    // Status Access Guardrail Check
-                    if (activeProfileData.status !== "approved") {
-                        document.getElementById('mentor-badge').innerText = "PENDING APPROVAL";
-                        document.getElementById('mentor-badge').className = "badge bg-warning text-dark px-3 py-2 rounded-pill";
-                        document.getElementById('restricted-pending-view').style.display = 'block';
-                        return;
-                    }
+            const title = document.getElementById('gate-title');
+            const text = document.getElementById('gate-text');
+            const btn = document.getElementById('gate-btn');
+            const icon = document.getElementById('gate-icon');
 
-                    // Grant Access - Render Workspace Control
-                    document.getElementById('mentor-badge').innerText = "APPROVED PARTNER";
-                    document.getElementById('mentor-badge').className = "badge bg-success px-3 py-2 rounded-pill";
-                    document.getElementById('main-dashboard-wrapper').style.display = 'block';
-                    
-                    setupPartnerUI();
-                    loadPartnerSubmissions();
-                    loadClientInteractions();
-
-                } else {
-                    Swal.fire('Session Integration Error', 'Nta data profiles zibonetse kuri iyi email.', 'error');
-                }
-            } catch (err) {
-                console.error("Critical architecture boot trace:", err);
+            if (!savedEmail) {
+                icon.className = 'fas fa-lock fa-2x text-primary mb-3';
+                title.innerText = 'Partners Only';
+                text.innerText = 'This portal is for approved Baho Health Hub partners.';
+                btn.innerText = 'Login / Register';
+                btn.onclick = () => window.location.href = 'quiz-reg.html';
+            } else if (!memberProfile || memberProfile.role !== 'partner') {
+                icon.className = 'fas fa-user-shield fa-2x text-primary mb-3';
+                title.innerText = "You're Not a Partner Yet";
+                text.innerText = 'Apply to list your practice, clinic, or pharmacy on Baho Health Hub.';
+                btn.innerText = 'Apply to Become a Partner';
+                btn.onclick = () => window.location.href = 'apply-partner.html';
+            } else {
+                icon.className = 'fas fa-hourglass-half fa-2x text-warning mb-3';
+                title.innerText = 'Waiting for Approval';
+                text.innerText = 'Your partner application is registered but Admin has not approved it yet.';
+                btn.innerText = 'Contact Admin on WhatsApp';
+                btn.onclick = () => window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${encodeURIComponent('Mwaramutse Admin, ndashaka kumenya uko application yanjye ya partner igenda. Email: ' + savedEmail)}`, '_blank');
             }
         }
 
-        // Hydrate UI Metrics 
-        function setupPartnerUI() {
-            document.getElementById('m-name').innerText = activeProfileData.hubServiceName || activeProfileData.name || "Baho Partner";
-            document.getElementById('m-role').innerText = (activeProfileData.role || "Partner").toUpperCase();
-            document.getElementById('m-email').innerText = sessionEmail;
-            if (activeProfileData.photoURL) {
-                document.getElementById('m-photo').src = activeProfileData.photoURL;
-            }
+        if (savedEmail) {
+            onSnapshot(doc(db, MEMBERS_COLLECTION, savedEmail), (snap) => { memberProfile = snap.exists() ? snap.data() : null; applyGate(); });
+        } else { applyGate(); }
 
-            // Fill input data parameters safely directly into single consolidated schema
-            document.getElementById('h-name').value = activeProfileData.hubServiceName || activeProfileData.name || "";
-            document.getElementById('h-price').value = activeProfileData.hubPrice || 0;
-            document.getElementById('h-info').value = activeProfileData.hubInfo || "";
-            document.getElementById('h-role').value = ['doctor', 'pharmacy', 'gym', 'hospital'].includes(activeProfileData.role) ? activeProfileData.role : "doctor";
+        // ---------- HUB LISTING (lives directly on the quiz-profile doc) ----------
+        function setupUI(data) {
+            document.getElementById('m-name').innerText = data.name || "Provider";
+            document.getElementById('m-photo').src = data.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(data.name || 'Provider')}&background=0062ff&color=fff`;
+            document.getElementById('m-role').innerText = data.hubCategory || data.userType || "Provider";
+
+            document.getElementById('h-name').value = data.hubServiceName || data.name || "";
+            document.getElementById('h-category').value = data.hubCategory || 'doctor';
+            document.getElementById('h-status').value = data.hubStatus || 'Available';
+            document.getElementById('h-price').value = data.hubPrice || 0;
+            document.getElementById('h-location').value = data.hubLocation || data.location || '';
+            document.getElementById('h-info').value = data.hubInfo || '';
+            document.getElementById('h-photo').value = data.hubPhoto || data.photoURL || '';
+            document.getElementById('h-bio').value = data.hubBio || '';
         }
 
-        // UPDATE CONSOLIDATED HUB LISTING FIELD DATA
         document.getElementById('updateHubForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const profileDocRef = doc(db, MEMBERS_COLLECTION, sessionEmail);
-
-            const updatedHubPayload = {
+            const hubData = {
                 hubServiceName: document.getElementById('h-name').value.trim(),
+                hubStatus: document.getElementById('h-status').value,
                 hubPrice: parseInt(document.getElementById('h-price').value) || 0,
-                role: document.getElementById('h-role').value,
+                hubLocation: document.getElementById('h-location').value.trim(),
                 hubInfo: document.getElementById('h-info').value.trim(),
+                hubPhoto: document.getElementById('h-photo').value.trim(),
+                hubBio: document.getElementById('h-bio').value.trim(),
                 updatedAt: serverTimestamp()
             };
-
             try {
-                await updateDoc(profileDocRef, updatedHubPayload);
-                Swal.fire('Byakunze!', 'Amakuru y\'ikigo cyawe avuguruwe muri directory.', 'success').then(() => {
-                    location.reload();
-                });
-            } catch (err) {
-                Swal.fire('Firestore Failure', err.message, 'error');
-            }
+                await updateDoc(doc(db, MEMBERS_COLLECTION, savedEmail), hubData);
+                Swal.fire('Byakunze!', 'Amakuru y\'ikigo cyawe yavuguruwe.', 'success');
+            } catch (err) { Swal.fire('Ikibazo', err.message, 'error'); }
         });
 
-        // PUBLISH NEW SYSTEM EXAMS
-        document.getElementById('addExamForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            try {
-                await addDoc(collection(db, "exams"), {
-                    authorEmail: sessionEmail,
-                    mentorName: activeProfileData.hubServiceName || activeProfileData.name || "Baho Expert",
-                    title: document.getElementById('e-title').value.trim(),
-                    cost: parseInt(document.getElementById('e-cost').value) || 0,
-                    category: document.getElementById('e-cat').value.trim(),
-                    csvLink: document.getElementById('e-link').value.trim(),
-                    createdAt: serverTimestamp()
-                });
-                Swal.fire('Byakunze!', 'Ibizamini bishya byamamazwe neza.', 'success');
-                e.target.reset();
-            } catch (err) { Swal.fire('Error', err.message, 'error'); }
-        });
-
-        // PUBLISH HEALTH TIPS ARTICLES
-        document.getElementById('addTipForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            try {
-                await addDoc(collection(db, "health_education"), {
-                    authorEmail: sessionEmail,
-                    authorName: activeProfileData.hubServiceName || activeProfileData.name || "Baho Medical Hub",
-                    title: document.getElementById('t-title').value.trim(),
-                    image: document.getElementById('t-image').value.trim() || "https://images.unsplash.com/photo-1505751172107-573225a91200",
-                    description: document.getElementById('t-desc').value.trim(),
-                    content: document.getElementById('t-body').value.trim(),
-                    createdAt: serverTimestamp()
-                });
-                Swal.fire('Byakunze!', 'Inyigisho nshya yashyizweho neza.', 'success');
-                e.target.reset();
-            } catch (err) { Swal.fire('Error', err.message, 'error'); }
-        });
-
-        // RECONSTRUCT REALTIME CLIENT CHANNELS (MESSAGES & APPOINTMENTS)
-        function loadClientInteractions() {
+        // ---------- MESSAGES & BOOKINGS (email-keyed, not Firebase uid) ----------
+        function loadMessages(email) {
             const list = document.getElementById('messages-list');
-            if (!list) return;
+            const qHub = query(collection(db, "hub_messages"), where("receiverEmail", "==", email));
+            const qBooking = query(collection(db, "appointments"), where("providerId", "==", email));
+            let allData = { msgs: [], books: [] };
 
-            const qMessages = query(collection(db, "hub_messages"), where("receiverEmail", "==", sessionEmail));
-            const qAppointments = query(collection(db, "appointments"), where("providerEmail", "==", sessionEmail));
+            const renderCombined = () => {
+                const combined = [...allData.msgs, ...allData.books];
+                combined.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
-            let globalInteractionMatrix = { messages: [], bookings: [] };
-
-            const renderUICombinedStream = () => {
-                const streams = [...globalInteractionMatrix.messages, ...globalInteractionMatrix.bookings];
-                streams.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-
-                if (streams.length === 0) {
-                    list.innerHTML = '<div class="text-center py-5 opacity-50"><i class="fas fa-comment-slash fa-3x mb-3 text-muted"></i><p class="small text-secondary">Nta butumwa cyangwa gahunda z\'abakiriya ziraboneka.</p></div>';
+                if (combined.length === 0) {
+                    list.innerHTML = '<div class="text-center py-5 opacity-50"><i class="fas fa-comment-slash fa-3x mb-3"></i><p>No messages or bookings found.</p></div>';
                     return;
                 }
 
                 list.innerHTML = "";
-                streams.forEach(item => {
-                    const timestampString = item.createdAt?.toDate().toLocaleString() || 'Just now';
-                    
-                    // Branching: Is Appointment Object
-                    if (item.reason) {
-                        let statusBadge = "";
-                        let interactionControls = "";
-                        let highlightClass = "border-warning";
+                combined.forEach(item => {
+                    const time = item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString() : 'Just now';
 
+                    if (item.reason) { // booking/appointment
+                        let statusBadge, actionButtons, cardClass = "border-warning", expiredAlert = "";
+                        const appointmentDate = new Date(item.dateTime);
+                        if (appointmentDate < new Date() && item.status === 'pending') {
+                            expiredAlert = `<div class="text-danger fw-bold mb-1" style="font-size:10px"><i class="fas fa-clock"></i> EXPIRED!</div>`;
+                        }
                         if (item.status === 'confirmed') {
-                            statusBadge = `<span class="badge bg-success">WEMEJE</span>`;
-                            highlightClass = "border-success";
-                            interactionControls = `
-                                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
-                                    <button class="btn btn-sm btn-link text-muted p-0 text-decoration-none" onclick="mutateAppointmentStatus('${item.id}', 'pending')">Undo</button>
-                                    <button class="btn btn-sm text-danger p-0" onclick="purgeAppointmentRecord('${item.id}')"><i class="fas fa-trash-alt"></i></button>
-                                </div>`;
+                            statusBadge = `<span class="badge bg-success">CONFIRMED</span>`; cardClass = "border-success";
+                            actionButtons = `<div class="d-flex justify-content-between align-items-center mt-2"><button class="btn btn-sm btn-outline-secondary" onclick="updateStatus('${item.id}', 'pending')">Undo</button><button class="btn btn-sm text-danger" onclick="deleteAppointment('${item.id}')"><i class="fas fa-trash-alt"></i></button></div>`;
                         } else if (item.status === 'rejected') {
-                            statusBadge = `<span class="badge bg-danger">WAVANYEMO</span>`;
-                            highlightClass = "border-danger";
-                            interactionControls = `
-                                <div class="mt-1 small text-danger italic">Reason: ${item.rejectionReason || 'None'}</div>
-                                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
-                                    <button class="btn btn-sm btn-link text-muted p-0 text-decoration-none" onclick="mutateAppointmentStatus('${item.id}', 'pending')">Undo</button>
-                                    <button class="btn btn-sm text-danger p-0" onclick="purgeAppointmentRecord('${item.id}')"><i class="fas fa-trash-alt"></i></button>
-                                </div>`;
+                            statusBadge = `<span class="badge bg-danger">REJECTED</span>`; cardClass = "border-danger";
+                            actionButtons = `<div class="mb-1"><small class="text-danger fst-italic">Reason: ${item.rejectionReason || 'None'}</small></div><div class="d-flex justify-content-between align-items-center mt-1"><button class="btn btn-sm btn-outline-secondary" onclick="updateStatus('${item.id}', 'pending')">Undo</button><button class="btn btn-sm text-danger" onclick="deleteAppointment('${item.id}')"><i class="fas fa-trash-alt"></i></button></div>`;
                         } else {
                             statusBadge = `<span class="badge bg-warning text-dark">PENDING</span>`;
-                            interactionControls = `
-                                <div class="d-flex gap-2 mt-3">
-                                    <button class="btn btn-sm btn-success flex-grow-1 rounded-pill" onclick="mutateAppointmentStatus('${item.id}', 'confirmed')">Approve</button>
-                                    <button class="btn btn-sm btn-outline-danger flex-grow-1 rounded-pill" onclick="mutateAppointmentStatus('${item.id}', 'rejected')">Reject</button>
-                                </div>`;
+                            actionButtons = `<div class="d-flex gap-2 mt-1"><button class="btn btn-sm btn-success flex-grow-1" onclick="updateStatus('${item.id}', 'confirmed')">Approve</button><button class="btn btn-sm btn-danger flex-grow-1" onclick="updateStatus('${item.id}', 'rejected')">Reject</button><button class="btn btn-sm text-muted" onclick="deleteAppointment('${item.id}')"><i class="fas fa-trash-alt"></i></button></div>`;
                         }
-
                         list.innerHTML += `
-                            <div class="msg-card border-start border-5 ${highlightClass} p-3 shadow-sm">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    ${statusBadge}
-                                    <small class="text-muted font-monospace" style="font-size: 11px;">${timestampString}</small>
-                                </div>
-                                <h6 class="fw-bold mb-1 text-dark">${item.userName || 'Client Appointee'}</h6>
-                                <div class="small text-primary fw-medium mb-2"><i class="far fa-calendar-alt me-1"></i> Scheduled: ${item.dateTime}</div>
-                                <p class="small text-secondary italic mb-0">"${item.reason}"</p>
-                                ${interactionControls}
+                            <div class="msg-card border-start ${cardClass} border-5 shadow-sm mb-3 p-3 bg-white rounded">
+                                <div class="d-flex justify-content-between align-items-center mb-2">${statusBadge}<small class="text-muted" style="font-size:10px">${time}</small></div>
+                                ${expiredAlert}
+                                <h6 class="fw-bold mb-1 small">${item.contactName || item.userName || 'Client'}</h6>
+                                <small class="d-block text-primary mb-1">${item.dateTime}</small>
+                                <small class="d-block text-muted mb-2"><i class="fas fa-phone me-1"></i>${item.contactPhone || ''}</small>
+                                <p class="small text-secondary fst-italic mb-2">"${item.reason}"</p>
+                                <div class="border-top pt-2">${actionButtons}</div>
                             </div>`;
-                    } else {
-                        // Branching: Is Regular Structural Hub Message
+                    } else { // regular message
                         list.innerHTML += `
-                            <div class="msg-card border-start border-5 border-primary p-3 shadow-sm">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="badge bg-primary">INBOX MESSAGE</span>
-                                    <small class="text-muted font-monospace" style="font-size: 11px;">${timestampString}</small>
-                                </div>
-                                <h6 class="fw-bold mb-1 text-dark">${item.senderName || 'Anonymous Client'}</h6>
-                                <div class="small text-muted mb-2"><i class="far fa-envelope me-1"></i> ${item.senderEmail || ''}</div>
-                                <p class="small text-dark mb-0">${item.message || ''}</p>
+                            <div class="msg-card border-start border-primary border-5 shadow-sm mb-3 p-3 bg-white rounded">
+                                <div class="d-flex justify-content-between align-items-center mb-1"><span class="badge bg-primary">MESSAGE</span><small class="text-muted" style="font-size:10px">${time}</small></div>
+                                <h6 class="fw-bold mb-1 small">${item.senderName || 'Client'}</h6>
+                                <p class="small mb-0 text-dark">${item.message || 'No content'}</p>
                             </div>`;
                     }
                 });
             };
 
-            onSnapshot(qMessages, snap => { globalInteractionMatrix.messages = snap.docs.map(d => ({id: d.id, ...d.data()})); renderUICombinedStream(); });
-            onSnapshot(qAppointments, snap => { globalInteractionMatrix.bookings = snap.docs.map(d => ({id: d.id, ...d.data()})); renderUICombinedStream(); });
+            onSnapshot(qHub, s => { allData.msgs = s.docs.map(d => ({ id: d.id, ...d.data() })); renderCombined(); });
+            onSnapshot(qBooking, s => { allData.books = s.docs.map(d => ({ id: d.id, ...d.data() })); renderCombined(); });
         }
 
-        // TRIGGER CONTROL APPOINTMENT ACTION SYSTEMS
-        window.mutateAppointmentStatus = async (id, newStatus) => {
-            let updatePayload = { status: newStatus, updatedAt: serverTimestamp() };
+        window.updateStatus = async (id, newStatus) => {
+            let updateData = { status: newStatus, updatedAt: serverTimestamp() };
             if (newStatus === 'rejected') {
-                const { value: text } = await Swal.fire({
-                    title: 'Impamvu yo kwanga gahunda',
-                    input: 'textarea',
-                    inputPlaceholder: 'Andika impamvu hano...',
-                    showCancelButton: true
-                });
+                const { value: text } = await Swal.fire({ title: 'Rejection Reason', input: 'textarea', inputPlaceholder: 'Why?', showCancelButton: true });
                 if (!text) return;
-                updatePayload.rejectionReason = text;
-            } else if (newStatus === 'pending') {
-                updatePayload.rejectionReason = "";
-            }
+                updateData.rejectionReason = text;
+            } else if (newStatus === 'pending') { updateData.rejectionReason = ""; }
+            try { await updateDoc(doc(db, "appointments", id), updateData); Swal.fire('Success', 'Status updated', 'success'); }
+            catch (err) { Swal.fire('Error', err.message, 'error'); }
+        };
+
+        window.deleteAppointment = async (id) => {
+            const res = await Swal.fire({ title: 'Delete?', text: "Permanent action!", icon: 'warning', showCancelButton: true });
+            if (res.isConfirmed) { try { await deleteDoc(doc(db, "appointments", id)); Swal.fire('Deleted', '', 'success'); } catch (err) { Swal.fire('Error', err.message, 'error'); } }
+        };
+
+        // ---------- EXAMS — unified into quiz_sheets (same collection admin.html
+        // manages), so partner-published exams show up live in Quiz Center too ----------
+        document.getElementById('addExamForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
             try {
-                await updateDoc(doc(db, "appointments", id), updatePayload);
-                Swal.fire('Byahindutse', 'Gahunda yashyizwe kuri ' + newStatus, 'success');
+                await addDoc(collection(db, "quiz_sheets"), {
+                    title: document.getElementById('e-title').value.trim(),
+                    url: document.getElementById('e-link').value.trim(),
+                    addedByEmail: savedEmail,
+                    addedByName: memberProfile.name || 'Partner',
+                    createdAt: serverTimestamp()
+                });
+                Swal.fire('Byakunze!', 'Exam yashyizweho neza kandi igaragara muri Quiz Center.', 'success');
+                e.target.reset();
             } catch (err) { Swal.fire('Error', err.message, 'error'); }
-        };
+        });
 
-        window.purgeAppointmentRecord = async (id) => {
-            const check = await Swal.fire({ title: 'Gusiba burundu?', text: "Ibi ntushobora kubihundura!", icon: 'warning', showCancelButton: true });
-            if (check.isConfirmed) {
-                try {
-                    await deleteDoc(doc(db, "appointments", id));
-                    Swal.fire('Byasibye', '', 'success');
-                } catch (err) { Swal.fire('Error', err.message, 'error'); }
-            }
-        };
+        // ---------- ARTICLES -> health_education (same collection Baho Studio uses) ----------
+        document.getElementById('addTipForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await addDoc(collection(db, "health_education"), {
+                    authorEmail: savedEmail,
+                    authorName: memberProfile.name || 'Baho Partner',
+                    title: document.getElementById('t-title').value.trim(),
+                    image: document.getElementById('t-image').value.trim() || "https://images.unsplash.com/photo-1505751172107-5739a00943b5",
+                    description: document.getElementById('t-desc').value.trim(),
+                    content: document.getElementById('t-body').value.trim(),
+                    views: 0, likes: 0, likedBy: [],
+                    createdAt: serverTimestamp()
+                });
+                Swal.fire('Byakunze!', 'Inyandiko yamamajwe neza.', 'success');
+                e.target.reset();
+            } catch (err) { Swal.fire('Error', err.message, 'error'); }
+        });
 
-        // HISTORICAL CONTENT FEED RENDER TRACKING
-        function loadPartnerSubmissions() {
+        function loadMyContent(email) {
             const list = document.getElementById('my-content-list');
-            
-            onSnapshot(query(collection(db, "exams"), where("authorEmail", "==", sessionEmail)), snap => {
+            list.innerHTML = "";
+
+            onSnapshot(query(collection(db, "quiz_sheets"), where("addedByEmail", "==", email)), snap => {
                 snap.docChanges().forEach(ch => {
-                    if (ch.type === "added") injectFeedCard(ch.doc.data(), ch.doc.id, 'exams', 'bg-primary', 'EXAM');
-                    if (ch.type === "removed") document.getElementById(`feed-id-${ch.doc.id}`)?.remove();
+                    if (ch.type === "added") renderCard(ch.doc.data(), ch.doc.id, 'quiz_sheets', 'bg-primary', 'EXAM');
+                    if (ch.type === "removed") document.getElementById(`card-${ch.doc.id}`)?.remove();
                 });
             });
 
-            onSnapshot(query(collection(db, "health_education"), where("authorEmail", "==", sessionEmail)), snap => {
+            onSnapshot(query(collection(db, "health_education"), where("authorEmail", "==", email)), snap => {
                 snap.docChanges().forEach(ch => {
-                    if (ch.type === "added") injectFeedCard(ch.doc.data(), ch.doc.id, 'health_education', 'bg-success', 'TIP');
-                    if (ch.type === "removed") document.getElementById(`feed-id-${ch.doc.id}`)?.remove();
+                    if (ch.type === "added") renderCard(ch.doc.data(), ch.doc.id, 'health_education', 'bg-success', 'ARTICLE');
+                    if (ch.type === "removed") document.getElementById(`card-${ch.doc.id}`)?.remove();
                 });
             });
         }
 
-        function injectFeedCard(data, id, collectionName, colorBadge, labelText) {
+        function renderCard(data, id, coll, color, typeLabel) {
             const list = document.getElementById('my-content-list');
-            if(document.getElementById(`feed-id-${id}`)) return; // Deduplicate
-
-            const title = data.title || "Untitled Production";
-            const cardMarkup = `
-                <div class="col-md-4 mb-2" id="feed-id-${id}">
-                    <div class="card card-custom p-3 bg-white border shadow-sm h-100 d-flex flex-row justify-content-between align-items-center">
-                        <div class="text-truncate w-75">
-                            <span class="badge ${colorBadge} mb-1" style="font-size:9px">${labelText}</span>
-                            <h6 class="fw-bold text-dark text-truncate small mb-0">${title}</h6>
+            const title = data.title || "Untitled";
+            const cardHTML = `
+                <div class="col-md-4 mb-3" id="card-${id}">
+                    <div class="card card-custom p-3 bg-white border-0 shadow-sm h-100">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="w-75">
+                                <span class="badge ${color} mb-2" style="font-size:9px">${typeLabel}</span>
+                                <h6 class="fw-bold mb-1 text-dark small text-truncate">${title}</h6>
+                            </div>
+                            <button class="btn btn-sm text-danger opacity-50" onclick="deleteItem('${coll}', '${id}')"><i class="fas fa-trash-alt"></i></button>
                         </div>
-                        <button class="btn btn-sm btn-outline-light border text-danger rounded-circle" style="width:32px; height:32px;" onclick="purgeContentRecord('${collectionName}', '${id}')">
-                            <i class="fas fa-trash-alt small"></i>
-                        </button>
                     </div>
                 </div>`;
-            list.insertAdjacentHTML('beforeend', cardMarkup);
+            list.insertAdjacentHTML('afterbegin', cardHTML);
         }
 
-        window.purgeContentRecord = async (coll, id) => {
-            const state = await Swal.fire({
-                title: 'Gusiba ibi bikorwa?',
-                text: "Bizahita biva ku rubuga rw\'abakiriya burundu.",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                confirmButtonText: 'Yego, Siba'
-            });
-            if (state.isConfirmed) {
-                try {
-                    await deleteDoc(doc(db, coll, id));
-                    Swal.fire('Byasibye!', '', 'success');
-                } catch (err) { Swal.fire('Error', err.message, 'error'); }
+        window.deleteItem = async (coll, id) => {
+            const result = await Swal.fire({ title: 'Urakoze gusiba?', text: "Ibi ntushobora kubisubiza inyuma!", icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545', confirmButtonText: 'Yego, siba!' });
+            if (result.isConfirmed) {
+                try { await deleteDoc(doc(db, coll, id)); Swal.fire('Byasibye!', 'Amakuru yavuye muri system.', 'success'); }
+                catch (err) { Swal.fire('Error', 'Ntibyashobotse gusiba: ' + err.message, 'error'); }
             }
         };
-
-        // Trigger Boot
-        runUnifiedSessionInitialization();
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
