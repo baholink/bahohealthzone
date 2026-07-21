@@ -282,6 +282,7 @@
                     actions += `<button class="btn btn-outline-primary" onclick="shareEmailBtn('${m.email}','${code}')"><i class="fas fa-envelope"></i></button>`;
                 }
                 actions += `<button class="btn btn-outline-dark" onclick="editMember('${m.email}')" title="Edit details"><i class="fas fa-user-edit"></i></button>`;
+                if (m.role === 'partner') actions += `<button class="btn btn-outline-primary" onclick="editHubListing('${m.email}')" title="Edit Health Hub listing"><i class="fas fa-store"></i></button>`;
                 actions += m.role === 'partner'
                     ? `<button class="btn btn-outline-secondary" onclick="setRole('${m.email}','student')" title="Revert to student">Student</button>`
                     : `<button class="btn btn-outline-secondary" onclick="setRole('${m.email}','partner')" title="Promote to partner">Partner</button>`;
@@ -346,6 +347,42 @@
             if (value) await updateDoc(doc(db, "quiz-profile", email), value);
         };
 
+        // Full override on a partner's public Health Hub listing — same fields
+        // mentor-dashboard.html lets the partner edit themselves, plus Category
+        // and Verified, which partners can't touch on their own.
+        window.editHubListing = async (email) => {
+            const m = allMembers.find(x => x.email === email);
+            const { value } = await Swal.fire({
+                title: `Edit Hub Listing — ${m.name || email}`,
+                html: `
+                    <input id="hl-name" class="swal2-input" placeholder="Business/Service Name" value="${m.hubServiceName || ''}">
+                    <select id="hl-category" class="swal2-input">
+                        <option value="hospital" ${m.hubCategory === 'hospital' ? 'selected' : ''}>Hospital</option>
+                        <option value="doctor" ${m.hubCategory === 'doctor' ? 'selected' : ''}>Doctor</option>
+                        <option value="pharmacy" ${m.hubCategory === 'pharmacy' ? 'selected' : ''}>Pharmacy</option>
+                        <option value="gym" ${m.hubCategory === 'gym' ? 'selected' : ''}>Gym</option>
+                        <option value="shop" ${m.hubCategory === 'shop' ? 'selected' : ''}>Shop</option>
+                        <option value="clinic" ${m.hubCategory === 'clinic' ? 'selected' : ''}>Clinic</option>
+                    </select>
+                    <input id="hl-photo" class="swal2-input" placeholder="Photo/Logo URL" value="${m.hubPhoto || ''}">
+                    <textarea id="hl-bio" class="swal2-textarea" placeholder="Bio / Specialty">${m.hubBio || ''}</textarea>
+                    <input id="hl-price" type="number" class="swal2-input" placeholder="Price (RWF)" value="${m.hubPrice || 0}">
+                    <input id="hl-location" class="swal2-input" placeholder="Location" value="${m.hubLocation || ''}">
+                    <label class="d-block small text-start mt-2"><input type="checkbox" id="hl-verified" ${m.isVerified ? 'checked' : ''}> Verified Badge</label>`,
+                confirmButtonText: 'Save', showCancelButton: true,
+                preConfirm: () => ({
+                    hubServiceName: document.getElementById('hl-name').value.trim(),
+                    hubCategory: document.getElementById('hl-category').value,
+                    hubPhoto: document.getElementById('hl-photo').value.trim(),
+                    hubBio: document.getElementById('hl-bio').value.trim(),
+                    hubPrice: parseInt(document.getElementById('hl-price').value) || 0,
+                    hubLocation: document.getElementById('hl-location').value.trim(),
+                    isVerified: document.getElementById('hl-verified').checked
+                })
+            });
+            if (value) await updateDoc(doc(db, "quiz-profile", email), value);
+        };
+
         // ================= PARTNER APPLICATIONS =================
         window.renderPartners = () => {
             const container = document.getElementById('partners-list');
@@ -373,12 +410,21 @@
         window.approvePartner = async (appId, email, name) => {
             const code = genCode();
             const expiresAt = new Date(Date.now() + ACCESS_DURATION_DAYS * 86400000).toISOString();
-            // Partners get an approved quiz-profile account with role:'partner'.
-            // requirement/donation flags don't apply to partners the way they do
-            // to students, so both are marked satisfied automatically.
+            const app = allPartnerApps.find(a => a.id === appId) || {};
+            // Partners get an approved quiz-profile account with role:'partner',
+            // pre-filled onto Health Hub immediately. requirement/donation flags
+            // don't apply to partners the way they do to students, so both are
+            // marked satisfied automatically. Category is a best-effort mapping
+            // from their application — double check it with "Edit Hub Listing".
             await setDoc(doc(db, "quiz-profile", email), {
                 name, email, status: "approved", accessCode: code, role: "partner",
                 requirementSubmitted: true, donationCompleted: true,
+                hubServiceName: app.fullName || name,
+                hubCategory: (app.category || 'doctor').toLowerCase(),
+                hubLocation: app.address || '',
+                hubBio: app.description || '',
+                hubStatus: 'Available',
+                isVerified: true,
                 approvedAt: new Date().toISOString(), expiresAt, createdAt: new Date().toISOString()
             }, { merge: true });
             await updateDoc(doc(db, "partner_applications", appId), { status: "approved" });
