@@ -44,9 +44,11 @@
             height: 100dvh;
             background: var(--white);
             display: flex;
+            flex-direction: column;
             box-shadow: 0 0 40px rgba(0, 98, 255, 0.1);
             overflow: hidden;
             border-radius: 0;
+            position: relative;
         }
 
         @media (min-width: 768px) {
@@ -57,27 +59,18 @@
             }
         }
 
-        /* ========== SIDEBAR ========== */
-        .sidebar {
-            width: 320px;
-            background: var(--sidebar-bg);
-            border-right: 1px solid #e0e0e0;
-            display: flex;
-            flex-direction: column;
-            transition: transform 0.3s ease;
-            z-index: 10;
-        }
-
-        .sidebar-header {
+        /* ========== TOP HEADER ========== */
+        .top-header {
             background: linear-gradient(90deg, var(--green), var(--blue));
             color: white;
             padding: 15px 20px;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-shrink: 0;
         }
 
-        .sidebar-header h2 {
+        .top-header h2 {
             font-size: 1.3rem;
             font-weight: 700;
         }
@@ -91,6 +84,37 @@
             cursor: pointer;
             font-size: 0.85rem;
             backdrop-filter: blur(5px);
+        }
+
+        /* ========== MAIN CONTENT ========== */
+        .main-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ========== SIDEBAR (list views) ========== */
+        .list-container {
+            width: 100%;
+            background: var(--white);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #e0e0e0;
+            transition: transform 0.3s;
+            z-index: 5;
+        }
+
+        @media (min-width: 768px) {
+            .list-container {
+                width: 360px;
+            }
+            .chat-area-overlay {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                background: var(--chat-bg);
+            }
         }
 
         .search-bar {
@@ -111,7 +135,7 @@
             box-shadow: 0 1px 4px rgba(0,0,0,0.05);
         }
 
-        .new-group-btn {
+        .new-btn {
             background: var(--green);
             border: none;
             color: white;
@@ -122,28 +146,22 @@
             white-space: nowrap;
         }
 
-        .contacts {
+        .list-items {
             flex: 1;
             overflow-y: auto;
         }
 
-        .contact-item {
+        .list-item {
             display: flex;
             align-items: center;
-            padding: 12px 20px;
+            padding: 14px 20px;
             cursor: pointer;
-            transition: background 0.2s;
             border-bottom: 1px solid #f0f0f0;
+            transition: background 0.2s;
         }
 
-        .contact-item:hover {
-            background: #e8f5f2;
-        }
-
-        .contact-item.active {
-            background: #d4f0e8;
-            border-left: 4px solid var(--green);
-        }
+        .list-item:hover { background: #e8f5f2; }
+        .list-item.active { background: #d4f0e8; border-left: 4px solid var(--green); }
 
         .avatar {
             width: 45px;
@@ -157,43 +175,34 @@
             margin-right: 15px;
             flex-shrink: 0;
         }
+        .avatar.user { background: var(--blue); color: white; }
+        .avatar.ai { background: var(--green); color: white; }
 
-        .avatar.user {
-            background: var(--blue);
-            color: white;
-        }
+        .list-info { min-width: 0; }
+        .list-name { font-weight: 600; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .list-sub { font-size: 0.8rem; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .avatar.ai {
-            background: var(--green);
-            color: white;
-        }
-
-        .contact-info {
-            min-width: 0;
-        }
-
-        .contact-name {
-            font-weight: 600;
-            color: #333;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .contact-email {
-            font-size: 0.8rem;
-            color: #888;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        /* ========== CHAT AREA ========== */
-        .chat-area {
-            flex: 1;
+        /* ========== CHAT OVERLAY (mobile full-screen) ========== */
+        .chat-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 60px; /* bottom bar height */
+            background: var(--chat-bg);
             display: flex;
             flex-direction: column;
-            background: var(--chat-bg);
+            z-index: 10;
+            transform: translateX(100%);
+            transition: transform 0.3s;
+        }
+        .chat-overlay.open {
+            transform: translateX(0);
+        }
+        @media (min-width: 768px) {
+            .chat-overlay {
+                position: static;
+                flex: 1;
+                transform: none;
+                bottom: 0;
+            }
         }
 
         .chat-header {
@@ -204,22 +213,11 @@
             align-items: center;
             gap: 12px;
         }
-
         .back-btn {
-            background: none;
-            border: none;
-            color: white;
-            font-size: 1.5rem;
-            cursor: pointer;
-            display: none;
+            background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer;
+            display: block;
         }
-
-        .chat-header .avatar {
-            width: 40px;
-            height: 40px;
-            font-size: 1rem;
-            margin-right: 0;
-        }
+        @media (min-width: 768px) { .back-btn { display: none; } }
 
         .messages {
             flex: 1;
@@ -230,60 +228,23 @@
             gap: 8px;
         }
 
-        .message-row {
-            display: flex;
-            max-width: 75%;
-            position: relative;
-        }
-
-        .message-row.sent {
-            align-self: flex-end;
-        }
-
-        .message-row.received {
-            align-self: flex-start;
-        }
-
+        .message-row { display: flex; max-width: 75%; position: relative; }
+        .message-row.sent { align-self: flex-end; }
+        .message-row.received { align-self: flex-start; }
         .bubble {
             padding: 10px 15px;
             border-radius: 18px;
             font-size: 0.95rem;
             line-height: 1.4;
             word-wrap: break-word;
-            position: relative;
             box-shadow: 0 1px 2px rgba(0,0,0,0.05);
             cursor: pointer;
         }
-
-        .sent .bubble {
-            background: var(--sent-bg);
-            border-bottom-right-radius: 4px;
-        }
-
-        .received .bubble {
-            background: var(--received-bg);
-            border-bottom-left-radius: 4px;
-        }
-
-        .ai-message .bubble {
-            background: var(--ai-bg);
-            border: 1px solid #81d4fa;
-            border-bottom-left-radius: 4px;
-        }
-
-        .sender-name {
-            font-weight: 700;
-            color: var(--green);
-            font-size: 0.8rem;
-            margin-bottom: 2px;
-        }
-
-        .timestamp {
-            font-size: 0.7rem;
-            color: #667;
-            text-align: right;
-            margin-top: 4px;
-        }
+        .sent .bubble { background: var(--sent-bg); border-bottom-right-radius: 4px; }
+        .received .bubble { background: var(--received-bg); border-bottom-left-radius: 4px; }
+        .ai-message .bubble { background: var(--ai-bg); border: 1px solid #81d4fa; }
+        .sender-name { font-weight: 700; color: var(--green); font-size: 0.8rem; margin-bottom: 2px; }
+        .timestamp { font-size: 0.7rem; color: #667; text-align: right; margin-top: 4px; }
 
         .input-area {
             padding: 12px 15px;
@@ -294,7 +255,6 @@
             align-items: center;
             border-top: 1px solid #ddd;
         }
-
         .input-area input {
             flex: 1;
             padding: 12px 18px;
@@ -305,226 +265,141 @@
             background: white;
             box-shadow: inset 0 1px 4px rgba(0,0,0,0.05);
         }
-
         .send-btn {
-            width: 48px;
-            height: 48px;
+            width: 48px; height: 48px;
             background: var(--green);
-            border: none;
-            border-radius: 50%;
-            color: white;
-            font-size: 1.2rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: 0.2s;
-            box-shadow: 0 2px 6px rgba(37, 211, 102, 0.3);
+            border: none; border-radius: 50%;
+            color: white; font-size: 1.2rem;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; box-shadow: 0 2px 6px rgba(37,211,102,0.3);
         }
 
-        .send-btn:active {
-            transform: scale(0.95);
-            background: #1da851;
-        }
-
-        .no-chat {
+        .no-chat-overlay {
             flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
             color: #888;
-            font-style: italic;
             background: #f5f6fa;
+            font-style: italic;
+        }
+
+        /* ========== BOTTOM NAVIGATION ========== */
+        .bottom-nav {
+            display: flex;
+            background: var(--white);
+            border-top: 1px solid #e0e0e0;
+            padding-bottom: var(--safe-bottom);
+            flex-shrink: 0;
+        }
+        .nav-tab {
+            flex: 1;
+            display: flex;
             flex-direction: column;
-        }
-
-        /* ========== CONTEXT MENU ========== */
-        .context-menu {
-            position: absolute;
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-            z-index: 20;
-            min-width: 140px;
-            overflow: hidden;
-        }
-
-        .context-menu button {
-            display: block;
-            width: 100%;
-            padding: 10px 15px;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 0;
+            color: #888;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: color 0.2s;
             border: none;
             background: none;
-            text-align: left;
-            font-size: 0.9rem;
-            cursor: pointer;
         }
-
-        .context-menu button:hover {
-            background: #f0f0f0;
+        .nav-tab i { font-size: 1.3rem; margin-bottom: 2px; }
+        .nav-tab.active { color: var(--green); }
+        .nav-tab .badge {
+            background: var(--green); color: white;
+            border-radius: 10px; padding: 2px 6px; font-size: 0.65rem;
+            position: absolute; top: 4px; right: 4px;
         }
 
         /* ========== MODALS ========== */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.4);
-            justify-content: center;
-            align-items: center;
-            z-index: 100;
-        }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                 background: rgba(0,0,0,0.4); justify-content: center; align-items: center; z-index: 100; }
+        .modal-content { background: white; border-radius: 20px; padding: 30px; width: 90%;
+                         max-width: 450px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); max-height: 80vh; overflow-y: auto; }
+        .modal-content h2 { color: var(--green); margin-bottom: 20px; }
+        .modal-content input, .modal-content select { width: 100%; padding: 12px; margin: 10px 0; border: 1.5px solid #e0e0e0; border-radius: 12px; font-size: 1rem; outline: none; }
+        .modal-content input:focus, .modal-content select:focus { border-color: var(--blue); }
+        .modal-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .modal-btns button { padding: 10px 20px; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; }
+        .btn-save { background: var(--green); color: white; }
+        .btn-cancel { background: #ccc; }
+        .contact-checkbox { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
 
-        .modal-content {
-            background: white;
-            border-radius: 20px;
-            padding: 30px;
-            width: 90%;
-            max-width: 450px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
-            max-height: 80vh;
-            overflow-y: auto;
-        }
-
-        .modal-content h2 {
-            color: var(--green);
-            margin-bottom: 20px;
-        }
-
-        .modal-content input, .modal-content select {
-            width: 100%;
-            padding: 12px;
-            margin: 10px 0;
-            border: 1.5px solid #e0e0e0;
-            border-radius: 12px;
-            font-size: 1rem;
-            outline: none;
-        }
-
-        .modal-content input:focus, .modal-content select:focus {
-            border-color: var(--blue);
-        }
-
-        .modal-btns {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            margin-top: 20px;
-        }
-
-        .modal-btns button {
-            padding: 10px 20px;
-            border: none;
-            border-radius: 10px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .btn-save {
-            background: var(--green);
-            color: white;
-        }
-
-        .btn-cancel {
-            background: #ccc;
-        }
-
-        .contact-checkbox {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px 0;
-        }
-
-        /* ========== RESPONSIVE ========== */
-        @media (max-width: 767px) {
-            .app {
-                max-width: 100%;
-                border-radius: 0;
-                height: 100vh;
-                height: 100dvh;
-                flex-direction: column;
-            }
-            .sidebar {
-                width: 100%;
-                display: flex;
-                position: absolute;
-                top: 0;
-                left: 0;
-                bottom: 0;
-                z-index: 5;
-                background: white;
-            }
-            .sidebar.mobile-hidden {
-                display: none;
-            }
-            .chat-area {
-                display: flex;
-            }
-            .chat-area.mobile-hidden {
-                display: none;
-            }
-            .back-btn {
-                display: block;
-            }
-            .no-chat {
-                display: none; /* on mobile we show sidebar initially */
-            }
-        }
+        /* Context menu */
+        .context-menu { position: absolute; background: white; border-radius: 8px;
+                        box-shadow: 0 5px 15px rgba(0,0,0,0.2); z-index: 20; min-width: 140px; overflow: hidden; }
+        .context-menu button { display: block; width: 100%; padding: 10px 15px;
+                               border: none; background: none; text-align: left; font-size: 0.9rem; cursor: pointer; }
+        .context-menu button:hover { background: #f0f0f0; }
     </style>
 </head>
 <body>
     <div class="app">
-        <!-- Sidebar -->
-        <div class="sidebar" id="sidebar">
-            <div class="sidebar-header">
-                <h2>💬 BahoHealthZone</h2>
-                <div style="display:flex; gap:8px;">
-                    <button class="logout-btn" id="settingsBtn" title="Settings"><i class="fas fa-cog"></i></button>
-                    <button class="logout-btn" id="logoutBtn">Logout</button>
-                </div>
-            </div>
-            <div class="search-bar">
-                <input type="text" id="searchInput" placeholder="Search users...">
-                <button class="new-group-btn" id="newGroupBtn">+ Group</button>
-            </div>
-            <div class="contacts" id="contactsList"></div>
-        </div>
-
-        <!-- Main Chat -->
-        <div class="chat-area mobile-hidden" id="chatArea">
-            <div class="chat-header" id="chatHeader">
-                <button class="back-btn" id="backBtn"><i class="fas fa-arrow-left"></i></button>
-                <div class="avatar" id="chatAvatar"></div>
-                <div>
-                    <div style="font-weight:600;" id="chatName"></div>
-                    <div style="font-size:0.8rem; opacity:0.9;" id="chatEmail"></div>
-                </div>
-            </div>
-            <div class="messages" id="messagesContainer"></div>
-            <div class="input-area" id="inputArea">
-                <input type="text" id="messageInput" placeholder="Type a message...">
-                <button class="send-btn" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+        <!-- Top header -->
+        <div class="top-header">
+            <h2>💬 BahoHealthZone</h2>
+            <div style="display:flex; gap:8px;">
+                <button class="logout-btn" id="settingsBtn" title="Settings"><i class="fas fa-cog"></i></button>
+                <button class="logout-btn" id="logoutBtn">Logout</button>
             </div>
         </div>
 
-        <!-- No chat selected (desktop only) -->
-        <div class="no-chat" id="noChat" style="display:flex;">
-            <i class="fas fa-comments" style="font-size:3rem; color:#ccc;"></i>
-            <p style="margin-top:10px;">Select a contact to start chatting</p>
+        <!-- Main content area -->
+        <div class="main-content">
+            <!-- Lists container (shown on desktop and as part of mobile tabs) -->
+            <div class="list-container" id="listContainer">
+                <div class="search-bar">
+                    <input type="text" id="searchInput" placeholder="Search...">
+                    <button class="new-btn" id="newActionBtn" style="display:none;">+ New</button>
+                </div>
+                <div class="list-items" id="listItems"></div>
+            </div>
+
+            <!-- Chat overlay (mobile fullscreen) -->
+            <div class="chat-overlay" id="chatOverlay">
+                <div class="chat-header" id="chatHeader">
+                    <button class="back-btn" id="backBtn"><i class="fas fa-arrow-left"></i></button>
+                    <div class="avatar" id="chatAvatar"></div>
+                    <div>
+                        <div style="font-weight:600;" id="chatName"></div>
+                        <div style="font-size:0.8rem; opacity:0.9;" id="chatSubtitle"></div>
+                    </div>
+                </div>
+                <div class="messages" id="messagesContainer"></div>
+                <div class="input-area">
+                    <input type="text" id="messageInput" placeholder="Type a message...">
+                    <button class="send-btn" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+
+            <!-- Desktop no-chat placeholder -->
+            <div class="no-chat-overlay" id="noChatDesktop" style="display:flex;">
+                <div style="text-align:center;">
+                    <i class="fas fa-comments" style="font-size:3rem; color:#ccc;"></i>
+                    <p style="margin-top:10px;">Select a conversation</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom navigation -->
+        <div class="bottom-nav">
+            <button class="nav-tab active" data-tab="chats"><i class="fas fa-comment"></i><span>Chats</span></button>
+            <button class="nav-tab" data-tab="groups"><i class="fas fa-users"></i><span>Groups</span></button>
+            <button class="nav-tab" data-tab="channels"><i class="fas fa-bullhorn"></i><span>Channels</span></button>
+            <button class="nav-tab" data-tab="users"><i class="fas fa-address-book"></i><span>Users</span></button>
         </div>
     </div>
 
-    <!-- Settings Modal -->
+    <!-- Modals -->
     <div class="modal" id="settingsModal">
         <div class="modal-content">
             <h2><i class="fas fa-user-edit"></i> Profile Settings</h2>
             <input type="text" id="editName" placeholder="Your name">
             <input type="text" id="editPhone" placeholder="Phone number">
-            <button id="syncContactsBtn" style="width:100%; margin-top:10px; background:var(--blue); color:white; border:none; padding:12px; border-radius:12px;">
+            <button id="syncContactsBtn" style="width:100%; margin:10px 0; background:var(--blue); color:white; border:none; padding:12px; border-radius:12px;">
                 <i class="fas fa-sync-alt"></i> Sync Phone Contacts
             </button>
             <div class="modal-btns">
@@ -534,20 +409,12 @@
         </div>
     </div>
 
-    <!-- New Group Modal -->
-    <div class="modal" id="groupModal">
-        <div class="modal-content">
-            <h2>Create New Group</h2>
-            <input type="text" id="groupName" placeholder="Group name">
-            <div id="groupMembersList" style="max-height:200px; overflow-y:auto; margin:10px 0;"></div>
-            <div class="modal-btns">
-                <button id="closeGroup" class="btn-cancel">Cancel</button>
-                <button id="createGroup" class="btn-save">Create</button>
-            </div>
-        </div>
+    <!-- New Group / Channel modal (shared) -->
+    <div class="modal" id="createModal">
+        <div class="modal-content" id="createModalContent"></div>
     </div>
 
-    <!-- Forward Modal (contact picker) -->
+    <!-- Forward modal -->
     <div class="modal" id="forwardModal">
         <div class="modal-content">
             <h2>Forward Message to</h2>
@@ -582,21 +449,34 @@
                 return;
             }
 
+            // ---------- STATE ----------
+            let currentTab = 'chats';          // 'chats', 'groups', 'channels', 'users'
+            let allProfiles = [];
+            let allGroups = [];
+            let allChannels = [];              // channels from Firestore
+            let currentChatPartner = null;     // email or group/channel ID
+            let currentChatType = 'direct';   // 'direct', 'group', 'channel'
+            let currentUserProfile = null;
+            let messagesUnsubscribe = null;
+
+            const AI_EMAIL = 'ai-bot@bahohealthzone.com';
+            const AI_NAME = '🤖 AI Assistant';
+
             // ---------- DOM ----------
-            const sidebar = document.getElementById('sidebar');
-            const contactsList = document.getElementById('contactsList');
+            const listContainer = document.getElementById('listContainer');
+            const listItems = document.getElementById('listItems');
             const searchInput = document.getElementById('searchInput');
-            const chatArea = document.getElementById('chatArea');
-            const chatHeader = document.getElementById('chatHeader');
-            const messagesContainer = document.getElementById('messagesContainer');
-            const noChat = document.getElementById('noChat');
-            const inputArea = document.getElementById('inputArea');
-            const messageInput = document.getElementById('messageInput');
-            const sendBtn = document.getElementById('sendBtn');
+            const newActionBtn = document.getElementById('newActionBtn');
+            const chatOverlay = document.getElementById('chatOverlay');
+            const noChatDesktop = document.getElementById('noChatDesktop');
             const backBtn = document.getElementById('backBtn');
+            const chatHeader = document.getElementById('chatHeader');
             const chatAvatar = document.getElementById('chatAvatar');
             const chatName = document.getElementById('chatName');
-            const chatEmail = document.getElementById('chatEmail');
+            const chatSubtitle = document.getElementById('chatSubtitle');
+            const messagesContainer = document.getElementById('messagesContainer');
+            const messageInput = document.getElementById('messageInput');
+            const sendBtn = document.getElementById('sendBtn');
             const settingsBtn = document.getElementById('settingsBtn');
             const logoutBtn = document.getElementById('logoutBtn');
             const settingsModal = document.getElementById('settingsModal');
@@ -605,31 +485,18 @@
             const editName = document.getElementById('editName');
             const editPhone = document.getElementById('editPhone');
             const syncContactsBtn = document.getElementById('syncContactsBtn');
-            const newGroupBtn = document.getElementById('newGroupBtn');
-            const groupModal = document.getElementById('groupModal');
-            const closeGroup = document.getElementById('closeGroup');
-            const createGroup = document.getElementById('createGroup');
-            const groupName = document.getElementById('groupName');
-            const groupMembersList = document.getElementById('groupMembersList');
+            const createModal = document.getElementById('createModal');
             const forwardModal = document.getElementById('forwardModal');
             const closeForward = document.getElementById('closeForward');
             const forwardContactsList = document.getElementById('forwardContactsList');
 
-            let allProfiles = [];
-            let currentChatPartner = null; // email or groupId
-            let currentUserProfile = null;
-            let messagesUnsubscribe = null;
-            let currentChatType = 'direct'; // 'direct' or 'group'
+            const navTabs = document.querySelectorAll('.nav-tab');
 
-            // AI constant
-            const AI_EMAIL = 'ai-bot@bahohealthzone.com';
-            const AI_NAME = '🤖 AI Assistant';
-
-            // ---------- LOAD USER PROFILE ----------
+            // ---------- LOAD USER ----------
             async function loadUserProfile() {
-                const docSnap = await db.collection('quiz-profile').doc(currentUserEmail).get();
-                if (docSnap.exists && docSnap.data().status === 'approved') {
-                    currentUserProfile = docSnap.data();
+                const snap = await db.collection('quiz-profile').doc(currentUserEmail).get();
+                if (snap.exists && snap.data().status === 'approved') {
+                    currentUserProfile = snap.data();
                     currentUserProfile.email = currentUserEmail;
                     editName.value = currentUserProfile.name || '';
                     editPhone.value = currentUserProfile.phone || '';
@@ -641,149 +508,207 @@
                 }
             }
 
-            // ---------- LOAD CONTACTS ----------
-            async function loadContacts() {
-                const snapshot = await db.collection('quiz-profile')
+            // ---------- LOAD ALL DATA ----------
+            async function loadAllData() {
+                // Users
+                const usersSnap = await db.collection('quiz-profile')
                     .where('status', '==', 'approved')
                     .get();
-                const profiles = [];
-                snapshot.forEach(doc => {
+                allProfiles = [{ email: AI_EMAIL, name: AI_NAME, isAI: true }];
+                usersSnap.forEach(doc => {
                     if (doc.id !== currentUserEmail) {
-                        profiles.push({ email: doc.id, ...doc.data() });
+                        allProfiles.push({ email: doc.id, ...doc.data() });
                     }
                 });
+
                 // Groups
-                const groupSnap = await db.collection('groups')
+                const groupsSnap = await db.collection('groups')
                     .where('members', 'array-contains', currentUserEmail)
                     .get();
-                const groups = [];
-                groupSnap.forEach(doc => {
-                    groups.push({ id: doc.id, name: doc.data().name, isGroup: true, ...doc.data() });
-                });
+                allGroups = [];
+                groupsSnap.forEach(doc => allGroups.push({ id: doc.id, ...doc.data(), isGroup: true }));
 
-                allProfiles = [
-                    { email: AI_EMAIL, name: AI_NAME, isAI: true },
-                    ...profiles,
-                    ...groups
-                ];
-                renderContacts(allProfiles);
+                // Channels (public channels collection)
+                const channelsSnap = await db.collection('channels').get();
+                allChannels = [];
+                channelsSnap.forEach(doc => allChannels.push({ id: doc.id, ...doc.data(), isChannel: true }));
+
+                renderCurrentTab();
             }
 
-            function renderContacts(list) {
-                contactsList.innerHTML = '';
-                list.forEach(contact => {
+            // ---------- RENDER BASED ON TAB ----------
+            function renderCurrentTab() {
+                const query = searchInput.value.toLowerCase();
+                let items = [];
+                newActionBtn.style.display = 'none';
+
+                if (currentTab === 'chats') {
+                    // show direct conversations (AI + all users) but as chat list
+                    items = allProfiles.filter(p =>
+                        (p.name && p.name.toLowerCase().includes(query)) ||
+                        (p.email && p.email.toLowerCase().includes(query))
+                    );
+                    newActionBtn.style.display = 'none'; // no new chat button (pick from users)
+                } else if (currentTab === 'groups') {
+                    items = allGroups.filter(g => g.name.toLowerCase().includes(query));
+                    newActionBtn.style.display = 'inline-block';
+                    newActionBtn.textContent = '+ Group';
+                    newActionBtn.onclick = () => showCreateGroupModal();
+                } else if (currentTab === 'channels') {
+                    items = allChannels.filter(c => (c.name && c.name.toLowerCase().includes(query)));
+                    newActionBtn.style.display = 'inline-block';
+                    newActionBtn.textContent = '+ Channel';
+                    newActionBtn.onclick = () => showCreateChannelModal();
+                } else if (currentTab === 'users') {
+                    items = allProfiles.filter(p =>
+                        (p.name && p.name.toLowerCase().includes(query)) ||
+                        (p.email && p.email.toLowerCase().includes(query))
+                    );
+                    newActionBtn.style.display = 'none';
+                }
+
+                listItems.innerHTML = '';
+                items.forEach(item => {
                     const div = document.createElement('div');
-                    div.className = 'contact-item';
-                    if (currentChatPartner === (contact.email || contact.id)) div.classList.add('active');
-                    div.onclick = () => {
-                        if (contact.isGroup) {
-                            openGroupChat(contact.id, contact.name);
-                        } else {
-                            openDirectChat(contact);
-                        }
-                    };
-                    const initial = contact.isAI ? '🤖' : contact.isGroup ? '👥' : (contact.name || contact.email).charAt(0).toUpperCase();
+                    div.className = 'list-item';
+                    if (currentChatPartner === (item.email || item.id)) div.classList.add('active');
+
+                    let avatarContent = '?';
+                    if (item.isAI) avatarContent = '🤖';
+                    else if (item.isGroup || item.isChannel) avatarContent = item.isChannel ? '📢' : '👥';
+                    else avatarContent = (item.name || item.email).charAt(0).toUpperCase();
+
                     div.innerHTML = `
-                        <div class="avatar ${contact.isAI ? 'ai' : 'user'}">${initial}</div>
-                        <div class="contact-info">
-                            <div class="contact-name">${contact.name || contact.email}</div>
-                            <div class="contact-email">${contact.email || (contact.isGroup ? 'Group' : '')}</div>
+                        <div class="avatar ${item.isAI ? 'ai' : 'user'}">${avatarContent}</div>
+                        <div class="list-info">
+                            <div class="list-name">${item.name || item.email}</div>
+                            <div class="list-sub">${item.email || (item.isGroup ? 'Group' : item.isChannel ? 'Channel' : '')}</div>
                         </div>
                     `;
-                    contactsList.appendChild(div);
+                    div.onclick = () => {
+                        if (currentTab === 'chats' || currentTab === 'users') {
+                            openDirectChat(item);
+                        } else if (currentTab === 'groups') {
+                            openGroupChat(item.id, item.name);
+                        } else if (currentTab === 'channels') {
+                            openChannelChat(item.id, item.name);
+                        }
+                    };
+                    listItems.appendChild(div);
                 });
             }
 
-            searchInput.addEventListener('input', () => {
-                const query = searchInput.value.toLowerCase();
-                const filtered = allProfiles.filter(c =>
-                    (c.name && c.name.toLowerCase().includes(query)) ||
-                    (c.email && c.email.toLowerCase().includes(query)) ||
-                    (c.id && c.id.toLowerCase().includes(query))
-                );
-                renderContacts(filtered);
+            // ---------- TAB SWITCHING ----------
+            navTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    navTabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    currentTab = tab.dataset.tab;
+                    searchInput.value = '';
+                    renderCurrentTab();
+                    // On mobile, ensure list is visible and chat overlay hidden
+                    if (window.innerWidth < 768) {
+                        chatOverlay.classList.remove('open');
+                    }
+                    // Deselect any active chat
+                    currentChatPartner = null;
+                    if (messagesUnsubscribe) messagesUnsubscribe();
+                    // On desktop show no-chat placeholder
+                    if (window.innerWidth >= 768) {
+                        noChatDesktop.style.display = 'flex';
+                    }
+                });
             });
 
-            // ---------- OPEN CHAT (DIRECT) ----------
+            searchInput.addEventListener('input', renderCurrentTab);
+
+            // ---------- OPEN CHATS ----------
             function openDirectChat(contact) {
                 currentChatPartner = contact.email;
                 currentChatType = 'direct';
-                showChatView();
-                chatName.textContent = contact.name || contact.email;
-                chatEmail.textContent = contact.isAI ? 'AI Health Expert' : contact.email;
-                chatAvatar.innerHTML = contact.isAI ? '🤖' : (contact.name || contact.email).charAt(0).toUpperCase();
-                chatAvatar.className = `avatar ${contact.isAI ? 'ai' : 'user'}`;
+                showChatView(contact.name || contact.email, contact.isAI ? 'AI Assistant' : contact.email,
+                            contact.isAI ? '🤖' : contact.name.charAt(0).toUpperCase(), contact.isAI);
                 loadMessages(getChatId(currentUserEmail, contact.email));
-                highlightContact(contact.email);
                 messageInput.value = '';
+                highlightActiveInList(contact.email);
             }
 
-            function openGroupChat(groupId, groupNameStr) {
+            function openGroupChat(groupId, name) {
                 currentChatPartner = groupId;
                 currentChatType = 'group';
-                showChatView();
-                chatName.textContent = groupNameStr;
-                chatEmail.textContent = 'Group';
-                chatAvatar.innerHTML = '👥';
-                chatAvatar.className = 'avatar user';
+                showChatView(name, 'Group', '👥', false);
                 loadMessages(getGroupChatId(groupId));
-                highlightContact(groupId);
                 messageInput.value = '';
+                highlightActiveInList(groupId);
             }
 
-            function showChatView() {
+            function openChannelChat(channelId, name) {
+                currentChatPartner = channelId;
+                currentChatType = 'channel';
+                showChatView(name, 'Channel', '📢', false);
+                loadMessages(getChannelChatId(channelId));
+                messageInput.value = '';
+                highlightActiveInList(channelId);
+            }
+
+            function showChatView(name, subtitle, avatarChar, isAI) {
+                chatName.textContent = name;
+                chatSubtitle.textContent = subtitle;
+                chatAvatar.innerHTML = avatarChar;
+                chatAvatar.className = 'avatar ' + (isAI ? 'ai' : 'user');
+
                 if (window.innerWidth < 768) {
-                    sidebar.classList.add('mobile-hidden');
-                    chatArea.classList.remove('mobile-hidden');
-                    noChat.style.display = 'none';
+                    chatOverlay.classList.add('open');
+                    listContainer.style.display = 'none';
                 } else {
-                    noChat.style.display = 'none';
+                    chatOverlay.classList.add('open'); // actually just make sure it's visible
+                    noChatDesktop.style.display = 'none';
+                    // On desktop, overlay is static; nothing else needed
                 }
             }
 
-            function backToSidebar() {
+            backBtn.addEventListener('click', () => {
+                chatOverlay.classList.remove('open');
                 if (window.innerWidth < 768) {
-                    sidebar.classList.remove('mobile-hidden');
-                    chatArea.classList.add('mobile-hidden');
+                    listContainer.style.display = 'flex';
+                } else {
+                    noChatDesktop.style.display = 'flex';
                 }
-                // On desktop, just deselect; noChat will show if nothing selected
-                if (window.innerWidth >= 768) {
-                    currentChatPartner = null;
-                    noChat.style.display = 'flex';
-                    highlightContact(null);
-                    if (messagesUnsubscribe) messagesUnsubscribe();
-                    messagesContainer.innerHTML = '';
-                }
-            }
+                currentChatPartner = null;
+                if (messagesUnsubscribe) messagesUnsubscribe();
+                messagesContainer.innerHTML = '';
+                highlightActiveInList(null);
+            });
 
-            backBtn.addEventListener('click', backToSidebar);
-
-            function highlightContact(id) {
-                document.querySelectorAll('.contact-item').forEach(el => el.classList.remove('active'));
+            function highlightActiveInList(id) {
+                document.querySelectorAll('.list-item').forEach(el => el.classList.remove('active'));
                 if (id) {
-                    const activeEl = document.querySelector(`.contact-item[onclick*="${id}"]`);
-                    if (activeEl) activeEl.classList.add('active');
+                    // find the element with onclick that references id
+                    const items = listItems.children;
+                    for (let el of items) {
+                        const onclick = el.onclick?.toString() || '';
+                        if (onclick.includes(id)) {
+                            el.classList.add('active');
+                            break;
+                        }
+                    }
                 }
             }
 
             // ---------- CHAT IDs ----------
-            function getChatId(email1, email2) {
-                return [email1, email2].sort().join('_');
-            }
+            function getChatId(email1, email2) { return [email1, email2].sort().join('_'); }
+            function getGroupChatId(groupId) { return 'group_' + groupId; }
+            function getChannelChatId(channelId) { return 'channel_' + channelId; }
 
-            function getGroupChatId(groupId) {
-                return 'group_' + groupId;
-            }
-
-            // ---------- LOAD MESSAGES ----------
+            // ---------- MESSAGES ----------
             function loadMessages(chatId) {
                 if (messagesUnsubscribe) messagesUnsubscribe();
                 messagesUnsubscribe = db.collection('messages')
                     .where('chatId', '==', chatId)
                     .orderBy('timestamp', 'asc')
-                    .onSnapshot(snapshot => {
+                    .onSnapshot(snap => {
                         messagesContainer.innerHTML = '';
-                        snapshot.forEach(doc => renderMessage(doc.data(), doc.id));
+                        snap.forEach(doc => renderMessage(doc.data(), doc.id));
                         messagesContainer.scrollTop = messagesContainer.scrollHeight;
                     });
             }
@@ -797,134 +722,65 @@
 
                 const bubble = document.createElement('div');
                 bubble.className = 'bubble';
-                bubble.addEventListener('contextmenu', (e) => {
-                    e.preventDefault();
-                    showContextMenu(e, docId, msg);
-                });
-                bubble.addEventListener('click', (e) => {
-                    // Long press simulation for mobile
-                    let pressTimer;
-                    const start = () => {
-                        pressTimer = setTimeout(() => showContextMenu(e, docId, msg), 500);
-                    };
-                    const cancel = () => clearTimeout(pressTimer);
-                    bubble.addEventListener('touchstart', start);
-                    bubble.addEventListener('touchend', cancel);
-                    bubble.addEventListener('touchmove', cancel);
-                    // For desktop right-click already handled
+                // long-press / context menu
+                bubble.addEventListener('contextmenu', e => { e.preventDefault(); showContextMenu(e, docId, msg); });
+                bubble.addEventListener('touchstart', function(e) {
+                    const timer = setTimeout(() => showContextMenu(e, docId, msg), 500);
+                    const clear = () => { clearTimeout(timer); bubble.removeEventListener('touchend', clear); bubble.removeEventListener('touchmove', clear); };
+                    bubble.addEventListener('touchend', clear);
+                    bubble.addEventListener('touchmove', clear);
                 });
 
-                if (!isMine && !isAI && currentChatType === 'group') {
-                    const nameEl = document.createElement('div');
-                    nameEl.className = 'sender-name';
-                    nameEl.textContent = msg.senderName || msg.senderEmail;
-                    bubble.appendChild(nameEl);
+                if (!isMine && currentChatType === 'group') {
+                    const sn = document.createElement('div'); sn.className = 'sender-name'; sn.textContent = msg.senderName || msg.senderEmail; bubble.appendChild(sn);
                 }
-
-                const textEl = document.createElement('div');
-                textEl.textContent = msg.text;
-                if (msg.edited) textEl.innerHTML += ' <small style="opacity:0.6;">(edited)</small>';
-                bubble.appendChild(textEl);
-
-                const timeEl = document.createElement('div');
-                timeEl.className = 'timestamp';
+                const textEl = document.createElement('div'); textEl.textContent = msg.text; bubble.appendChild(textEl);
+                const timeEl = document.createElement('div'); timeEl.className = 'timestamp';
                 const time = msg.timestamp ? new Date(msg.timestamp.toDate()).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) : '';
-                timeEl.textContent = time;
-                bubble.appendChild(timeEl);
-
+                timeEl.textContent = time; bubble.appendChild(timeEl);
                 row.appendChild(bubble);
                 messagesContainer.appendChild(row);
             }
 
             // ---------- CONTEXT MENU ----------
-            let activeContextMenu = null;
-            function showContextMenu(event, msgId, msgData) {
-                if (activeContextMenu) activeContextMenu.remove();
-                const menu = document.createElement('div');
-                menu.className = 'context-menu';
-                menu.style.left = event.clientX + 'px';
-                menu.style.top = event.clientY + 'px';
-
+            let activeMenu = null;
+            function showContextMenu(e, msgId, msg) {
+                if (activeMenu) activeMenu.remove();
+                const menu = document.createElement('div'); menu.className = 'context-menu';
+                menu.style.left = e.clientX + 'px'; menu.style.top = e.clientY + 'px';
                 const actions = [];
-
-                if (msgData.senderEmail === currentUserEmail) {
-                    actions.push({ text: 'Edit', icon: '✏️', action: () => editMessage(msgId, msgData.text) });
-                    actions.push({ text: 'Delete', icon: '🗑️', action: () => deleteMessage(msgId) });
+                if (msg.senderEmail === currentUserEmail) {
+                    actions.push({ text: 'Edit', action: () => editMessage(msgId, msg.text) });
+                    actions.push({ text: 'Delete', action: () => deleteMessage(msgId) });
                 }
-                actions.push({ text: 'Reply', icon: '↩️', action: () => replyMessage(msgData) });
-                actions.push({ text: 'Forward', icon: '➡️', action: () => forwardMessage(msgData) });
-
+                actions.push({ text: 'Reply', action: () => { messageInput.value = `↩️ ${msg.text.substring(0,20)}... `; messageInput.focus(); } });
+                actions.push({ text: 'Forward', action: () => forwardMessage(msg) });
                 actions.forEach(a => {
-                    const btn = document.createElement('button');
-                    btn.innerHTML = `${a.icon} ${a.text}`;
-                    btn.onclick = () => {
-                        a.action();
-                        menu.remove();
-                        activeContextMenu = null;
-                    };
-                    menu.appendChild(btn);
+                    const btn = document.createElement('button'); btn.textContent = a.text; btn.onclick = () => { a.action(); menu.remove(); activeMenu = null; }; menu.appendChild(btn);
                 });
-
-                document.body.appendChild(menu);
-                activeContextMenu = menu;
-
-                const closeMenu = (e) => {
-                    if (!menu.contains(e.target)) {
-                        menu.remove();
-                        activeContextMenu = null;
-                        document.removeEventListener('click', closeMenu);
-                    }
-                };
-                setTimeout(() => document.addEventListener('click', closeMenu), 10);
+                document.body.appendChild(menu); activeMenu = menu;
+                setTimeout(() => document.addEventListener('click', function rem() { menu.remove(); activeMenu = null; document.removeEventListener('click', rem); }), 10);
             }
 
             async function editMessage(msgId, oldText) {
-                const { value: newText } = await Swal.fire({
-                    title: 'Edit message',
-                    input: 'text',
-                    inputValue: oldText,
-                    showCancelButton: true,
-                });
-                if (newText && newText !== oldText) {
-                    await db.collection('messages').doc(msgId).update({ text: newText, edited: true });
-                }
+                const { value } = await Swal.fire({ title: 'Edit', input: 'text', inputValue: oldText, showCancelButton: true });
+                if (value && value !== oldText) await db.collection('messages').doc(msgId).update({ text: value, edited: true });
             }
-
             async function deleteMessage(msgId) {
-                const confirm = await Swal.fire({
-                    title: 'Delete message?',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonText: 'Delete'
-                });
-                if (confirm.isConfirmed) {
-                    await db.collection('messages').doc(msgId).delete();
-                }
+                const { isConfirmed } = await Swal.fire({ title: 'Delete?', icon: 'warning', showCancelButton: true });
+                if (isConfirmed) await db.collection('messages').doc(msgId).delete();
             }
-
-            function replyMessage(msg) {
-                messageInput.value = `↩️ Replying to: "${msg.text.substring(0, 30)}..."\n`;
-                messageInput.focus();
-            }
-
             function forwardMessage(msg) {
-                // Show modal with contacts to forward to
                 forwardContactsList.innerHTML = '';
-                const contacts = allProfiles.filter(c => !c.isGroup && c.email !== currentUserEmail);
+                const contacts = allProfiles.filter(c => !c.isAI && c.email !== currentUserEmail);
                 contacts.forEach(c => {
-                    const div = document.createElement('div');
-                    div.className = 'contact-item';
-                    div.innerHTML = `<div class="avatar user">${c.name.charAt(0)}</div>
-                                    <div class="contact-info"><div class="contact-name">${c.name}</div></div>`;
+                    const div = document.createElement('div'); div.className = 'list-item';
+                    div.innerHTML = `<div class="avatar user">${c.name.charAt(0)}</div><div class="list-name">${c.name}</div>`;
                     div.onclick = async () => {
-                        const forwardChatId = getChatId(currentUserEmail, c.email);
+                        const chatId = getChatId(currentUserEmail, c.email);
                         await db.collection('messages').add({
-                            chatId: forwardChatId,
-                            senderEmail: currentUserEmail,
-                            receiverEmail: c.email,
-                            senderName: currentUserProfile.name,
-                            text: `➡️ Forwarded: ${msg.text}`,
-                            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                            chatId, senderEmail: currentUserEmail, senderName: currentUserProfile.name,
+                            text: `➡️ Forwarded: ${msg.text}`, timestamp: firebase.firestore.FieldValue.serverTimestamp()
                         });
                         forwardModal.style.display = 'none';
                         Swal.fire('Forwarded!', '', 'success');
@@ -933,188 +789,118 @@
                 });
                 forwardModal.style.display = 'flex';
             }
-
             closeForward.addEventListener('click', () => forwardModal.style.display = 'none');
 
             // ---------- SEND MESSAGE ----------
             async function sendMessage() {
                 const text = messageInput.value.trim();
                 if (!text || !currentChatPartner) return;
-                const chatId = currentChatType === 'direct' ?
-                    getChatId(currentUserEmail, currentChatPartner) :
-                    getGroupChatId(currentChatPartner);
-                const msgData = {
-                    chatId,
-                    senderEmail: currentUserEmail,
-                    senderName: currentUserProfile.name,
-                    text,
-                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                let chatId;
+                if (currentChatType === 'direct') chatId = getChatId(currentUserEmail, currentChatPartner);
+                else if (currentChatType === 'group') chatId = getGroupChatId(currentChatPartner);
+                else chatId = getChannelChatId(currentChatPartner);
+
+                const msg = {
+                    chatId, senderEmail: currentUserEmail, senderName: currentUserProfile.name,
+                    text, timestamp: firebase.firestore.FieldValue.serverTimestamp()
                 };
-                if (currentChatType === 'direct') msgData.receiverEmail = currentChatPartner;
-
-                await db.collection('messages').add(msgData);
+                if (currentChatType === 'direct') msg.receiverEmail = currentChatPartner;
+                await db.collection('messages').add(msg);
                 messageInput.value = '';
-
                 if (currentChatType === 'direct' && currentChatPartner === AI_EMAIL) {
                     setTimeout(() => generateAIResponse(text), 800);
                 }
             }
-
             sendBtn.addEventListener('click', sendMessage);
-            messageInput.addEventListener('keypress', e => {
-                if (e.key === 'Enter') sendMessage();
-            });
+            messageInput.addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
 
-            // ---------- AI RESPONSE ----------
+            // ---------- AI ----------
             async function generateAIResponse(userText) {
                 const lower = userText.toLowerCase();
                 let reply = '';
-                const ownProfile = currentUserProfile;
-
-                const searchQuery = userText.replace(/^(@bot\s*|tell me about |find |who is |info about )/i, '').trim();
-                if (searchQuery && (lower.includes('about') || lower.includes('find') || lower.includes('who is') || lower.includes('info'))) {
-                    const snapshot = await db.collection('quiz-profile')
-                        .where('status', '==', 'approved')
-                        .get();
-                    const results = [];
-                    snapshot.forEach(doc => {
-                        const d = doc.data();
-                        if (d.name && d.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                            d.email && d.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                            d.phone && d.phone.includes(searchQuery)) {
-                            results.push({ email: doc.id, ...d });
-                        }
-                    });
-                    reply = results.length ? '📋 Found:\n' + results.map((p,i) => `${i+1}. ${p.name} - ${p.email} - ${p.phone}`).join('\n') : '❌ No match.';
-                } else if (lower.includes('my profile') || lower.includes('who am i')) {
-                    reply = `👤 ${ownProfile.name}\nEmail: ${ownProfile.email}\nPhone: ${ownProfile.phone || 'N/A'}`;
-                } else {
-                    reply = 'Hello! Ask me about your profile or search for others.';
-                }
-
+                const own = currentUserProfile;
+                const search = userText.replace(/^(@bot\s*|tell me about |find |who is |info about )/i, '').trim();
+                if (search && (lower.includes('about')||lower.includes('find')||lower.includes('who'))) {
+                    const snap = await db.collection('quiz-profile').where('status','==','approved').get();
+                    const results = []; snap.forEach(d => { const dd = d.data(); if (dd.name?.toLowerCase().includes(search)||dd.email?.toLowerCase().includes(search)||dd.phone?.includes(search)) results.push(dd); });
+                    reply = results.length ? '📋 Found:\n'+results.map((p,i)=>`${i+1}. ${p.name} - ${p.email} - ${p.phone}`).join('\n') : '❌ Not found.';
+                } else if (lower.includes('my profile')) reply = `👤 ${own.name}\nEmail: ${own.email}\nPhone: ${own.phone||'N/A'}`;
+                else reply = 'Hello! Ask about profiles or health tips.';
                 const chatId = getChatId(currentUserEmail, AI_EMAIL);
-                await db.collection('messages').add({
-                    chatId,
-                    senderEmail: AI_EMAIL,
-                    receiverEmail: currentUserEmail,
-                    senderName: AI_NAME,
-                    text: reply,
-                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-                    isAI: true
-                });
+                await db.collection('messages').add({ chatId, senderEmail: AI_EMAIL, receiverEmail: currentUserEmail, senderName: AI_NAME, text: reply, timestamp: firebase.firestore.FieldValue.serverTimestamp(), isAI: true });
             }
 
+            // ---------- CREATE GROUP / CHANNEL MODALS ----------
+            function showCreateGroupModal() {
+                const content = document.getElementById('createModalContent');
+                content.innerHTML = `<h2>Create Group</h2><input id="groupName" placeholder="Group name"><div id="groupMembers" style="max-height:200px; overflow-y:auto;"></div>
+                    <div class="modal-btns"><button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">Cancel</button>
+                    <button class="btn-save" id="createGroupBtn">Create</button></div>`;
+                const membersDiv = content.querySelector('#groupMembers');
+                allProfiles.filter(p=>!p.isAI).forEach(p => {
+                    const div = document.createElement('div'); div.className='contact-checkbox';
+                    div.innerHTML = `<input type="checkbox" value="${p.email}"> ${p.name} (${p.email})`; membersDiv.appendChild(div);
+                });
+                document.getElementById('createGroupBtn').onclick = async () => {
+                    const name = content.querySelector('#groupName').value.trim();
+                    const checks = membersDiv.querySelectorAll('input:checked');
+                    const members = [currentUserEmail, ...Array.from(checks).map(c=>c.value)];
+                    if(!name||members.length<2) return Swal.fire('Error','Name and members required','warning');
+                    await db.collection('groups').add({ name, members, createdBy: currentUserEmail, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                    createModal.style.display='none'; Swal.fire('Created!','','success'); loadAllData();
+                };
+                createModal.style.display='flex';
+            }
+
+            function showCreateChannelModal() {
+                const content = document.getElementById('createModalContent');
+                content.innerHTML = `<h2>Create Channel</h2><input id="channelName" placeholder="Channel name"><input id="channelDesc" placeholder="Description (optional)">
+                    <div class="modal-btns"><button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">Cancel</button>
+                    <button class="btn-save" id="createChannelBtn">Create</button></div>`;
+                document.getElementById('createChannelBtn').onclick = async () => {
+                    const name = content.querySelector('#channelName').value.trim();
+                    const desc = content.querySelector('#channelDesc').value.trim();
+                    if(!name) return Swal.fire('Error','Name required','warning');
+                    await db.collection('channels').add({ name, description: desc, createdBy: currentUserEmail, followers: [currentUserEmail], createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                    createModal.style.display='none'; Swal.fire('Created!','','success'); loadAllData();
+                };
+                createModal.style.display='flex';
+            }
+
+            window.addEventListener('click', e => { if (e.target === createModal) createModal.style.display='none'; if (e.target === forwardModal) forwardModal.style.display='none'; if (e.target === settingsModal) settingsModal.style.display='none'; });
+
             // ---------- SETTINGS ----------
-            settingsBtn.addEventListener('click', () => settingsModal.style.display = 'flex');
-            closeSettings.addEventListener('click', () => settingsModal.style.display = 'none');
-            window.addEventListener('click', e => { if (e.target === settingsModal) settingsModal.style.display = 'none'; });
-
-            saveSettings.addEventListener('click', async () => {
-                const name = editName.value.trim();
-                const phone = editPhone.value.trim();
-                if (!name) return Swal.fire('Required', 'Name cannot be empty.', 'warning');
+            settingsBtn.addEventListener('click', ()=> settingsModal.style.display='flex');
+            closeSettings.addEventListener('click', ()=> settingsModal.style.display='none');
+            saveSettings.addEventListener('click', async ()=>{
+                const name = editName.value.trim(); const phone = editPhone.value.trim();
+                if(!name) return Swal.fire('Required','Name required','warning');
                 await db.collection('quiz-profile').doc(currentUserEmail).update({ name, phone });
-                currentUserProfile.name = name;
-                currentUserProfile.phone = phone;
-                settingsModal.style.display = 'none';
-                Swal.fire('Saved!', '', 'success');
-                loadContacts();
+                currentUserProfile.name=name; currentUserProfile.phone=phone;
+                settingsModal.style.display='none'; Swal.fire('Saved!','','success'); loadAllData();
             });
-
-            syncContactsBtn.addEventListener('click', async () => {
-                if (!('contacts' in navigator && 'ContactsManager' in window)) {
-                    return Swal.fire('Not supported', 'Your browser does not support contact sync.', 'info');
-                }
+            syncContactsBtn.addEventListener('click', async ()=>{
+                if(!('contacts' in navigator)) return Swal.fire('Not supported','','info');
                 try {
-                    const contacts = await navigator.contacts.select(['name', 'email', 'tel'], { multiple: true });
-                    const emails = contacts.filter(c => c.email).map(c => c.email[0].toLowerCase());
-                    const phones = contacts.filter(c => c.tel).map(c => c.tel[0].replace(/\D/g, ''));
-                    // Query Firestore for matching
-                    const matched = [];
-                    if (emails.length) {
-                        const snap = await db.collection('quiz-profile').where('email', 'in', emails).get();
-                        snap.forEach(d => matched.push({ email: d.id, ...d.data() }));
+                    const contacts = await navigator.contacts.select(['name','email','tel'], {multiple:true});
+                    const emails = contacts.filter(c=>c.email).map(c=>c.email[0].toLowerCase());
+                    if(emails.length){
+                        const snap = await db.collection('quiz-profile').where('email','in',emails).get();
+                        const found = []; snap.forEach(d=>found.push(d.id));
+                        if(found.length) Swal.fire('Synced!', `Found ${found.length} friends.`,'success');
+                        else Swal.fire('No matches','','info');
                     }
-                    // For phones, we'd need a composite index but for simplicity, search by phone later
-                    // For now, we just display them as highlights in sidebar (add a "synced" class)
-                    if (matched.length) {
-                        // Mark these contacts as synced (store in local var)
-                        window.syncedContacts = matched.map(m => m.email);
-                        Swal.fire('Synced!', `Found ${matched.length} friends.`, 'success');
-                        loadContacts(); // will re-render with highlight if we modify render
-                    } else {
-                        Swal.fire('No matches', 'None of your contacts use BahoHealthZone.', 'info');
-                    }
-                } catch (err) {
-                    console.error(err);
-                    Swal.fire('Error', 'Could not access contacts.', 'error');
-                }
+                } catch(e) { console.error(e); Swal.fire('Error','','error'); }
             });
 
-            // ---------- GROUPS ----------
-            newGroupBtn.addEventListener('click', () => {
-                // Populate member selection
-                groupMembersList.innerHTML = '';
-                const contacts = allProfiles.filter(c => !c.isGroup && c.email !== AI_EMAIL);
-                contacts.forEach(c => {
-                    const div = document.createElement('div');
-                    div.className = 'contact-checkbox';
-                    div.innerHTML = `
-                        <input type="checkbox" value="${c.email}" id="mem_${c.email}">
-                        <label for="mem_${c.email}">${c.name} (${c.email})</label>
-                    `;
-                    groupMembersList.appendChild(div);
-                });
-                groupModal.style.display = 'flex';
-            });
-
-            closeGroup.addEventListener('click', () => groupModal.style.display = 'none');
-            window.addEventListener('click', e => { if (e.target === groupModal) groupModal.style.display = 'none'; });
-
-            createGroup.addEventListener('click', async () => {
-                const name = groupName.value.trim();
-                const checkboxes = groupMembersList.querySelectorAll('input[type=checkbox]:checked');
-                const members = Array.from(checkboxes).map(cb => cb.value);
-                members.push(currentUserEmail); // include self
-                if (!name || members.length < 2) return Swal.fire('Error', 'Group name and at least 1 member required.', 'warning');
-
-                const groupRef = await db.collection('groups').add({
-                    name,
-                    members,
-                    createdBy: currentUserEmail,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
-                groupModal.style.display = 'none';
-                Swal.fire('Group Created!', '', 'success');
-                loadContacts(); // refresh sidebar to show new group
-            });
-
-            // ---------- LOGOUT ----------
-            logoutBtn.addEventListener('click', () => {
-                Swal.fire({
-                    title: 'Logout?',
-                    text: 'You will need your access code to re-enter.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonText: 'Yes'
-                }).then(res => {
-                    if (res.isConfirmed) {
-                        localStorage.removeItem('userEmail');
-                        window.location.replace('quiz-reg.html');
-                    }
+            logoutBtn.addEventListener('click', ()=>{
+                Swal.fire({ title:'Logout?', text:'You will need your access code.', icon:'warning', showCancelButton:true }).then(r=>{
+                    if(r.isConfirmed){ localStorage.removeItem('userEmail'); window.location.replace('quiz-reg.html'); }
                 });
             });
 
             // ---------- INIT ----------
-            loadUserProfile().then(() => {
-                loadContacts();
-                // On mobile, ensure sidebar visible initially
-                if (window.innerWidth < 768) {
-                    sidebar.classList.remove('mobile-hidden');
-                    chatArea.classList.add('mobile-hidden');
-                    noChat.style.display = 'none';
-                }
-            });
+            loadUserProfile().then(()=>{ loadAllData(); });
         })();
     </script>
 </body>
