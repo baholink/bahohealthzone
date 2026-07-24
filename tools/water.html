@@ -9,33 +9,42 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         :root { --water-blue: #3498db; --bg-light: #f4f7f6; }
-        body { background-color: var(--bg-light); font-family: 'Inter', sans-serif; }
-        
+        body { background-color: var(--bg-light); font-family: 'Inter', sans-serif; padding-bottom: 30px; }
+
+        .tool-header { background: white; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .back-link { text-decoration: none; color: var(--water-blue); font-weight: 600; }
+
         .water-card { background: white; border-radius: 30px; padding: 30px; box-shadow: 0 10px 30px rgba(52, 152, 219, 0.1); text-align: center; }
-        
-        .progress-circle { width: 200px; height: 200px; border-radius: 50%; background: conic-gradient(var(--water-blue) 0%, #e0e0e0 0%); display: flex; align-items: center; justify-content: center; margin: 20px auto; position: relative; transition: 0.5s; }
+
+        .progress-circle { width: 200px; height: 200px; border-radius: 50%; background: conic-gradient(var(--water-blue) 0%, #e0e0e0 0%); display: flex; align-items: center; justify-content: center; margin: 20px auto; position: relative; transition: background 0.5s; }
         .progress-circle::before { content: ""; position: absolute; width: 170px; height: 170px; background: white; border-radius: 50%; }
         .progress-text { position: relative; z-index: 10; }
-        
+
         .btn-add { width: 70px; height: 70px; border-radius: 20px; background: var(--water-blue); color: white; border: none; font-size: 24px; transition: 0.3s; box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3); }
         .btn-add:active { transform: scale(0.9); }
-        
+
         .history-item { background: white; border-radius: 15px; padding: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 5px solid var(--water-blue); }
     </style>
 </head>
 <body>
 
-    <div class="container py-4">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <a href="../tools.html" class="btn btn-light rounded-circle"><i class="fas fa-chevron-left"></i></a>
-            <h5 class="fw-bold mb-0 text-primary">Kunywa Amazi</h5>
+    <div class="tool-header">
+        <div class="container">
+            <a href="../tools.html" class="back-link"><i class="fas fa-chevron-left me-2"></i> Subira kuri Tools</a>
+            <h4 class="fw-bold mt-2"><i class="fas fa-tint text-primary me-2"></i>Water Tracker</h4>
+            <p class="text-muted small">Genzura amazi unywa buri munsi kugira ngo ubuzima bwawe bugire ubuziranenge.</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Intego y'uyu munsi</h5>
             <button class="btn btn-light rounded-circle" onclick="setGoal()"><i class="fas fa-cog"></i></button>
         </div>
 
         <div class="water-card mb-4">
-            <p class="text-muted small mb-0">Intego y'uyu munsi</p>
             <h2 class="fw-bold"><span id="current-liters">0</span> / <span id="goal-liters">2.5</span> <small>L</small></h2>
-            
+
             <div class="progress-circle" id="water-progress">
                 <div class="progress-text">
                     <i class="fas fa-tint text-primary fa-3x mb-2"></i>
@@ -44,193 +53,287 @@
             </div>
 
             <p class="text-muted small mt-3" id="remind-text">Urarushwa na litiro 2.5 ngo ugeze ku ntego!</p>
+
+            <div class="row g-3 text-center mt-4">
+                <div class="col-4">
+                    <button class="btn-add" onclick="addWater(250)"><i class="fas fa-glass-whiskey"></i><br><small style="font-size: 10px;">250ml</small></button>
+                </div>
+                <div class="col-4">
+                    <button class="btn-add" onclick="addWater(500)" style="background: #2980b9;"><i class="fas fa-bottle-water"></i><br><small style="font-size: 10px;">500ml</small></button>
+                </div>
+                <div class="col-4">
+                    <button class="btn-add" onclick="resetToday()" style="background: #e74c3c;"><i class="fas fa-redo"></i><br><small style="font-size: 10px;">Reset</small></button>
+                </div>
+            </div>
         </div>
 
-        <div class="row g-3 text-center mb-5">
-            <div class="col-4">
-                <button class="btn-add" onclick="addWater(250)"><i class="fas fa-glass-whiskey"></i><br><small style="font-size: 10px;">250ml</small></button>
-            </div>
-            <div class="col-4">
-                <button class="btn-add" onclick="addWater(500)" style="background: #2980b9;"><i class="fas fa-bottle-water"></i><br><small style="font-size: 10px;">500ml</small></button>
-            </div>
-            
-            <div class="col-4">
-                <button class="btn-add" onclick="resetToday()" style="background: #e74c3c;"><i class="fas fa-redo"></i><br><small style="font-size: 10px;">Reset</small></button>
-            </div>
+        <div class="mb-3">
+            <button class="btn btn-outline-primary rounded-pill btn-sm" onclick="requestNotificationPermission()">
+                <i class="fas fa-bell me-2"></i> Fungura Utwibutso (Reminders)
+            </button>
+            <button class="btn btn-outline-success rounded-pill btn-sm ms-2" id="syncCloudBtn" style="display:none;" onclick="syncToCloud()">
+                <i class="fas fa-cloud-upload-alt me-2"></i> Bika kuri Cloud
+            </button>
         </div>
-
-        <button class="btn btn-outline-primary rounded-pill btn-sm mb-3" onclick="requestNotificationPermission()">
-    <i class="fas fa-bell me-2"></i> Fungura Utwibutso (Reminders)
-</button>
 
         <h6 class="fw-bold mb-3"><i class="fas fa-history me-2"></i>Amateka y'iminsi ishize</h6>
-        <div id="water-history">
-            </div>
+        <div id="water-history"></div>
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot, setDoc, getDoc, updateDoc, increment, collection, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    <!-- Firebase (only for cloud sync) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
+    <script>
+        // ---------- FIREBASE CONFIG (only used if user is logged in) ----------
         const firebaseConfig = {
-            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
-            authDomain: "baho-app-123.firebaseapp.com",
-            projectId: "baho-app-123",
-            storageBucket: "baho-app-123.firebasestorage.app",
-            messagingSenderId: "539661717588",
-            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
         };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-
-        let userUid = "";
-        let todayStr = new Date().toISOString().split('T')[0]; // Format: 2024-05-20
-        let currentGoal = 2500; // default 2.5L in ml
-
-        onAuthStateChanged(auth, (user) => {
-            if (!user) { window.location.href="auth.html"; return; }
-            userUid = user.uid;
-            loadWaterData();
-            loadHistory();
-        });
-
-        function loadWaterData() {
-            onSnapshot(doc(db, "profiles", userUid, "water_intake", todayStr), (snap) => {
-                let intake = 0;
-                if (snap.exists()) {
-                    intake = snap.data().amount || 0;
-                    currentGoal = snap.data().goal || 2500;
-                }
-                updateUI(intake, currentGoal);
-            });
+        const userEmail = localStorage.getItem('userEmail'); // no auth, just email
+        if (userEmail) {
+            document.getElementById('syncCloudBtn').style.display = 'inline-block';
         }
 
-        function updateUI(intake, goal) {
-            const percent = Math.min(Math.round((intake / goal) * 100), 100);
-            document.getElementById('current-liters').innerText = (intake / 1000).toFixed(1);
-            document.getElementById('goal-liters').innerText = (goal / 1000).toFixed(1);
-            document.getElementById('percent-text').innerText = percent + "%";
-            document.getElementById('water-progress').style.background = `conic-gradient(#3498db ${percent}%, #e0e0e0 ${percent}%)`;
-            
-            const remaining = (goal - intake) / 1000;
-            document.getElementById('remind-text').innerText = remaining > 0 ? 
-                `Urarushwa na litiro ${remaining.toFixed(1)} ngo ugeze ku ntego!` : 
-                "Wageze ku ntego! Wakoresheje neza amazi uyu munsi. 🎉";
+        // ---------- STATE ----------
+        const TODAY = new Date().toISOString().split('T')[0];
+        let currentGoalMl = 2500; // default 2.5L
+
+        // ---------- LOCAL STORAGE HELPERS ----------
+        function getLocalData() {
+            const data = localStorage.getItem('water_tracker_data');
+            return data ? JSON.parse(data) : {};
         }
 
-        window.addWater = async (ml) => {
-            const ref = doc(db, "profiles", userUid, "water_intake", todayStr);
-            const snap = await getDoc(ref);
-            
-            if (!snap.exists()) {
-                await setDoc(ref, { amount: ml, goal: currentGoal, date: todayStr });
-            } else {
-                await updateDoc(ref, { amount: increment(ml) });
+        function saveLocalData(data) {
+            localStorage.setItem('water_tracker_data', JSON.stringify(data));
+        }
+
+        function getTodayIntake() {
+            const all = getLocalData();
+            return all[TODAY] ? all[TODAY].amount : 0;
+        }
+
+        function getTodayGoal() {
+            const all = getLocalData();
+            // goal is stored globally for the user, not per day; we keep a separate key
+            const goal = localStorage.getItem('water_goal_ml');
+            return goal ? parseInt(goal) : 2500;
+        }
+
+        function saveToday(amount) {
+            const all = getLocalData();
+            if (!all[TODAY]) all[TODAY] = { amount: 0, goal: currentGoalMl };
+            all[TODAY].amount = amount;
+            saveLocalData(all);
+            // Also update cloud if logged in
+            if (userEmail) saveToCloud(TODAY, amount);
+        }
+
+        function saveGoal(ml) {
+            localStorage.setItem('water_goal_ml', ml);
+            currentGoalMl = ml;
+            const all = getLocalData();
+            if (all[TODAY]) {
+                all[TODAY].goal = ml;
+                saveLocalData(all);
             }
-            Swal.fire({ title: `+${ml}ml`, toast: true, position: 'top-end', timer: 2000, showConfirmButton: false, icon: 'success' });
+            if (userEmail) {
+                // Update the goal in today's cloud doc as well
+                db.collection('quiz-profile').doc(userEmail).collection('water_logs').doc(TODAY).set({ goal: ml }, { merge: true }).catch(() => {});
+            }
+        }
+
+        // ---------- CLOUD SYNC (OPTIONAL) ----------
+        async function saveToCloud(date, amount) {
+            if (!userEmail) return;
+            try {
+                const docRef = db.collection('quiz-profile').doc(userEmail).collection('water_logs').doc(date);
+                await docRef.set({
+                    amount: amount,
+                    goal: currentGoalMl,
+                    date: date
+                }, { merge: true });
+            } catch (e) {
+                console.warn('Cloud save failed', e);
+            }
+        }
+
+        async function syncToCloud() {
+            if (!userEmail) return;
+            const all = getLocalData();
+            const entries = Object.entries(all);
+            if (entries.length === 0) return;
+            const batch = db.batch();
+            entries.forEach(([date, data]) => {
+                const docRef = db.collection('quiz-profile').doc(userEmail).collection('water_logs').doc(date);
+                batch.set(docRef, data);
+            });
+            try {
+                await batch.commit();
+                Swal.fire('Byakunze!', 'Amateka yoherejwe muri Cloud.', 'success');
+            } catch (e) {
+                Swal.fire('Byanze', 'Ongera ugerageze.', 'error');
+            }
+        }
+
+        // ---------- UI UPDATE ----------
+        function updateUI() {
+            const intakeMl = getTodayIntake();
+            currentGoalMl = getTodayGoal();
+            const goal = currentGoalMl;
+            const percent = Math.min(Math.round((intakeMl / goal) * 100), 100);
+
+            document.getElementById('current-liters').textContent = (intakeMl / 1000).toFixed(1);
+            document.getElementById('goal-liters').textContent = (goal / 1000).toFixed(1);
+            document.getElementById('percent-text').textContent = percent + '%';
+            document.getElementById('water-progress').style.background = `conic-gradient(var(--water-blue) ${percent}%, #e0e0e0 ${percent}%)`;
+
+            const remaining = (goal - intakeMl) / 1000;
+            const remindEl = document.getElementById('remind-text');
+            if (remaining > 0) {
+                remindEl.textContent = `Urarushwa na litiro ${remaining.toFixed(1)} ngo ugeze ku ntego!`;
+            } else {
+                remindEl.textContent = "Wageze ku ntego! Wakoresheje neza amazi uyu munsi. 🎉";
+            }
+
+            // Call reminder check
+            checkWaterProgressAndRemind(intakeMl, goal);
+        }
+
+        // ---------- ACTIONS ----------
+        window.addWater = (ml) => {
+            const current = getTodayIntake();
+            const newAmount = current + ml;
+            saveToday(newAmount);
+            updateUI();
+            Swal.fire({
+                title: `+${ml}ml`,
+                toast: true,
+                position: 'top-end',
+                timer: 2000,
+                showConfirmButton: false,
+                icon: 'success'
+            });
         };
 
         window.setGoal = async () => {
-            const { value: newGoal } = await Swal.fire({
+            const { value: newGoalL } = await Swal.fire({
                 title: 'Shyiraho Intego (Liters)',
                 input: 'number',
                 inputLabel: 'Ushaka kunywa litiro zingahe ku munsi?',
-                inputValue: currentGoal / 1000,
-                showCancelButton: true
+                inputValue: (currentGoalMl / 1000).toFixed(1),
+                showCancelButton: true,
+                inputAttributes: { step: '0.1', min: '0.5' }
             });
-            
-            if (newGoal) {
-                const mlGoal = newGoal * 1000;
-                await setDoc(doc(db, "profiles", userUid, "water_intake", todayStr), { goal: mlGoal }, { merge: true });
-                currentGoal = mlGoal;
+            if (newGoalL) {
+                const mlGoal = Math.round(newGoalL * 1000);
+                saveGoal(mlGoal);
+                updateUI();
             }
         };
 
-        async function loadHistory() {
-            const q = query(collection(db, "profiles", userUid, "water_intake"), orderBy("date", "desc"), limit(7));
-            const snap = await getDocs(q);
+        window.resetToday = async () => {
+            const confirm = await Swal.fire({
+                title: 'Urabishaka?',
+                text: "Ibi birasiba ibyo wanyoye uyu munsi.",
+                icon: 'warning',
+                showCancelButton: true
+            });
+            if (confirm.isConfirmed) {
+                saveToday(0);
+                updateUI();
+            }
+        };
+
+        // ---------- HISTORY (last 7 days) ----------
+        function loadHistory() {
+            const all = getLocalData();
+            const dates = Object.keys(all).sort().reverse().slice(0, 7); // last 7 days
             const container = document.getElementById('water-history');
-            container.innerHTML = "";
-            
-            snap.forEach(d => {
-                if(d.id === todayStr) return;
-                const data = d.data();
-                const p = Math.round((data.amount / data.goal) * 100);
+            container.innerHTML = '';
+
+            dates.forEach(date => {
+                const entry = all[date];
+                const percent = entry.goal ? Math.round((entry.amount / entry.goal) * 100) : 0;
+                const badgeClass = percent >= 100 ? 'bg-success' : 'bg-primary';
                 container.innerHTML += `
                     <div class="history-item shadow-sm">
                         <div>
-                            <span class="fw-bold small">${data.date}</span><br>
-                            <small class="text-muted">${(data.amount/1000).toFixed(1)}L / ${(data.goal/1000).toFixed(1)}L</small>
+                            <span class="fw-bold small">${date}</span><br>
+                            <small class="text-muted">${(entry.amount/1000).toFixed(1)}L / ${(entry.goal/1000).toFixed(1)}L</small>
                         </div>
-                        <span class="badge ${p >= 100 ? 'bg-success' : 'bg-primary'} rounded-pill">${p}%</span>
+                        <span class="badge ${badgeClass} rounded-pill">${percent}%</span>
                     </div>`;
             });
-        }
 
-        window.resetToday = async () => {
-            const confirm = await Swal.fire({ title: 'Urabishaka?', text: "Ibi birasiba ibyo wanyoye uyu munsi.", icon: 'warning', showCancelButton: true });
-            if (confirm.isConfirmed) {
-                await setDoc(doc(db, "profiles", userUid, "water_intake", todayStr), { amount: 0 }, { merge: true });
+            if (dates.length === 0) {
+                container.innerHTML = '<p class="text-center text-muted py-4">Nta mateka arahari.</p>';
             }
-        };
-    // 1. Gusaba uburenganzira bwo gutanga Notifications
-async function requestNotificationPermission() {
-    if (!("Notification" in window)) {
-        console.log("Iyi browser ntabwo yemera notifications.");
-        return;
-    }
-    
-    if (Notification.permission !== "granted") {
-        const permission = await Notification.requestPermission();
-        if (permission === "granted") {
-            Swal.fire('Byakunze!', 'Uzajya ubona utwibutso twa Baho Water.', 'success');
         }
-    }
-}
 
-// 2. Function yohereza Reminder nyirizina
-function sendWaterReminder(title, body) {
-    if (Notification.permission === "granted") {
-        new Notification(title, {
-            body: body,
-            icon: 'https://cdn-icons-png.flaticon.com/512/3105/3105807.png'
+        // ---------- NOTIFICATION REMINDERS ----------
+        async function requestNotificationPermission() {
+            if (!("Notification" in window)) {
+                Swal.fire('Ntibishoboka', 'Iyi browser ntishobora kwakira notifications.', 'info');
+                return;
+            }
+            if (Notification.permission !== "granted") {
+                const permission = await Notification.requestPermission();
+                if (permission === "granted") {
+                    Swal.fire('Byakunze!', 'Uzajya ubona utwibutso.', 'success');
+                } else {
+                    Swal.fire('Byanze', 'Nta twibutso tuzajya tuba.', 'info');
+                }
+            }
+        }
+
+        function sendWaterReminder(title, body) {
+            if (Notification.permission === "granted") {
+                new Notification(title, {
+                    body: body,
+                    icon: 'https://cdn-icons-png.flaticon.com/512/3105/3105807.png'
+                });
+            }
+        }
+
+        function checkWaterProgressAndRemind(intakeMl, goalMl) {
+            const now = new Date();
+            const hours = now.getHours();
+            const percent = (intakeMl / goalMl) * 100;
+
+            // 6 PM and below 60%
+            if (hours >= 18 && percent < 60) {
+                sendWaterReminder("Baho Health: Wibagiwe amazi!", "Uyu munsi ugiye kurangira utanyoye amazi ahagije. Nywa ikirahure ubu!");
+            }
+            // Morning reminder at 9 AM if less than 250ml
+            else if (hours === 9 && intakeMl < 250) {
+                sendWaterReminder("Umunsi mwiza!", "Tangira umunsi unywa amazi ngo ubuzima bumererwe neza.");
+            }
+        }
+
+        // Periodic reminder every 2 hours during daytime
+        setInterval(() => {
+            const now = new Date();
+            const hours = now.getHours();
+            if (hours >= 8 && hours <= 20) {
+                sendWaterReminder("Igihe cy'amazi!", "Hashize amasaha 2 utanywa amazi. Nywa nibura 250ml ubu.");
+            }
+        }, 7200000); // 2 hours
+
+        // ---------- INITIAL LOAD ----------
+        window.addEventListener('DOMContentLoaded', () => {
+            currentGoalMl = getTodayGoal();
+            updateUI();
+            loadHistory();
         });
-    }
-}
-
-// 3. Smart Logic: Kugenzura niba umuntu ari inyuma y'igihe
-function checkWaterProgressAndRemind(intake, goal) {
-    const now = new Date();
-    const hours = now.getHours();
-    const percent = (intake / goal) * 100;
-
-    // Niba ari saa kumi n'ebyiri z'umugoroba (18:00) kandi unyoye munsi ya 60%
-    if (hours >= 18 && percent < 60) {
-        sendWaterReminder("Baho Health: Wibagiwe amazi!", "Uyu munsi ugiye kurangira utanyoye amazi ahagije. Nywa ikirahure ubu!");
-    } 
-    // Kunywa amazi mu gitondo (Saa tatu)
-    else if (hours === 9 && intake < 250) {
-        sendWaterReminder("Umunsi mwiza!", "Tangira umunsi unywa amazi ngo ubuzima bumererwe neza.");
-    }
-}
-
-// 4. Gushyiraho Timer ya buri masaha 2 (Interval)
-function startIntervalReminders() {
-    // Buri masaha 2 (2 * 60 * 60 * 1000 milliseconds)
-    setInterval(() => {
-        const now = new Date();
-        const hours = now.getHours();
-        
-        // Kohereza reminder gusa ku manywa (Hagati ya saa mbiri na saa mbili z'ijoro)
-        if (hours >= 8 && hours <= 20) {
-            sendWaterReminder("Igihe cy'amazi!", "Hashize amasaha 2 utanywa amazi. Nywa nibura 250ml ubu.");
-        }
-    }, 7200000); 
-}
-
     </script>
 </body>
 </html>
