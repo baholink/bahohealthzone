@@ -8,160 +8,400 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
-        :root { --preg-purple: #8e44ad; --preg-pink: #fd79a8; }
-        body { background: #fdfafb; font-family: 'Inter', sans-serif; }
-        .baby-card { background: white; border-radius: 25px; padding: 25px; box-shadow: 0 10px 30px rgba(142, 68, 173, 0.1); border: none; text-align: center; }
-        .progress-preg { height: 12px; border-radius: 10px; background: #eee; margin: 20px 0; overflow: hidden; }
-        .progress-bar-preg { background: linear-gradient(90deg, var(--preg-purple), var(--preg-pink)); transition: 1s; }
-        .stat-box { background: #f8f1fb; padding: 15px; border-radius: 15px; margin-bottom: 10px; }
-        .trimester-badge { font-size: 12px; padding: 5px 12px; border-radius: 50px; background: var(--preg-purple); color: white; }
+        :root {
+            --preg-purple: #8e44ad;
+            --preg-pink: #fd79a8;
+        }
+        body {
+            background: #fdfafb;
+            font-family: 'Inter', sans-serif;
+            padding-bottom: 30px;
+        }
+        .tool-header {
+            background: white;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        .baby-card {
+            background: white;
+            border-radius: 25px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(142, 68, 173, 0.1);
+            text-align: center;
+        }
+        .progress-preg {
+            height: 12px;
+            border-radius: 10px;
+            background: #eee;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        .progress-bar-preg {
+            background: linear-gradient(90deg, var(--preg-purple), var(--preg-pink));
+            transition: width 1s;
+        }
+        .stat-box {
+            background: #f8f1fb;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 10px;
+        }
+        .trimester-badge {
+            font-size: 12px;
+            padding: 5px 12px;
+            border-radius: 50px;
+            background: var(--preg-purple);
+            color: white;
+            display: inline-block;
+        }
+        .reminder-banner {
+            background: #fff3cd;
+            border-left: 5px solid #f39c12;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 15px;
+        }
+        .baby-born-section {
+            background: #f0fdf4;
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px dashed #10b981;
+        }
     </style>
 </head>
 <body>
 
-    <div class="container py-4">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <a href="../tools.html" class="btn btn-light rounded-circle shadow-sm"><i class="fas fa-chevron-left"></i></a>
-            <h5 class="fw-bold mb-0" style="color: var(--preg-purple);">Pregnancy Tracker</h5>
-            <i class="fas fa-baby text-muted"></i>
+    <div class="tool-header">
+        <div class="container">
+            <a href="../tools.html" class="text-decoration-none fw-bold text-purple" style="color: var(--preg-purple);">
+                <i class="fas fa-chevron-left me-2"></i> Subira kuri Tools
+            </a>
+            <h4 class="fw-bold mt-2"><i class="fas fa-baby me-2"></i>Pregnancy Tracker</h4>
+            <p class="text-muted small">Kurikirana inda, umunsi wo kubyara, inama z'ubuzima, n'ibyishimo byawe.</p>
         </div>
+    </div>
 
+    <div class="container">
+        <!-- Input Card -->
         <div class="baby-card mb-4">
-            <h6 class="fw-bold">Umunsi wa mbere w'imihango ya nyuma (LMP)</h6>
-            <input type="date" id="lmpDate" class="form-control form-control-lg rounded-pill text-center my-3 shadow-sm">
-            <button class="btn btn-primary w-100 rounded-pill fw-bold" onclick="calculateDueDate()" style="background: var(--preg-purple); border:none;">
-                BARA UMUNSI WO KUBYARA
+            <h6 class="fw-bold mb-3"><i class="fas fa-calendar-alt me-2"></i>Itariki y'umunsi wa mbere w'imihango ya nyuma (LMP)</h6>
+            <input type="date" id="lmpDate" class="form-control form-control-lg rounded-pill text-center mb-3 shadow-sm">
+            <button class="btn btn-primary w-100 rounded-pill fw-bold py-3" onclick="calculateDueDate()" style="background: var(--preg-purple); border:none;">
+                <i class="fas fa-calculator me-2"></i> BARA UMUNSI WO KUBYARA
             </button>
+            <div class="text-muted small mt-2">Niba warayibaritse, izakugarukira hano iyo ugarutse.</div>
         </div>
 
+        <!-- Result Area -->
         <div id="resultArea" style="display: none;">
-            <div class="baby-card border-top border-5" style="border-color: var(--preg-pink) !important;">
-                <span class="trimester-badge mb-2" id="trimester-text">First Trimester</span>
-                <h2 class="fw-bold" id="edd-date">-- -- ----</h2>
+            <div class="baby-card border-top border-5" style="border-color: var(--preg-pink) !important; position: relative;">
+                <span class="trimester-badge mb-2" id="trimesterBadge">First Trimester</span>
+                <h2 class="fw-bold" id="eddDate">-- -- ----</h2>
                 <p class="text-muted small">Umunsi uteganyijwe wo kubyara (EDD)</p>
-                
+
                 <div class="progress-preg">
-                    <div class="progress-bar progress-bar-preg" id="preg-progress" role="progressbar" style="width: 0%"></div>
+                    <div class="progress-bar progress-bar-preg" id="pregProgress" role="progressbar" style="width: 0%"></div>
                 </div>
-                
+
                 <div class="row g-2 mt-2">
                     <div class="col-6">
                         <div class="stat-box">
                             <small class="text-muted d-block">Icyumweru</small>
-                            <span class="fw-bold h4" id="week-count">0</span>
+                            <span class="fw-bold h4" id="weekCount">0</span>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="stat-box">
                             <small class="text-muted d-block">Iminsi isigaye</small>
-                            <span class="fw-bold h4" id="days-left">0</span>
+                            <span class="fw-bold h4" id="daysLeft">0</span>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Reminder Section -->
+                <div class="reminder-banner" id="reminderBanner" style="display:none;">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <i class="fas fa-bell text-warning me-2"></i>
+                            <span id="reminderText"></span>
+                        </div>
+                        <button class="btn btn-sm btn-outline-warning rounded-pill" onclick="setupReminder()">
+                            <i class="fas fa-clock me-1"></i> Kwibutsa
+                        </button>
                     </div>
                 </div>
             </div>
 
+            <!-- Tips -->
             <div class="mt-4">
-                <h6 class="fw-bold"><i class="fas fa-lightbulb text-warning me-2"></i>Inama ku cyiciro ugezemo</h6>
-                <div class="card border-0 shadow-sm p-3 rounded-4" id="tips-box">
+                <h6 class="fw-bold"><i class="fas fa-lightbulb text-warning me-2"></i>Inama z'icyiciro ugezemo</h6>
+                <div class="card border-0 shadow-sm p-3 rounded-4" id="tipsBox">
                     Urashyiramo itariki hejuru ngo uone inama zigenewe icyumweru ugezemo.
                 </div>
+            </div>
+
+            <!-- Post-birth mode -->
+            <div class="mt-4">
+                <button class="btn btn-outline-success w-100 rounded-pill fw-bold" onclick="babyBorn()">
+                    <i class="fas fa-baby-carriage me-2"></i> Umwana yaravutse? Kanda hano
+                </button>
+                <div id="babyAgeSection" style="display: none;" class="baby-born-section mt-3">
+                    <h6 class="fw-bold text-success"><i class="fas fa-birthday-cake me-2"></i>Isabukuru y'umwana</h6>
+                    <p>Yavutse tariki: <span id="birthDateDisplay"></span></p>
+                    <p>Afite: <strong id="babyAgeDisplay"></strong></p>
+                    <button class="btn btn-sm btn-outline-danger rounded-pill mt-2" onclick="resetPregnancy()">
+                        <i class="fas fa-undo me-1"></i> Subiramo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Share / Export -->
+            <div class="text-center mt-4">
+                <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="shareProgress()">
+                    <i class="fas fa-share-alt me-2"></i> Saba umuganga cyangwa umuryango
+                </button>
             </div>
         </div>
     </div>
 
-    [attachment_0](attachment)
+    <!-- Firebase (optional cloud) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-
-        // Config yawe isanzwe
+    <script>
+        // ---------- Firebase Init (optional) ----------
         const firebaseConfig = {
-            apiKey: "AIzaSyB5Rv5DpSaQtVVGBkMG4oTjkniDj_kK0SA",
-            authDomain: "baho-app-123.firebaseapp.com",
-            projectId: "baho-app-123",
-            storageBucket: "baho-app-123.firebasestorage.app",
-            messagingSenderId: "539661717588",
-            appId: "1:539661717588:web:3e45b9bbae168ccc8a9dc1"
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const userEmail = localStorage.getItem('userEmail'); // optional login
+        const STORAGE_KEY = 'pregnancy_data';
+
+        // ---------- Data object ----------
+        let pregnancyData = {
+            lmp: null,
+            edd: null,
+            birthDate: null,
+            updated: null
         };
 
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        const auth = getAuth(app);
-
-        let currentUser = null;
-
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                currentUser = user;
-                loadSavedPregnancy();
+        // Load from localStorage
+        function loadData() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                pregnancyData = JSON.parse(stored);
+                if (pregnancyData.lmp) {
+                    document.getElementById('lmpDate').value = pregnancyData.lmp;
+                    calculateDueDate(false);
+                }
+                if (pregnancyData.birthDate) {
+                    displayBabyAge();
+                }
             }
-        });
+        }
 
-        window.calculateDueDate = async () => {
+        function saveData() {
+            pregnancyData.updated = new Date().toISOString();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(pregnancyData));
+            // Cloud sync if logged in
+            if (userEmail) {
+                db.collection('quiz-profile').doc(userEmail).collection('pregnancy').doc('current').set(pregnancyData, { merge: true }).catch(() => {});
+            }
+        }
+
+        // ---------- Calculate EDD ----------
+        window.calculateDueDate = (showAlert = true) => {
             const lmpInput = document.getElementById('lmpDate').value;
-            if (!lmpInput) return Swal.fire("Error", "Shyiramo itariki ya LMP", "error");
+            if (!lmpInput) {
+                if (showAlert) Swal.fire('Itangiriro', 'Shyiramo itariki ya LMP', 'warning');
+                return;
+            }
 
-            const lmp = new Date(lmpInput);
-            
-            // Naegele's Rule: LMP + 7 days - 3 months + 1 year
+            const lmp = new Date(lmpInput + 'T00:00:00'); // avoid timezone offset
             const edd = new Date(lmp);
-            edd.setDate(lmp.getDate() + 280); // Inshuro nyinshi ni iminsi 280
+            edd.setDate(lmp.getDate() + 280); // Naegele's rule
 
             const today = new Date();
-            const diffInMs = today - lmp;
-            const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
-            const currentWeeks = Math.floor(diffInDays / 7);
-            
-            const daysToBirth = Math.floor((edd - today) / (1000 * 60 * 60 * 24));
-            const progressPct = Math.min((diffInDays / 280) * 100, 100);
+            today.setHours(0,0,0,0);
+            const diffMs = today - lmp;
+            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            const weeks = Math.floor(diffDays / 7);
+            const daysLeft = Math.floor((edd - today) / (1000 * 60 * 60 * 24));
+            const progress = Math.min((diffDays / 280) * 100, 100);
 
-            // Save to Firebase
-            if (currentUser) {
-                await setDoc(doc(db, "profiles", currentUser.uid, "pregnancy", "current"), {
-                    lmp: lmpInput,
-                    edd: edd.toISOString(),
-                    lastUpdated: new Date().toISOString()
+            // Update pregnancyData
+            pregnancyData.lmp = lmpInput;
+            pregnancyData.edd = edd.toISOString();
+            pregnancyData.birthDate = null; // reset birth if re-calculating
+            saveData();
+
+            updateUI(edd, weeks, daysLeft, progress);
+            checkReminders(weeks, daysLeft);
+
+            if (showAlert) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Umunsi wo kubyara:',
+                    text: edd.toDateString(),
+                    confirmButtonColor: '#8e44ad'
                 });
             }
-
-            updateUI(edd, currentWeeks, daysToBirth, progressPct);
         };
-
-        function loadSavedPregnancy() {
-            onSnapshot(doc(db, "profiles", currentUser.uid, "pregnancy", "current"), (snap) => {
-                if (snap.exists()) {
-                    const data = snap.data();
-                    document.getElementById('lmpDate').value = data.lmp;
-                    calculateDueDate();
-                }
-            });
-        }
 
         function updateUI(edd, weeks, daysLeft, progress) {
             document.getElementById('resultArea').style.display = 'block';
-            document.getElementById('edd-date').innerText = edd.toDateString();
-            document.getElementById('week-count').innerText = weeks;
-            document.getElementById('days-left').innerText = daysLeft > 0 ? daysLeft : 0;
-            document.getElementById('preg-progress').style.width = progress + "%";
+            document.getElementById('eddDate').innerText = edd.toDateString();
+            document.getElementById('weekCount').innerText = weeks;
+            document.getElementById('daysLeft').innerText = daysLeft > 0 ? daysLeft : 0;
+            document.getElementById('pregProgress').style.width = progress + '%';
 
-            let tri = "";
-            let tips = "";
+            let trimester = '';
+            let tips = '';
             if (weeks < 13) {
-                tri = "First Trimester";
-                tips = "<b>Inama:</b> Nywa 'Folic Acid' buri munsi, rya imbuto nyinshi, kandi wirinde imiti utahawe na muganga.";
+                trimester = 'First Trimester';
+                tips = '<b>Inama:</b> Tangira kunywa Folic Acid, rya imbuto n\'imboga, wirinde imiti utahawe na muganga. Isura muganga buri kwezi.';
             } else if (weeks < 27) {
-                tri = "Second Trimester";
-                tips = "<b>Inama:</b> Tangira kumva imigunzo y'umwana. Rya ibiryo birimo 'Iron' (Fere) kandi ukore imyitozo yoroheje.";
+                trimester = 'Second Trimester';
+                tips = '<b>Inama:</b> Wunva imigunzo y\'umwana. Komeza kunywa Fer (Iron). Kora siporo yoroheje nko kugenda. Tegura ibikoresho by\'umwana.';
             } else {
-                tri = "Third Trimester";
-                tips = "<b>Inama:</b> Tegura ibikoresho by'umwana. Niba ubona ibirenge bibyimbye cyane, fasha amaguru hejuru cyangwa urebe muganga.";
+                trimester = 'Third Trimester';
+                tips = '<b>Inama:</b> Tegura ibyawe, isura muganga buri byumweru 2. Niba ubibabara, hamagara muganga. Koresha 'kangaroo care' nyuma yo kubyara.';
             }
 
-            document.getElementById('trimester-text').innerText = tri;
-            document.getElementById('tips-box').innerHTML = tips;
+            document.getElementById('trimesterBadge').innerText = trimester;
+            document.getElementById('tipsBox').innerHTML = tips;
+
+            // Hide baby age section when calculating new pregnancy
+            document.getElementById('babyAgeSection').style.display = 'none';
         }
+
+        // ---------- Reminders ----------
+        function checkReminders(weeks, daysLeft) {
+            const banner = document.getElementById('reminderBanner');
+            const reminderText = document.getElementById('reminderText');
+            banner.style.display = 'none';
+
+            if (daysLeft <= 0) {
+                reminderText.innerHTML = '<strong>🎉 Uyu munsi ni wo uteganyijwe!</strong> Niba utarabayaza, isura muganga.';
+                banner.style.display = 'block';
+            } else if (daysLeft <= 7 && daysLeft > 0) {
+                reminderText.innerHTML = `<strong>⏰ Hasigaye iminsi ${daysLeft}!</strong> Tegura ibikoresho, ujye kwa muganga.`;
+                banner.style.display = 'block';
+            } else if (weeks === 40 || weeks > 40) {
+                reminderText.innerHTML = '<strong>⚠️ Urengeje igihe.</strong> Isura muganga vuba!';
+                banner.style.display = 'block';
+            }
+        }
+
+        window.setupReminder = () => {
+            if (!("Notification" in window)) {
+                Swal.fire('Ntibishoboka', 'Browser yawe ntiyemera notifications.', 'info');
+                return;
+            }
+            if (Notification.permission === "granted") {
+                scheduleDailyCheck();
+                Swal.fire('Byakunze!', 'Utwibutso tuzajya tuba.', 'success');
+            } else if (Notification.permission === "denied") {
+                Swal.fire('Byanze', 'Wabanje kwanga notifications. Hindura mu settings za browser.', 'error');
+            } else {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") {
+                        scheduleDailyCheck();
+                        Swal.fire('Byakunze!', 'Utwibutso tuzajya tuba.', 'success');
+                    }
+                });
+            }
+        };
+
+        function scheduleDailyCheck() {
+            // Check every hour if due date is within 7 days or today, send notification
+            setInterval(() => {
+                if (!pregnancyData.edd || pregnancyData.birthDate) return;
+                const now = new Date();
+                const edd = new Date(pregnancyData.edd);
+                const daysLeft = Math.floor((edd - now) / (1000 * 60 * 60 * 24));
+                if (daysLeft <= 7 && daysLeft >= 0) {
+                    if (Notification.permission === "granted") {
+                        new Notification("Baho Health: Igihe cyo kubyara kiregereje!", {
+                            body: daysLeft === 0 ? "Uyu munsi ni wo uteganyijwe! Isura muganga." : `Hasigaye iminsi ${daysLeft}.`,
+                            icon: "icons/icon-192.png"
+                        });
+                    }
+                }
+            }, 3600000); // every hour
+        }
+
+        // ---------- Post-birth mode ----------
+        window.babyBorn = async () => {
+            if (!pregnancyData.lmp) return Swal.fire('Info', 'Banza ubare EDD.', 'info');
+            const { value: birthDate } = await Swal.fire({
+                title: 'Itariki umwana yavutseho',
+                input: 'date',
+                inputLabel: 'Shyiramo itariki',
+                showCancelButton: true,
+                inputValidator: (value) => !value ? 'Shyiramo itariki!' : null
+            });
+            if (birthDate) {
+                pregnancyData.birthDate = birthDate;
+                saveData();
+                displayBabyAge();
+                Swal.fire('Byishimo!', 'Umwana wanyu yaravutse. Murakoze gukoresha Baho Health!', 'success');
+            }
+        };
+
+        function displayBabyAge() {
+            if (!pregnancyData.birthDate) return;
+            document.getElementById('babyAgeSection').style.display = 'block';
+            const birth = new Date(pregnancyData.birthDate + 'T00:00:00');
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const diffMs = today - birth;
+            const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            const years = Math.floor(days / 365);
+            const remainingDays = days % 365;
+            const months = Math.floor(remainingDays / 30);
+            const leftoverDays = remainingDays % 30;
+
+            document.getElementById('birthDateDisplay').innerText = birth.toDateString();
+            document.getElementById('babyAgeDisplay').innerText = `${years} imyaka, ${months} amezi, n'iminsi ${leftoverDays}`;
+        }
+
+        window.resetPregnancy = () => {
+            pregnancyData = { lmp: null, edd: null, birthDate: null };
+            saveData();
+            document.getElementById('resultArea').style.display = 'none';
+            document.getElementById('babyAgeSection').style.display = 'none';
+            document.getElementById('lmpDate').value = '';
+        };
+
+        window.shareProgress = () => {
+            if (!pregnancyData.edd) return Swal.fire('Info', 'Banze ubare.', 'info');
+            const edd = new Date(pregnancyData.edd).toDateString();
+            const week = document.getElementById('weekCount').innerText;
+            const text = `📅 Inda yanjye igeze ku cyumweru ${week}. Umunsi ntegereje kubyara ni ${edd}. #BahoHealth`;
+            if (navigator.share) {
+                navigator.share({ title: 'Pregnancy Progress', text: text }).catch(() => {});
+            } else {
+                // Fallback copy
+                navigator.clipboard.writeText(text).then(() => {
+                    Swal.fire('Byakopowe!', 'Ubu ushobora kubishyira WhatsApp.', 'success');
+                });
+            }
+        };
+
+        // ---------- Init ----------
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+        });
     </script>
 </body>
 </html>
