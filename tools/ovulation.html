@@ -3,277 +3,432 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Baho Health - Fertility Pro</title>
-    
+    <title>Baho Health – Fertility Pro</title>
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
-        :root { --accent: #ff477e; --soft-pink: #fff0f3; --bg: #f8f9fa; }
-        body { background: var(--bg); font-family: 'Inter', sans-serif; color: #333; }
-        
-        /* Dashboard Card */
-        .dash-card { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); border: none; margin-bottom: 20px; }
-        .status-circle { width: 120px; height: 120px; border-radius: 50%; border: 8px solid var(--soft-pink); display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; }
-        
-        /* Calendar Styles */
-        .calendar-container { display: flex; overflow-x: auto; gap: 15px; padding-bottom: 10px; scroll-snap-type: x mandatory; }
-        .month-view { min-width: 100%; background: white; border-radius: 15px; padding: 15px; scroll-snap-align: center; }
+        :root {
+            --accent: #ff477e;
+            --soft-pink: #fff0f3;
+            --bg: #f8f9fa;
+            --period: #e63946;
+            --fertile: #f4a261;
+            --ovulation: #ff477e;
+            --safe: #2a9d8f;
+        }
+        body { background: var(--bg); font-family: 'Inter', sans-serif; color: #333; padding-bottom: 30px; }
+
+        .tool-header { background: white; padding: 20px; box-shadow: 0 2px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+
+        .dash-card {
+            background: white; border-radius: 24px; padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.04); margin-bottom: 20px;
+        }
+
+        .status-circle {
+            width: 130px; height: 130px; border-radius: 50%;
+            border: 8px solid var(--soft-pink);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 15px; background: white;
+        }
+
+        .calendar-container { overflow-x: auto; padding-bottom: 10px; }
+        .month-view { background: white; border-radius: 20px; padding: 15px; min-width: 300px; margin-right: 15px; display: inline-block; vertical-align: top; }
         .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
-        .day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 13px; position: relative; }
-        
-        /* Types */
-        .day-period { background: #ff477e !important; color: white; border-radius: 50%; }
-        .day-fertile { background: #ffccd5 !important; border-radius: 50%; }
-        .day-ovulation { border: 2px solid #ff477e !important; font-weight: bold; }
-        
+        .day {
+            aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; font-size: 13px; transition: 0.2s; cursor: default;
+            position: relative;
+        }
+        .day-period { background: var(--period); color: white; font-weight: bold; }
+        .day-fertile { background: #fcd5ce; color: #333; font-weight: 600; }
+        .day-ovulation { border: 3px solid var(--ovulation); font-weight: bold; background: #fff0f3; }
+        .day-today { border: 2px dashed #333; }
         .legend-item { font-size: 12px; display: flex; align-items: center; gap: 5px; }
-        .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+        .phase-card {
+            background: white; border-radius: 16px; padding: 15px; margin-bottom: 10px;
+            border-left: 6px solid var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+        }
+
+        .gender-hint { background: #e9ecef; border-radius: 12px; padding: 15px; font-size: 14px; }
     </style>
 </head>
 <body>
 
-    <div class="bg-white p-3 border-bottom sticky-top">
-        <div class="container d-flex justify-content-between align-items-center">
-            <a href="../tools.html" class="text-dark"><i class="fas fa-chevron-left"></i></a>
-            <h6 class="fw-bold mb-0">Fertility & Ovulation</h6>
-            <button class="btn btn-sm btn-outline-danger rounded-pill" onclick="requestNotif()"><i class="fas fa-bell"></i></button>
+    <div class="tool-header">
+        <div class="container">
+            <a href="../tools.html" class="text-decoration-none fw-bold" style="color: var(--accent);">
+                <i class="fas fa-chevron-left me-2"></i> Subira kuri Tools
+            </a>
+            <h4 class="fw-bold mt-2"><i class="fas fa-female me-2" style="color:var(--accent);"></i>Fertility & Ovulation Pro</h4>
+            <p class="text-muted small">Menya iminsi y'uburumbuke, ibyago byo gutwara inda, ndetse n'ibanga ry'umwana w'umuhungu cyangwa umukobwa.</p>
         </div>
     </div>
 
-    <div class="container mt-3">
-        <div class="dash-card text-center border-top border-5 border-danger">
-            <div id="countdown-area">
-                <p class="text-muted small mb-1">Intego y'ubuzima</p>
-                <div class="status-circle">
-                    <div>
-                        <h2 class="fw-bold mb-0" id="days-count">--</h2>
-                        <small class="text-muted">Iminsi</small>
-                    </div>
-                </div>
-                <h5 class="fw-bold" id="cycle-status">Banza ubare iminsi yawe</h5>
-                <p class="small text-muted" id="status-desc">Kanda kuri buto yo munsi utangire.</p>
-            </div>
-        </div>
-
+    <div class="container">
+        <!-- Input Card -->
         <div class="dash-card">
-            <h6 class="fw-bold mb-3"><i class="fas fa-edit me-2"></i>Amakuru Mashya</h6>
+            <h6 class="fw-bold mb-3"><i class="fas fa-edit me-2"></i>Amakuru yawe</h6>
             <div class="row g-2">
                 <div class="col-6">
-                    <label class="small text-muted">Last Period</label>
+                    <label class="small text-muted">Itariki ya nyuma y'imihango</label>
                     <input type="date" id="lastDate" class="form-control rounded-pill">
                 </div>
                 <div class="col-6">
-                    <label class="small text-muted">Cycle (Days)</label>
-                    <input type="number" id="cycleLen" class="form-control rounded-pill" value="28">
+                    <label class="small text-muted">Iminsi y'umuzenguruko (cycle)</label>
+                    <input type="number" id="cycleLen" class="form-control rounded-pill" value="28" min="21" max="45">
                 </div>
-                <div class="col-12 mt-3">
-                    <button class="btn btn-danger w-100 rounded-pill fw-bold" onclick="calculateAndSave()">
-                        KUBARA NO KUBIKA
+                <div class="col-6 mt-2">
+                    <label class="small text-muted">Iminsi imihango imara</label>
+                    <input type="number" id="periodLen" class="form-control rounded-pill" value="5" min="2" max="8">
+                </div>
+                <div class="col-6 mt-2 d-flex align-items-end">
+                    <button class="btn w-100 rounded-pill fw-bold" style="background:var(--accent); color:white;" onclick="calculateAndSave()">
+                        <i class="fas fa-calculator me-1"></i> KUBARA UKO UMEZE
                     </button>
                 </div>
             </div>
         </div>
 
-        <div class="row g-2 mb-3" id="ai-insights" style="display:none;">
-            <div class="col-6">
-                <div class="dash-card h-100 p-3">
-                    <small class="text-muted">Chance of Pregnancy</small>
-                    <h3 class="fw-bold text-danger" id="chance-pct">0%</h3>
+        <!-- Today's Status Dashboard -->
+        <div id="dashboardArea" style="display:none;">
+            <div class="dash-card text-center border-top border-5" style="border-color: var(--accent) !important;">
+                <div class="status-circle">
+                    <div>
+                        <h2 class="fw-bold mb-0" id="cycleDay">--</h2>
+                        <small class="text-muted">Umunsi wa <span id="totalCycle">28</span></small>
+                    </div>
+                </div>
+                <h5 class="fw-bold" id="statusText">Banza ubare</h5>
+                <p class="small text-muted" id="statusDesc">Shyiramo amakuru yawe hejuru.</p>
+                <div class="row g-2 mt-2">
+                    <div class="col-6">
+                        <div class="p-2 bg-light rounded-3">
+                            <small>Imihango itaha</small><br>
+                            <strong id="nextPeriod">--</strong>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 bg-light rounded-3">
+                            <small>Umunsi wo gutwara (ovulation)</small><br>
+                            <strong id="ovulationDay">--</strong>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="col-6">
-                <div class="dash-card h-100 p-3">
-                    <small class="text-muted">Gender Hint</small>
-                    <p class="small mb-0 fw-bold" id="gender-hint">--</p>
+
+            <!-- Chance & Gender -->
+            <div class="dash-card">
+                <div class="row">
+                    <div class="col-6">
+                        <h6 class="fw-bold">Icyago cyo gutwara</h6>
+                        <h3 class="fw-bold" style="color:var(--accent);" id="chancePercent">0%</h3>
+                        <div class="progress" style="height:8px;">
+                            <div class="progress-bar" id="chanceBar" style="width:0%; background:var(--accent);"></div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <h6 class="fw-bold">Igitsina cy'umwana</h6>
+                        <div class="gender-hint" id="genderHint">
+                            <i class="fas fa-venus-mars me-2"></i> Shakisha amakuru kuri kalendari.
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 small text-muted">
+                    <i class="fas fa-info-circle me-1"></i> 
+                    <span id="disclaimerText">Ubu ni ubuvuzi bw'ubumenyi gusa. Ntibusimbura inama ya muganga.</span>
                 </div>
             </div>
+
+            <!-- Calendar 3 Months -->
+            <div class="dash-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0">📅 Kalendari y'ubuzima</h6>
+                    <div class="d-flex gap-3">
+                        <div class="legend-item"><span class="legend-dot" style="background:var(--period);"></span> Imihango</div>
+                        <div class="legend-item"><span class="legend-dot" style="background:#fcd5ce;"></span> Igihe cyo gutwara</div>
+                        <div class="legend-item"><span class="legend-dot" style="border:2px solid var(--ovulation); background:white;"></span> Ovulation</div>
+                    </div>
+                </div>
+                <div class="calendar-container" id="calendarRender"></div>
+            </div>
+
+            <!-- Education: Menstrual Phases -->
+            <div class="mb-4">
+                <h6 class="fw-bold mb-3"><i class="fas fa-graduation-cap me-2"></i>Ibyiciro by'imihango</h6>
+                <div class="phase-card">
+                    <strong>🩸 Imihango (Cycle Day 1‑5)</strong><br>
+                    <small>Uyu ni umunsi wa mbere w'amaraso. Igikorwa cyo gusohora intanga ngore gishaje. Igihe cyiza cyo kuruhuka.</small>
+                </div>
+                <div class="phase-card">
+                    <strong>🌱 Imikurire y'intanga (Follicular Phase, Day 1‑13)</strong><br>
+                    <small>Intanga ngore irakura. Umunsi wa nyuma ni ovulation. Ibihe bikunze kuba bishyushye.</small>
+                </div>
+                <div class="phase-card">
+                    <strong>🥚 Ovulation (Umunsi wa 14 mbere y'imihango itaha)</strong><br>
+                    <small>Intanga ngore irekurwa. Ni ho amahirwe yo gutwara inda ari menshi (24‑48 hours). Igihe cyiza cyo guhuza imibonano.</small>
+                </div>
+                <div class="phase-card">
+                    <strong>🌸 Nyuma ya Ovulation (Luteal Phase, Day 15‑28)</strong><br>
+                    <small>Umubiri utegura inda. Niba nta nda ifashwe, imihango igaruka. Ibimenyetso birimo: kurwara mu ibere, umunaniro.</small>
+                </div>
+            </div>
+
+            <!-- Cycle Trends Chart -->
+            <div class="dash-card">
+                <h6 class="fw-bold mb-3">📈 Imizenguruko yawe (Trend)</h6>
+                <canvas id="cycleChart" height="150"></canvas>
+            </div>
+
+            <!-- Reminders -->
+            <button class="btn btn-outline-secondary rounded-pill w-100 mt-3" onclick="requestNotification()">
+                <i class="fas fa-bell me-2"></i> Koresha Utwibutso (Notifications)
+            </button>
         </div>
 
-        <div class="dash-card">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0">Kalendari y'ubuzima</h6>
-                <div class="d-flex gap-2">
-                    <div class="legend-item"><span class="dot bg-danger"></span> Period</div>
-                    <div class="legend-item"><span class="dot" style="background:#ffccd5"></span> Fertile</div>
-                </div>
-            </div>
-            <div class="calendar-container" id="calendar-render">
-            </div>
-        </div>
-
-        <div class="dash-card">
-            <h6 class="fw-bold mb-3">Analytics (Cycle Trend)</h6>
-            <canvas id="cycleChart" height="150"></canvas>
+        <div id="emptyState" class="text-center py-5 text-muted">
+            <i class="fas fa-female fa-3x mb-3" style="color:var(--accent);"></i>
+            <p>Shyiramo amakuru yawe hejuru urebe uko umeze muri iki gihe.</p>
         </div>
     </div>
 
     <script>
-        let chartInstance = null;
+        // ---------- STATE ----------
+        let currentData = null; // { lastDate, cycleLen, periodLen }
+        let today = new Date(); today.setHours(0,0,0,0);
+        const STORAGE_KEY = 'baho_fertility_data';
 
-        // Tangira usoma amakuru nabitswe muri browser
-        document.addEventListener('DOMContentLoaded', () => {
-            loadUserCycleData();
+        // Load saved data
+        window.addEventListener('DOMContentLoaded', () => {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                currentData = JSON.parse(saved);
+                document.getElementById('lastDate').value = currentData.lastDate;
+                document.getElementById('cycleLen').value = currentData.cycleLen;
+                document.getElementById('periodLen').value = currentData.periodLen || 5;
+                updateAll();
+            }
         });
 
-        // 1. KUBARA NO KUBIKA (Kubika muri LocalStorage)
+        // ---------- SAVE & CALCULATE ----------
         window.calculateAndSave = () => {
-            const lDate = document.getElementById('lastDate').value;
-            const cLen = parseInt(document.getElementById('cycleLen').value);
+            const lastDate = document.getElementById('lastDate').value;
+            const cycleLen = parseInt(document.getElementById('cycleLen').value);
+            const periodLen = parseInt(document.getElementById('periodLen').value) || 5;
 
-            if(!lDate) return Swal.fire('Error', 'Shyiramo itariki imihango yaherukiryeho', 'error');
+            if (!lastDate || !cycleLen || cycleLen < 20 || cycleLen > 45) {
+                return Swal.fire('Kwibutsa', 'Uzuza neza itariki n'umubare w'iminsi (hagati ya 20-45).', 'warning');
+            }
 
-            const currentData = {
-                lastDate: lDate,
-                cycleLength: cLen
-            };
+            currentData = { lastDate, cycleLen, periodLen };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(currentData));
 
-            // Bika ukwezi kw'imihango kwa ganda
-            localStorage.setItem('baho_current_cycle', JSON.stringify(currentData));
-
-            // Bika mu ruhererekane rw'amateka (history)
+            // Save to history for trend chart
             let history = JSON.parse(localStorage.getItem('baho_cycle_history') || '[]');
-            history.push({
-                lastDate: lDate,
-                cycleLength: cLen,
-                timestamp: new Date().toISOString()
-            });
+            history.push({ date: lastDate, cycleLen, periodLen, timestamp: new Date().toISOString() });
+            if (history.length > 50) history = history.slice(-50);
             localStorage.setItem('baho_cycle_history', JSON.stringify(history));
 
-            updateDashboard(lDate, cLen);
-            renderCalendar(lDate, cLen);
-            updateAIChance(cLen);
-            loadChartData();
-            
-            Swal.fire('Byakunze!', 'Amakuru yawe yabitswe neza.', 'success');
+            updateAll();
         };
 
-        // 2. LOAD DATA & SYNC UI
-        function loadUserCycleData() {
-            const savedCycle = localStorage.getItem('baho_current_cycle');
-            if (savedCycle) {
-                const data = JSON.parse(savedCycle);
-                document.getElementById('lastDate').value = data.lastDate;
-                document.getElementById('cycleLen').value = data.cycleLength;
+        function updateAll() {
+            if (!currentData) return;
+            const { lastDate, cycleLen, periodLen } = currentData;
+            const lmp = new Date(lastDate);
 
-                updateDashboard(data.lastDate, data.cycleLength);
-                renderCalendar(data.lastDate, data.cycleLength);
-                updateAIChance(data.cycleLength);
+            // Compute cycle day
+            const diffDays = Math.floor((today - lmp) / (1000*60*60*24));
+            let cycleDay = (diffDays % cycleLen) + 1;
+
+            // Determine phase
+            let statusText = '', statusDesc = '';
+            let fertileStart = cycleLen - 18; // 5 days before ovulation
+            let fertileEnd = cycleLen - 12;   // ovulation day + 1? Actually ovulation day is cycleLen-14, fertile window is 5 days before and day of ovulation. So fertile window: (cycleLen-18) to (cycleLen-14)
+            let ovulationDayNum = cycleLen - 14;
+
+            // Ovulation day is fertileEnd exactly
+            if (cycleDay >= 1 && cycleDay <= periodLen) {
+                statusText = 'Imihango';
+                statusDesc = 'Uri mu minsi y\'imihango. Nywa amazi, wirinde.';
+            } else if (cycleDay >= fertileStart && cycleDay <= fertileEnd) {
+                statusText = 'Igihe cyo gutwara (Fertile)';
+                statusDesc = 'Amahirwe yo gutwara inda ni menshi. Niba ushaka umwana, iki ni igihe cyiza.';
+            } else if (cycleDay === ovulationDayNum) {
+                statusText = 'Ovulation!';
+                statusDesc = 'Uyu munsi ni wo w\'ovulation. Intanga ngore irashobora gutwara inda.';
+            } else {
+                statusText = 'Igihe gitejejwe (Safe)';
+                statusDesc = 'Amahirwe yo gutwara inda ni make cyane. Ahari nta nda izafatwa.';
             }
-            loadChartData();
+
+            // Next period date
+            let nextPeriod = new Date(lmp);
+            nextPeriod.setDate(lmp.getDate() + cycleLen);
+
+            document.getElementById('dashboardArea').style.display = 'block';
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('cycleDay').textContent = cycleDay;
+            document.getElementById('totalCycle').textContent = cycleLen;
+            document.getElementById('statusText').textContent = statusText;
+            document.getElementById('statusDesc').textContent = statusDesc;
+            document.getElementById('nextPeriod').textContent = nextPeriod.toLocaleDateString('rw-RW', { day:'numeric', month:'short' });
+
+            // Ovulation date
+            let ovulationDate = new Date(lmp);
+            ovulationDate.setDate(lmp.getDate() + ovulationDayNum);
+            document.getElementById('ovulationDay').textContent = ovulationDate.toLocaleDateString('rw-RW', { day:'numeric', month:'short' });
+
+            // Pregnancy chance estimate (dynamic)
+            let chance = 0;
+            if (cycleDay >= fertileStart && cycleDay <= fertileEnd) {
+                if (cycleDay === ovulationDayNum) chance = 30; // peak
+                else chance = 15;
+            } else if (cycleDay >= 1 && cycleDay <= periodLen) {
+                chance = 0;
+            } else {
+                chance = 1;
+            }
+            document.getElementById('chancePercent').textContent = chance + '%';
+            document.getElementById('chanceBar').style.width = chance + '%';
+
+            // Gender hint (Shettles method)
+            let genderText = '';
+            if (cycleDay >= fertileStart && cycleDay < ovulationDayNum) {
+                genderText = '👧 Umukobwa: Niba muhuza imibonano muri iyi minsi, amashanyarazi ya X (umukobwa) arinda.';
+            } else if (cycleDay === ovulationDayNum) {
+                genderText = '👦 Umuhungu: Kuri uyu munsi nyirizina, amashanyarazi Y (umuhungu) arashobora kugera ku ntanga vuba.';
+            } else {
+                genderText = 'Nta mpamvu ihari yo kumenya igitsina kuri iyi minsi.';
+            }
+            document.getElementById('genderHint').innerHTML = `<i class="fas fa-venus-mars me-2"></i> ${genderText}`;
+
+            // Disclaimer
+            document.getElementById('disclaimerText').textContent = "Iri porogaramu ni iy'uburezi gusa. Ntirisimbura inama ya muganga. Niba ufite ikibazo, jya kwa muganga w'umwuga.";
+
+            renderCalendar(lmp, cycleLen, periodLen, cycleDay);
+            loadChart();
         }
 
-        // 3. UPDATE DASHBOARD (Countdown Logic)
-        function updateDashboard(lastDateStr, cycleLen) {
-            const lastDate = new Date(lastDateStr);
-            const today = new Date();
-            
-            const nextPeriod = new Date(lastDate);
-            nextPeriod.setDate(lastDate.getDate() + cycleLen);
-            
-            const ovulationDate = new Date(lastDate);
-            ovulationDate.setDate(lastDate.getDate() + (cycleLen - 14));
-
-            const diffTime = nextPeriod - today;
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-            document.getElementById('days-count').innerText = diffDays > 0 ? diffDays : 0;
-            document.getElementById('cycle-status').innerText = "Hasigaye iminsi " + diffDays;
-            document.getElementById('status-desc').innerText = "Imbere yawe: Imihango itaha izaba kuwa " + nextPeriod.toLocaleDateString();
-            
-            if(diffDays <= 0) {
-                document.getElementById('cycle-status').innerText = "Imihango yageze!";
-                document.getElementById('cycle-status').classList.add('text-danger');
-            }
-        }
-
-        // 4. CALENDAR RENDERER
-        function renderCalendar(lastDateStr, cycleLen) {
-            const container = document.getElementById('calendar-render');
-            container.innerHTML = "";
-            const start = new Date(lastDateStr);
-
-            for (let m = 0; m < 3; m++) { // Show 3 months
-                const monthDate = new Date(start.getFullYear(), start.getMonth() + m, 1);
+        // ---------- CALENDAR RENDERING ----------
+        function renderCalendar(lmp, cycleLen, periodLen, currentCycleDay) {
+            const container = document.getElementById('calendarRender');
+            container.innerHTML = '';
+            const startMonth = new Date(lmp.getFullYear(), lmp.getMonth(), 1);
+            // Show 3 months: current, next, next+1
+            for (let m = 0; m < 3; m++) {
+                const monthDate = new Date(lmp.getFullYear(), lmp.getMonth() + m, 1);
                 const monthName = monthDate.toLocaleString('default', { month: 'long' });
-                
-                let monthHtml = `<div class="month-view shadow-sm">
-                    <h6 class="fw-bold text-center mb-3">${monthName}</h6>
+                const year = monthDate.getFullYear();
+                const daysInMonth = new Date(year, monthDate.getMonth() + 1, 0).getDate();
+                const firstDay = new Date(year, monthDate.getMonth(), 1).getDay();
+
+                let html = `<div class="month-view shadow-sm">
+                    <h6 class="fw-bold text-center mb-2">${monthName} ${year}</h6>
                     <div class="days-grid">
-                        <div class="text-muted small">S</div><div class="text-muted small">M</div>
-                        <div class="text-muted small">T</div><div class="text-muted small">W</div>
-                        <div class="text-muted small">T</div><div class="text-muted small">F</div>
-                        <div class="text-muted small">S</div>`;
+                        <div class="small">S</div><div class="small">M</div><div class="small">T</div>
+                        <div class="small">W</div><div class="small">T</div><div class="small">F</div><div class="small">S</div>`;
 
-                const daysInMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
-                const firstDay = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1).getDay();
-
-                for (let i = 0; i < firstDay; i++) monthHtml += `<div></div>`;
+                // Empty cells before first day
+                for (let i = 0; i < firstDay; i++) html += '<div></div>';
 
                 for (let d = 1; d <= daysInMonth; d++) {
-                    const current = new Date(monthDate.getFullYear(), monthDate.getMonth(), d);
-                    let classes = "day";
-                    
-                    // Logic y'amabara
-                    const dayDiff = Math.floor((current - start) / (1000*60*60*24)) % cycleLen;
-                    
-                    if (dayDiff >= 0 && dayDiff < 5) classes += " day-period"; // Imihango
-                    if (dayDiff >= (cycleLen - 17) && dayDiff <= (cycleLen - 12)) classes += " day-fertile"; // Fertile
-                    if (dayDiff === (cycleLen - 14)) classes += " day-ovulation"; // Ovulation
+                    const current = new Date(year, monthDate.getMonth(), d);
+                    const dayDiff = Math.floor((current - lmp) / (1000*60*60*24));
+                    let cycleDayOfDate = (dayDiff % cycleLen) + 1;
+                    if (dayDiff < 0) cycleDayOfDate = ((dayDiff % cycleLen) + cycleLen) % cycleLen + 1; // negative days
 
-                    monthHtml += `<div class="${classes}">${d}</div>`;
+                    let classes = 'day';
+                    let tooltip = '';
+
+                    if (cycleDayOfDate >= 1 && cycleDayOfDate <= periodLen) {
+                        classes += ' day-period';
+                        tooltip = 'Imihango';
+                    } else if (cycleDayOfDate >= (cycleLen - 18) && cycleDayOfDate <= (cycleLen - 14)) {
+                        if (cycleDayOfDate === (cycleLen - 14)) {
+                            classes += ' day-ovulation';
+                            tooltip = 'Ovulation! Amahirwe menshi.';
+                        } else {
+                            classes += ' day-fertile';
+                            tooltip = 'Igihe cyo gutwara';
+                        }
+                    } else {
+                        tooltip = 'Igihe gisanzwe';
+                    }
+
+                    // Today marker
+                    if (current.toDateString() === today.toDateString()) {
+                        classes += ' day-today';
+                        tooltip += ' (Uyu munsi)';
+                    }
+
+                    html += `<div class="${classes}" title="${tooltip}">${d}</div>`;
                 }
-                monthHtml += `</div></div>`;
-                container.innerHTML += monthHtml;
+                html += '</div></div>';
+                container.innerHTML += html;
             }
         }
 
-        // 5. AI CHANCE & GENDER PREDICTOR
-        function updateAIChance(cycleLen) {
-            document.getElementById('ai-insights').style.display = 'flex';
-            let chance = 25; // Base chance
-            if (cycleLen >= 26 && cycleLen <= 30) chance += 10; // Regular is better
-            
-            document.getElementById('chance-pct').innerText = chance + "%";
-            document.getElementById('gender-hint').innerText = "Mbere ya Ovulation: Girl \n Ku munsi nyirizina: Boy";
-        }
-
-        // 6. ANALYTICS CHART
-        function loadChartData() {
+        // ---------- CHART ----------
+        let chartInstance;
+        function loadChart() {
             const history = JSON.parse(localStorage.getItem('baho_cycle_history') || '[]');
-            const recentHistory = history.slice(-6);
-            
-            const cycles = recentHistory.map(d => d.cycleLength);
-            const dates = recentHistory.map(d => new Date(d.lastDate).toLocaleDateString());
+            const labels = history.map(h => new Date(h.date).toLocaleDateString('rw-RW', { month:'short', day:'numeric' }));
+            const data = history.map(h => h.cycleLen);
 
             const ctx = document.getElementById('cycleChart').getContext('2d');
-            
-            if (chartInstance) {
-                chartInstance.destroy();
-            }
+            if (chartInstance) chartInstance.destroy();
+            if (history.length === 0) return;
 
             chartInstance = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: dates,
+                    labels: labels,
                     datasets: [{
-                        label: 'Cycle Length',
-                        data: cycles,
+                        label: 'Iminsi ya Cycle',
+                        data: data,
                         borderColor: '#ff477e',
-                        tension: 0.4,
+                        backgroundColor: 'rgba(255,71,126,0.1)',
                         fill: true,
-                        backgroundColor: 'rgba(255, 71, 126, 0.1)'
+                        tension: 0.3
                     }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: { y: { min: 20, max: 45 } }
                 }
             });
         }
 
-        // 7. NOTIFICATIONS
-        window.requestNotif = () => {
+        // ---------- NOTIFICATIONS ----------
+        window.requestNotification = () => {
+            if (!("Notification" in window)) {
+                return Swal.fire('Ntibishoboka', 'Iyi browser ntishyigikira notifications.', 'info');
+            }
             Notification.requestPermission().then(perm => {
-                if(perm === 'granted') Swal.fire('SMS Enabled', 'Uzajya ubona utwibutso twa Ovulation.', 'success');
+                if (perm === 'granted') {
+                    Swal.fire('Byakunze!', 'Uzajya ubona utwibutso twa buri kwezi.', 'success');
+                    // Set a demo reminder for next period (3 days before)
+                    if (currentData) {
+                        const next = new Date(currentData.lastDate);
+                        next.setDate(next.getDate() + currentData.cycleLen - 3);
+                        const now = new Date();
+                        const timeout = next.getTime() - now.getTime();
+                        if (timeout > 0) {
+                            setTimeout(() => {
+                                new Notification('Baho Health', { body: 'Imihango yawe igiye kuza mu minsi 3! Tegura.', icon: 'icons/icon-192.png' });
+                            }, timeout);
+                        }
+                    }
+                } else {
+                    Swal.fire('Byanze', 'Nta twibutso tuzajya tuba.', 'info');
+                }
             });
         };
     </script>
