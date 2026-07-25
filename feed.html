@@ -4,138 +4,282 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Baho Hub | Master Feed</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
-        body { background: #f8fafc; font-family: 'Plus Jakarta Sans', sans-serif; padding-bottom: 100px; }
-        
-        /* Navigation */
-        .header-app { background: white; padding: 15px; position: sticky; top: 0; z-index: 1000; box-shadow: 0 1px 15px rgba(0,0,0,0.05); }
-        
-        /* Card Styling */
-        .post-card { background: white; border-radius: 24px; padding: 20px; margin-bottom: 20px; border: 1px solid #f1f5f9; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
-        .post-avatar { width: 48px; height: 48px; border-radius: 16px; object-fit: cover; border: 2px solid #f8fafc; }
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            --primary: #0062ff; --primary-dark: #004ecc;
+            --slate-900: #0f172a; --slate-600: #475569; --bg: #f8fafc;
+            --surface: #ffffff; --text-main: #0f172a; --border-soft: rgba(0,0,0,0.06);
+        }
+        body.dark-mode {
+            --bg: #0f1117; --surface: #1a1d27; --text-main: #e8e9ed; --border-soft: rgba(255,255,255,0.08); --slate-600: #9aa0ac;
+        }
+        * { box-sizing: border-box; }
+        body { background: var(--bg); font-family: 'Plus Jakarta Sans', sans-serif; color: var(--text-main); margin: 0; padding-bottom: 84px; transition: background .25s; }
+        body.dark-mode .post-card, body.dark-mode .offcanvas, body.dark-mode .modal-content, body.dark-mode .main-footer, body.dark-mode .master-header, body.dark-mode .dropdown-menu { background: var(--surface); color: var(--text-main); }
+        body.dark-mode #offcanvasSidebar .list-group-item { background: transparent; color: var(--text-main); border-color: var(--border-soft); }
+        body.dark-mode .text-slate-600, body.dark-mode .text-slate-700, body.dark-mode .text-slate-800, body.dark-mode .footer-link { color: #b6bcc7 !important; }
+        body.dark-mode .search-bar { background: #232733; color: var(--text-main); }
+        body.dark-mode .pro-border { background: #241f0f; }
+        .fw-black { font-weight: 800; }
+        .tracking-tighter { letter-spacing: -0.03em; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { scrollbar-width: none; }
+
+        /* Header — shared convention across the app */
+        .master-header { background: var(--surface); position: sticky; top: 0; z-index: 1000; border-bottom: 1px solid var(--border-soft); box-shadow: 0 2px 12px rgba(0,0,0,0.05); padding: 14px 0 0; }
+        #darkModeToggle, #sidebarToggle, .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-soft); background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-main); flex-shrink: 0; }
+        .header-avatar { width: 40px; height: 40px; border-radius: 14px; object-fit: cover; border: 2px solid var(--border-soft); }
+        .public-badge { font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; padding: 4px 12px; border-radius: 50px; white-space: nowrap; }
+        body.dark-mode .public-badge { background: #113322; color: #4ade80; }
+
+        .search-bar { background: #f1f5f9; border: none; border-radius: 15px; padding: 12px 15px 12px 44px; width: 100%; font-size: 14px; outline: none; transition: 0.3s; }
+        .search-bar:focus { background: #e2e8f0; box-shadow: 0 0 0 2px var(--primary); }
+
+        .filter-btn { background: var(--surface); border: 1px solid var(--border-soft); color: var(--text-main); font-weight: 700; }
+        .filter-btn.active { background-color: var(--slate-900) !important; color: white !important; border-color: var(--slate-900) !important; }
+
+        /* Post / Health cards */
+        .post-card { background: var(--surface); border-radius: 24px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--border-soft); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); transition: .25s; }
+        .post-card:hover { box-shadow: 0 12px 30px -8px rgba(0,98,255,0.15); }
+        .post-avatar { width: 48px; height: 48px; border-radius: 16px; object-fit: cover; border: 2px solid var(--border-soft); cursor: pointer; }
         .post-image { width: 100%; border-radius: 20px; margin-top: 15px; object-fit: cover; max-height: 450px; cursor: pointer; }
-        
-        /* Category Badges */
-        .badge-premium { background: linear-gradient(45deg, #fbbf24, #f59e0b); color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; }
-        .badge-mentor { background: #0062ff; color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; }
-        .badge-pharmacy { background: #10b981; color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; }
-        .badge-gym { background: #8b5cf6; color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; }
 
-        /* Highlights */
+        .badge-premium { background: linear-gradient(45deg, #fbbf24, #f59e0b); color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+        .badge-mentor { background: var(--primary); color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+        .badge-pharmacy { background: #10b981; color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+        .badge-gym { background: #8b5cf6; color: white; padding: 4px 12px; border-radius: 10px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+
         .pro-border { border: 2px solid #fbbf24 !important; background: #fffdf5; }
-        .mentor-border { border-left: 6px solid #0062ff !important; }
+        .mentor-border { border-left: 6px solid var(--primary) !important; }
 
-        /* Filter Buttons Active State */
-        .filter-btn.active { background-color: #0f172a !important; color: white !important; border-color: #0f172a !important; }
-
-        /* Action Buttons */
-        .action-btn { flex: 1; border: none; background: none; padding: 10px; font-size: 13px; font-weight: 600; color: #64748b; border-radius: 12px; transition: 0.2s; }
-        .action-btn:hover { background: #f1f5f9; color: #0062ff; }
+        .action-btn { flex: 1; border: none; background: none; padding: 10px; font-size: 13px; font-weight: 700; color: var(--slate-600); border-radius: 12px; transition: 0.2s; cursor: pointer; }
+        .action-btn:hover { background: rgba(0,98,255,0.08); color: var(--primary); }
         .action-btn.liked { color: #ef4444; }
         .action-btn.liked i { font-weight: 900; }
 
-        .search-bar { background: #f1f5f9; border: none; border-radius: 15px; padding: 10px 15px; width: 100%; font-size: 14px; outline: none; transition: 0.3s; }
-        .search-bar:focus { background: #e2e8f0; box-shadow: 0 0 0 2px #cbd5e1; }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .skeleton-card { background: var(--surface); border-radius: 24px; border: 1px solid var(--border-soft); height: 220px; margin-bottom: 20px; }
+        .skeleton-block { background: linear-gradient(90deg, #eef1f5 25%, #f7f9fb 37%, #eef1f5 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; border-radius: 8px; }
+        @keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 
         /* FAB */
-        .fab-add { position: fixed; bottom: 30px; right: 25px; width: 60px; height: 60px; background: #0062ff; color: white; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 10px 25px rgba(0, 98, 255, 0.4); z-index: 1001; transition: 0.3s; }
-        .fab-add:active { transform: scale(0.9); }
+        .fab-add { position: fixed; bottom: 90px; right: 20px; width: 58px; height: 58px; background: var(--primary); color: white; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 16px 32px rgba(0,98,255,0.35); z-index: 1001; transition: 0.3s; text-decoration: none; }
+        .fab-add:hover { transform: rotate(90deg); background: var(--slate-900); }
+        .fab-add:active { transform: scale(0.9) rotate(90deg); }
+        @media (min-width: 992px) { .fab-add { bottom: 30px; } }
+
+        /* Footer */
+        .main-footer { background: var(--slate-900); color: white; padding: 50px 0 25px; margin-top: 30px; }
+        .footer-link { color: #cbd5e1; text-decoration: none; font-size: 14px; transition: 0.2s; display: block; margin-bottom: 10px; }
+        .footer-link:hover { color: var(--primary); padding-left: 5px; }
+        .social-icons a { font-size: 1.4rem; color: white; margin-right: 14px; transition: all 0.3s; }
+        .social-icons a:hover { color: var(--primary); transform: translateY(-4px); }
+
+        /* Bottom mobile nav — shared component */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); box-shadow: 0 -4px 20px rgba(0,0,0,0.08); display: flex; justify-content: space-around; padding: 8px 0 6px; z-index: 1040; border-top: 1px solid var(--border-soft); }
+        .bottom-nav a { flex: 1; text-align: center; color: var(--slate-600); text-decoration: none; font-size: 10px; font-weight: 700; padding: 4px 2px; }
+        .bottom-nav a i { display: block; font-size: 18px; margin-bottom: 3px; }
+        .bottom-nav a.active { color: var(--primary); }
+        @media (min-width: 992px) { .bottom-nav { display: none; } body { padding-bottom: 0; } }
     </style>
 </head>
 <body>
 
-    <div class="header-app">
-        <div class="container d-flex justify-content-between align-items-center">
-            <h4 class="fw-bold mb-0 text-primary" onclick="location.reload()" style="cursor:pointer">Baho Hub</h4>
-            <a href="profile.html"><img id="header-user-img" src="" style="width: 40px; height:40px; border-radius: 14px; object-fit: cover;"></a>
+    <nav class="master-header">
+        <div class="container d-flex justify-content-between align-items-center pb-3">
+            <div class="d-flex align-items-center gap-2">
+                <button id="sidebarToggle" onclick="new bootstrap.Offcanvas(document.getElementById('offcanvasSidebar')).show()" title="Menu"><i class="fas fa-bars"></i></button>
+                <h4 class="fw-black mb-0 text-primary tracking-tighter" onclick="location.reload()" style="cursor:pointer">BAHO <span style="color:var(--text-main)">HUB</span></h4>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="public-badge d-none d-md-inline-block"><i class="fas fa-earth-africa me-1"></i>Open to Everyone</span>
+                <button id="darkModeToggle" onclick="toggleDarkMode()" title="Toggle dark mode"><i class="fas fa-moon"></i></button>
+                <a id="header-user-link" href="auth.html">
+                    <img id="header-user-img" class="header-avatar" src="https://ui-avatars.com/api/?name=Guest&background=e2e8f0&color=475569">
+                </a>
+            </div>
         </div>
-        <div class="container mt-3 px-2">
-            <div class="relative">
-                <i class="fas fa-search absolute left-4 top-3.5 text-slate-400"></i>
-                <input type="text" id="search-input" class="search-bar ps-11" placeholder="Shakisha amakuru, mentors, cyangwa posts...">
+        <div class="container pb-3">
+            <div class="position-relative">
+                <i class="fas fa-search position-absolute" style="left:16px; top:13px; color:var(--slate-600);"></i>
+                <input type="text" id="search-input" class="search-bar" placeholder="Shakisha amakuru, mentors, cyangwa posts...">
+            </div>
+        </div>
+        <div class="container border-top py-2 d-flex gap-2 overflow-auto no-scrollbar">
+            <button id="filter-all" onclick="filterFeed('all')" class="filter-btn active btn btn-sm rounded-pill px-4">All</button>
+            <button id="filter-health" onclick="filterFeed('health')" class="filter-btn btn btn-sm rounded-pill px-4">Health Hub</button>
+            <button id="filter-normal" onclick="filterFeed('normal')" class="filter-btn btn btn-sm rounded-pill px-4">Feed</button>
+        </div>
+    </nav>
+
+    <!-- SIDEBAR (offcanvas) — same links used across the app -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasSidebar">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title fw-bold text-primary">Baho Health Hub</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <div class="list-group list-group-flush">
+                <a href="index.html" class="list-group-item list-group-item-action"><i class="fas fa-home me-2 text-primary"></i>Home</a>
+                <a href="feed.html" class="list-group-item list-group-item-action active"><i class="fas fa-newspaper me-2 text-primary"></i>Master Feed</a>
+                <a href="quiz-center.html" class="list-group-item list-group-item-action"><i class="fas fa-pen me-2 text-primary"></i>Quiz Center</a>
+                <a href="education-hub.html" class="list-group-item list-group-item-action"><i class="fas fa-graduation-cap me-2 text-primary"></i>Education Hub</a>
+                <a href="health-hub.html" class="list-group-item list-group-item-action"><i class="fas fa-user-md me-2 text-primary"></i>Health Hub Directory</a>
+                <a href="jobs.html" class="list-group-item list-group-item-action"><i class="fas fa-briefcase me-2 text-primary"></i>Jobs</a>
+                <a href="tools.html" class="list-group-item list-group-item-action"><i class="fas fa-tools me-2 text-primary"></i>Tools</a>
+                <a href="apply-partner.html" class="list-group-item list-group-item-action"><i class="fas fa-user-shield me-2 text-primary"></i>Become a Partner</a>
+                <a href="donate.html" class="list-group-item list-group-item-action"><i class="fas fa-hand-holding-heart me-2 text-primary"></i>Donate</a>
             </div>
         </div>
     </div>
 
-    <div class="container mt-3">
-        <div class="d-flex gap-2 overflow-x-auto no-scrollbar pb-2">
-            <button id="filter-all" onclick="filterFeed('all')" class="filter-btn active btn btn-white bg-white border btn-sm rounded-pill px-4 text-dark shadow-sm">All</button>
-            <button id="filter-health" onclick="filterFeed('health')" class="filter-btn btn btn-white bg-white border btn-sm rounded-pill px-4 text-dark shadow-sm">Health Hub</button>
-            <button id="filter-normal" onclick="filterFeed('normal')" class="filter-btn btn btn-white bg-white border btn-sm rounded-pill px-4 text-dark shadow-sm">Feed</button>
-        </div>
-    </div>
-
     <div class="container mt-3" style="max-width: 600px;" id="feed-container">
-        <div class="text-center py-5" id="loader">
-            <div class="spinner-border text-primary"></div>
-            <p class="text-muted mt-2 small font-bold">Loading...</p>
-        </div>
+        <div class="skeleton-card"><div class="skeleton-block" style="height:48px;width:48px;border-radius:16px;margin:20px;"></div></div>
+        <div class="skeleton-card"><div class="skeleton-block" style="height:48px;width:48px;border-radius:16px;margin:20px;"></div></div>
+        <div class="skeleton-card"><div class="skeleton-block" style="height:48px;width:48px;border-radius:16px;margin:20px;"></div></div>
     </div>
 
     <a href="add-post.html" class="fab-add"><i class="fas fa-plus"></i></a>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <footer class="main-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <h5 class="fw-black text-primary mb-4">BAHO HUB</h5>
+                    <p class="text-white-50 small">Empowering Rwandans with professional medical insights and health education. Your health, our priority.</p>
+                    <div class="social-icons mt-4">
+                        <a href="#"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#"><i class="fab fa-x-twitter"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="https://wa.me/250780382909" target="_blank"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                </div>
+                <div class="col-md-2 offset-md-1">
+                    <h6 class="fw-bold mb-4">Quick Links</h6>
+                    <a href="index.html" class="footer-link">Home</a>
+                    <a href="feed.html" class="footer-link">Master Feed</a>
+                    <a href="health-hub.html" class="footer-link">Health Hub</a>
+                </div>
+                <div class="col-md-2">
+                    <h6 class="fw-bold mb-4">Support</h6>
+                    <a href="https://wa.me/250780382909" target="_blank" class="footer-link">Contact Us</a>
+                    <a href="#" class="footer-link">Privacy Policy</a>
+                    <a href="#" class="footer-link">Terms of Use</a>
+                </div>
+                <div class="col-md-3">
+                    <h6 class="fw-bold mb-4">Newsletter</h6>
+                    <div class="input-group">
+                        <input type="text" class="form-control border-0 bg-light" placeholder="Email address">
+                        <button class="btn btn-primary"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+            <hr class="my-5" style="opacity:.1">
+            <p class="text-center text-white-50 small fw-bold mb-0">© 2026 Baho Health Zone | Designed for Excellence</p>
+        </div>
+    </footer>
+
+    <nav class="bottom-nav">
+        <a href="index.html"><i class="fas fa-home"></i>Home</a>
+        <a href="feed.html" class="active"><i class="fas fa-newspaper"></i>Feed</a>
+        <a href="quiz-center.html"><i class="fas fa-pen"></i>Quiz</a>
+        <a href="health-hub.html"><i class="fas fa-user-md"></i>Health Hub</a>
+        <a href="education-hub.html"><i class="fas fa-graduation-cap"></i>Education</a>
+    </nav>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, collection, onSnapshot, query, orderBy, doc, getDoc, updateDoc, increment, setDoc, deleteDoc, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, query, orderBy, doc, getDoc, updateDoc, increment, setDoc, deleteDoc, limit, arrayUnion, arrayRemove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-       const firebaseConfig = {
-        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-        authDomain: "bahohealthzone-6b910.firebaseapp.com",
-        projectId: "bahohealthzone-6b910",
-        storageBucket: "bahohealthzone-6b910.firebasestorage.app",
-        messagingSenderId: "932152774042",
-        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23",
-        measurementId: "G-E47GN9H5GJ"
-    };
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23",
+            measurementId: "G-E47GN9H5GJ"
+        };
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
 
         let currentFilter = 'all';
         let allPostsData = [];
 
+        // ---------- VISITOR ID — lets guests like posts without logging in ----------
+        function getVisitorId() {
+            if (auth.currentUser) return auth.currentUser.uid;
+            let id = localStorage.getItem('baho_visitor_id');
+            if (!id) { id = 'guest_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('baho_visitor_id', id); }
+            return id;
+        }
+
+        // ---------- FEED LOADS FOR EVERYONE — no forced redirect to auth.html ----------
+        initFeed();
+
         onAuthStateChanged(auth, async (user) => {
+            const img = document.getElementById('header-user-img');
+            const link = document.getElementById('header-user-link');
             if (user) {
-                const snap = await getDoc(doc(db, "profiles", user.uid));
-                document.getElementById('header-user-img').src = snap.exists() ? snap.data().photoURL : `https://ui-avatars.com/api/?name=${user.displayName}`;
-                initFeed();
-            } else { window.location.href = "auth.html"; }
+                link.href = "profile.html";
+                try {
+                    const snap = await getDoc(doc(db, "profiles", user.uid));
+                    img.src = snap.exists() && snap.data().photoURL ? snap.data().photoURL : `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'B')}`;
+                } catch (e) {
+                    img.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'B')}`;
+                }
+            } else {
+                link.href = "auth.html";
+                img.src = "https://ui-avatars.com/api/?name=Guest&background=e2e8f0&color=475569";
+            }
+            // Re-render so owner/admin controls (edit/delete) reflect the current session
+            renderFeed(allPostsData);
         });
 
         function initFeed() {
             const qPosts = query(collection(db, "posts"), orderBy("createdAt", "desc"), limit(25));
             const qEdu = query(collection(db, "health_education"), orderBy("createdAt", "desc"), limit(20));
 
+            let latestPosts = [], latestEdu = [];
             onSnapshot(qPosts, (snapP) => {
-                onSnapshot(qEdu, (snapE) => {
-                    allPostsData = [];
-                    snapP.forEach(d => allPostsData.push({ id: d.id, ...d.data(), type: 'normal' }));
-                    snapE.forEach(d => allPostsData.push({ id: d.id, ...d.data(), type: 'health' }));
-                    
-                    allPostsData.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-                    renderFeed(allPostsData);
-                });
+                latestPosts = snapP.docs.map(d => ({ id: d.id, ...d.data(), type: 'normal' }));
+                mergeAndRender(latestPosts, latestEdu);
             });
+            onSnapshot(qEdu, (snapE) => {
+                latestEdu = snapE.docs.map(d => ({ id: d.id, ...d.data(), type: 'health' }));
+                mergeAndRender(latestPosts, latestEdu);
+            });
+        }
+
+        function mergeAndRender(posts, edu) {
+            allPostsData = [...posts, ...edu].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+            renderFeed(allPostsData);
         }
 
         function renderFeed(data) {
             const container = document.getElementById('feed-container');
-            const loader = document.getElementById('loader');
-            if(loader) loader.style.display = 'none';
             container.innerHTML = "";
 
-            data.forEach(item => {
-                if (currentFilter !== 'all' && item.type !== currentFilter) return;
+            const visible = data.filter(item => currentFilter === 'all' || item.type === currentFilter);
+
+            if (visible.length === 0) {
+                container.innerHTML = `<div class="text-center py-5"><i class="fas fa-inbox fa-3x text-muted mb-3"></i><p class="text-muted fw-bold small">Nta byanditswe byabonetse.</p></div>`;
+                return;
+            }
+
+            visible.forEach(item => {
                 const card = (item.type === 'health') ? createHealthCard(item) : createNormalCard(item);
                 container.appendChild(card);
             });
@@ -145,8 +289,8 @@
             const isPro = item.isPro === true;
             const role = (item.authorRole || "mentor").toLowerCase();
             let badgeStyle = isPro ? "badge-premium" : "badge-mentor";
-            if(!isPro && role.includes("pharmacy")) badgeStyle = "badge-pharmacy";
-            if(!isPro && role.includes("gym")) badgeStyle = "badge-gym";
+            if (!isPro && role.includes("pharmacy")) badgeStyle = "badge-pharmacy";
+            if (!isPro && role.includes("gym")) badgeStyle = "badge-gym";
 
             const div = document.createElement('div');
             div.className = `post-card ${isPro ? 'pro-border' : 'mentor-border'}`;
@@ -155,88 +299,108 @@
                     <div class="d-flex align-items-center">
                         <img src="${item.authorPhoto || 'https://ui-avatars.com/api/?name=B'}" class="post-avatar me-3">
                         <div>
-                            <h6 class="mb-0 fw-bold flex items-center" style="font-size:14px;">
-                                ${item.authorName} 
-                                <i class="fas fa-check-circle ${isPro ? 'text-warning' : 'text-primary'} ms-1.5 cursor-pointer p-1" onclick="window.handleVerifyInquiry()"></i>
+                            <h6 class="mb-0 fw-bold d-flex align-items-center" style="font-size:14px;">
+                                <span class="author-name"></span>
+                                <i class="fas fa-check-circle ${isPro ? 'text-warning' : 'text-primary'} ms-2 cursor-pointer" data-action="verify-info" style="cursor:pointer;"></i>
                             </h6>
                             <small class="text-muted" style="font-size:10px;">Baho Specialist</small>
                         </div>
                     </div>
                     <span class="${badgeStyle}">${isPro ? 'PRO MEMBER' : role.toUpperCase()}</span>
                 </div>
-                <h5 class="fw-bold text-slate-800 mb-2" style="font-size:16px; line-height:1.4;">${item.title}</h5>
-                <p class="text-slate-600 mb-3" style="font-size:13.5px; line-height:1.6;">${item.description || item.content?.substring(0, 100) + '...'}</p>
-                ${item.image ? `<img src="${item.image}" class="post-image shadow-sm" onclick="location.href='edu-details.html?id=${item.id}'">` : ''}
+                <h5 class="fw-bold mb-2 title-text" style="font-size:16px; line-height:1.4;"></h5>
+                <p class="text-slate-600 mb-3 desc-text" style="font-size:13.5px; line-height:1.6;"></p>
+                ${item.image ? `<img src="${item.image}" class="post-image shadow-sm" data-action="open-health" data-id="${item.id}">` : ''}
                 <div class="mt-4 d-flex justify-content-between align-items-center">
-                    <span class="text-slate-400 font-bold" style="font-size:11px;"><i class="fas fa-eye me-1"></i> ${item.views || 0} views</span>
-                    <button class="btn btn-sm btn-primary rounded-xl px-4 font-black text-[11px]" onclick="location.href='edu-details.html?id=${item.id}'">FULL...</button>
+                    <span class="text-slate-600 fw-bold" style="font-size:11px;"><i class="fas fa-eye me-1"></i> ${item.views || 0} views</span>
+                    <button class="btn btn-sm btn-primary rounded-pill px-4 fw-bold" style="font-size:11px;" data-action="open-health" data-id="${item.id}">READ FULL ARTICLE</button>
                 </div>
             `;
+            div.querySelector('.author-name').textContent = item.authorName || 'Baho Specialist';
+            div.querySelector('.title-text').textContent = item.title || '';
+            div.querySelector('.desc-text').textContent = item.description || (item.content ? item.content.substring(0, 100) + '...' : '');
             return div;
         }
 
-      function createNormalCard(post) {
-    // Reba niba ari we wayanditse CYANGWA niba ari Admin (rupaaime@gmail.com)
-    const isAdmin = auth.currentUser && auth.currentUser.email === "rupaaime@gmail.com";
-    const isOwner = auth.currentUser && post.userId === auth.currentUser.uid;
-    const canManage = isOwner || isAdmin; 
+        function createNormalCard(post) {
+            const isAdmin = auth.currentUser && auth.currentUser.email === ADMIN_EMAIL;
+            const isOwner = auth.currentUser && post.userId === auth.currentUser.uid;
+            const canManage = isOwner || isAdmin;
+            const visitorId = getVisitorId();
+            const isLiked = Array.isArray(post.likedBy) && post.likedBy.includes(visitorId);
 
-    const div = document.createElement('div');
-    div.className = "post-card relative";
-    div.innerHTML = `
-        <div class="d-flex justify-content-between align-items-start mb-3">
-            <div class="d-flex align-items-center">
-                <img src="${post.userPhoto || 'https://ui-avatars.com/api/?name='+post.userName}" class="post-avatar me-3" onclick="location.href='profile.html?id=${post.userId}'">
-                <div>
-                    <h6 class="mb-0 fw-bold" style="font-size:14px;">
-                        ${post.userName} 
-                        ${isAdmin && post.userId === auth.currentUser.uid ? '<span class="badge bg-danger ms-1" style="font-size:8px;">ADMIN</span>' : ''}
-                    </h6>
-                    <small class="text-muted" style="font-size:10px;">Community Feed</small>
+            const div = document.createElement('div');
+            div.className = "post-card position-relative";
+            div.innerHTML = `
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="d-flex align-items-center">
+                        <img src="${post.userPhoto || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(post.userName || 'B')}" class="post-avatar me-3" data-action="open-profile" data-uid="${post.userId || ''}">
+                        <div>
+                            <h6 class="mb-0 fw-bold d-flex align-items-center" style="font-size:14px;">
+                                <span class="user-name"></span>
+                                ${isAdmin && post.userId === auth.currentUser.uid ? '<span class="badge bg-danger ms-1" style="font-size:8px;">ADMIN</span>' : ''}
+                            </h6>
+                            <small class="text-muted" style="font-size:10px;">Community Feed</small>
+                        </div>
+                    </div>
+                    ${canManage ? `
+                    <div class="dropdown">
+                        <button class="btn border-0 p-0 text-slate-400" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-4 mt-2">
+                            ${isOwner ? `<li><a class="dropdown-item py-2 small fw-bold" href="#" data-action="edit" data-id="${post.id}"><i class="fas fa-edit me-2 text-primary"></i> Edit Post</a></li>` : ''}
+                            ${isAdmin && !isOwner ? `<li><span class="dropdown-item disabled small fw-bold"><i class="fas fa-shield-alt me-2"></i> Admin Mode</span></li>` : ''}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item py-2 small fw-bold text-danger" href="#" data-action="delete" data-id="${post.id}"><i class="fas fa-trash-alt me-2"></i> Delete</a></li>
+                        </ul>
+                    </div>
+                    ` : ''}
                 </div>
-            </div>
-            
-            ${canManage ? `
-            <div class="dropdown">
-                <button class="btn border-0 p-0 text-slate-400" type="button" data-bs-toggle="dropdown">
-                    <i class="fas fa-ellipsis-v"></i>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-xl mt-2">
-                    ${isOwner ? `<li><a class="dropdown-item py-2 small fw-bold text-slate-600" href="#" onclick="window.editPost('${post.id}', \`${post.content.replace(/`/g, '\\`')}\`)"><i class="fas fa-edit me-2 text-primary"></i> Edit Post</a></li>` : ''}
-                    ${isAdmin && !isOwner ? `<li><span class="dropdown-item disabled small text-muted font-bold"><i class="fas fa-shield-alt me-2"></i> Admin Mode</span></li>` : ''}
-                    <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item py-2 small fw-bold text-danger" href="#" onclick="window.deletePost('${post.id}')"><i class="fas fa-trash-alt me-2"></i> Delete</a></li>
-                </ul>
-            </div>
-            ` : ''}
-        </div>
-    
 
-        <div class="text-slate-700" style="font-size:14.5px; white-space: pre-wrap; line-height:1.6;">${post.content}</div>
-        ${post.image ? `<img src="${post.image}" class="post-image shadow-sm" onclick="location.href='post-details.html?id=${post.id}'">` : ''}
-        
-        <div class="d-flex justify-content-between mt-4 px-2 text-slate-400 font-bold" style="font-size:11px;">
-            <span><i class="fas fa-heart text-danger me-1"></i> <span id="like-count-${post.id}">${post.likes || 0}</span> Likes</span>
-            <span class="cursor-pointer" onclick="location.href='post-details.html?id=${post.id}'"><i class="far fa-comment me-1"></i> Comments</span>
-        </div>
+                <div class="post-content" style="font-size:14.5px; white-space: pre-wrap; line-height:1.6;"></div>
+                ${post.image ? `<img src="${post.image}" class="post-image shadow-sm" data-action="open-post" data-id="${post.id}">` : ''}
 
-        <div class="d-flex border-top mt-2 pt-1 gap-1">
-            <button class="action-btn" id="like-btn-${post.id}" onclick="window.handleLike('${post.id}')">
-                <i class="far fa-heart me-1"></i> Like
-            </button>
-            <button class="action-btn" onclick="location.href='post-details.html?id=${post.id}'">
-                <i class="far fa-comment me-1"></i> Comment
-            </button>
-            <button class="action-btn" onclick="window.sharePost('${post.id}')">
-                <i class="far fa-share-square me-1"></i> Share
-            </button>
-        </div>
-    `;
-    listenToLikeStatus(post.id);
-    return div;
-}
+                <div class="d-flex justify-content-between mt-4 px-2 fw-bold" style="font-size:11px;">
+                    <span><i class="fas fa-heart text-danger me-1"></i> <span id="like-count-${post.id}">${post.likes || 0}</span> Likes</span>
+                    <span style="cursor:pointer" data-action="open-post" data-id="${post.id}"><i class="far fa-comment me-1"></i> Comments</span>
+                </div>
 
-        // Logic - Filter Buttons Toggle
+                <div class="d-flex border-top mt-2 pt-1 gap-1">
+                    <button class="action-btn ${isLiked ? 'liked' : ''}" id="like-btn-${post.id}" data-action="like" data-id="${post.id}" data-liked="${isLiked ? '1' : '0'}">
+                        <i class="${isLiked ? 'fas' : 'far'} fa-heart me-1"></i> Like
+                    </button>
+                    <button class="action-btn" data-action="open-post" data-id="${post.id}">
+                        <i class="far fa-comment me-1"></i> Comment
+                    </button>
+                    <button class="action-btn" data-action="share" data-id="${post.id}">
+                        <i class="far fa-share-square me-1"></i> Share
+                    </button>
+                </div>
+            `;
+            div.querySelector('.user-name').textContent = post.userName || 'Baho Member';
+            div.querySelector('.post-content').textContent = post.content || '';
+            return div;
+        }
+
+        // ---------- DELEGATED CLICKS — avoids inline onclick breaking on quotes/apostrophes in content ----------
+        document.getElementById('feed-container').addEventListener('click', (e) => {
+            const t = e.target.closest('[data-action]');
+            if (!t) return;
+            const id = t.dataset.id;
+            switch (t.dataset.action) {
+                case 'open-health': location.href = `edu-details.html?id=${encodeURIComponent(id)}`; break;
+                case 'open-post': location.href = `post-details.html?id=${encodeURIComponent(id)}`; break;
+                case 'open-profile': if (t.dataset.uid) location.href = `profile.html?id=${encodeURIComponent(t.dataset.uid)}`; break;
+                case 'like': handleLike(id); break;
+                case 'share': sharePost(id); break;
+                case 'edit': editPost(id); break;
+                case 'delete': deletePost(id); break;
+                case 'verify-info': e.stopPropagation(); handleVerifyInquiry(); break;
+            }
+        });
+
+        // Filter buttons
         window.filterFeed = (type) => {
             currentFilter = type;
             document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
@@ -247,51 +411,39 @@
         // Search
         document.getElementById('search-input').oninput = (e) => {
             const val = e.target.value.toLowerCase();
-            const filtered = allPostsData.filter(p => 
-                (p.content?.toLowerCase().includes(val)) || 
-                (p.title?.toLowerCase().includes(val)) || 
+            if (!val) { renderFeed(allPostsData); return; }
+            const filtered = allPostsData.filter(p =>
+                (p.content?.toLowerCase().includes(val)) ||
+                (p.title?.toLowerCase().includes(val)) ||
                 (p.authorName?.toLowerCase().includes(val)) ||
                 (p.userName?.toLowerCase().includes(val))
             );
             renderFeed(filtered);
         };
 
-        window.handleLike = async (postId) => {
-            const uid = auth.currentUser.uid;
-            const likeRef = doc(db, "posts", postId, "likedBy", uid);
+        // ---------- LIKES — works for guests (visitorId) and logged-in users (uid) alike ----------
+        async function handleLike(postId) {
+            const visitorId = getVisitorId();
             const postRef = doc(db, "posts", postId);
-            const snap = await getDoc(likeRef);
-            if(snap.exists()) {
-                await deleteDoc(likeRef);
-                await updateDoc(postRef, { likes: increment(-1) });
-            } else {
-                await setDoc(likeRef, { active: true });
-                await updateDoc(postRef, { likes: increment(1) });
-            }
-        };
-
-        function listenToLikeStatus(postId) {
-            onSnapshot(doc(db, "posts", postId, "likedBy", auth.currentUser.uid), (snap) => {
-                const btn = document.getElementById(`like-btn-${postId}`);
-                if(btn) btn.classList.toggle('liked', snap.exists());
-            });
-            onSnapshot(doc(db, "posts", postId), (snap) => {
-                const count = document.getElementById(`like-count-${postId}`);
-                if(count && snap.exists()) count.innerText = snap.data().likes || 0;
+            const post = allPostsData.find(p => p.id === postId);
+            const alreadyLiked = Array.isArray(post?.likedBy) && post.likedBy.includes(visitorId);
+            await updateDoc(postRef, {
+                likes: increment(alreadyLiked ? -1 : 1),
+                likedBy: alreadyLiked ? arrayRemove(visitorId) : arrayUnion(visitorId)
             });
         }
 
-        window.handleVerifyInquiry = async () => {
+        async function handleVerifyInquiry() {
             const { value: result } = await Swal.fire({
                 title: 'Baho Verification Hub',
                 html: `
-                    <div class="text-start space-y-3" style="font-size: 13px;">
-                        <div class="p-3 border rounded-xl bg-yellow-50">
-                            <b class="text-yellow-700">Verified Pro (Gold)</b><br>
+                    <div class="text-start" style="font-size: 13px;">
+                        <div class="p-3 border rounded-4 bg-warning bg-opacity-10 mb-2">
+                            <b class="text-warning">Verified Pro (Gold)</b><br>
                             Gurira badge muri Shop ufungure "Premium Access".
                         </div>
-                        <div class="p-3 border rounded-xl bg-blue-50">
-                            <b class="text-blue-700">Mentor / Institution (Blue)</b><br>
+                        <div class="p-3 border rounded-4 bg-primary bg-opacity-10">
+                            <b class="text-primary">Mentor / Institution (Blue)</b><br>
                             Saba kuba Mentor cyangwa kwandikisha ikigo.
                         </div>
                     </div>
@@ -305,78 +457,72 @@
             });
             if (result) window.location.href = "shop.html";
             else if (result === false) window.location.href = "apply-mentor.html";
+        }
+
+        async function sharePost(id) {
+            const url = window.location.origin + window.location.pathname.replace('feed.html', '') + 'post-details.html?id=' + id;
+            if (navigator.share) { try { await navigator.share({ title: 'Baho Post', url }); } catch (e) {} }
+            else { await navigator.clipboard.writeText(url); Swal.fire({ toast: true, position: 'bottom', icon: 'success', title: 'Link copied!', showConfirmButton: false, timer: 1500 }); }
+        }
+
+        async function deletePost(postId) {
+            if (!auth.currentUser) { Swal.fire('Injira Ukoreshe', 'Kanda hano kugirango winjire mbere yo gusiba iyi post.', 'info'); return; }
+            const isAdmin = auth.currentUser.email === ADMIN_EMAIL;
+            const result = await Swal.fire({
+                title: 'Gusiba iyi Post?',
+                text: isAdmin ? "Ugiye gusiba iyi post nk'umuyobozi (Admin)!" : "Ntishobora Kugarurwa!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Yego, Isibe!',
+                cancelButtonText: 'Hagarika'
+            });
+            if (result.isConfirmed) {
+                try {
+                    await deleteDoc(doc(db, "posts", postId));
+                    Swal.fire({ title: 'Byasibwe!', text: isAdmin ? 'Post yasibwe.' : 'Post yawe yasibwe.', icon: 'success', timer: 1500, showConfirmButton: false });
+                } catch (error) {
+                    Swal.fire('Error', 'Ntabwo ukwiriye gusiba iyi post cyangwa hari ikibazo cya network.', 'error');
+                }
+            }
+        }
+
+        async function editPost(postId) {
+            if (!auth.currentUser) { Swal.fire('Injira Ukoreshe', 'Kanda hano kugirango winjire mbere yo guhindura iyi post.', 'info'); return; }
+            const post = allPostsData.find(p => p.id === postId);
+            const { value: newContent } = await Swal.fire({
+                title: 'Hindura Post yawe',
+                input: 'textarea',
+                inputValue: post?.content || '',
+                inputAttributes: { 'aria-label': 'Andika hano...', 'style': 'height: 150px; border-radius: 15px; font-size: 14px;' },
+                showCancelButton: true,
+                confirmButtonText: 'Update',
+                confirmButtonColor: '#0062ff',
+                inputValidator: (value) => { if (!value) return 'Uzuza byose!'; }
+            });
+            if (newContent) {
+                try {
+                    await updateDoc(doc(db, "posts", postId), { content: newContent, updatedAt: serverTimestamp() });
+                    Swal.fire({ title: 'Byahindutse!', icon: 'success', timer: 1500, showConfirmButton: false });
+                } catch (error) {
+                    Swal.fire('Error', 'Guhindura ntibyashobotse.', 'error');
+                }
+            }
+        }
+
+        // ---------- DARK MODE (shared convention with the rest of the app) ----------
+        window.toggleDarkMode = () => {
+            const isDark = document.body.classList.toggle('dark-mode');
+            localStorage.setItem('baho_dark', isDark ? '1' : '0');
+            document.querySelectorAll('#darkModeToggle i').forEach(i => i.className = isDark ? 'fas fa-sun' : 'fas fa-moon');
         };
-
-        window.sharePost = (id) => {
-            navigator.share({ title: 'Baho Post', url: window.location.origin + '/post-details.html?id=' + id }).catch(()=>{});
-        };
-
-        // Function yo Gusiba Post
-window.deletePost = async (postId) => {
-    const isAdmin = auth.currentUser.email === "rupaaime@gmail.com";
-    
-    const result = await Swal.fire({
-        title: 'Gusiba iyi Post?',
-        text: isAdmin ? "Ugiye gusiba iyi post nk'umuyobozi (Admin)!" : "ntishobora Kugarurwa!",
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#ef4444',
-        cancelButtonColor: '#64748b',
-        confirmButtonText: 'Yego, Isibe!',
-        cancelButtonText: 'Hagarika'
-    });
-
-    if (result.isConfirmed) {
-        try {
-            await deleteDoc(doc(db, "posts", postId));
-            Swal.fire({
-                title: 'Byasibwe!',
-                text: isAdmin ? 'Post yasibwe .' : 'Post yawe yasibwe.',
-                icon: 'success',
-                timer: 1500,
-                showConfirmButton: false
-            });
-        } catch (error) {
-            Swal.fire('Error', 'Ntabwo ukwiriye gusiba iyi post cyangwa hari ikibazo cya network.', 'error');
-        }
-    }
-};
-
-// Function yo Guhindura (Edit) Post
-window.editPost = async (postId, currentContent) => {
-    const { value: newContent } = await Swal.fire({
-        title: 'Hindura Post yawe',
-        input: 'textarea',
-        inputValue: currentContent,
-        inputAttributes: {
-            'aria-label': 'Andika hano...',
-            'style': 'height: 150px; border-radius: 15px; font-size: 14px;'
-        },
-        showCancelButton: true,
-        confirmButtonText: 'Update',
-        confirmButtonColor: '#0062ff',
-        inputValidator: (value) => {
-            if (!value) return 'Uzuza byose!';
-        }
-    });
-
-    if (newContent) {
-        try {
-            await updateDoc(doc(db, "posts", postId), {
-                content: newContent,
-                updatedAt: serverTimestamp() // Optional: ushobora kongeramo "updated" field
-            });
-            Swal.fire({
-                title: 'Byahindutse!',
-                icon: 'success',
-                timer: 1500,
-                showConfirmButton: false
-            });
-        } catch (error) {
-            Swal.fire('Error', 'Guhindura ntibyashobotse.', 'error');
-        }
-    }
-};
+        window.addEventListener('load', () => {
+            if (localStorage.getItem('baho_dark') === '1') {
+                document.body.classList.add('dark-mode');
+                document.querySelectorAll('#darkModeToggle i').forEach(i => i.className = 'fas fa-sun');
+            }
+        });
     </script>
 </body>
 </html>
