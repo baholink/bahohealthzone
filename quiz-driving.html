@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ibizamini | Baho Driving School</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { primary: '#0062ff', 'primary-dark': '#004ecc', accent: '#fd7e14', 'accent-dark': '#e8590c' } } }
+        };
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body { padding-bottom: 40px; }
+        .option-card { transition: all .2s ease; }
+        .option-card:not(:disabled):hover { transform: translateY(-2px); border-color: #94a3b8; }
+        .option-card:disabled { cursor: not-allowed; }
+        .opt-correct { border-color: #10B981 !important; background-color: #ECFDF5 !important; color: #065F46; }
+        .opt-wrong { border-color: #EF4444 !important; background-color: #FEF2F2 !important; color: #991B1B; }
+        .set-chip { transition: all .15s ease; }
+        .set-chip:hover { transform: translateY(-3px); }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 min-h-screen">
+
+    <!-- HEADER -->
+    <nav class="bg-white sticky top-0 z-40 shadow-sm border-b border-slate-100">
+        <div class="max-w-3xl mx-auto flex justify-between items-center px-4 py-3">
+            <a id="backLink" href="baho_driving_index.html" class="flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-accent">
+                <i class="fas fa-chevron-left"></i> <span id="backLabel">Amasomo</span>
+            </a>
+            <h1 class="text-base font-extrabold text-slate-900 hidden sm:block"><i class="fas fa-car text-accent me-1"></i> Ibizamini by'Umuhanda</h1>
+            <span id="userStatusBadge" class="bg-slate-200 text-slate-600 px-3 py-1.5 rounded-full text-xs font-bold uppercase">...</span>
+        </div>
+        <div id="progressWrap" class="w-full h-1.5 bg-slate-200 hidden">
+            <div id="progressBar" class="h-full bg-accent transition-all duration-500" style="width:0%"></div>
+        </div>
+    </nav>
+
+    <div class="max-w-3xl mx-auto px-4 mt-4">
+        <div id="accessBanner" class="hidden rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm mb-4"></div>
+
+        <!-- SET PICKER (shown when no ?set= is in the URL) -->
+        <section id="pickerView" class="hidden">
+            <div class="mb-5">
+                <h2 class="text-2xl font-extrabold text-slate-900">Hitamo Quiz Set</h2>
+                <p class="text-slate-500 text-sm mt-1">Buri set ifite ibibazo byihariye — hitamo urangwa ushobora.</p>
+            </div>
+            <div id="setsGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3"></div>
+        </section>
+
+        <!-- QUIZ PLAYER -->
+        <section id="quizView" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <span id="questionCount" class="text-primary font-bold bg-primary/10 px-4 py-1.5 rounded-full text-sm">Ikibazo 1/20</span>
+                <div class="flex items-center gap-3">
+                    <span id="liveScore" class="text-accent font-bold text-sm">Amanota: 0</span>
+                    <button onclick="shareQuiz()" class="text-slate-400 hover:text-primary" title="Sangiza"><i class="fas fa-share-alt"></i></button>
+                </div>
+            </div>
+
+            <div id="quizContainer" class="bg-white rounded-3xl shadow-md p-6 md:p-8">
+                <h2 id="questionText" class="text-lg md:text-xl font-bold text-slate-900 mb-5 leading-snug"></h2>
+
+                <div id="questionImgContainer" class="hidden mb-5">
+                    <img id="questionImg" src="" class="rounded-xl w-full max-h-64 object-contain bg-slate-50 border border-slate-100">
+                </div>
+
+                <div id="optionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+                <div id="explanationArea" class="hidden mt-6 p-5 bg-amber-50 rounded-2xl border-l-4 border-amber-400">
+                    <h4 class="font-bold text-amber-800 mb-1 text-sm"><i class="fas fa-lightbulb me-1"></i>Ubusobanuro</h4>
+                    <p id="explanationText" class="text-slate-700 text-sm leading-relaxed"></p>
+                    <button id="nextBtn" class="mt-5 w-full bg-primary hover:bg-primary-dark text-white py-3 rounded-xl font-bold shadow-lg transition">Komeza <i class="fas fa-arrow-right ms-1"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- RESULTS + FULL REVIEW -->
+        <section id="resultsView" class="hidden">
+            <div class="bg-white rounded-3xl shadow-md p-6 md:p-8 text-center mb-6">
+                <div class="text-5xl mb-3" id="trophyIcon">🏆</div>
+                <h2 class="text-2xl font-black text-slate-900 mb-1">Quiz Irangiye!</h2>
+                <p class="text-slate-500 text-sm mb-5">Amanota yawe yose ni:</p>
+                <div class="text-5xl font-black text-primary mb-2"><span id="finalScore">0</span>/<span id="finalTotal">20</span></div>
+                <p id="finalTime" class="text-slate-400 text-xs mb-6"></p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button onclick="location.reload()" class="bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-xl font-bold transition">Ongera Ugerageze</button>
+                    <a href="quiz-driving.html" class="bg-slate-100 text-slate-600 px-6 py-3 rounded-xl font-bold hover:bg-slate-200 transition">Hitamo Indi Set</a>
+                    <a href="baho_driving_index.html" class="text-slate-400 px-6 py-3 rounded-xl font-bold underline">Subira ku Masomo</a>
+                </div>
+            </div>
+
+            <h3 class="text-lg font-extrabold text-slate-900 mb-3 px-1">Reba Ibisubizo Byose</h3>
+            <div id="reviewList" class="space-y-4"></div>
+        </section>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, query, where, getDocs, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            databaseURL: "https://bahohealthzone-6b910-default-rtdb.firebaseio.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:2a51a0379b882f71ffbe23",
+            measurementId: "G-95WW26FVDK"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Questions live in their own collection, separate from the health quiz-center
+        // pool, so admin uploads never collide with NCNM content.
+        const QUIZ_COLLECTION = "driving_quizzes";
+        const MEMBERS_COLLECTION = "quiz-profile";
+        const WHATSAPP_ADMIN = "250780382909";
+        const TOTAL_SETS = 50;
+        const QUESTIONS_PER_ROUND = 20;
+
+        let currentProfile = null;
+        let accessState = 'guest'; // guest | pending | unlocked
+        let sessionQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let answersLog = []; // { question, image, options, correctIndex, selectedIndex, explanation }
+        let startTime = null;
+
+        const params = new URLSearchParams(window.location.search);
+        const requestedSet = params.get('set');
+
+        // ---------- ACCESS STATE (same "driving" tier convention used site-wide) ----------
+        function computeAccessState() {
+            if (!currentProfile) return 'guest';
+            return currentProfile.status === 'approved' ? 'unlocked' : 'pending';
+        }
+
+        function drivingWaText(email) {
+            return encodeURIComponent(`Hello Admin, I registered for Baho Driving School and would like my account reviewed. My email is ${email || ''}`);
+        }
+
+        function renderStatusBadge() {
+            const badge = document.getElementById('userStatusBadge');
+            const map = {
+                guest: { text: 'Free', cls: 'bg-slate-200 text-slate-600' },
+                pending: { text: 'Pending', cls: 'bg-amber-100 text-amber-700' },
+                unlocked: { text: 'Approved', cls: 'bg-emerald-100 text-emerald-700' }
+            };
+            const s = map[accessState];
+            badge.className = `px-3 py-1.5 rounded-full text-xs font-bold uppercase ${s.cls}`;
+            badge.textContent = s.text;
+        }
+
+        function renderBanner() {
+            const banner = document.getElementById('accessBanner');
+            if (accessState === 'unlocked') { banner.classList.add('hidden'); return; }
+            banner.classList.remove('hidden');
+            const savedEmail = localStorage.getItem('userEmail');
+
+            if (accessState === 'guest') {
+                banner.className = 'rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm mb-4 bg-blue-50 border border-blue-100';
+                banner.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"><i class="fas fa-user-lock"></i></div>
+                        <div>
+                            <p class="font-bold text-slate-900 text-sm">Ibizamini bisaba konti</p>
+                            <p class="text-slate-500 text-xs">Iyandikishe cyangwa winjire kugira ngo ukore ibizamini.</p>
+                        </div>
+                    </div>
+                    <a href="quiz-reg.html" class="bg-primary hover:bg-primary-dark text-white text-xs font-bold px-4 py-2.5 rounded-full transition">Iyandikishe / Injira</a>`;
+            } else {
+                banner.className = 'rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm mb-4 bg-amber-50 border border-amber-100';
+                banner.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0"><i class="fas fa-hourglass-half"></i></div>
+                        <div>
+                            <p class="font-bold text-slate-900 text-sm">Konti yawe iri gutegereza kwemezwa</p>
+                            <p class="text-slate-500 text-xs">Admin agomba kubanza kwemeza konti yawe mbere yo gukora ibizamini.</p>
+                        </div>
+                    </div>
+                    <button onclick="contactAdmin()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-2.5 rounded-full transition"><i class="fab fa-whatsapp me-1"></i> Vugana na Admin</button>`;
+            }
+        }
+        window.contactAdmin = function () {
+            const savedEmail = localStorage.getItem('userEmail');
+            window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${drivingWaText(savedEmail)}`, '_blank');
+        };
+
+        function watchProfile(email) {
+            onSnapshot(doc(db, MEMBERS_COLLECTION, email), (snap) => {
+                currentProfile = snap.exists() ? snap.data() : null;
+                accessState = computeAccessState();
+                renderStatusBadge();
+                renderBanner();
+                boot(); // re-evaluate which view to show now that we know the real state
+            });
+        }
+
+        // ---------- VIEW ROUTING ----------
+        function showView(name) {
+            ['pickerView', 'quizView', 'resultsView'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById('progressWrap').classList.add('hidden');
+            if (name) document.getElementById(name).classList.remove('hidden');
+        }
+
+        function boot() {
+            if (accessState !== 'unlocked') {
+                showView(null); // banner already explains why; nothing else to render
+                return;
+            }
+            if (!requestedSet) {
+                renderPicker();
+                showView('pickerView');
+            } else {
+                document.getElementById('backLink').href = `quiz-driving.html`;
+                document.getElementById('backLabel').textContent = 'Amasomo';
+                startQuiz(requestedSet);
+            }
+        }
+
+        function renderPicker() {
+            const grid = document.getElementById('setsGrid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= TOTAL_SETS; i++) {
+                const a = document.createElement('a');
+                a.href = `quiz-driving.html?set=${i}`;
+                a.className = 'set-chip bg-white rounded-2xl shadow-sm border border-slate-100 aspect-square flex flex-col items-center justify-center font-extrabold text-slate-700 hover:text-white hover:bg-accent hover:border-accent';
+                a.innerHTML = `<span class="text-lg">${i}</span><span class="text-[9px] font-bold uppercase opacity-70">Quiz</span>`;
+                grid.appendChild(a);
+            }
+        }
+
+        // ---------- QUIZ ENGINE ----------
+        async function startQuiz(setNumber) {
+            showView('quizView');
+            document.getElementById('progressWrap').classList.remove('hidden');
+            document.getElementById('quizContainer').innerHTML = `<div class="text-center py-10 text-slate-400"><i class="fas fa-spinner fa-spin fa-2x mb-3"></i><p class="text-sm font-bold">Turi gushakisha ibibazo...</p></div>`;
+
+            const quizSetId = `quiz${setNumber}`;
+            const q = query(collection(db, QUIZ_COLLECTION), where('quizSet', '==', quizSetId));
+            const snap = await getDocs(q);
+            let pool = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+            if (pool.length === 0) {
+                document.getElementById('quizContainer').innerHTML = `
+                    <div class="text-center py-10">
+                        <i class="fas fa-inbox fa-3x text-slate-300 mb-4"></i>
+                        <p class="font-bold text-slate-600 mb-1">Nta bibazo bihari muri Quiz ${setNumber}.</p>
+                        <p class="text-slate-400 text-sm mb-5">Admin ntiyashyizemo ibibazo kuri iyi set ubu.</p>
+                        <a href="quiz-driving.html" class="text-primary font-bold underline text-sm">Hitamo indi Set</a>
+                    </div>`;
+                return;
+            }
+
+            shuffle(pool);
+            sessionQuestions = pool.slice(0, QUESTIONS_PER_ROUND).map(qd => {
+                const optionOrder = shuffle([0, 1, 2, 3].filter(i => qd.options && qd.options[i] !== undefined));
+                return { ...qd, optionOrder };
+            });
+
+            currentIndex = 0; score = 0; answersLog = []; startTime = Date.now();
+            renderQuestion();
+        }
+
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function renderQuestion() {
+            const q = sessionQuestions[currentIndex];
+            document.getElementById('questionCount').textContent = `Ikibazo ${currentIndex + 1}/${sessionQuestions.length}`;
+            document.getElementById('liveScore').textContent = `Amanota: ${score}`;
+            document.getElementById('progressBar').style.width = `${((currentIndex) / sessionQuestions.length) * 100}%`;
+
+            document.getElementById('quizContainer').innerHTML = `
+                <h2 id="questionText" class="text-lg md:text-xl font-bold text-slate-900 mb-5 leading-snug"></h2>
+                <div id="questionImgContainer" class="hidden mb-5"><img id="questionImg" src="" class="rounded-xl w-full max-h-64 object-contain bg-slate-50 border border-slate-100"></div>
+                <div id="optionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                <div id="explanationArea" class="hidden mt-6 p-5 bg-amber-50 rounded-2xl border-l-4 border-amber-400">
+                    <h4 class="font-bold text-amber-800 mb-1 text-sm"><i class="fas fa-lightbulb me-1"></i>Ubusobanuro</h4>
+                    <p id="explanationText" class="text-slate-700 text-sm leading-relaxed"></p>
+                    <button id="nextBtn" class="mt-5 w-full bg-primary hover:bg-primary-dark text-white py-3 rounded-xl font-bold shadow-lg transition">Komeza <i class="fas fa-arrow-right ms-1"></i></button>
+                </div>`;
+
+            document.getElementById('questionText').textContent = q.question || '';
+
+            if (q.image) {
+                document.getElementById('questionImgContainer').classList.remove('hidden');
+                document.getElementById('questionImg').src = q.image;
+            }
+
+            const grid = document.getElementById('optionsGrid');
+            const letters = ['A', 'B', 'C', 'D'];
+            q.optionOrder.forEach((origIdx, pos) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-card p-4 border-2 border-slate-200 rounded-2xl text-left flex items-center gap-3 bg-white font-medium text-sm';
+                btn.innerHTML = `<span class="h-7 w-7 shrink-0 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold">${letters[pos]}</span><span>${q.options[origIdx]}</span>`;
+                btn.onclick = () => selectAnswer(origIdx);
+                grid.appendChild(btn);
+            });
+
+            document.getElementById('nextBtn').onclick = () => {
+                currentIndex++;
+                if (currentIndex < sessionQuestions.length) { renderQuestion(); } else { finishQuiz(); }
+            };
+        }
+
+        function selectAnswer(selectedIdx) {
+            const q = sessionQuestions[currentIndex];
+            const correctIdx = q.correctIndex;
+            const buttons = Array.from(document.querySelectorAll('#optionsGrid .option-card'));
+            buttons.forEach(b => b.disabled = true);
+
+            q.optionOrder.forEach((origIdx, pos) => {
+                if (origIdx === correctIdx) buttons[pos].classList.add('opt-correct');
+                if (origIdx === selectedIdx && selectedIdx !== correctIdx) buttons[pos].classList.add('opt-wrong');
+            });
+
+            const isCorrect = selectedIdx === correctIdx;
+            if (isCorrect) score++;
+            document.getElementById('liveScore').textContent = `Amanota: ${score}`;
+
+            answersLog.push({
+                question: q.question, image: q.image || '', options: q.options,
+                correctIndex: correctIdx, selectedIndex: selectedIdx,
+                explanation: q.explanation || '', isCorrect
+            });
+
+            document.getElementById('explanationText').textContent = q.explanation || 'Nta busobanuro bwateganyijwe kuri iki kibazo.';
+            document.getElementById('explanationArea').classList.remove('hidden');
+        }
+
+        function finishQuiz() {
+            document.getElementById('progressBar').style.width = '100%';
+            const elapsedSec = Math.round((Date.now() - startTime) / 1000);
+            const mins = Math.floor(elapsedSec / 60), secs = elapsedSec % 60;
+
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalTotal').textContent = sessionQuestions.length;
+            document.getElementById('finalTime').textContent = `Igihe wakoresheje: ${mins}m ${secs}s`;
+            document.getElementById('trophyIcon').textContent = score === sessionQuestions.length ? '🏆' : (score / sessionQuestions.length >= 0.6 ? '🎉' : '📘');
+
+            renderReview();
+            showView('resultsView');
+        }
+
+        function renderReview() {
+            const list = document.getElementById('reviewList');
+            list.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            answersLog.forEach((a, i) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl shadow-sm p-5 border-l-4 ' + (a.isCorrect ? 'border-emerald-400' : 'border-red-400');
+                let optsHtml = '';
+                a.options.forEach((opt, idx) => {
+                    let cls = 'border-slate-200 bg-slate-50 text-slate-600';
+                    if (idx === a.correctIndex) cls = 'border-emerald-400 bg-emerald-50 text-emerald-700 font-bold';
+                    else if (idx === a.selectedIndex) cls = 'border-red-400 bg-red-50 text-red-700';
+                    optsHtml += `<div class="p-2.5 border-2 rounded-xl text-xs sm:text-sm ${cls} flex items-center gap-2">
+                        <span class="h-5 w-5 shrink-0 rounded-full bg-white/70 flex items-center justify-center text-[10px] font-bold">${letters[idx]}</span>
+                        <span>${opt}</span>
+                        ${idx === a.correctIndex ? '<i class="fas fa-check ms-auto"></i>' : (idx === a.selectedIndex ? '<i class="fas fa-times ms-auto"></i>' : '')}
+                    </div>`;
+                });
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-3 mb-3">
+                        <p class="font-bold text-slate-900 text-sm">${i + 1}. ${a.question}</p>
+                        <span class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-full ${a.isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${a.isCorrect ? 'BYAGENZE' : 'SIBYO'}</span>
+                    </div>
+                    ${a.image ? `<img src="${a.image}" class="w-full max-h-48 object-contain rounded-xl bg-slate-50 border border-slate-100 mb-3">` : ''}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">${optsHtml}</div>
+                    <div class="bg-amber-50 border-l-4 border-amber-400 rounded-xl p-3">
+                        <p class="text-[10px] font-bold text-amber-800 uppercase mb-1"><i class="fas fa-lightbulb me-1"></i>Ubusobanuro</p>
+                        <p class="text-slate-700 text-xs leading-relaxed">${a.explanation || 'Nta busobanuro bwateganyijwe.'}</p>
+                    </div>`;
+                list.appendChild(card);
+            });
+        }
+
+        window.shareQuiz = function () {
+            const url = window.location.href;
+            if (navigator.share) { navigator.share({ title: 'Baho Driving Quiz', url }).catch(() => {}); }
+            else { navigator.clipboard.writeText(url); Swal.fire({ toast: true, position: 'bottom', icon: 'success', title: 'Link yakopiwe!', showConfirmButton: false, timer: 1500 }); }
+        };
+
+        // ---------- INIT ----------
+        accessState = computeAccessState();
+        renderStatusBadge();
+        renderBanner();
+        boot();
+        const savedEmail = localStorage.getItem('userEmail');
+        if (savedEmail) { watchProfile(savedEmail); }
+    </script>
+</body>
+</html>
