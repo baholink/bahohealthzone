@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | Baho Driving School</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .skeleton { background: linear-gradient(90deg,#eef1f5 25%,#f7f9fb 37%,#eef1f5 63%); background-size:400% 100%; animation: shimmer 1.4s ease infinite; }
+        @keyframes shimmer { 0%{background-position:100% 50%;} 100%{background-position:0 50%;} }
+        .tab-btn.active { background:#1d4ed8; color:#fff; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+    <!-- ADMIN LOGIN GATE -->
+    <div id="loginGate" class="min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-sm w-full bg-white rounded-3xl shadow-xl p-8 border border-gray-100">
+            <div class="text-center mb-8">
+                <div class="h-14 w-14 bg-blue-700 rounded-2xl flex items-center justify-center text-white text-2xl mx-auto mb-4"><i class="fas fa-user-shield"></i></div>
+                <h1 class="text-xl font-black text-blue-900">Admin Login</h1>
+                <p class="text-gray-500 text-sm mt-1">Baho Driving School — Registration Manager</p>
+            </div>
+            <input id="adminEmail" type="email" placeholder="Admin email" class="w-full p-3 mb-3 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+            <input id="adminPassword" type="password" placeholder="Password" class="w-full p-3 mb-5 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+            <button id="adminLoginBtn" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-black py-3 rounded-xl transition">INJIRA</button>
+        </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="dashboard" class="hidden max-w-6xl mx-auto p-4 md:p-8">
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-black text-blue-900">Driving School — Registration Manager</h1>
+                <p class="text-gray-500 text-sm">Emeza abiyandikishije, rema Access Code, ohereza kuri WhatsApp/Email</p>
+            </div>
+            <button id="adminLogoutBtn" class="text-red-600 font-bold text-sm hover:underline">Sohoka</button>
+        </div>
+
+        <div class="flex gap-2 mb-6">
+            <button class="tab-btn active px-5 py-2.5 rounded-xl font-bold text-sm bg-white border border-gray-200" data-tab="pending">
+                <i class="fas fa-hourglass-half mr-1"></i> Bategereje (<span id="pendingCount">0</span>)
+            </button>
+            <button class="tab-btn px-5 py-2.5 rounded-xl font-bold text-sm bg-white border border-gray-200" data-tab="approved">
+                <i class="fas fa-check-circle mr-1"></i> Bemejwe (<span id="approvedCount">0</span>)
+            </button>
+        </div>
+
+        <input id="searchInput" placeholder="Shakisha izina cyangwa email..." class="w-full p-3 mb-6 bg-white border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+
+        <div id="pendingPanel">
+            <div id="pendingList" class="space-y-4">
+                <div class="skeleton h-24 rounded-2xl"></div>
+                <div class="skeleton h-24 rounded-2xl"></div>
+            </div>
+        </div>
+
+        <div id="approvedPanel" class="hidden">
+            <div id="approvedList" class="space-y-4">
+                <div class="skeleton h-24 rounded-2xl"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:2a51a0379b882f71ffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+
+        let pendingData = [];
+        let approvedData = [];
+        let activeTab = 'pending';
+
+        function esc(str) {
+            const d = document.createElement('div');
+            d.textContent = str == null ? '' : String(str);
+            return d.innerHTML;
+        }
+        function genCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
+
+        // ---------- AUTH GATE ----------
+        document.getElementById('adminLoginBtn').onclick = async () => {
+            const email = document.getElementById('adminEmail').value.trim();
+            const pass = document.getElementById('adminPassword').value;
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+            } catch (e) {
+                Swal.fire('Ikosa', 'Email cyangwa password sibyo.', 'error');
+            }
+        };
+        document.getElementById('adminLogoutBtn').onclick = () => signOut(auth);
+
+        onAuthStateChanged(auth, (user) => {
+            if (user && user.email === ADMIN_EMAIL) {
+                document.getElementById('loginGate').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+                loadData();
+            } else {
+                document.getElementById('loginGate').classList.remove('hidden');
+                document.getElementById('dashboard').classList.add('hidden');
+                if (user && user.email !== ADMIN_EMAIL) {
+                    Swal.fire('Ntabwo wemerewe', 'Iyi konti si Admin.', 'warning');
+                    signOut(auth);
+                }
+            }
+        });
+
+        // ---------- TABS ----------
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeTab = btn.dataset.tab;
+                document.getElementById('pendingPanel').classList.toggle('hidden', activeTab !== 'pending');
+                document.getElementById('approvedPanel').classList.toggle('hidden', activeTab !== 'approved');
+            });
+        });
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            renderList(pendingData, 'pendingList', true, e.target.value.toLowerCase());
+            renderList(approvedData, 'approvedList', false, e.target.value.toLowerCase());
+        });
+
+        // ---------- LOAD DATA ----------
+        function loadData() {
+            const qPending = query(collection(db, "quiz-profile"), where("interests", "array-contains", "driving"), where("status", "==", "pending"));
+            onSnapshot(qPending, (snap) => {
+                pendingData = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                document.getElementById('pendingCount').textContent = pendingData.length;
+                renderList(pendingData, 'pendingList', true, document.getElementById('searchInput').value.toLowerCase());
+            }, () => { document.getElementById('pendingList').innerHTML = `<p class="text-center text-red-500 py-10">Ntibishoboka gushaka amakuru.</p>`; });
+
+            const qApproved = query(collection(db, "quiz-profile"), where("interests", "array-contains", "driving"), where("status", "==", "approved"));
+            onSnapshot(qApproved, (snap) => {
+                approvedData = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (b.approvedAt?.seconds || 0) - (a.approvedAt?.seconds || 0));
+                document.getElementById('approvedCount').textContent = approvedData.length;
+                renderList(approvedData, 'approvedList', false, document.getElementById('searchInput').value.toLowerCase());
+            });
+        }
+
+        function renderList(data, containerId, isPending, searchVal) {
+            const el = document.getElementById(containerId);
+            const filtered = searchVal ? data.filter(p => (p.name || '').toLowerCase().includes(searchVal) || (p.email || '').toLowerCase().includes(searchVal)) : data;
+
+            if (filtered.length === 0) {
+                el.innerHTML = `<div class="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-300">
+                    <i class="fas fa-${isPending ? 'inbox' : 'user-check'} text-3xl text-gray-300 mb-3"></i>
+                    <p class="text-gray-400 font-medium">${isPending ? 'Nta muntu utegereje kwemezwa.' : 'Nta wemejwe kugeza ubu.'}</p>
+                </div>`;
+                return;
+            }
+
+            el.innerHTML = '';
+            filtered.forEach(p => {
+                const row = document.createElement('div');
+                row.className = 'bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4';
+                row.innerHTML = `
+                    <div class="flex items-start gap-4">
+                        <div class="h-12 w-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-black text-lg flex-shrink-0">
+                            ${esc((p.name || 'B').charAt(0).toUpperCase())}
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900">${esc(p.name)} <span class="text-xs font-normal text-gray-400">(${esc(p.role || 'student')})</span></h4>
+                            <p class="text-sm text-gray-500">${esc(p.email)} • ${esc(p.phone || 'N/A')}</p>
+                            <p class="text-xs text-gray-400 mt-1">${esc(p.location?.district || '')}, ${esc(p.location?.province || '')} — Category ${esc(p.category || 'B')}</p>
+                            ${!isPending && p.accessCode ? `<p class="text-xs font-black text-green-700 mt-2 bg-green-50 inline-block px-2 py-1 rounded">CODE: ${esc(p.accessCode)}</p>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex gap-2 flex-shrink-0">
+                        ${isPending
+                            ? `<button class="approve-btn bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition"><i class="fas fa-check mr-1"></i>Emeza</button>
+                               <button class="reject-btn bg-gray-100 hover:bg-red-50 text-red-600 font-bold text-sm px-4 py-2.5 rounded-xl transition"><i class="fas fa-times"></i></button>`
+                            : `<button class="wa-btn bg-green-500 hover:bg-green-600 text-white font-bold text-sm px-4 py-2.5 rounded-xl transition"><i class="fab fa-whatsapp"></i></button>
+                               <button class="email-btn bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold text-sm px-4 py-2.5 rounded-xl transition"><i class="fas fa-envelope"></i></button>`
+                        }
+                    </div>
+                `;
+                if (isPending) {
+                    row.querySelector('.approve-btn').onclick = () => approveUser(p);
+                    row.querySelector('.reject-btn').onclick = () => rejectUser(p);
+                } else {
+                    row.querySelector('.wa-btn').onclick = () => shareWhatsapp(p);
+                    row.querySelector('.email-btn').onclick = () => shareEmail(p);
+                }
+                el.appendChild(row);
+            });
+        }
+
+        // ---------- APPROVE / REJECT ----------
+        async function approveUser(p) {
+            const code = genCode();
+            const confirm = await Swal.fire({
+                title: `Emeza ${p.name}?`,
+                html: `Access Code igiye kuremwa: <b style="font-size:1.4rem;letter-spacing:2px;">${code}</b>`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Emeza & Rema Code',
+                confirmButtonColor: '#1d4ed8'
+            });
+            if (!confirm.isConfirmed) return;
+
+            try {
+                await updateDoc(doc(db, "quiz-profile", p.id), {
+                    status: 'approved',
+                    accessCode: code,
+                    approvedAt: serverTimestamp()
+                });
+                Swal.fire({
+                    title: 'Byemejwe! 🎉',
+                    html: `Ohereza Code kuri ${p.name} ako kanya:`,
+                    icon: 'success',
+                    showDenyButton: true,
+                    showCancelButton: true,
+                    confirmButtonText: '<i class="fab fa-whatsapp"></i> WhatsApp',
+                    confirmButtonColor: '#22c55e',
+                    denyButtonText: '<i class="fas fa-envelope"></i> Email',
+                    denyButtonColor: '#2563eb',
+                    cancelButtonText: 'Nyuma'
+                }).then(r => {
+                    if (r.isConfirmed) shareWhatsapp({ ...p, accessCode: code });
+                    else if (r.isDenied) shareEmail({ ...p, accessCode: code });
+                });
+            } catch (e) {
+                Swal.fire('Ikosa', 'Ntibishoboka kwemeza ubu: ' + e.message, 'error');
+            }
+        }
+
+        async function rejectUser(p) {
+            const confirm = await Swal.fire({ title: `Kuraho ${p.name}?`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Yego, kuraho' });
+            if (!confirm.isConfirmed) return;
+            try {
+                await updateDoc(doc(db, "quiz-profile", p.id), { status: 'rejected' });
+                Swal.fire({ toast: true, position: 'bottom', icon: 'success', title: 'Byakuweho', showConfirmButton: false, timer: 1500 });
+            } catch (e) {
+                Swal.fire('Ikosa', e.message, 'error');
+            }
+        }
+
+        // ---------- SHARE ----------
+        function shareWhatsapp(p) {
+            const msg = encodeURIComponent(`Muraho ${p.name}! 🎉\n\nKonti yawe kuri Baho Driving School yemejwe.\n\nAccess Code yawe: *${p.accessCode}*\nEmail: ${p.email}\n\nKoresha ibi kugira ngo winjire kuri login.html utangire kwiga!`);
+            const phoneDigits = (p.phone || '').replace(/\D/g, '');
+            const waNumber = phoneDigits ? (phoneDigits.startsWith('0') ? '25' + phoneDigits.slice(1) : phoneDigits) : '';
+            window.open(`https://wa.me/${waNumber}?text=${msg}`, '_blank');
+        }
+
+        function shareEmail(p) {
+            const subject = encodeURIComponent('Baho Driving School — Access Code Yawe');
+            const body = encodeURIComponent(`Muraho ${p.name},\n\nKonti yawe kuri Baho Driving School yemejwe.\n\nAccess Code yawe: ${p.accessCode}\nEmail: ${p.email}\n\nKoresha ibi kugira ngo winjire kuri login.html utangire kwiga.\n\nMurakoze,\nBaho Driving School`);
+            window.open(`mailto:${p.email}?subject=${subject}&body=${body}`, '_blank');
+        }
+    </script>
+</body>
+</html>
