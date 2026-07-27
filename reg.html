@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kwiyandikisha | Baho</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        * { font-family: 'Plus Jakarta Sans', sans-serif; }
+        select { cursor: pointer; }
+        .loading-spinner { border-top-color: transparent; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .section-card { cursor: pointer; transition: all .2s; border: 2px solid #e5e7eb; }
+        .section-card:hover { border-color: #93c5fd; transform: translateY(-2px); }
+        .section-card.active { border-color: #1d4ed8; background: #eff6ff; box-shadow: 0 8px 20px rgba(29,78,216,0.12); }
+        .section-card.active .check-badge { display: flex; }
+        .check-badge { display: none; }
+        .field-block { overflow: hidden; max-height: 2000px; transition: max-height .35s ease, opacity .3s ease, margin .3s; opacity: 1; }
+        .field-block.collapsed { max-height: 0; opacity: 0; margin: 0 !important; pointer-events: none; }
+        .tag-chip { cursor: pointer; transition: all .15s; }
+        .tag-chip.selected { background: #1d4ed8; color: white; border-color: #1d4ed8; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen p-4 py-12">
+
+    <div class="max-w-3xl mx-auto bg-white rounded-[2.5rem] shadow-2xl p-6 md:p-12 border border-gray-100">
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-black text-blue-900 tracking-tighter">Kwiyandikisha kuri <span class="text-yellow-500 italic">Baho</span></h1>
+            <p class="text-gray-500 mt-2 font-medium">Hitamo icyo ushaka, twe tukagufasha kubona ibikwiye</p>
+            <div class="mt-4 inline-flex items-center gap-2 bg-blue-50 text-blue-700 text-xs font-bold px-4 py-2 rounded-full">
+                <i class="fas fa-info-circle"></i>
+                Nta password ukeneye — nyuma yo kwemezwa na Admin, uzahabwa Access Code kuri WhatsApp/Email
+            </div>
+        </div>
+
+        <!-- ================= SECTION SELECTION ================= -->
+        <h3 class="font-bold text-blue-800 mb-4 flex items-center"><i class="fas fa-layer-group mr-2"></i> Ni ikihe gice ushaka?</h3>
+        <div class="grid grid-cols-2 gap-4 mb-10">
+            <div class="section-card relative rounded-2xl p-5 text-center" data-section="health">
+                <div class="check-badge absolute top-2 right-2 h-6 w-6 bg-blue-700 text-white rounded-full items-center justify-center text-xs"><i class="fas fa-check"></i></div>
+                <i class="fas fa-heart-pulse text-3xl text-red-500 mb-3"></i>
+                <h4 class="font-bold text-gray-800 text-sm">Health Hub</h4>
+                <p class="text-[11px] text-gray-400 mt-1">Ubuzima, ubushakashatsi, amasomo y'ubuzima</p>
+            </div>
+            <div class="section-card relative rounded-2xl p-5 text-center" data-section="driving">
+                <div class="check-badge absolute top-2 right-2 h-6 w-6 bg-blue-700 text-white rounded-full items-center justify-center text-xs"><i class="fas fa-check"></i></div>
+                <i class="fas fa-car text-3xl text-blue-600 mb-3"></i>
+                <h4 class="font-bold text-gray-800 text-sm">Amategeko y'Umuhanda</h4>
+                <p class="text-[11px] text-gray-400 mt-1">Driving School — iga utsindire uruhushya</p>
+            </div>
+            <div class="section-card relative rounded-2xl p-5 text-center" data-section="both">
+                <div class="check-badge absolute top-2 right-2 h-6 w-6 bg-blue-700 text-white rounded-full items-center justify-center text-xs"><i class="fas fa-check"></i></div>
+                <i class="fas fa-diagram-project text-3xl text-purple-600 mb-3"></i>
+                <h4 class="font-bold text-gray-800 text-sm">Byombi (Duo)</h4>
+                <p class="text-[11px] text-gray-400 mt-1">Health Hub + Amategeko y'Umuhanda</p>
+            </div>
+            <div class="section-card relative rounded-2xl p-5 text-center" data-section="normal">
+                <div class="check-badge absolute top-2 right-2 h-6 w-6 bg-blue-700 text-white rounded-full items-center justify-center text-xs"><i class="fas fa-check"></i></div>
+                <i class="fas fa-user text-3xl text-gray-500 mb-3"></i>
+                <h4 class="font-bold text-gray-800 text-sm">Umukoresha Rusanzwe</h4>
+                <p class="text-[11px] text-gray-400 mt-1">Feed, Chat, na serivisi rusange za Baho</p>
+            </div>
+        </div>
+
+        <!-- ================= BASE INFO (always shown) ================= -->
+        <div class="space-y-4 mb-8">
+            <h3 class="font-bold text-blue-800 flex items-center"><i class="fas fa-user-circle mr-2"></i> Amakuru yawe</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Izina Ryose</label>
+                    <input id="regName" type="text" placeholder="Keza Alice" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Email</label>
+                    <input id="regEmail" type="email" placeholder="email@gmail.com" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Telefoni (WhatsApp)</label>
+                    <input id="regPhone" type="tel" placeholder="07XXXXXXXX" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= HEALTH HUB FIELDS ================= -->
+        <div id="healthFields" class="field-block collapsed space-y-4 mb-8">
+            <h3 class="font-bold text-blue-800 flex items-center"><i class="fas fa-heart-pulse mr-2"></i> Ibyo wifuza kuri Health Hub</h3>
+            <p class="text-xs text-gray-400 -mt-2">Hitamo kimwe cyangwa byinshi (si ngombwa)</p>
+            <div id="healthTags" class="flex flex-wrap gap-2">
+                <span class="tag-chip border border-gray-200 rounded-full px-4 py-2 text-xs font-bold text-gray-600" data-tag="General Health">Ubuzima Rusange</span>
+                <span class="tag-chip border border-gray-200 rounded-full px-4 py-2 text-xs font-bold text-gray-600" data-tag="Nutrition Tips">Imirire</span>
+                <span class="tag-chip border border-gray-200 rounded-full px-4 py-2 text-xs font-bold text-gray-600" data-tag="Mental Wellness">Ubuzima bwo mu Mutwe</span>
+                <span class="tag-chip border border-gray-200 rounded-full px-4 py-2 text-xs font-bold text-gray-600" data-tag="Medical Research">Ubushakashatsi</span>
+            </div>
+        </div>
+
+        <!-- ================= DRIVING SCHOOL FIELDS ================= -->
+        <div id="drivingFields" class="field-block collapsed space-y-4 mb-8">
+            <h3 class="font-bold text-blue-800 flex items-center"><i class="fas fa-car mr-2"></i> Amakuru ya Driving School</h3>
+            <div>
+                <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Uruhare (Role)</label>
+                <select id="userRole" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="student">Nshaka kwiga (Student)</option>
+                    <option value="instructor">Ndi Umwigisha (Instructor)</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Intara</label>
+                    <select id="province" onchange="updateDistricts()" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Hitamo Intara</option>
+                        <option value="Kigali">Umujyi wa Kigali</option>
+                        <option value="Iburasirazuba">Iburasirazuba</option>
+                        <option value="Uburengerazuba">Uburengerazuba</option>
+                        <option value="Amajyaruguru">Amajyaruguru</option>
+                        <option value="Amajyepfo">Amajyepfo</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Akarere</label>
+                    <select id="district" onchange="updateSectors()" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl outline-none">
+                        <option value="">Banza uhitemo Intara</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Umurenge</label>
+                    <select id="sector" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl outline-none">
+                        <option value="">Banza uhitemo Akarere</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Category wifuza</label>
+                <select id="licenseCategory" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl outline-none">
+                    <option value="A">Category A (Amagare/Moto)</option>
+                    <option value="B">Category B (Imodoka nto)</option>
+                    <option value="C">Category C (Izipakira)</option>
+                    <option value="D">Category D (Izitwara abantu)</option>
+                    <option value="E">Category E (Remorque)</option>
+                    <option value="F">Category F (Ibinyabiziga bidasanzwe)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <button onclick="handleSignup()" id="signupBtn" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-black py-4 rounded-2xl shadow-xl transition-all transform hover:scale-[1.02] flex justify-center items-center">
+                <span id="btnText">FUNGURA KONTI UBU</span>
+                <div id="loader" class="hidden h-5 w-5 border-2 border-white rounded-full loading-spinner ml-3"></div>
+            </button>
+
+            <p class="text-center mt-8 text-gray-500 font-medium">
+                Usanzwe ufite konti? <a href="login.html" class="text-blue-700 font-black hover:underline">Injira hano</a>
+            </p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            databaseURL: "https://bahohealthzone-6b910-default-rtdb.firebaseio.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:2a51a0379b882f71ffbe23",
+            measurementId: "G-95WW26FVDK"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const ADMIN_WHATSAPP = "250722207007";
+
+        let activeSection = null; // 'health' | 'driving' | 'both' | 'normal'
+        const selectedHealthTags = new Set();
+
+        // ---------- SECTION CARD SELECTION ----------
+        document.querySelectorAll('.section-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.section-card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                activeSection = card.dataset.section;
+                applySectionVisibility();
+            });
+        });
+
+        function applySectionVisibility() {
+            const showHealth = activeSection === 'health' || activeSection === 'both';
+            const showDriving = activeSection === 'driving' || activeSection === 'both';
+            document.getElementById('healthFields').classList.toggle('collapsed', !showHealth);
+            document.getElementById('drivingFields').classList.toggle('collapsed', !showDriving);
+        }
+
+        document.getElementById('healthTags').addEventListener('click', (e) => {
+            const chip = e.target.closest('.tag-chip');
+            if (!chip) return;
+            const tag = chip.dataset.tag;
+            if (selectedHealthTags.has(tag)) { selectedHealthTags.delete(tag); chip.classList.remove('selected'); }
+            else { selectedHealthTags.add(tag); chip.classList.add('selected'); }
+        });
+
+        // ---------- LOCATION CASCADING SELECTS ----------
+        const locationData = {
+            "Kigali": {
+                "Nyarugenge": ["Nyarugenge", "Muhima", "Nyamirambo", "Mageragere", "Kanyinya", "Kigali", "Kimisagara", "Nyakabanda", "Rwezamenyo"],
+                "Gasabo": ["Kacyiru", "Kimironko", "Remera", "Gisozi", "Jabana", "Bumbogo", "Gatsata", "Jali", "Kinyinya", "Ndera", "Nduba", "Rusororo", "Rutunga"],
+                "Kicukiro": ["Kanombe", "Kicukiro", "Gahanga", "Gatenga", "Nyarugunga", "Gikondo", "Kagarama", "Masaka", "Niboye"]
+            },
+            "Iburasirazuba": {
+                "Bugesera": ["Nyamata", "Mayange", "Rilima", "Gashora", "Juru", "Kamabuye", "Mareba", "Musenyi", "Mwogo", "Ngeruka", "Ntarama", "Shyara", "Nyarugenge"],
+                "Gatsibo": ["Kabarore", "Kiramuruzi", "Ngarama", "Gasange", "Gatsibo", "Gitoki", "Kageyo", "Mimuri", "Nyagihanga", "Remera", "Rugarama", "Rwimbogo"],
+                "Kayonza": ["Mukarange", "Gahini", "Kabare", "Kabarondo", "Gahanga", "Murama", "Murundi", "Mwiri", "Ndego", "Nyamirama", "Rukara", "Ruramira"],
+                "Kirehe": ["Kirehe", "Gatore", "Gahara", "Gatamala", "Kigarama", "Kigina", "Mahama", "Mpanga", "Musaza", "Mushikiri", "Nasho", "Nyamugari", "Nyarubuye"],
+                "Ngoma": ["Kibungo", "Remera", "Zaza", "Gashanda", "Jarama", "Karembo", "Kazo", "Mugesera", "Murama", "Mutenderi", "Rukira", "Rukumberi", "Sake"],
+                "Nyagatare": ["Nyagatare", "Karangazi", "Mimuri", "Katabagemu", "Kiyombe", "Karama", "Matimba", "Mukama", "Musheri", "Rwempasha", "Rukomo", "Tabagwe"],
+                "Rwamagana": ["Kigabiro", "Muhazi", "Musha", "Fumbwe", "Gahengeri", "Gishari", "Karenge", "Munyaga", "Munyiginya", "Mwulire", "Nyakariro", "Nzige", "Rubona"]
+            },
+            "Uburengerazuba": {
+                "Karongi": ["Rubengera", "Bwishyura", "Gishyita", "Gishari", "Gisovu", "Mubuga", "Murambi", "Murundi", "Mutuntu", "Rugabano", "Ruganda", "Rwankuba", "Twumba"],
+                "Ngororero": ["Ngororero", "Hindiro", "Mataba", "Bwira", "Gatumba", "Kabaya", "Kageyo", "Muhanda", "Muhororo", "Ndaro", "Nyange", "Sovu"],
+                "Nyabihu": ["Mukamira", "Bigogwe", "Jenda", "Jomba", "Kabatwa", "Kintobo", "Karago", "Muringa", "Rambura", "Rugera", "Rurembo", "Shyira"],
+                "Nyamasheke": ["Kanjongo", "Kagano", "Mahembe", "Bushekeri", "Bushenge", "Cyato", "Gihombo", "Kirimbi", "Macuba", "Nyabitekeri", "Rangiro", "Ruharambuga", "Shangi"],
+                "Rubavu": ["Gisenyi", "Rubavu", "Kanzenze", "Cyanzarwe", "Bugeshi", "Busasamana", "Kanama", "Nyakiriba", "Nyamyumba", "Nyakiliba", "Mudende", "Rugerero"],
+                "Rusizi": ["Kamembe", "Gihundwe", "Giheke", "Butare", "Bugarama", "Bweyeye", "Gikundamvura", "Muruuru", "Nkanka", "Nkombo", "Nkungu", "Nyakabuye", "Nyakarenzo", "Nzahaha", "Rwimbogo"],
+                "Rutsiro": ["Gihango", "Kivumu", "Mushubati", "Boneza", "Kigeyo", "Musasa", "Mushonyi", "Mukura", "Nyabirasi", "Ruhango", "Rusebeya"]
+            },
+            "Amajyaruguru": {
+                "Burera": ["Cyeru", "Gahunga", "Rugarama", "Bungwe", "Gatebe", "Gatumba", "Kinyababa", "Kivuye", "Nemba", "Rwerere", "Rusarabuye", "Rugendabari"],
+                "Gakenke": ["Gakenke", "Nemba", "Rushashi", "Busengo", "Coko", "Cyabingo", "Gashaki", "Janja", "Kamubuga", "Karambo", "Kivuruga", "Mataba", "Minazi", "Mugunga", "Muhondo", "Muyongwe", "Muzo", "Ruli"],
+                "Gicumbi": ["Byumba", "Kaniga", "Manyagiro", "Bukure", "Bwisige", "Cyumba", "Giti", "Kageyo", "Kavumu", "Kibirizi", "Kageyo", "Mukarange", "Muko", "Mutete", "Nyamiyaga", "Nyankenke", "Rubaya", "Rukomo", "Rushaki", "Rutare", "Ruvune", "Shangasha"],
+                "Musanze": ["Muhoza", "Kinigi", "Shingiro", "Busogo", "Cuve", "Gacaca", "Gashaki", "Gataraga", "Kimonyi", "Muko", "Nkotsi", "Nyange", "Remera", "Rwaza"],
+                "Rulindo": ["Bushoki", "Kinihira", "Shyorongi", "Base", "Burega", "Cyinzuzi", "Cyungo", "Itaba", "Kbuye", "Masau", "Murambi", "Ngoma", "Ntarabana", "Rukozo", "Rusiga", "Tumba"]
+            },
+            "Amajyepfo": {
+                "Gisagara": ["Ndora", "Musha", "Kansi", "Gikonko", "Gishubi", "Kigembe", "Mamba", "Muganza", "Mugombwa", "Mukindo", "Nyanza", "Save"],
+                "Huye": ["Ngoma", "Mbazi", "Mukura", "Tumba", "Gishamvu", "Huye", "Karama", "Kigoma", "Kinazi", "Maraba", "Rusatira", "Rwaniro", "Simbi"],
+                "Kamonyi": ["Gacurabwenge", "Runda", "Rukoma", "Kayenzi", "Kayumbu", "Mugina", "Musambira", "Ngamba", "Nyamiyaga", "Nyarubaka"],
+                "Muhanga": ["Nyamabuye", "Shyogwe", "Muhanga", "Cyeza", "Kibangu", "Kiyumba", "Mushishiro", "Nyabinoni", "Nyarusange", "Rongi", "Rugendabari", "Kabacuzi"],
+                "Nyamagabe": ["Gasaka", "Cyanika", "Kitabi", "Buruhukiro", "Gatare", "Kaduha", "Kamegeli", "Kibirizi", "Kibumbwe", "Mbazi", "Mugano", "Musange", "Musebeya", "Mushubi", "Nkomane", "Tare", "Uwinkingi"],
+                "Nyanza": ["Busasamana", "Mukingo", "Muyira", "Busoro", "Cyabakamyi", "Kibirizi", "Kigoma", "Ntare", "Nyagisozi", "Rwabicuma"],
+                "Nyaruguru": ["Kibeho", "Munini", "Ngoma", "Cyahinda", "Busanze", "Mata", "Muganza", "Nyabimata", "Ngera", "Ruheru", "Ruramba", "Rusenge"],
+                "Ruhango": ["Ruhango", "Kinihira", "Bweramana", "Byimana", "Kabagali", "Kinazi", "Mbuye", "Mwendo", "Ntongwe"]
+            }
+        };
+
+        window.updateDistricts = () => {
+            const province = document.getElementById('province').value;
+            const districtSelect = document.getElementById('district');
+            const sectorSelect = document.getElementById('sector');
+            districtSelect.innerHTML = '<option value="">Hitamo Akarere</option>';
+            sectorSelect.innerHTML = '<option value="">Banza uhitemo Akarere</option>';
+            if (province && locationData[province]) {
+                Object.keys(locationData[province]).forEach(dist => {
+                    const opt = document.createElement('option');
+                    opt.value = dist; opt.innerHTML = dist;
+                    districtSelect.appendChild(opt);
+                });
+            }
+        };
+
+        window.updateSectors = () => {
+            const province = document.getElementById('province').value;
+            const district = document.getElementById('district').value;
+            const sectorSelect = document.getElementById('sector');
+            sectorSelect.innerHTML = '<option value="">Hitamo Umurenge</option>';
+            if (province && district && locationData[province][district]) {
+                locationData[province][district].forEach(sect => {
+                    const opt = document.createElement('option');
+                    opt.value = sect; opt.innerHTML = sect;
+                    sectorSelect.appendChild(opt);
+                });
+            }
+        };
+
+        function isValidEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+
+        function interestsFor(section) {
+            if (section === 'both') return ['health', 'driving'];
+            if (section === 'health') return ['health'];
+            if (section === 'driving') return ['driving'];
+            return []; // normal user — no special section
+        }
+
+        // ---------- SUBMIT ----------
+        window.handleSignup = async () => {
+            const btn = document.getElementById('signupBtn');
+            const btnText = document.getElementById('btnText');
+            const loader = document.getElementById('loader');
+
+            if (!activeSection) return Swal.fire('Error', 'Hitamo ikice ushaka mbere yo gukomeza.', 'warning');
+
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim().toLowerCase();
+            const phone = document.getElementById('regPhone').value.trim();
+            if (!name || !email || !phone) return Swal.fire('Error', 'Uzuza Izina, Email, na Telefoni.', 'warning');
+            if (!isValidEmail(email)) return Swal.fire('Error', 'Andika email nyayo.', 'warning');
+
+            const wantsDriving = activeSection === 'driving' || activeSection === 'both';
+            let role, prov, dist, sect, cat;
+            if (wantsDriving) {
+                role = document.getElementById('userRole').value;
+                prov = document.getElementById('province').value;
+                dist = document.getElementById('district').value;
+                sect = document.getElementById('sector').value;
+                cat = document.getElementById('licenseCategory').value;
+                if (!prov || !dist || !sect) return Swal.fire('Error', 'Uzuza Intara, Akarere, n\'Umurenge kuri Driving School.', 'warning');
+            }
+
+            btn.disabled = true;
+            if (btnText) btnText.innerText = "Tegereza...";
+            if (loader) loader.classList.remove('hidden');
+
+            const interests = interestsFor(activeSection);
+
+            try {
+                const profileRef = doc(db, "quiz-profile", email);
+                const existing = await getDoc(profileRef);
+
+                if (existing.exists()) {
+                    const data = existing.data();
+                    const already = new Set(data.interests || []);
+                    const newOnes = interests.filter(i => !already.has(i));
+
+                    const updatePayload = { name, phone };
+                    if (interests.length) updatePayload.interests = arrayUnion(...interests);
+                    if (wantsDriving) { updatePayload.role = role || 'student'; updatePayload.category = cat || 'B'; updatePayload.location = { province: prov, district: dist, sector: sect }; }
+                    if (selectedHealthTags.size) updatePayload.healthInterests = arrayUnion(...Array.from(selectedHealthTags));
+
+                    await updateDoc(profileRef, updatePayload);
+                    localStorage.setItem('userEmail', email);
+
+                    if (data.status === 'approved') {
+                        Swal.fire({
+                            title: newOnes.length ? 'Byavuguruwe! ✅' : 'Usanzwe ufite konti!',
+                            text: newOnes.length ? `Ubu ufite access kuri ibi bice byose. Ntukeneye code nshya — injira gusa.` : 'Iyi email isanzwe yemewe. Injira gusa ukoresheje Access Code yawe.',
+                            icon: 'success', confirmButtonText: 'Njya ku Kwinjira', confirmButtonColor: '#2563eb'
+                        }).then(() => window.location.href = 'login.html');
+                    } else {
+                        Swal.fire({ title: 'Usanzwe wanditse!', text: 'Twaramaze kubona amakuru yawe — turacyasuzuma. Uzahabwa Access Code vuba.', icon: 'info', confirmButtonText: 'Ok' })
+                            .then(() => window.location.href = 'baho_driving_index.html');
+                    }
+                    return;
+                }
+
+                const payload = {
+                    name, email, phone,
+                    interests,
+                    status: 'pending',
+                    createdAt: serverTimestamp()
+                };
+                if (wantsDriving) { payload.role = role || 'student'; payload.category = cat || 'B'; payload.location = { province: prov, district: dist, sector: sect }; }
+                if (selectedHealthTags.size) payload.healthInterests = Array.from(selectedHealthTags);
+
+                await setDoc(profileRef, payload);
+                localStorage.setItem('userEmail', email);
+
+                const sectionLabel = { health: 'Health Hub', driving: "Amategeko y'Umuhanda", both: 'Health Hub + Amategeko y\'Umuhanda', normal: 'Umukoresha Rusanzwe' }[activeSection];
+                const waMsg = encodeURIComponent(`Muraho, nimaze kwiyandikisha kuri Baho (${sectionLabel}).\nAmazina: ${name}\nEmail: ${email}\nTelefoni: ${phone}\nNdashaka gusaba Access Code yo kwinjira.`);
+
+                Swal.fire({
+                    title: 'Konti yafunguwe neza! 🎉',
+                    html: `Murakoze <b>${name}</b>! Amakuru yawe (${sectionLabel}) yakiriwe kandi ategereje kwemezwa na Admin.<br><br>
+                           Kanda hepfo kugira ngo umenyeshe Admin ako kanya kuri WhatsApp — azaguha <b>Access Code</b> ako kanya.`,
+                    icon: 'success',
+                    showCancelButton: true,
+                    confirmButtonText: '<i class="fab fa-whatsapp"></i> Vugana na Admin',
+                    confirmButtonColor: '#22c55e',
+                    cancelButtonText: 'Byiza, sohoka',
+                    allowOutsideClick: false
+                }).then((result) => {
+                    if (result.isConfirmed) window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${waMsg}`, '_blank');
+                    window.location.href = wantsDriving ? 'baho_driving_index.html' : 'index.html';
+                });
+
+            } catch (error) {
+                console.error("Signup Error:", error);
+                Swal.fire('Habayemo ikibazo', "Ntibishoboka kwiyandikisha ubu: " + error.message, 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.innerText = "FUNGURA KONTI UBU";
+                if (loader) loader.classList.add('hidden');
+            }
+        };
+    </script>
+</body>
+</html>
