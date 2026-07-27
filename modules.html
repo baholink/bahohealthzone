@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amasomo | Baho Driving School</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { primary: '#0062ff', 'primary-dark': '#004ecc', accent: '#fd7e14', 'accent-dark': '#e8590c' },
+                    fontFamily: { sans: ['system-ui', 'sans-serif'] }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body { padding-bottom: 84px; }
+        .lesson-card { transition: all .25s ease; }
+        .lesson-card:hover { transform: translateY(-4px); }
+        .lesson-locked { filter: grayscale(70%); }
+        .bottom-nav a.active { color: var(--tw-color-accent, #fd7e14); }
+        @keyframes pulseSoft { 0%,100% { opacity:1; } 50% { opacity:.6; } }
+        .status-dot { animation: pulseSoft 1.8s infinite; }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800">
+
+    <!-- HEADER -->
+    <nav class="bg-white sticky top-0 z-40 shadow-sm border-b border-slate-100">
+        <div class="max-w-6xl mx-auto flex justify-between items-center px-4 py-3">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:text-accent hover:border-accent transition">
+                    <i class="fas fa-arrow-left text-sm"></i>
+                </a>
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-xl bg-accent/10 text-accent flex items-center justify-center">
+                        <i class="fas fa-car"></i>
+                    </div>
+                    <h1 class="text-lg font-extrabold tracking-tight text-slate-900">Baho <span class="text-accent">Driving</span> School</h1>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="all-quizzes.html" class="hidden sm:inline-block text-sm font-bold text-slate-600 hover:text-accent px-3 py-2">
+                    <i class="fas fa-pen me-1"></i> Ibizamini
+                </a>
+                <span id="userStatusBadge" class="bg-slate-200 text-slate-600 px-3 py-1.5 rounded-full text-xs font-bold uppercase flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400 status-dot"></span> ...
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ACCESS STATUS BANNER (guest / pending / unlocked) -->
+    <div class="max-w-6xl mx-auto px-4 mt-4">
+        <div id="accessBanner" class="hidden rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm"></div>
+    </div>
+
+    <main class="max-w-6xl mx-auto py-8 px-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Inyigisho n'Amategeko</h2>
+                <p class="text-slate-500 text-sm mt-1">Amasomo yose ya Traffic Rules n'Ubushoferi bwiza.</p>
+            </div>
+            <div class="relative w-full sm:w-72">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input id="lessonSearch" type="text" placeholder="Shakisha isomo..."
+                       class="w-full rounded-full border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-accent/40">
+            </div>
+        </div>
+
+        <div id="modulesContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="animate-pulse bg-white h-64 rounded-2xl"></div>
+            <div class="animate-pulse bg-white h-64 rounded-2xl"></div>
+            <div class="animate-pulse bg-white h-64 rounded-2xl"></div>
+        </div>
+    </main>
+
+    <!-- BOTTOM MOBILE NAV -->
+    <nav class="bottom-nav fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] flex justify-around py-2 z-40 lg:hidden">
+        <a href="index.html" class="flex-1 text-center text-[10px] font-bold text-slate-500 py-1">
+            <i class="fas fa-home block text-lg mb-1"></i>Home
+        </a>
+        <a href="baho_driving_index.html" class="active flex-1 text-center text-[10px] font-bold py-1">
+            <i class="fas fa-book block text-lg mb-1"></i>Amasomo
+        </a>
+        <a href="all-quizzes.html" class="flex-1 text-center text-[10px] font-bold text-slate-500 py-1">
+            <i class="fas fa-pen block text-lg mb-1"></i>Quiz
+        </a>
+        <a href="#" onclick="contactAdmin(); return false;" class="flex-1 text-center text-[10px] font-bold text-slate-500 py-1">
+            <i class="fab fa-whatsapp block text-lg mb-1"></i>Admin
+        </a>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, doc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            databaseURL: "https://bahohealthzone-6b910-default-rtdb.firebaseio.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:2a51a0379b882f71ffbe23",
+            measurementId: "G-95WW26FVDK"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const MEMBERS_COLLECTION = "quiz-profile";
+        const WHATSAPP_ADMIN = "250780382909";
+
+        let currentProfile = null;
+        let allLessons = [];
+        let accessState = 'guest'; // guest | pending | unlocked  (driving tier: just needs status === 'approved')
+
+        function drivingWaText(email) {
+            return encodeURIComponent(`Hello Admin, I registered for Baho Driving School and would like my account reviewed. My email is ${email || ''}`);
+        }
+
+        window.contactAdmin = function () {
+            const savedEmail = localStorage.getItem('userEmail');
+            window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${drivingWaText(savedEmail)}`, '_blank');
+        };
+
+        // ---------- ACCESS STATE (same "driving" tier convention used across the app) ----------
+        function computeAccessState() {
+            if (!currentProfile) return 'guest';
+            return currentProfile.status === 'approved' ? 'unlocked' : 'pending';
+        }
+
+        function renderStatusBadge() {
+            const badge = document.getElementById('userStatusBadge');
+            const map = {
+                guest: { text: 'Free', cls: 'bg-slate-200 text-slate-600', dot: 'bg-slate-400' },
+                pending: { text: 'Pending', cls: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500' },
+                unlocked: { text: 'Approved', cls: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' }
+            };
+            const s = map[accessState];
+            badge.className = `px-3 py-1.5 rounded-full text-xs font-bold uppercase flex items-center gap-1.5 ${s.cls}`;
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${s.dot} status-dot"></span> ${s.text}`;
+        }
+
+        function renderBanner() {
+            const banner = document.getElementById('accessBanner');
+            banner.classList.remove('hidden');
+
+            if (accessState === 'guest') {
+                banner.className = 'rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm bg-blue-50 border border-blue-100';
+                banner.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"><i class="fas fa-user-lock"></i></div>
+                        <div>
+                            <p class="font-bold text-slate-900 text-sm">Kwiga amasomo bisaba konti</p>
+                            <p class="text-slate-500 text-xs">Iyandikishe cyangwa winjire kugira ngo ufungure amasomo yose.</p>
+                        </div>
+                    </div>
+                    <a href="quiz-reg.html" class="bg-primary hover:bg-primary-dark text-white text-xs font-bold px-4 py-2.5 rounded-full transition">Iyandikishe / Injira</a>`;
+            } else if (accessState === 'pending') {
+                banner.className = 'rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm bg-amber-50 border border-amber-100';
+                banner.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0"><i class="fas fa-hourglass-half"></i></div>
+                        <div>
+                            <p class="font-bold text-slate-900 text-sm">Konti yawe iri gutegereza kwemezwa</p>
+                            <p class="text-slate-500 text-xs">Admin agomba kubanza kwemeza konti yawe mbere yo gufungura amasomo.</p>
+                        </div>
+                    </div>
+                    <button onclick="contactAdmin()" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-2.5 rounded-full transition"><i class="fab fa-whatsapp me-1"></i> Vugana na Admin</button>`;
+            } else {
+                banner.className = 'rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm bg-emerald-50 border border-emerald-100';
+                banner.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0"><i class="fas fa-check-circle"></i></div>
+                        <div>
+                            <p class="font-bold text-slate-900 text-sm">Waremejwe — amasomo yose arafunguye!</p>
+                            <p class="text-slate-500 text-xs">Komeza wige, kandi wigenzure ukoresheje "Ibizamini".</p>
+                        </div>
+                    </div>
+                    <a href="all-quizzes.html" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-full transition">Jya ku Bizamini</a>`;
+            }
+        }
+
+        function guestOrPendingClick() {
+            const savedEmail = localStorage.getItem('userEmail');
+            if (accessState === 'guest') {
+                Swal.fire({
+                    title: 'Konti Irakenewe',
+                    text: 'Kugira ngo ufungure iri somo, banza wiyandikishe cyangwa winjire.',
+                    icon: 'info',
+                    showCancelButton: true,
+                    confirmButtonText: 'Iyandikishe / Injira',
+                    confirmButtonColor: '#0062ff'
+                }).then(r => { if (r.isConfirmed) window.location.href = 'quiz-reg.html'; });
+            } else if (accessState === 'pending') {
+                Swal.fire({
+                    title: 'Bitegereje Kwemezwa',
+                    text: 'Konti yawe ikiri gutegereza kwemezwa na Admin.',
+                    icon: 'info',
+                    showCancelButton: true,
+                    confirmButtonText: 'Vugana na Admin kuri WhatsApp',
+                    confirmButtonColor: '#f59e0b'
+                }).then(r => { if (r.isConfirmed) window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${drivingWaText(savedEmail)}`, '_blank'); });
+            }
+        }
+        window.guestOrPendingClick = guestOrPendingClick;
+
+        // ---------- LESSONS (realtime, so newly published lessons show up instantly) ----------
+        function watchLessons() {
+            let q;
+            try { q = query(collection(db, "lessons"), orderBy("order", "asc")); }
+            catch (e) { q = collection(db, "lessons"); }
+
+            onSnapshot(q, (snap) => {
+                allLessons = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderLessons(allLessons);
+            }, () => {
+                // Fallback if "order" field doesn't exist on documents
+                onSnapshot(collection(db, "lessons"), (snap) => {
+                    allLessons = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    renderLessons(allLessons);
+                });
+            });
+        }
+
+        function renderLessons(list) {
+            const container = document.getElementById('modulesContainer');
+            container.innerHTML = "";
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-16 text-slate-400"><i class="fas fa-book-open fa-3x mb-3"></i><p class="font-bold text-sm">Nta masomo aboneka ubu.</p></div>`;
+                return;
+            }
+
+            const locked = accessState !== 'unlocked';
+
+            list.forEach((data, index) => {
+                const card = document.createElement('div');
+                card.className = `lesson-card bg-white rounded-2xl shadow-md overflow-hidden border-b-4 ${locked ? 'border-slate-300' : 'border-accent'} relative ${locked ? 'lesson-locked' : ''}`;
+
+                card.innerHTML = `
+                    ${locked ? `<div class="absolute inset-0 bg-slate-900/10 z-10 flex items-center justify-center cursor-pointer" data-action="locked-click"><i class="fas fa-lock text-white text-3xl drop-shadow"></i></div>` : ''}
+                    <img src="${data.image || 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=400'}" class="w-full h-40 object-cover">
+                    <div class="p-5">
+                        <div class="flex justify-between items-start mb-2 gap-2">
+                            <h3 class="font-bold text-base leading-tight text-slate-900">${data.title || 'Isomo'}</h3>
+                            ${index === 0 ? '<span class="bg-accent/10 text-accent text-[10px] font-bold px-2 py-1 rounded-full shrink-0">MASHYA</span>' : ''}
+                        </div>
+                        <p class="text-sm text-slate-500 mb-4 line-clamp-2">${data.description || "Kanda hano utangire kwiga iri somo..."}</p>
+                        <a href="${locked ? '#' : 'view-lesson.html?id=' + encodeURIComponent(data.id)}"
+                           data-action="${locked ? 'locked-click' : ''}"
+                           class="block w-full text-center py-2.5 rounded-xl font-bold text-sm transition ${locked ? 'bg-slate-100 text-slate-400 cursor-pointer' : 'bg-primary/10 text-primary hover:bg-primary hover:text-white'}">
+                            ${locked ? 'Fungura Konti Ubone' : 'Tangira Isomo'} ${locked ? '' : '<i class="fas fa-arrow-right ms-1"></i>'}
+                        </a>
+                    </div>`;
+                container.appendChild(card);
+            });
+        }
+
+        document.getElementById('modulesContainer').addEventListener('click', (e) => {
+            const el = e.target.closest('[data-action="locked-click"]');
+            if (!el) return;
+            e.preventDefault();
+            guestOrPendingClick();
+        });
+
+        // ---------- SEARCH ----------
+        document.getElementById('lessonSearch').addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase().trim();
+            if (!val) { renderLessons(allLessons); return; }
+            renderLessons(allLessons.filter(l =>
+                (l.title || '').toLowerCase().includes(val) || (l.description || '').toLowerCase().includes(val)
+            ));
+        });
+
+        // ---------- PROFILE WATCH (reads the same quiz-profile collection used site-wide) ----------
+        function watchProfile(email) {
+            onSnapshot(doc(db, MEMBERS_COLLECTION, email), (snap) => {
+                currentProfile = snap.exists() ? snap.data() : null;
+                accessState = computeAccessState();
+                renderStatusBadge();
+                renderBanner();
+                renderLessons(allLessons.length ? (document.getElementById('lessonSearch').value ? allLessons.filter(l => (l.title || '').toLowerCase().includes(document.getElementById('lessonSearch').value.toLowerCase())) : allLessons) : allLessons);
+            });
+        }
+
+        // ---------- INIT ----------
+        const savedEmail = localStorage.getItem('userEmail');
+        accessState = computeAccessState();
+        renderStatusBadge();
+        renderBanner();
+        watchLessons();
+        if (savedEmail) { watchProfile(savedEmail); }
+    </script>
+</body>
+</html>
