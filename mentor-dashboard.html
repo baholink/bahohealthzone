@@ -275,7 +275,175 @@
                 Swal.fire('Byakunze!', 'Amakuru y\'ikigo cyawe yavuguruwe.', 'success');
             } catch (err) { Swal.fire('Ikibazo', err.message, 'error'); }
         });
+// ----- LOAD MESSAGES & APPOINTMENTS (combined) -----
+        function loadMessages(email) {
+            const list = document.getElementById('messages-list');
+            // Use lower-case for case-insensitive matching
+            const emailLower = email.toLowerCase();
 
+            // Query hub_messages where receiverEmail matches (case-insensitive)
+            const qHub = query(collection(db, "hub_messages"), where("receiverEmail", "==", emailLower));
+            // Query appointments where providerId matches (case-insensitive) – we force providerId to be lower in writes, but just in case.
+            const qBooking = query(collection(db, "appointments"), where("providerId", "==", emailLower));
+
+            let allData = { msgs: [], books: [] };
+
+            const renderCombined = () => {
+                const combined = [...allData.msgs, ...allData.books];
+                // Sort by createdAt descending (most recent first)
+                combined.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+                if (combined.length === 0) {
+                    list.innerHTML = `
+                        <div class="text-center py-10 opacity-50">
+                            <i class="fas fa-comment-slash fa-4x mb-4 text-gray-300"></i>
+                            <p class="text-gray-500 font-medium">No messages or bookings yet.</p>
+                        </div>`;
+                    return;
+                }
+
+                list.innerHTML = "";
+                combined.forEach(item => {
+                    const time = item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString() : 'Just now';
+
+                    // Check if it's a booking/appointment (has a 'reason' field)
+                    if (item.reason) {
+                        // APPOINTMENT / BOOKING
+                        let statusBadge, actionButtons, cardClass = "border-warning", expiredAlert = "";
+                        const appointmentDate = new Date(item.dateTime);
+                        const now = new Date();
+                        if (appointmentDate < now && item.status === 'pending') {
+                            expiredAlert = `<div class="text-danger fw-bold mb-1" style="font-size:10px; color:#dc3545;"><i class="fas fa-clock"></i> EXPIRED!</div>`;
+                        }
+
+                        if (item.status === 'confirmed') {
+                            statusBadge = `<span class="badge bg-success badge-status">CONFIRMED</span>`;
+                            cardClass = "border-success";
+                            actionButtons = `
+                                <div class="d-flex justify-content-between align-items-center mt-2">
+                                    <button class="btn btn-sm btn-outline-secondary action-btn" onclick="updateStatus('${item.id}', 'pending')">Undo</button>
+                                    <button class="btn btn-sm text-danger action-btn" onclick="deleteAppointment('${item.id}')"><i class="fas fa-trash-alt"></i></button>
+                                </div>`;
+                        } else if (item.status === 'rejected') {
+                            statusBadge = `<span class="badge bg-danger badge-status">REJECTED</span>`;
+                            cardClass = "border-danger";
+                            actionButtons = `
+                                <div class="mb-1"><small class="text-danger fst-italic">Reason: ${item.rejectionReason || 'None'}</small></div>
+                                <div class="d-flex justify-content-between align-items-center mt-1">
+                                    <button class="btn btn-sm btn-outline-secondary action-btn" onclick="updateStatus('${item.id}', 'pending')">Undo</button>
+                                    <button class="btn btn-sm text-danger action-btn" onclick="deleteAppointment('${item.id}')"><i class="fas fa-trash-alt"></i></button>
+                                </div>`;
+                        } else {
+                            // pending
+                            statusBadge = `<span class="badge bg-warning text-dark badge-status">PENDING</span>`;
+                            actionButtons = `
+                                <div class="d-flex gap-2 mt-1">
+                                    <button class="btn btn-sm btn-success flex-grow-1 action-btn" onclick="updateStatus('${item.id}', 'confirmed')">Approve</button>
+                                    <button class="btn btn-sm btn-danger flex-grow-1 action-btn" onclick="updateStatus('${item.id}', 'rejected')">Reject</button>
+                                    <button class="btn btn-sm text-muted action-btn" onclick="deleteAppointment('${item.id}')"><i class="fas fa-trash-alt"></i></button>
+                                </div>`;
+                        }
+
+                        const clientName = item.contactName || item.userName || 'Client';
+                        const phone = item.contactPhone || '';
+                        const reason = item.reason || 'No reason provided';
+
+                        list.innerHTML += `
+                            <div class="msg-card border-start ${cardClass} border-5 shadow-sm mb-3 p-3 bg-white rounded">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    ${statusBadge}
+                                    <small class="text-muted" style="font-size:10px">${time}</small>
+                                </div>
+                                ${expiredAlert}
+                                <h6 class="fw-bold mb-1 small">${esc(clientName)}</h6>
+                                <small class="d-block text-primary mb-1">${esc(item.dateTime)}</small>
+                                ${phone ? `<small class="d-block text-muted mb-2"><i class="fas fa-phone me-1"></i>${esc(phone)}</small>` : ''}
+                                <p class="small text-secondary fst-italic mb-2">"${esc(reason)}"</p>
+                                <div class="border-top pt-2">${actionButtons}</div>
+                            </div>`;
+                    } else {
+                        // REGULAR MESSAGE
+                        list.innerHTML += `
+                            <div class="msg-card border-start border-primary border-5 shadow-sm mb-3 p-3 bg-white rounded">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge bg-primary badge-status">MESSAGE</span>
+                                    <small class="text-muted" style="font-size:10px">${time}</small>
+                                </div>
+                                <h6 class="fw-bold mb-1 small">${esc(item.senderName || 'Client')}</h6>
+                                <p class="small mb-0 text-dark">${esc(item.message || 'No content')}</p>
+                            </div>`;
+                    }
+                });
+            };
+
+            // Set up real-time listeners
+            const unsubHub = onSnapshot(qHub, (snapshot) => {
+                allData.msgs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderCombined();
+            }, (error) => {
+                console.error("Error fetching hub_messages:", error);
+            });
+
+            const unsubBooking = onSnapshot(qBooking, (snapshot) => {
+                allData.books = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderCombined();
+            }, (error) => {
+                console.error("Error fetching appointments:", error);
+            });
+
+            // Store unsub functions to clean up if needed (optional)
+            window._unsubscribers = [unsubHub, unsubBooking];
+        }
+
+        // ----- UPDATE APPOINTMENT STATUS -----
+        window.updateStatus = async function(docId, newStatus) {
+            try {
+                const ref = doc(db, "appointments", docId);
+                await updateDoc(ref, { status: newStatus });
+                // Optionally add rejection reason if rejected
+                if (newStatus === 'rejected') {
+                    const { value: reason } = await Swal.fire({
+                        title: 'Reason for rejection',
+                        input: 'text',
+                        inputPlaceholder: 'Enter reason (optional)',
+                        showCancelButton: true,
+                        confirmButtonText: 'Reject',
+                        cancelButtonText: 'Skip'
+                    });
+                    if (reason) {
+                        await updateDoc(ref, { rejectionReason: reason });
+                    }
+                }
+                Swal.fire({ icon: 'success', title: 'Updated!', timer: 1500, showConfirmButton: false });
+            } catch (e) {
+                console.error(e);
+                Swal.fire('Error', 'Could not update status.', 'error');
+            }
+        };
+
+        // ----- DELETE APPOINTMENT -----
+        window.deleteAppointment = async function(docId) {
+            const confirm = await Swal.fire({
+                title: 'Delete this appointment?',
+                text: 'This action cannot be undone.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'Yes, delete'
+            });
+            if (confirm.isConfirmed) {
+                try {
+                    await deleteDoc(doc(db, "appointments", docId));
+                    Swal.fire({ icon: 'success', title: 'Deleted!', timer: 1500, showConfirmButton: false });
+                } catch (e) {
+                    console.error(e);
+                    Swal.fire('Error', 'Could not delete.', 'error');
+                }
+            }
+        };
+
+
+        
         // ---------- MESSAGES & BOOKINGS (email-keyed, not Firebase uid) ----------
         function loadMessages(email) {
             const list = document.getElementById('messages-list');
