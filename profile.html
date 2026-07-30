@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -35,9 +34,11 @@
 
   .status-badge{font-size:11px;font-weight:700;padding:4px 12px;border-radius:50px;text-transform:uppercase;letter-spacing:.3px;}
   .badge-guest{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;}
+  .badge-pending{background:#fff3cd;color:#997404;border:1px solid #ffe69c;}
   .badge-registered{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;}
 
   .guest-banner{background:#fff7ed;border:1px solid #fed7aa;border-radius:16px;padding:12px 14px;font-size:12.5px;color:#9a3412;display:flex;align-items:center;gap:10px;margin-top:14px;text-align:left;}
+  .guest-banner.pending{background:#fff9e6;border-color:#ffe69c;color:#8a6d1a;}
   .guest-banner i{font-size:16px;}
 
   .social-btn{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#f8fafc;color:#64748b;border:1px solid var(--line);transition:.2s;}
@@ -53,6 +54,10 @@
   .info-row{display:flex;align-items:center;gap:10px;background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:13px;}
   .info-row i{width:16px;text-align:center;}
   .tag-pill{display:inline-block;background:#eef2ff;color:#4338ca;font-size:11px;font-weight:700;padding:4px 10px;border-radius:50px;margin:0 4px 4px 0;}
+  .account-chip{display:inline-block;font-size:11px;font-weight:700;padding:4px 10px;border-radius:50px;margin:0 4px 4px 0;}
+  .account-chip.health{background:#fee2e2;color:#b91c1c;}
+  .account-chip.driving{background:#dbeafe;color:#1d4ed8;}
+  .account-chip.normal{background:#f1f5f9;color:#64748b;}
 
   .review-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;text-align:left;}
 
@@ -82,6 +87,11 @@
   .baho-watermark:hover{background:var(--primary);color:#fff;}
   .baho-watermark i{color:var(--primary);margin-right:4px;}
   .baho-watermark:hover i{color:#fff;}
+
+  .account-box{background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;margin-bottom:14px;}
+  .account-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:12.5px;}
+  .account-row .k{color:#94a3b8;font-weight:700;}
+  .account-row .v{color:#1e293b;font-weight:700;text-align:right;}
 
   /* open color pickers */
   .swatch-row{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;}
@@ -141,6 +151,8 @@
     </div>
     <p id="pBio" class="text-muted small px-2 mb-3">—</p>
 
+    <div id="accountChipsRow" class="d-flex justify-content-center flex-wrap mb-2 hidden"></div>
+
     <div id="socialsRow" class="d-flex justify-content-center gap-2 mb-2">
       <a id="waLink" target="_blank" class="social-btn hidden"><i class="fab fa-whatsapp"></i></a>
       <a id="fbLink" target="_blank" class="social-btn hidden"><i class="fab fa-facebook-f"></i></a>
@@ -166,6 +178,11 @@
     </div>
 
     <div class="text-start">
+
+      <div id="accountInfoSection" class="hidden">
+        <div class="section-title">Baho Account</div>
+        <div id="accountInfoBox" class="account-box"></div>
+      </div>
 
       <div id="contactSection">
         <div id="rowPhone" class="info-row hidden"><i class="fa-solid fa-phone text-muted"></i><span id="txtPhone"></span></div>
@@ -291,11 +308,11 @@
         <label class="form-check-label small" for="vEmail">Show email publicly</label>
       </div>
     </div>
-    <div class="col-12"><input type="text" id="fInterests" class="form-control" placeholder="Interests, comma separated (e.g. driving, coaching)"></div>
+    <div class="col-12"><input type="text" id="fInterests" class="form-control" placeholder="Bio tags, comma separated (e.g. yoga, photography)"></div>
     <div class="col-12 d-flex align-items-center">
       <div class="form-check form-switch mb-0">
         <input class="form-check-input" type="checkbox" id="vInterests">
-        <label class="form-check-label small" for="vInterests">Show interests publicly</label>
+        <label class="form-check-label small" for="vInterests">Show tags publicly</label>
       </div>
     </div>
     <div class="col-4"><input type="text" id="fDistrict" class="form-control" placeholder="District"></div>
@@ -393,11 +410,18 @@ const db = getFirestore(app);
 const COLLECTION = "quiz-profile";
 const DEFAULT_THEME = { bg: "#ffffff", block: "#f7f9fc", text: "#1e293b", accent: "#0062ff" };
 
+// This is our REAL session for quiz-profile members (set by quiz-reg.html) —
+// Firebase Auth (currentUser below) is a separate system feed.html's posting
+// accounts use and will almost always be null here. BAHO_EMAIL is what lets
+// this page recognize "this is your own profile" for the members who
+// actually make up quiz-profile.
+const BAHO_EMAIL = localStorage.getItem('userEmail');
+
 let currentUser = null;
 let profileData = null;   // currently viewed profile (with _docId)
 let targetId = null;      // resolved id used for the lookup
 let isOwner = false;      // may edit (registered match OR unlocked via access code)
-let canPreview = false;   // true only for an authenticated, matching account
+let canPreview = false;   // true only for a recognized account (Baho session OR Firebase Auth match)
 let createMode = false;   // true = no existing doc, building a brand new one
 let fBlocks = [];         // blocks array used inside the edit form
 let booted = false;
@@ -417,8 +441,12 @@ async function boot(){
   if(booted) return;
   booted = true;
   // supports ?id= (a uid or a generated profile id) and ?email= (matches the email field, e.g. old partner links)
+  // With no param at all, default to the signed-in Baho member's own profile —
+  // previously this fell straight into "create mode" for every logged-in
+  // member visiting without a link, even though their quiz-profile doc
+  // already existed.
   let id = qp('id') || qp('email');
-  if(!id && currentUser) id = currentUser.uid;
+  if(!id) id = (currentUser && currentUser.uid) || BAHO_EMAIL;
   targetId = id;
 
   if(!id){
@@ -461,10 +489,13 @@ async function loadAndRenderProfile(id){
 }
 
 // our own draft/full tracking (accountStatus) falls back to the legacy admin-approval
-// status/role fields for profiles that were created outside this bio builder
+// status/role fields for profiles that were created outside this bio builder.
+// Three real states: guest (no real Baho account), pending (registered, awaiting
+// Admin approval), registered (approved).
 function effectiveAccountStatus(){
   if(profileData.accountStatus) return profileData.accountStatus;
   if(profileData.status === 'approved') return 'registered';
+  if(profileData.status === 'pending') return 'pending';
   return 'guest';
 }
 function effectiveIsPartner(){
@@ -476,7 +507,16 @@ function computeOwnership(){
   canPreview = false;
   if(currentUser && (currentUser.uid === profileData._docId || (profileData.email && currentUser.email === profileData.email))){
     isOwner = true;
-    canPreview = true; // real account holder → edit rights + live preview
+    canPreview = true; // real Firebase account holder → edit rights + live preview
+  }
+  // The site-wide session: if the email that's logged in here (via
+  // quiz-reg.html) matches this profile's email, they own it — full edit
+  // rights + live preview, same as an authenticated match above. This is
+  // what makes the Edit button appear instead of "Create Your Own Bio" for
+  // a member viewing their own profile.
+  if(!isOwner && BAHO_EMAIL && profileData.email && BAHO_EMAIL === profileData.email){
+    isOwner = true;
+    canPreview = true;
   }
   if(!isOwner && profileData.accessCode &&
      sessionStorage.getItem('unlock_' + profileData._docId) === profileData.accessCode){
@@ -492,16 +532,19 @@ function renderView(){
   $('mainCard').style.backgroundColor = t.bg;
   $('mainCard').style.color = t.text;
 
-  $('pAvatar').src = profileData.hubPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(profileData.hubServiceName||'?')}&background=0062ff&color=fff`;
+  $('pAvatar').src = profileData.hubPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(profileData.hubServiceName||profileData.name||'?')}&background=0062ff&color=fff`;
   $('pName').innerText = profileData.hubServiceName || profileData.name || 'Baho Member';
   $('pName').style.color = t.text;
   $('pBio').innerText = profileData.hubBio || 'No bio provided yet.';
-  $('pCategory').innerText = effectiveIsPartner() ? (profileData.category || 'Service Provider') : '';
+  $('pCategory').innerText = effectiveIsPartner() ? (profileData.hubCategory || 'Service Provider') : '';
   $('pCategory').style.color = t.accent;
 
   const badge = $('pStatusBadge');
-  if(effectiveAccountStatus() === 'guest'){
+  const acctStatus = effectiveAccountStatus();
+  if(acctStatus === 'guest'){
     badge.innerText = 'Draft'; badge.className = 'status-badge badge-guest';
+  } else if(acctStatus === 'pending'){
+    badge.innerText = 'Pending'; badge.className = 'status-badge badge-pending';
   } else {
     badge.innerText = 'Verified'; badge.className = 'status-badge badge-registered';
   }
@@ -515,26 +558,45 @@ function renderView(){
     } else hide(btn);
   });
 
-  // guest banner only visible to the owner of a draft profile
-  if(isOwner && effectiveAccountStatus() === 'guest'){
+  // guest / pending banner — only visible to the profile's own owner
+  if(isOwner && acctStatus === 'guest'){
+    $('guestOwnerBanner').className = 'guest-banner';
+    $('guestOwnerBanner').innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>
+      <div>Your bio is in <b>draft mode</b>. Complete a quick signup to activate public sharing.
+        <a href="quiz-reg.html?claim=${encodeURIComponent(profileData.email||'')}" class="fw-bold">Sign up now →</a>
+      </div>`;
     show($('guestOwnerBanner'));
-    $('claimLink').href = `quiz-reg.html?claim=${encodeURIComponent(profileData.email||'')}`;
-  } else hide($('guestOwnerBanner'));
+  } else if(isOwner && acctStatus === 'pending'){
+    $('guestOwnerBanner').className = 'guest-banner pending';
+    $('guestOwnerBanner').innerHTML = `<i class="fa-solid fa-hourglass-half"></i>
+      <div>Your Baho account is <b>awaiting Admin approval</b>. Your bio still works and is editable meanwhile.</div>`;
+    show($('guestOwnerBanner'));
+  } else {
+    hide($('guestOwnerBanner'));
+  }
 
   // unlock zone: shown for draft profiles when the visitor isn't recognized as owner yet
-  if(!isOwner && effectiveAccountStatus() === 'guest') show($('unlockZone')); else hide($('unlockZone'));
+  if(!isOwner && acctStatus === 'guest') show($('unlockZone')); else hide($('unlockZone'));
 
-  // privacy-gated contact / interests / detailed-address rows
+  // Real Baho account info (interests/status/driving details) — separate
+  // from the bio's own editable fields, always sourced live from
+  // quiz-profile so nothing here can ever get out of sync with
+  // quiz-reg.html / admin.html. Registered-section chips are shown to
+  // everyone as a simple trust signal; driving-specific details (role,
+  // license category, location) are owner-only.
+  renderAccountInfo(acctStatus);
+
+  // privacy-gated contact / bio-tags / detailed-address rows
   const vis = profileData.visibility || {};
   if(vis.phone && profileData.phone){ show($('rowPhone')); $('txtPhone').innerText = profileData.phone; } else hide($('rowPhone'));
   if(vis.email && profileData.email){ show($('rowEmail')); $('txtEmail').innerText = profileData.email; } else hide($('rowEmail'));
   const loc = profileData.location || {};
   const locParts = [loc.district, loc.sector, loc.province].filter(Boolean);
   if(vis.locationDetail && locParts.length){ show($('rowLocDetail')); $('txtLocDetail').innerText = locParts.join(', '); } else hide($('rowLocDetail'));
-  const interests = profileData.interests || [];
-  if(vis.interests && interests.length){
+  const bioTags = profileData.bioTags || [];
+  if(vis.interests && bioTags.length){
     show($('rowInterests'));
-    $('interestsWrap').innerHTML = interests.map(i=>`<span class="tag-pill">${i}</span>`).join('');
+    $('interestsWrap').innerHTML = bioTags.map(i=>`<span class="tag-pill">${i}</span>`).join('');
   } else hide($('rowInterests'));
 
   // content blocks — each may carry its own custom color, else falls back to the theme
@@ -582,6 +644,48 @@ function renderView(){
 
   // growth loop: invite visitors (not the owner) to build their own bio
   if(isOwner) hide($('ownBioCta')); else show($('ownBioCta'));
+}
+
+function esc(str){ const d = document.createElement('div'); d.textContent = str == null ? '' : String(str); return d.innerHTML; }
+
+function renderAccountInfo(acctStatus){
+  const interests = profileData.interests || []; // real site interests — health/driving access, never touched by the bio editor
+  const hasHealth = interests.includes('health');
+  const hasDriving = interests.includes('driving');
+
+  // Public trust chips — which sections of Baho this member belongs to
+  const chipsRow = $('accountChipsRow');
+  if(hasHealth || hasDriving){
+    chipsRow.innerHTML =
+      (hasHealth ? '<span class="account-chip health"><i class="fas fa-heart-pulse me-1"></i>Health Hub</span>' : '') +
+      (hasDriving ? '<span class="account-chip driving"><i class="fas fa-car me-1"></i>Driving School</span>' : '');
+    show(chipsRow);
+  } else {
+    hide(chipsRow);
+  }
+
+  // Owner-only detail box: status + driving specifics (role/category/location)
+  if(!isOwner){ hide($('accountInfoSection')); return; }
+
+  const rows = [];
+  rows.push(['Registered as', profileData.name || '—']);
+  rows.push(['Email', profileData.email || '—']);
+  rows.push(['Sections', (hasHealth || hasDriving) ? [hasHealth && 'Health Hub', hasDriving && 'Driving School'].filter(Boolean).join(' + ') : 'Regular User']);
+  rows.push(['Account status', acctStatus === 'registered' ? '✅ Approved' : (acctStatus === 'pending' ? '⏳ Pending approval' : 'Draft (no Baho account yet)')]);
+  if(hasDriving){
+    rows.push(['Driving role', profileData.role === 'instructor' ? 'Instructor' : 'Student']);
+    if(profileData.category) rows.push(['License category', profileData.category]);
+    const dloc = profileData.location && typeof profileData.location === 'object' ? profileData.location : null;
+    if(dloc){
+      const dlocStr = [dloc.sector, dloc.district, dloc.province].filter(Boolean).join(', ');
+      if(dlocStr) rows.push(['Driving location', dlocStr]);
+    }
+  }
+
+  $('accountInfoBox').innerHTML = rows.map(([k,v]) =>
+    `<div class="account-row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`
+  ).join('');
+  show($('accountInfoSection'));
 }
 
 function loadReviews(){
@@ -699,19 +803,19 @@ function mountEditForm(mountId, isCreate){
   mount.appendChild(tpl.content.cloneNode(true));
 
   const src = profileData || {};
-  $('fEmail').value = src.email || (targetId && targetId.includes('@') ? targetId : '');
-  $('fName').value = src.hubServiceName || '';
+  $('fEmail').value = src.email || (targetId && targetId.includes('@') ? targetId : (BAHO_EMAIL || ''));
+  $('fName').value = src.hubServiceName || src.name || '';
   $('fPhoto').value = src.hubPhoto || '';
   $('fBio').value = src.hubBio || '';
-  $('fIsPartner').checked = effectiveIsPartner ? !!(src.isPartner || src.role === 'partner') : false;
-  $('fCategory').value = src.category || '';
+  $('fIsPartner').checked = !!(src.isPartner || src.role === 'partner');
+  $('fCategory').value = src.hubCategory || '';
   $('fHubStatus').value = src.hubStatus || 'Available';
   $('fLocation').value = src.hubLocation || '';
   $('fPrice').value = src.hubPrice || '';
   $('fHours').value = src.hubInfo || '';
 
   $('fPhone').value = src.phone || '';
-  $('fInterests').value = (src.interests||[]).join(', ');
+  $('fInterests').value = (src.bioTags||[]).join(', ');
   const loc = src.location || {};
   $('fDistrict').value = loc.district || '';
   $('fProvince').value = loc.province || '';
@@ -744,8 +848,8 @@ function mountEditForm(mountId, isCreate){
     hide($('accessCodeWrap'));
   }
 
-  // live preview is only offered to authenticated account owners
-  const showPreview = isCreate ? !!currentUser : canPreview;
+  // live preview is only offered to a recognized account (Baho session or Firebase Auth)
+  const showPreview = isCreate ? !!(currentUser || BAHO_EMAIL) : canPreview;
   if(showPreview){
     show($('previewCol'));
     bindLivePreviewListeners();
@@ -822,7 +926,7 @@ function renderBlockEditor(){
   });
 }
 
-// ---------- LIVE PREVIEW (authenticated owners only) ----------
+// ---------- LIVE PREVIEW (recognized accounts only) ----------
 function bindLivePreviewListeners(){
   ['fName','fPhoto','fBio','fCategory','fColorBg','fColorBlock','fColorText','fColorAccent'].forEach(id=>{
     const el = $(id);
@@ -901,20 +1005,25 @@ window.__saveProfile = async function(){
     return;
   }
 
+  // Bio-only fields. Deliberately does NOT include "interests", "status",
+  // "role", "category" (driving license), "accessCode" (unless owner-edited
+  // below), or any other quiz-reg.html / admin.html field — this editor
+  // must never overwrite the real account data those pages own. Using
+  // updateDoc (merge, not replace) on the existing branch keeps every field
+  // not listed here exactly as it already was.
   const payload = {
     email,
     hubServiceName: name,
     hubPhoto: $('fPhoto').value.trim(),
     hubBio: $('fBio').value.trim(),
     isPartner: $('fIsPartner').checked,
-    category: $('fCategory').value.trim(),
+    hubCategory: $('fCategory').value.trim(),
     hubStatus: $('fHubStatus').value,
     hubLocation: $('fLocation').value.trim(),
     hubPrice: $('fPrice').value.trim(),
     hubInfo: $('fHours').value.trim(),
     phone: $('fPhone').value.trim(),
-    interests: $('fInterests').value.split(',').map(s=>s.trim()).filter(Boolean),
-    location: { district: $('fDistrict').value.trim(), province: $('fProvince').value.trim(), sector: $('fSector').value.trim() },
+    bioTags: $('fInterests').value.split(',').map(s=>s.trim()).filter(Boolean),
     visibility: {
       phone: $('vPhone').checked, email: $('vEmail').checked,
       interests: $('vInterests').checked, locationDetail: $('vLocationDetail').checked
@@ -929,18 +1038,29 @@ window.__saveProfile = async function(){
     blocks: fBlocks,
     updatedAt: new Date().toISOString()
   };
+  // "location" (district/province/sector) is shared with quiz-reg.html's
+  // driving address — only touch it here for a brand-new bio-only profile
+  // that has no real quiz-profile account yet (createMode, no BAHO_EMAIL
+  // match), so an existing driving member's registered location is never
+  // silently overwritten by this form.
+  if(createMode && !(BAHO_EMAIL && BAHO_EMAIL === email)){
+    payload.location = { district: $('fDistrict').value.trim(), province: $('fProvince').value.trim(), sector: $('fSector').value.trim() };
+  }
 
   try{
     if(createMode){
       const isAuthed = currentUser && currentUser.email === email;
-      payload.accountStatus = isAuthed ? 'registered' : 'guest';
+      const isBahoSession = BAHO_EMAIL && BAHO_EMAIL === email;
+      payload.accountStatus = (isAuthed || isBahoSession) ? 'registered' : 'guest';
       payload.authUid = isAuthed ? currentUser.uid : null;
       payload.accessCode = genCode();
       payload.createdAt = new Date().toISOString();
 
-      // authenticated creators are stored under their uid; guests get a generated id
-      const newDocId = isAuthed ? currentUser.uid : ('guest_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6));
-      await setDoc(doc(db, COLLECTION, newDocId), payload);
+      // A Baho-session member gets stored under their email (matching every
+      // other page's doc-id convention); a Firebase-authed creator under
+      // their uid; a true anonymous guest gets a generated id.
+      const newDocId = isBahoSession ? email : (isAuthed ? currentUser.uid : ('guest_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6)));
+      await setDoc(doc(db, COLLECTION, newDocId), payload, { merge: true });
 
       const linkParam = `?email=${encodeURIComponent(email)}`;
       if(payload.accountStatus === 'guest'){
@@ -953,12 +1073,15 @@ window.__saveProfile = async function(){
       }
       return;
     } else {
-      // editing an existing profile
+      // Editing an existing profile — updateDoc merges, so every quiz-profile
+      // field NOT in this payload (status, interests, role, driving category,
+      // accessCode unless explicitly changed below, createdAt, etc.) is left
+      // exactly as it was.
       const updates = { ...payload };
       if($('fAccessCode') && !$('accessCodeWrap').classList.contains('hidden')){
         updates.accessCode = $('fAccessCode').value.trim() || profileData.accessCode;
       }
-      if(currentUser && (currentUser.uid === profileData._docId || currentUser.email === profileData.email) && effectiveAccountStatus() === 'guest'){
+      if(effectiveAccountStatus() === 'guest' && (currentUser && (currentUser.uid === profileData._docId || currentUser.email === profileData.email))){
         updates.accountStatus = 'registered';
         updates.authUid = currentUser.uid;
       }
