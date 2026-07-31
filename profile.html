@@ -1,0 +1,977 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Baho Profile</title>
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+  :root{
+    --primary:#0062ff; --primary-dark:#0046b8; --success:#10b981; --bg:#f4f7fb;
+    --ink:#1e293b; --muted:#64748b; --line:#eef1f6;
+  }
+  *{box-sizing:border-box;}
+  body{background:var(--bg); font-family:'Inter',system-ui,-apple-system,sans-serif; color:var(--ink); padding-bottom:90px;}
+  a{text-decoration:none;}
+
+  #loadingScreen{position:fixed; inset:0; background:#fff; z-index:999; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+  #loadingScreen .spin{width:40px;height:40px;border:4px solid #e2e8f0;border-top-color:var(--primary);border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:12px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .topbar{position:absolute; top:14px; left:14px; right:14px; z-index:20; display:flex; justify-content:space-between; align-items:center;}
+  .topbar .circle-btn{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.9);border:none;box-shadow:0 4px 10px rgba(0,0,0,.08); display:flex;align-items:center;justify-content:center;color:var(--ink);}
+
+  .hero{position:relative; height:230px; background:linear-gradient(135deg,#0062ff,#4f46e5); border-radius:0 0 42px 42px; display:flex; align-items:flex-end; justify-content:center; overflow:hidden;}
+  .hero::before{content:"";position:absolute;top:-40%;left:-10%;width:120%;height:180%;background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.18) 0%, transparent 60%);}
+  .avatar{width:118px;height:118px;border-radius:50%;border:5px solid #fff;object-fit:cover;box-shadow:0 10px 24px rgba(0,0,0,.18);margin-bottom:-56px;position:relative;z-index:2;background:#fff;}
+
+  .main-card{border-radius:28px 28px 0 0;margin-top:-56px;padding:64px 20px 22px;box-shadow:0 -10px 24px rgba(0,0,0,.04);position:relative;transition:background-color .2s;}
+
+  .status-badge{font-size:11px;font-weight:700;padding:4px 12px;border-radius:50px;text-transform:uppercase;letter-spacing:.3px;}
+  .badge-guest{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;}
+  .badge-registered{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;}
+
+  .guest-banner{background:#fff7ed;border:1px solid #fed7aa;border-radius:16px;padding:12px 14px;font-size:12.5px;color:#9a3412;display:flex;align-items:center;gap:10px;margin-top:14px;text-align:left;}
+  .guest-banner i{font-size:16px;}
+
+  .social-btn{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#f8fafc;color:#64748b;border:1px solid var(--line);transition:.2s;}
+  .social-btn:hover{background:var(--primary);color:#fff;transform:translateY(-2px);}
+
+  .block-item{border-radius:16px;padding:14px;border:1px solid rgba(0,0,0,.05);margin-bottom:10px;text-align:left;transition:background-color .2s,color .2s;}
+  .block-link{text-align:center;font-weight:700;}
+  .block-text{font-size:13.5px;line-height:1.6;}
+  .block-image img{width:100%;border-radius:12px;max-height:220px;object-fit:cover;}
+  .block-video video{width:100%;border-radius:12px;background:#000;}
+
+  .info-pill{background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center;}
+  .info-row{display:flex;align-items:center;gap:10px;background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:13px;}
+  .info-row i{width:16px;text-align:center;}
+  .tag-pill{display:inline-block;background:#eef2ff;color:#4338ca;font-size:11px;font-weight:700;padding:4px 10px;border-radius:50px;margin:0 4px 4px 0;}
+
+  .review-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;text-align:left;}
+
+  .sticky-book{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;color:#fff;border:none;border-radius:50px;padding:13px 34px;font-weight:700;box-shadow:0 10px 24px rgba(0,98,255,.35);}
+
+  .edit-fab{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:var(--ink);color:#fff;border:none;border-radius:50px;padding:13px 30px;font-weight:700;box-shadow:0 10px 24px rgba(0,0,0,.25);}
+
+  .section-title{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8;margin:22px 0 10px;text-align:left;}
+
+  .form-control, .form-select{background:#f8fafc;border:1px solid var(--line);border-radius:12px;font-size:13.5px;}
+  .form-control:focus, .form-select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,98,255,.1);}
+  label.small-label{font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px;display:block;}
+
+  .editor-block{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;text-align:left;}
+  .editor-block-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .type-chip{font-size:10px;font-weight:800;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:#e0e7ff;color:#3730a3;}
+
+  .add-block-btn{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px;font-weight:700;color:var(--ink);width:100%;}
+  .add-block-btn:hover{border-color:var(--primary);color:var(--primary);}
+
+  #createCard{max-width:520px;margin:60px auto;padding:28px 22px;background:#fff;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.06);}
+  .hidden{display:none !important;}
+
+  .cta-glow{background:linear-gradient(135deg,#eef4ff,#f5f0ff);border:1px solid #e0e7ff;position:relative;overflow:hidden;}
+  .cta-glow::after{content:"";position:absolute;top:-60%;right:-30%;width:70%;height:220%;background:radial-gradient(circle, rgba(0,98,255,.10) 0%, transparent 65%);}
+  .baho-watermark{background:#f1f5f9;color:#64748b;font-weight:700;font-size:11px;padding:6px 14px;cursor:pointer;transition:.2s;}
+  .baho-watermark:hover{background:var(--primary);color:#fff;}
+  .baho-watermark i{color:var(--primary);margin-right:4px;}
+  .baho-watermark:hover i{color:#fff;}
+
+  /* open color pickers */
+  .swatch-row{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;}
+  .swatch-row input[type=color]{width:30px;height:30px;border:0;border-radius:8px;background:transparent;cursor:pointer;padding:0;}
+  .swatch-row span{font-size:11px;font-family:monospace;color:#64748b;text-transform:uppercase;}
+  .swatch-mini{display:flex;align-items:center;gap:6px;}
+  .swatch-mini input[type=color]{width:26px;height:26px;border:0;border-radius:6px;background:transparent;cursor:pointer;padding:0;}
+  .swatch-mini span{font-size:10px;color:#64748b;}
+
+  /* editor layout: form + live preview */
+  .editor-layout{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;}
+  .editor-form-col{flex:1 1 320px;min-width:280px;}
+  .editor-preview-col{flex:0 0 260px;position:sticky;top:20px;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .preview-caption{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8;}
+  .phone-frame{width:250px;height:500px;background:#0f172a;border-radius:36px;padding:10px;box-shadow:0 20px 40px rgba(0,0,0,.18);position:relative;}
+  .phone-notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:70px;height:14px;background:#0f172a;border-radius:0 0 10px 10px;z-index:3;}
+  .phone-screen{width:100%;height:100%;border-radius:28px;overflow-y:auto;background:#fff;padding:26px 12px 12px;text-align:center;transition:background-color .2s,color .2s;}
+  .phone-screen::-webkit-scrollbar{width:3px;}
+  .phone-screen img.pv-avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.15);}
+  .phone-screen .pv-name{font-weight:800;font-size:13px;margin-top:6px;}
+  .phone-screen .pv-cat{font-size:9px;font-weight:700;text-transform:uppercase;}
+  .phone-screen .pv-bio{font-size:10px;color:#64748b;margin:6px 0 10px;line-height:1.5;}
+  .pv-block{border-radius:10px;padding:8px;font-size:10px;margin-bottom:6px;text-align:left;font-weight:700;transition:background-color .2s,color .2s;}
+  .pv-block.pv-text{font-weight:400;text-align:left;}
+
+  .form-switch .form-check-input{width:2.4em;}
+</style>
+</head>
+<body>
+
+<div id="loadingScreen"><div class="spin"></div><p class="text-muted small">Loading profile...</p></div>
+
+<!-- ============ NOT-FOUND / CREATE-YOUR-BIO VIEW ============ -->
+<div id="createCard" class="hidden text-center">
+  <i class="fa-solid fa-id-badge fa-2x text-primary mb-2"></i>
+  <h5 class="fw-bold mb-1">No bio found here yet</h5>
+  <p class="text-muted small">Fill in your details below to set up your Baho profile. No account needed to start — you can activate full sharing later.</p>
+  <div id="editFormMount"></div>
+</div>
+
+<!-- ============ VIEW MODE ============ -->
+<div id="viewWrap" class="hidden">
+  <div class="topbar">
+    <button class="circle-btn" onclick="history.back()"><i class="fas fa-arrow-left"></i></button>
+    <div class="d-flex gap-2">
+      <button class="circle-btn" onclick="shareProfile()"><i class="fas fa-share-alt"></i></button>
+    </div>
+  </div>
+
+  <div class="hero"><img id="pAvatar" class="avatar" src=""></div>
+
+  <div class="main-card text-center" id="mainCard">
+    <h4 id="pName" class="fw-bold mb-1">—</h4>
+    <div class="d-flex justify-content-center gap-2 align-items-center mb-2">
+      <span id="pCategory" class="fw-bold text-uppercase small"></span>
+      <span id="pStatusBadge" class="status-badge"></span>
+    </div>
+    <p id="pBio" class="text-muted small px-2 mb-3">—</p>
+
+    <div id="socialsRow" class="d-flex justify-content-center gap-2 mb-2">
+      <a id="waLink" target="_blank" class="social-btn hidden"><i class="fab fa-whatsapp"></i></a>
+      <a id="fbLink" target="_blank" class="social-btn hidden"><i class="fab fa-facebook-f"></i></a>
+      <a id="igLink" target="_blank" class="social-btn hidden"><i class="fab fa-instagram"></i></a>
+      <a id="liLink" target="_blank" class="social-btn hidden"><i class="fab fa-linkedin-in"></i></a>
+      <a id="ttLink" target="_blank" class="social-btn hidden"><i class="fab fa-tiktok"></i></a>
+      <a id="ytLink" target="_blank" class="social-btn hidden"><i class="fab fa-youtube"></i></a>
+    </div>
+
+    <div id="guestOwnerBanner" class="guest-banner hidden">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      <div>Your bio is in <b>draft mode</b>. Complete a quick signup to activate public sharing.
+        <a href="#" id="claimLink" class="fw-bold">Sign up now →</a>
+      </div>
+    </div>
+
+    <div id="unlockZone" class="hidden mt-3 p-3 rounded-4 border text-start">
+      <label class="small-label">Have an access code for this bio?</label>
+      <div class="d-flex gap-2">
+        <input type="password" id="unlockKeyInput" class="form-control" placeholder="Access code">
+        <button class="btn btn-dark" onclick="unlockWithKey()">Unlock</button>
+      </div>
+    </div>
+
+    <div class="text-start">
+
+      <div id="contactSection">
+        <div id="rowPhone" class="info-row hidden"><i class="fa-solid fa-phone text-muted"></i><span id="txtPhone"></span></div>
+        <div id="rowEmail" class="info-row hidden"><i class="fa-solid fa-envelope text-muted"></i><span id="txtEmail"></span></div>
+        <div id="rowLocDetail" class="info-row hidden"><i class="fa-solid fa-location-dot text-muted"></i><span id="txtLocDetail"></span></div>
+        <div id="rowInterests" class="hidden mb-2"><div id="interestsWrap"></div></div>
+      </div>
+
+      <div id="blocksSection">
+        <div class="section-title">Links & Content</div>
+        <div id="blocksContainer"></div>
+      </div>
+
+      <div id="partnerSection" class="hidden">
+        <div class="section-title">Service Details</div>
+        <div class="row g-2 mb-3">
+          <div class="col-4"><div class="info-pill"><i class="fas fa-clock"></i><br><small class="fw-bold" id="pHours">—</small></div></div>
+          <div class="col-4"><div class="info-pill"><i class="fas fa-map-marker-alt"></i><br><small class="fw-bold" id="pLocation">—</small></div></div>
+          <div class="col-4"><div class="info-pill"><i class="fas fa-tag"></i><br><small class="fw-bold text-warning" id="pPrice">—</small></div></div>
+        </div>
+        <div class="ratio ratio-16x9 rounded-4 overflow-hidden shadow-sm mb-3">
+          <iframe id="mapFrame" src="" style="border:0;" loading="lazy"></iframe>
+        </div>
+
+        <div class="section-title">Reviews</div>
+        <div id="reviewsContainer"><p class="text-muted small">Loading reviews...</p></div>
+        <button class="btn btn-outline-primary w-100 rounded-pill mt-1 mb-4" onclick="addReview()"><i class="fas fa-plus me-2"></i>Leave a Review</button>
+      </div>
+
+      <div id="ownBioCta" class="hidden mt-2 pt-4" style="border-top:1px dashed var(--line);">
+        <div class="p-3 rounded-4 text-center cta-glow">
+          <i class="fa-solid fa-wand-magic-sparkles text-primary mb-2" style="font-size:20px;"></i>
+          <p class="fw-bold mb-1 small">Like this profile? Make yours.</p>
+          <p class="text-muted small mb-3">Build and share your own Baho bio in minutes — free to start.</p>
+          <button class="btn btn-primary rounded-pill px-4 fw-bold btn-sm" onclick="createOwnBio()">Create Your Own Bio</button>
+        </div>
+        <div class="text-center mt-3">
+          <span class="badge rounded-pill baho-watermark" onclick="createOwnBio()">
+            <i class="fa-solid fa-bolt"></i> Made with BahoBio
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ EDIT MODE (shared by create + edit) ============ -->
+<div id="editWrap" class="hidden container" style="max-width:840px;">
+  <div class="d-flex align-items-center justify-content-between mt-4 mb-3">
+    <h5 class="fw-bold mb-0"><i class="fa-solid fa-pen me-2 text-primary"></i>Edit Profile</h5>
+    <button class="btn btn-light border btn-sm" onclick="cancelEdit()">Cancel</button>
+  </div>
+  <div class="editor-layout">
+    <div class="editor-form-col" id="editFormMount2"></div>
+    <div class="editor-preview-col hidden" id="previewCol">
+      <span class="preview-caption"><i class="fa-solid fa-eye me-1"></i>Live Preview</span>
+      <div class="phone-frame">
+        <div class="phone-notch"></div>
+        <div class="phone-screen" id="phoneScreen">
+          <img id="pvAvatar" class="pv-avatar" src="">
+          <div class="pv-name" id="pvName">Your Name</div>
+          <div class="pv-cat" id="pvCat"></div>
+          <div class="pv-bio" id="pvBio">Your bio preview...</div>
+          <div id="pvBlocks"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button id="editFab" class="edit-fab hidden" onclick="openEditor()"><i class="fas fa-pen me-2"></i>Edit Profile</button>
+<button id="bookFab" class="sticky-book hidden" onclick="bookNow()"><i class="fas fa-calendar-check me-2"></i>Book Appointment</button>
+
+<!-- ============ BOOKING MODAL ============ -->
+<div class="modal fade" id="bookingModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Book Appointment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form id="bookingForm">
+          <div class="row g-2 mb-2">
+            <div class="col-6"><input class="form-control" id="bookingName" placeholder="Full Name" required></div>
+            <div class="col-6"><input class="form-control" id="bookingPhone" placeholder="078..." required></div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6"><input type="email" class="form-control" id="bookingEmail" placeholder="Email (optional)"></div>
+            <div class="col-6"><input class="form-control" id="bookingAddress" placeholder="District, Sector..."></div>
+          </div>
+          <div class="mb-2"><input type="text" class="form-control" id="bookingDateTime" placeholder="Date & Time" required></div>
+          <div class="mb-2"><textarea class="form-control" id="bookingReason" rows="3" placeholder="Reason for visit" required></textarea></div>
+          <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold">Confirm Booking</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<template id="editFormTpl">
+  <div class="row g-2">
+    <div class="col-12"><label class="small-label">Email (used as your profile ID)</label><input type="email" id="fEmail" class="form-control" placeholder="you@example.com"></div>
+    <div class="col-12"><label class="small-label">Full Name / Service Name</label><input type="text" id="fName" class="form-control" placeholder="Your name or business name"></div>
+    <div class="col-12"><label class="small-label">Photo URL</label><input type="text" id="fPhoto" class="form-control" placeholder="https://..."></div>
+    <div class="col-12"><label class="small-label">Bio</label><textarea id="fBio" class="form-control" rows="3" placeholder="A short line about you"></textarea></div>
+
+    <div id="accessCodeWrap" class="col-12 hidden">
+      <label class="small-label">Access Code (only visible to you) — change it to anything easy to remember</label>
+      <input type="text" id="fAccessCode" class="form-control" placeholder="Your access code">
+    </div>
+
+    <div class="col-12 mt-3">
+      <div class="section-title" style="margin:0 0 8px;">Privacy — choose what's shown publicly</div>
+    </div>
+    <div class="col-6"><input type="text" id="fPhone" class="form-control" placeholder="Phone number"></div>
+    <div class="col-6 d-flex align-items-center">
+      <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" id="vPhone">
+        <label class="form-check-label small" for="vPhone">Show phone publicly</label>
+      </div>
+    </div>
+    <div class="col-12 d-flex align-items-center">
+      <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" id="vEmail">
+        <label class="form-check-label small" for="vEmail">Show email publicly</label>
+      </div>
+    </div>
+    <div class="col-12"><input type="text" id="fInterests" class="form-control" placeholder="Interests, comma separated (e.g. driving, coaching)"></div>
+    <div class="col-12 d-flex align-items-center">
+      <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" id="vInterests">
+        <label class="form-check-label small" for="vInterests">Show interests publicly</label>
+      </div>
+    </div>
+    <div class="col-4"><input type="text" id="fDistrict" class="form-control" placeholder="District"></div>
+    <div class="col-4"><input type="text" id="fProvince" class="form-control" placeholder="Province"></div>
+    <div class="col-4"><input type="text" id="fSector" class="form-control" placeholder="Sector"></div>
+    <div class="col-12 d-flex align-items-center">
+      <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" id="vLocationDetail">
+        <label class="form-check-label small" for="vLocationDetail">Show detailed address publicly</label>
+      </div>
+    </div>
+
+    <div class="col-12 mt-2">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="fIsPartner" onchange="window.__toggleFPartner()">
+        <label class="form-check-label small fw-bold" for="fIsPartner">This is a service / partner profile (enables bookings & reviews)</label>
+      </div>
+    </div>
+
+    <div id="fPartnerFields" class="col-12 hidden">
+      <div class="row g-2 p-2 rounded-4 border">
+        <div class="col-6"><label class="small-label">Category</label><input type="text" id="fCategory" class="form-control" placeholder="e.g. Clinic"></div>
+        <div class="col-6"><label class="small-label">Availability</label>
+          <select id="fHubStatus" class="form-select"><option>Available</option><option>Busy</option><option>Closed</option></select>
+        </div>
+        <div class="col-6"><label class="small-label">Public Location Label</label><input type="text" id="fLocation" class="form-control" placeholder="Kigali"></div>
+        <div class="col-6"><label class="small-label">Price</label><input type="text" id="fPrice" class="form-control" placeholder="e.g. 5000 RWF"></div>
+        <div class="col-12"><label class="small-label">Working Hours</label><input type="text" id="fHours" class="form-control" placeholder="Open 24/7"></div>
+      </div>
+    </div>
+
+    <div class="col-12 mt-2"><label class="small-label">Social Links</label></div>
+    <div class="col-6"><input type="text" id="fWa" class="form-control" placeholder="WhatsApp number"></div>
+    <div class="col-6"><input type="text" id="fFb" class="form-control" placeholder="Facebook"></div>
+    <div class="col-6"><input type="text" id="fIg" class="form-control" placeholder="Instagram"></div>
+    <div class="col-6"><input type="text" id="fLi" class="form-control" placeholder="LinkedIn"></div>
+    <div class="col-6"><input type="text" id="fTt" class="form-control" placeholder="TikTok"></div>
+    <div class="col-6"><input type="text" id="fYt" class="form-control" placeholder="YouTube"></div>
+
+    <div class="col-12 mt-3">
+      <label class="small-label">Appearance — pick any colors you like (fully open, not limited to presets)</label>
+      <div class="row g-2">
+        <div class="col-3">
+          <div class="swatch-row"><input type="color" id="fColorBg" value="#ffffff"><span id="fColorBgTxt">#FFF</span></div>
+          <div class="small-label mt-1 mb-0" style="font-weight:500;">Background</div>
+        </div>
+        <div class="col-3">
+          <div class="swatch-row"><input type="color" id="fColorBlock" value="#f7f9fc"><span id="fColorBlockTxt">#F7F</span></div>
+          <div class="small-label mt-1 mb-0" style="font-weight:500;">Blocks</div>
+        </div>
+        <div class="col-3">
+          <div class="swatch-row"><input type="color" id="fColorText" value="#1e293b"><span id="fColorTextTxt">#1E2</span></div>
+          <div class="small-label mt-1 mb-0" style="font-weight:500;">Text</div>
+        </div>
+        <div class="col-3">
+          <div class="swatch-row"><input type="color" id="fColorAccent" value="#0062ff"><span id="fColorAccentTxt">#006</span></div>
+          <div class="small-label mt-1 mb-0" style="font-weight:500;">Accent</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 mt-3">
+      <label class="small-label">Content Blocks <span class="fw-normal" style="text-transform:none;">— each block can have its own custom color too</span></label>
+      <div class="d-flex gap-2 mb-2">
+        <button type="button" class="add-block-btn" onclick="window.__addBlock('link')"><i class="fa-solid fa-link text-primary"></i> + Link</button>
+        <button type="button" class="add-block-btn" onclick="window.__addBlock('text')"><i class="fa-solid fa-font text-primary"></i> + Text</button>
+        <button type="button" class="add-block-btn" onclick="window.__addBlock('image')"><i class="fa-solid fa-image text-primary"></i> + Image</button>
+        <button type="button" class="add-block-btn" onclick="window.__addBlock('video')"><i class="fa-solid fa-video text-primary"></i> + Video</button>
+      </div>
+      <div id="fBlocksEditor"></div>
+    </div>
+
+    <div class="col-12 mt-3">
+      <button type="button" class="btn btn-primary w-100 py-2 fw-bold rounded-pill" onclick="window.__saveProfile()">Save Profile</button>
+    </div>
+  </div>
+</template>
+
+<script type="module">
+// =========================================================================
+// SESSION MODEL — matches the rest of the Baho app: NO Firebase Auth.
+// "Logged in" simply means localStorage.getItem('userEmail') is set
+// (written by quiz-reg.html after registration/login). quiz-profile docs
+// are keyed directly by that email. We read/write that same key here so
+// this page stays in sync with every other Baho page.
+// =========================================================================
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, limit, getDocs, onSnapshot, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+  authDomain: "bahohealthzone-6b910.firebaseapp.com",
+  projectId: "bahohealthzone-6b910",
+  storageBucket: "bahohealthzone-6b910.appspot.com",
+  messagingSenderId: "932152774042",
+  appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+};
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const COLLECTION = "quiz-profile";
+const LOGIN_PAGE_URL = "quiz-reg.html"; // same page index.html sends guests to
+const DEFAULT_THEME = { bg: "#ffffff", block: "#f7f9fc", text: "#1e293b", accent: "#0062ff" };
+
+let sessionEmail = localStorage.getItem('userEmail') || null; // the whole app's "logged in" signal
+let profileData = null;   // currently viewed profile (with _docId, == its email)
+let targetId = null;      // resolved email used for the lookup
+let isOwner = false;      // may edit (session match OR unlocked via access code)
+let canPreview = false;   // true only when isOwner via a real logged-in session
+let createMode = false;   // true = no existing doc, building a brand new one
+let fBlocks = [];         // blocks array used inside the edit form
+
+function qp(name){ return new URLSearchParams(window.location.search).get(name); }
+function hide(el){ el && el.classList.add('hidden'); }
+function show(el){ el && el.classList.remove('hidden'); }
+function $(id){ return document.getElementById(id); }
+function genCode(){ return Math.random().toString(36).slice(2,8).toUpperCase(); }
+
+boot();
+
+async function boot(){
+  // ?id= / ?email= (either works — quiz-profile is keyed by email) fall back to your own session
+  let id = qp('id') || qp('email');
+  if(!id && sessionEmail) id = sessionEmail;
+  targetId = id;
+
+  if(!id){
+    createMode = true;
+    profileData = null;
+    mountEditForm('editFormMount', true);
+    $('loadingScreen').classList.add('hidden');
+    show($('createCard'));
+    return;
+  }
+
+  await loadAndRenderProfile(id);
+  $('loadingScreen').classList.add('hidden');
+}
+
+async function loadAndRenderProfile(id){
+  let data = null, docId = id;
+  let snap = await getDoc(doc(db, COLLECTION, id));
+  if(snap.exists()){
+    data = snap.data(); docId = id;
+  } else if(id.includes('@')===false) {
+    // id wasn't an email (e.g. some other slug) — try matching the email field
+    const q1 = query(collection(db, COLLECTION), where('email','==', id), limit(1));
+    const qs = await getDocs(q1);
+    if(!qs.empty){ data = qs.docs[0].data(); docId = qs.docs[0].id; }
+  }
+
+  if(!data){
+    createMode = true;
+    profileData = { email: id.includes('@') ? id : '' };
+    mountEditForm('editFormMount', true);
+    show($('createCard'));
+    return;
+  }
+
+  createMode = false;
+  profileData = { ...data, _docId: docId };
+  computeOwnership();
+  renderView();
+  show($('viewWrap'));
+}
+
+// our own draft/full tracking (accountStatus) falls back to the app's real
+// admin-approval status field for profiles that predate this bio builder
+function effectiveAccountStatus(){
+  if(profileData.accountStatus) return profileData.accountStatus;
+  if(profileData.status === 'approved') return 'registered';
+  return 'guest';
+}
+function effectiveIsPartner(){
+  return !!profileData.isPartner || profileData.role === 'partner';
+}
+
+function computeOwnership(){
+  isOwner = false;
+  canPreview = false;
+  if(sessionEmail && profileData.email && sessionEmail === profileData.email){
+    isOwner = true;
+    canPreview = true; // logged in as this exact email → edit rights + live preview
+  }
+  if(!isOwner && profileData.accessCode &&
+     sessionStorage.getItem('unlock_' + profileData._docId) === profileData.accessCode){
+    isOwner = true;      // access code → edit rights only, no live preview
+    canPreview = false;
+  }
+}
+
+function theme(){ return profileData && profileData.themeColors ? { ...DEFAULT_THEME, ...profileData.themeColors } : DEFAULT_THEME; }
+
+function renderView(){
+  const t = theme();
+  $('mainCard').style.backgroundColor = t.bg;
+  $('mainCard').style.color = t.text;
+
+  $('pAvatar').src = profileData.hubPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(profileData.hubServiceName||'?')}&background=0062ff&color=fff`;
+  $('pName').innerText = profileData.hubServiceName || profileData.name || 'Baho Member';
+  $('pName').style.color = t.text;
+  $('pBio').innerText = profileData.hubBio || 'No bio provided yet.';
+  $('pCategory').innerText = effectiveIsPartner() ? (profileData.category || 'Service Provider') : '';
+  $('pCategory').style.color = t.accent;
+
+  const badge = $('pStatusBadge');
+  if(effectiveAccountStatus() === 'guest'){
+    badge.innerText = 'Draft'; badge.className = 'status-badge badge-guest';
+  } else {
+    badge.innerText = 'Verified'; badge.className = 'status-badge badge-registered';
+  }
+
+  ['wa','fb','ig','li','tt','yt'].forEach(s=>{
+    const val = (profileData.socials||{})[s];
+    const btn = $(s+'Link');
+    if(val){
+      show(btn);
+      btn.href = val.startsWith('http') ? val : (s==='wa' ? `https://wa.me/${val}` : `https://${s==='ig'?'instagram':s==='fb'?'facebook':s==='li'?'linkedin.com/in':s==='tt'?'tiktok':'youtube'}.com/${val}`);
+    } else hide(btn);
+  });
+
+  // guest banner only visible to the owner of a draft profile
+  if(isOwner && effectiveAccountStatus() === 'guest'){
+    show($('guestOwnerBanner'));
+    $('claimLink').href = `${LOGIN_PAGE_URL}?claim=${encodeURIComponent(profileData.email||'')}`;
+  } else hide($('guestOwnerBanner'));
+
+  // unlock zone: shown for draft profiles when the visitor isn't recognized as owner yet
+  if(!isOwner && effectiveAccountStatus() === 'guest') show($('unlockZone')); else hide($('unlockZone'));
+
+  // privacy-gated contact / interests / detailed-address rows
+  const vis = profileData.visibility || {};
+  if(vis.phone && profileData.phone){ show($('rowPhone')); $('txtPhone').innerText = profileData.phone; } else hide($('rowPhone'));
+  if(vis.email && profileData.email){ show($('rowEmail')); $('txtEmail').innerText = profileData.email; } else hide($('rowEmail'));
+  const loc = profileData.location || {};
+  const locParts = [loc.district, loc.sector, loc.province].filter(Boolean);
+  if(vis.locationDetail && locParts.length){ show($('rowLocDetail')); $('txtLocDetail').innerText = locParts.join(', '); } else hide($('rowLocDetail'));
+  const interests = profileData.interests || [];
+  if(vis.interests && interests.length){
+    show($('rowInterests'));
+    $('interestsWrap').innerHTML = interests.map(i=>`<span class="tag-pill">${i}</span>`).join('');
+  } else hide($('rowInterests'));
+
+  // content blocks — each may carry its own custom color, else falls back to the theme
+  const bc = $('blocksContainer');
+  bc.innerHTML = '';
+  (profileData.blocks||[]).forEach(b=>{
+    const div = document.createElement('div');
+    const bg = b.customColor ? (b.bgColor||t.block) : t.block;
+    const txt = b.customColor ? (b.textColor||t.text) : t.text;
+    div.className = 'block-item';
+    div.style.backgroundColor = bg;
+    div.style.color = txt;
+    if(b.type === 'link'){
+      div.classList.add('block-link');
+      div.innerHTML = `<a href="${b.content}" target="_blank" style="color:${txt}">${b.title || 'Untitled Link'} <i class="fa-solid fa-arrow-up-right-from-square fa-xs ms-1"></i></a>`;
+    } else if(b.type === 'text'){
+      div.classList.add('block-text');
+      div.innerHTML = `<p class="mb-0">${b.content||''}</p>`;
+    } else if(b.type === 'image'){
+      div.classList.add('block-image');
+      div.innerHTML = `<img src="${b.content}" alt="${b.title||''}"><div class="fw-bold small mt-2">${b.title||''}</div>`;
+    } else if(b.type === 'video'){
+      div.classList.add('block-video');
+      div.innerHTML = `<video controls muted playsinline><source src="${b.content}" type="video/mp4"></video>`;
+    }
+    bc.appendChild(div);
+  });
+
+  // partner section — reads the same hub* fields used by the standalone partner page
+  if(effectiveIsPartner()){
+    show($('partnerSection'));
+    $('pHours').innerText = profileData.hubInfo || 'Call for hours';
+    $('pLocation').innerText = profileData.hubLocation || 'Kigali';
+    $('pPrice').innerText = profileData.hubPrice ? `${parseInt(profileData.hubPrice).toLocaleString()} RWF` : 'Free';
+    $('mapFrame').src = `https://www.google.com/maps?q=${encodeURIComponent(profileData.hubLocation||'Kigali')}&output=embed`;
+    show($('bookFab'));
+    $('bookFab').style.backgroundColor = t.accent;
+    loadReviews();
+  } else {
+    hide($('partnerSection'));
+    hide($('bookFab'));
+  }
+
+  if(isOwner) show($('editFab')); else hide($('editFab'));
+
+  // growth loop: invite visitors (not the owner) to build their own bio
+  if(isOwner) hide($('ownBioCta')); else show($('ownBioCta'));
+}
+
+function loadReviews(){
+  const q1 = query(collection(db,'reviews'), where('providerEmail','==', profileData.email||profileData._docId));
+  onSnapshot(q1, (snap)=>{
+    const c = $('reviewsContainer'); c.innerHTML = '';
+    if(snap.empty){ c.innerHTML = '<p class="text-muted small">No reviews yet. Be the first!</p>'; return; }
+    snap.forEach(d=>{
+      const r = d.data();
+      c.innerHTML += `<div class="review-card"><div class="d-flex justify-content-between"><strong>${r.userName||'Anonymous'}</strong><small class="text-warning">${'★'.repeat(r.rating||5)}</small></div><p class="mb-0 mt-2 small">${r.text||''}</p></div>`;
+    });
+  });
+}
+
+window.addReview = function(){
+  Swal.fire({
+    title: 'Your Review',
+    html: `<input id="swal-name" class="swal2-input" placeholder="Your name">
+           <textarea id="swal-text" class="swal2-textarea" placeholder="Your review"></textarea>
+           <select id="swal-rating" class="swal2-select"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select>`,
+    focusConfirm: false,
+    preConfirm: () => ({
+      name: document.getElementById('swal-name').value,
+      text: document.getElementById('swal-text').value,
+      rating: parseInt(document.getElementById('swal-rating').value)
+    })
+  }).then(async (result) => {
+    if(result.isConfirmed && result.value.text){
+      await addDoc(collection(db,'reviews'), {
+        providerEmail: profileData.email || profileData._docId,
+        userName: result.value.name || 'Anonymous',
+        text: result.value.text,
+        rating: result.value.rating,
+        createdAt: serverTimestamp()
+      });
+      Swal.fire('Thank you!', 'Review submitted.', 'success');
+    }
+  });
+};
+
+window.bookNow = function(){
+  new bootstrap.Modal(document.getElementById('bookingModal')).show();
+};
+document.addEventListener('submit', async (e)=>{
+  if(e.target.id !== 'bookingForm') return;
+  e.preventDefault();
+  const name = $('bookingName').value.trim();
+  const phone = $('bookingPhone').value.trim();
+  const dateTime = $('bookingDateTime').value;
+  const reason = $('bookingReason').value.trim();
+  if(!name || !phone || !dateTime || !reason) return Swal.fire('Error','Fill all required fields','error');
+  try{
+    await addDoc(collection(db,'appointments'), {
+      contactName:name, contactPhone:phone,
+      contactEmail: $('bookingEmail').value.trim(),
+      contactAddress: $('bookingAddress').value.trim(),
+      providerId: profileData.email || profileData._docId,
+      providerName: profileData.hubServiceName,
+      dateTime, reason, status:'pending', createdAt: serverTimestamp()
+    });
+    Swal.fire('Success!','Request sent.','success');
+    bootstrap.Modal.getInstance($('bookingModal')).hide();
+  }catch(err){ Swal.fire('Error', err.message, 'error'); }
+});
+
+// ---------- SHARE ----------
+window.shareProfile = function(){
+  if(!profileData){ return; }
+  if(effectiveAccountStatus() === 'guest'){
+    Swal.fire({
+      title: 'Activate sharing',
+      text: 'This bio is still a draft. Complete a quick signup to unlock your public share link.',
+      icon: 'info',
+      showCancelButton: true,
+      confirmButtonText: 'Sign up now',
+      cancelButtonText: 'Not now'
+    }).then(r=>{
+      if(r.isConfirmed) window.location.href = `${LOGIN_PAGE_URL}?claim=${encodeURIComponent(profileData.email||'')}`;
+    });
+    return;
+  }
+  const url = `${location.origin}${location.pathname}?email=${encodeURIComponent(profileData.email||profileData._docId)}`;
+  const shareData = { title: 'Baho Profile', text: `Check out ${profileData.hubServiceName}'s profile on Baho`, url };
+  if(navigator.share){
+    navigator.share(shareData).catch(()=>showQR(url));
+  } else showQR(url);
+};
+function showQR(url){
+  Swal.fire({ title:'Profile Link', html:'<div id="qr" class="d-flex justify-content-center"></div>',
+    didOpen: ()=> new QRCode(document.getElementById('qr'), { text:url, width:160, height:160 }) });
+}
+
+// ---------- UNLOCK (access code — code-based access, no live preview) ----------
+window.unlockWithKey = async function(){
+  const key = $('unlockKeyInput').value.trim();
+  if(!key) return;
+  if(profileData.accessCode === key){
+    sessionStorage.setItem('unlock_' + profileData._docId, key);
+    isOwner = true;
+    canPreview = false;
+    Swal.fire({icon:'success', title:'Unlocked', timer:1000, showConfirmButton:false});
+    renderView();
+  } else {
+    Swal.fire('Incorrect code', 'That access code does not match this profile.', 'error');
+  }
+};
+
+// ---------- EDIT / CREATE FORM ----------
+function mountEditForm(mountId, isCreate){
+  const tpl = document.getElementById('editFormTpl');
+  const mount = document.getElementById(mountId);
+  mount.innerHTML = '';
+  mount.appendChild(tpl.content.cloneNode(true));
+
+  const src = profileData || {};
+  $('fEmail').value = src.email || (targetId && targetId.includes('@') ? targetId : '');
+  $('fName').value = src.hubServiceName || '';
+  $('fPhoto').value = src.hubPhoto || '';
+  $('fBio').value = src.hubBio || '';
+  $('fIsPartner').checked = !!(src.isPartner || src.role === 'partner');
+  $('fCategory').value = src.category || '';
+  $('fHubStatus').value = src.hubStatus || 'Available';
+  $('fLocation').value = src.hubLocation || '';
+  $('fPrice').value = src.hubPrice || '';
+  $('fHours').value = src.hubInfo || '';
+
+  $('fPhone').value = src.phone || '';
+  $('fInterests').value = (src.interests||[]).join(', ');
+  const loc = src.location || {};
+  $('fDistrict').value = loc.district || '';
+  $('fProvince').value = loc.province || '';
+  $('fSector').value = loc.sector || '';
+  const vis = src.visibility || {};
+  $('vPhone').checked = !!vis.phone;
+  $('vEmail').checked = !!vis.email;
+  $('vInterests').checked = vis.interests !== undefined ? !!vis.interests : true;
+  $('vLocationDetail').checked = !!vis.locationDetail;
+
+  const soc = src.socials || {};
+  $('fWa').value = soc.wa || ''; $('fFb').value = soc.fb || ''; $('fIg').value = soc.ig || '';
+  $('fLi').value = soc.li || ''; $('fTt').value = soc.tt || ''; $('fYt').value = soc.yt || '';
+
+  const t = src.themeColors ? { ...DEFAULT_THEME, ...src.themeColors } : DEFAULT_THEME;
+  $('fColorBg').value = t.bg; $('fColorBgTxt').innerText = t.bg.toUpperCase();
+  $('fColorBlock').value = t.block; $('fColorBlockTxt').innerText = t.block.toUpperCase();
+  $('fColorText').value = t.text; $('fColorTextTxt').innerText = t.text.toUpperCase();
+  $('fColorAccent').value = t.accent; $('fColorAccentTxt').innerText = t.accent.toUpperCase();
+
+  window.__toggleFPartner();
+  fBlocks = JSON.parse(JSON.stringify(src.blocks || []));
+  renderBlockEditor();
+
+  // access code: owner-only, visible & freely editable once they're recognized as owner (not shown while creating)
+  if(!isCreate && isOwner){
+    show($('accessCodeWrap'));
+    $('fAccessCode').value = src.accessCode || '';
+  } else {
+    hide($('accessCodeWrap'));
+  }
+
+  // live preview is only offered when truly logged in as this profile (not code-only access)
+  const showPreview = isCreate ? !!sessionEmail : canPreview;
+  if(showPreview){
+    show($('previewCol'));
+    bindLivePreviewListeners();
+    updateLivePreview();
+  } else {
+    hide($('previewCol'));
+  }
+}
+
+window.__toggleFPartner = function(){
+  if($('fIsPartner').checked) show($('fPartnerFields')); else hide($('fPartnerFields'));
+  updateLivePreview();
+};
+
+window.__addBlock = function(type){
+  fBlocks.push({ id: 'b_' + Date.now() + Math.random().toString(36).slice(2,6), type, title:'', content:'', customColor:false, bgColor:'', textColor:'' });
+  renderBlockEditor();
+  updateLivePreview();
+};
+window.__removeBlock = function(id){
+  fBlocks = fBlocks.filter(b=>b.id!==id);
+  renderBlockEditor();
+  updateLivePreview();
+};
+window.__syncBlock = function(id, field, val){
+  const b = fBlocks.find(x=>x.id===id);
+  if(b) b[field] = val;
+  updateLivePreview();
+};
+window.__toggleBlockColor = function(id, checked){
+  const b = fBlocks.find(x=>x.id===id);
+  if(!b) return;
+  b.customColor = checked;
+  if(checked && !b.bgColor){ b.bgColor = $('fColorBlock').value; b.textColor = $('fColorText').value; }
+  renderBlockEditor();
+  updateLivePreview();
+};
+
+function renderBlockEditor(){
+  const c = $('fBlocksEditor');
+  if(!c) return;
+  c.innerHTML = '';
+  if(fBlocks.length === 0){
+    c.innerHTML = '<p class="text-muted small mb-0">No blocks yet — add a link, text, image, or video above.</p>';
+    return;
+  }
+  fBlocks.forEach(b=>{
+    const div = document.createElement('div');
+    div.className = 'editor-block';
+    let inputs = '';
+    if(b.type === 'link'){
+      inputs = `<input class="form-control mb-2" placeholder="Link title" value="${b.title}" oninput="window.__syncBlock('${b.id}','title',this.value)">
+                <input class="form-control" placeholder="https://..." value="${b.content}" oninput="window.__syncBlock('${b.id}','content',this.value)">`;
+    } else if(b.type === 'text'){
+      inputs = `<textarea class="form-control" rows="3" placeholder="Write something..." oninput="window.__syncBlock('${b.id}','content',this.value)">${b.content}</textarea>`;
+    } else if(b.type === 'image'){
+      inputs = `<input class="form-control mb-2" placeholder="Caption" value="${b.title}" oninput="window.__syncBlock('${b.id}','title',this.value)">
+                <input class="form-control" placeholder="Image URL" value="${b.content}" oninput="window.__syncBlock('${b.id}','content',this.value)">`;
+    } else if(b.type === 'video'){
+      inputs = `<input class="form-control" placeholder="Video .mp4 URL" value="${b.content}" oninput="window.__syncBlock('${b.id}','content',this.value)">`;
+    }
+    const colorRow = `
+      <div class="form-check form-switch mt-2 mb-0">
+        <input class="form-check-input" type="checkbox" ${b.customColor?'checked':''} onchange="window.__toggleBlockColor('${b.id}', this.checked)">
+        <label class="form-check-label small">Custom color for this block</label>
+      </div>
+      <div class="d-flex gap-2 mt-2 ${b.customColor?'':'hidden'}">
+        <div class="swatch-mini"><input type="color" value="${b.bgColor||'#f7f9fc'}" oninput="window.__syncBlock('${b.id}','bgColor',this.value)"><span>BG</span></div>
+        <div class="swatch-mini"><input type="color" value="${b.textColor||'#1e293b'}" oninput="window.__syncBlock('${b.id}','textColor',this.value)"><span>Text</span></div>
+      </div>`;
+    div.innerHTML = `<div class="editor-block-head"><span class="type-chip">${b.type}</span>
+      <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="window.__removeBlock('${b.id}')"><i class="fa-solid fa-trash-can"></i></button></div>${inputs}${colorRow}`;
+    c.appendChild(div);
+  });
+}
+
+// ---------- LIVE PREVIEW ----------
+function bindLivePreviewListeners(){
+  ['fName','fPhoto','fBio','fCategory','fColorBg','fColorBlock','fColorText','fColorAccent'].forEach(id=>{
+    const el = $(id);
+    if(el) el.oninput = updateLivePreview;
+  });
+}
+
+window.updateLivePreview = function(){
+  if($('previewCol').classList.contains('hidden')) return;
+  const bg = $('fColorBg').value, block = $('fColorBlock').value, text = $('fColorText').value, accent = $('fColorAccent').value;
+  $('fColorBgTxt').innerText = bg.toUpperCase();
+  $('fColorBlockTxt').innerText = block.toUpperCase();
+  $('fColorTextTxt').innerText = text.toUpperCase();
+  $('fColorAccentTxt').innerText = accent.toUpperCase();
+
+  const screen = $('phoneScreen');
+  screen.style.backgroundColor = bg;
+  screen.style.color = text;
+
+  $('pvAvatar').src = $('fPhoto').value.trim() || `https://ui-avatars.com/api/?name=${encodeURIComponent($('fName').value||'?')}&background=0062ff&color=fff`;
+  $('pvName').innerText = $('fName').value.trim() || 'Your Name';
+  $('pvName').style.color = text;
+  $('pvCat').innerText = $('fIsPartner').checked ? ($('fCategory').value.trim() || 'Service Provider') : '';
+  $('pvCat').style.color = accent;
+  $('pvBio').innerText = $('fBio').value.trim() || 'Your bio preview...';
+
+  const pvBlocks = $('pvBlocks');
+  pvBlocks.innerHTML = '';
+  fBlocks.forEach(b=>{
+    const bBg = b.customColor ? (b.bgColor||block) : block;
+    const bTxt = b.customColor ? (b.textColor||text) : text;
+    const div = document.createElement('div');
+    div.className = 'pv-block' + (b.type==='text' ? ' pv-text' : '');
+    div.style.backgroundColor = bBg;
+    div.style.color = bTxt;
+    if(b.type === 'link') div.innerText = b.title || 'Untitled Link';
+    else if(b.type === 'text') div.innerText = b.content || '...';
+    else if(b.type === 'image') div.innerText = '🖼 ' + (b.title || 'Image');
+    else if(b.type === 'video') div.innerText = '▶ Video';
+    pvBlocks.appendChild(div);
+  });
+};
+
+window.openEditor = function(){
+  createMode = false;
+  mountEditForm('editFormMount2', false);
+  hide($('viewWrap'));
+  show($('editWrap'));
+};
+window.cancelEdit = function(){
+  hide($('editWrap'));
+  if(profileData){ show($('viewWrap')); } else { show($('createCard')); }
+};
+
+window.createOwnBio = function(){
+  Swal.fire({
+    icon: 'question',
+    title: 'Create your own bio?',
+    text: "You'll be taken to a fresh editor to build and publish your own Baho profile.",
+    showCancelButton: true,
+    confirmButtonText: "Yes, let's build it",
+    cancelButtonText: 'Not now',
+    confirmButtonColor: '#0062ff'
+  }).then(r=>{
+    if(r.isConfirmed){
+      window.location.href = location.pathname; // no ?id/?email → lands in create mode
+    }
+  });
+};
+
+window.__saveProfile = async function(){
+  const email = $('fEmail').value.trim().toLowerCase();
+  const name = $('fName').value.trim();
+  if(!email || !name){
+    Swal.fire('Missing info', 'Please provide at least an email and a name.', 'warning');
+    return;
+  }
+
+  const payload = {
+    email,
+    hubServiceName: name,
+    hubPhoto: $('fPhoto').value.trim(),
+    hubBio: $('fBio').value.trim(),
+    isPartner: $('fIsPartner').checked,
+    category: $('fCategory').value.trim(),
+    hubStatus: $('fHubStatus').value,
+    hubLocation: $('fLocation').value.trim(),
+    hubPrice: $('fPrice').value.trim(),
+    hubInfo: $('fHours').value.trim(),
+    phone: $('fPhone').value.trim(),
+    interests: $('fInterests').value.split(',').map(s=>s.trim()).filter(Boolean),
+    location: { district: $('fDistrict').value.trim(), province: $('fProvince').value.trim(), sector: $('fSector').value.trim() },
+    visibility: {
+      phone: $('vPhone').checked, email: $('vEmail').checked,
+      interests: $('vInterests').checked, locationDetail: $('vLocationDetail').checked
+    },
+    socials: {
+      wa: $('fWa').value.trim(), fb: $('fFb').value.trim(), ig: $('fIg').value.trim(),
+      li: $('fLi').value.trim(), tt: $('fTt').value.trim(), yt: $('fYt').value.trim()
+    },
+    themeColors: {
+      bg: $('fColorBg').value, block: $('fColorBlock').value, text: $('fColorText').value, accent: $('fColorAccent').value
+    },
+    blocks: fBlocks,
+    updatedAt: new Date().toISOString()
+  };
+
+  try{
+    if(createMode){
+      // if you're already logged in (localStorage) under this exact email, you're a full member
+      // from the start — otherwise this is a guest draft, gated behind an access code
+      const isLoggedInAsThisEmail = sessionEmail && sessionEmail === email;
+      payload.accountStatus = isLoggedInAsThisEmail ? 'registered' : 'guest';
+      payload.accessCode = genCode();
+      payload.createdAt = new Date().toISOString();
+
+      // quiz-profile is keyed by email throughout the app — always use it as the doc id
+      await setDoc(doc(db, COLLECTION, email), payload);
+
+      const linkParam = `?email=${encodeURIComponent(email)}`;
+      if(payload.accountStatus === 'guest'){
+        Swal.fire({
+          icon:'success', title:'Bio created!',
+          html:`Your draft profile is live.<br><br><b>Link:</b> ${location.origin}${location.pathname}${linkParam}<br><b>Access code:</b> ${payload.accessCode}<br><br>You can also always view/change your access code once you unlock the editor. Complete signup at <b>${LOGIN_PAGE_URL}</b> to activate full public sharing.`
+        }).then(()=>{ window.location.href = `${location.pathname}${linkParam}`; });
+      } else {
+        window.location.href = `${location.pathname}${linkParam}`;
+      }
+      return;
+    } else {
+      // editing an existing profile
+      const updates = { ...payload };
+      if($('fAccessCode') && !$('accessCodeWrap').classList.contains('hidden')){
+        updates.accessCode = $('fAccessCode').value.trim() || profileData.accessCode;
+      }
+      if(sessionEmail === profileData.email && effectiveAccountStatus() === 'guest'){
+        updates.accountStatus = 'registered';
+      }
+      await updateDoc(doc(db, COLLECTION, profileData._docId), updates);
+      Swal.fire({icon:'success', title:'Saved', timer:1000, showConfirmButton:false});
+      await loadAndRenderProfile(profileData._docId);
+      hide($('editWrap'));
+      show($('viewWrap'));
+    }
+  }catch(err){
+    console.error(err);
+    Swal.fire('Save failed', err.message, 'error');
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
