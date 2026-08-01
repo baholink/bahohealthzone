@@ -506,6 +506,7 @@ function show(el){ el && el.classList.remove('hidden'); }
 function $(id){ return document.getElementById(id); }
 function genCode(){ return Math.random().toString(36).slice(2,8).toUpperCase(); }
 function genShortId(){ return Math.random().toString(36).slice(2,8); } // ~6 chars, used for short share links
+function normEmail(e){ return (e || '').toString().trim().toLowerCase(); } // emails are effectively case-insensitive; compare/lookup normalized
 
 onAuthStateChanged(auth, (user) => {
   currentUser = user;
@@ -556,6 +557,7 @@ async function loadViewerContext(){
 
 async function loadAndRenderProfile(id, isShort){
   let data = null, docId = id;
+  const idNorm = normEmail(id);
 
   if(isShort){
     const qs = await getDocs(query(collection(db, COLLECTION), where('shortId','==', id), limit(1)));
@@ -564,15 +566,27 @@ async function loadAndRenderProfile(id, isShort){
     let snap = await getDoc(doc(db, COLLECTION, id));
     if(snap.exists()){
       data = snap.data(); docId = id;
-    } else {
+    } else if(idNorm !== id) {
+      // doc IDs are usually the lowercase email — retry with the normalized form
+      snap = await getDoc(doc(db, COLLECTION, idNorm));
+      if(snap.exists()){ data = snap.data(); docId = idNorm; }
+    }
+
+    if(!data){
       const q1 = query(collection(db, COLLECTION), where('email','==', id), limit(1));
       const qs = await getDocs(q1);
       if(!qs.empty){ data = qs.docs[0].data(); docId = qs.docs[0].id; }
-      else {
-        const q2 = query(collection(db, COLLECTION), where('shortId','==', id), limit(1));
-        const qs2 = await getDocs(q2);
-        if(!qs2.empty){ data = qs2.docs[0].data(); docId = qs2.docs[0].id; }
+      else if(idNorm !== id) {
+        const q1b = query(collection(db, COLLECTION), where('email','==', idNorm), limit(1));
+        const qs1b = await getDocs(q1b);
+        if(!qs1b.empty){ data = qs1b.docs[0].data(); docId = qs1b.docs[0].id; }
       }
+    }
+
+    if(!data){
+      const q2 = query(collection(db, COLLECTION), where('shortId','==', id), limit(1));
+      const qs2 = await getDocs(q2);
+      if(!qs2.empty){ data = qs2.docs[0].data(); docId = qs2.docs[0].id; }
     }
   }
 
@@ -605,12 +619,20 @@ function effectiveIsPartner(){
   return !!profileData.isPartner || profileData.role === 'partner';
 }
 
+// Emails are compared normalized (trimmed + lowercased) throughout, since
+// quiz-reg.html / localStorage.userEmail may not be stored in exactly the
+// same case as the "email" field saved on the quiz-profile document — a
+// strict === match was silently hiding the Edit button for real owners.
 function computeOwnership(){
   isOwner = false;
-  if(currentUser && (currentUser.uid === profileData._docId || (profileData.email && currentUser.email === profileData.email))){
+  const myEmail = normEmail(BAHO_EMAIL);
+  const profileEmail = normEmail(profileData.email);
+  const docIdEmail = normEmail(profileData._docId);
+
+  if(currentUser && (currentUser.uid === profileData._docId || (profileData.email && normEmail(currentUser.email) === profileEmail))){
     isOwner = true; // real Firebase account holder → edit rights
   }
-  if(!isOwner && BAHO_EMAIL && profileData.email && BAHO_EMAIL === profileData.email){
+  if(!isOwner && myEmail && (myEmail === profileEmail || myEmail === docIdEmail)){
     isOwner = true; // the site-wide session (quiz-reg.html) owns this profile
   }
   if(!isOwner && profileData.accessCode &&
@@ -911,7 +933,7 @@ function watchChatUnread(){
     const latest = snap.docs[0].data();
     const lastSeen = parseInt(localStorage.getItem('baho_chat_last_seen') || '0', 10);
     const latestTime = latest.createdAt && latest.createdAt.toMillis ? latest.createdAt.toMillis() : 0;
-    const isMine = BAHO_EMAIL && latest.senderEmail === BAHO_EMAIL;
+    const isMine = BAHO_EMAIL && normEmail(latest.senderEmail) === normEmail(BAHO_EMAIL);
     dot.classList.toggle('hidden', isMine || latestTime <= lastSeen);
   }, ()=>{ /* collection may not exist yet on your project — fails silently */ });
 }
@@ -1300,14 +1322,14 @@ window.__saveProfile = async function(){
   // "location" (district/province/sector) is shared with quiz-reg.html's
   // driving address — only touch it here for a brand-new bio-only profile
   // that has no real quiz-profile account yet.
-  if(createMode && !(BAHO_EMAIL && BAHO_EMAIL === email)){
+  if(createMode && !(BAHO_EMAIL && normEmail(BAHO_EMAIL) === email)){
     payload.location = { district: $('fDistrict').value.trim(), province: $('fProvince').value.trim(), sector: $('fSector').value.trim() };
   }
 
   try{
     if(createMode){
-      const isAuthed = currentUser && currentUser.email === email;
-      const isBahoSession = BAHO_EMAIL && BAHO_EMAIL === email;
+      const isAuthed = currentUser && normEmail(currentUser.email) === email;
+      const isBahoSession = BAHO_EMAIL && normEmail(BAHO_EMAIL) === email;
       const willBeRegistered = isAuthed || isBahoSession;
       payload.accountStatus = willBeRegistered ? 'registered' : 'guest';
       payload.authUid = isAuthed ? currentUser.uid : null;
@@ -1339,7 +1361,7 @@ window.__saveProfile = async function(){
       if($('fAccessCode') && !$('accessCodeWrap').classList.contains('hidden')){
         updates.accessCode = $('fAccessCode').value.trim() || profileData.accessCode;
       }
-      const nowOwnedByRealAccount = currentUser && (currentUser.uid === profileData._docId || currentUser.email === profileData.email);
+      const nowOwnedByRealAccount = currentUser && (currentUser.uid === profileData._docId || normEmail(currentUser.email) === normEmail(profileData.email));
       if(effectiveAccountStatus() === 'guest' && nowOwnedByRealAccount){
         updates.accountStatus = 'registered';
         updates.authUid = currentUser.uid;
