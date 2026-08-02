@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1694,7 +1693,248 @@
                 typeSel.onchange = () => {
                     pollWrap.style.display = typeSel.value === 'poll' ? 'block' : 'none';
                     quizWrap.style.display = typeSel.value === 'quiz' ? 'block' : 'none';
-                    ima…
-                        </scripr>
-                        </body>
-    </html>
+                    imageInput.style.display = typeSel.value === 'text' ? 'block' : 'none';
+                    if (typeSel.value === 'poll' && pollWrap.querySelectorAll('.option-row').length === 0) { addPollRow(); addPollRow(); }
+                    if (typeSel.value === 'quiz' && quizWrap.querySelectorAll('.option-row').length === 0) { addQuizRow(); addQuizRow(); }
+                };
+
+                content.querySelector('#submitPostBtn').onclick = async () => {
+                    const type = typeSel.value;
+                    const text = content.querySelector('#postText').value.trim();
+                    if (!text) return Swal.fire('Error', 'Andika ikibazo/igitekerezo', 'warning');
+                    const postData = { type, text, authorEmail: currentUserEmail, authorName: currentUserProfile.name, createdAt: FV.serverTimestamp(), likes: [], commentsCount: 0 };
+                    const image = imageInput.value.trim();
+                    if (type === 'text' && image) postData.image = image;
+
+                    if (type === 'poll') {
+                        const rows = Array.from(pollWrap.querySelectorAll('.option-row'));
+                        const options = rows.map(r => r.querySelector('input[type="text"]').value.trim()).filter(Boolean);
+                        if (options.length < 2) return Swal.fire('Error', 'Ongeraho byibura amahitamo abiri', 'warning');
+                        postData.pollOptions = options.map(t => ({ text: t, votes: [] }));
+                    }
+                    if (type === 'quiz') {
+                        const rows = Array.from(quizWrap.querySelectorAll('.option-row'));
+                        const options = rows.map(r => ({ text: r.querySelector('input[type="text"]').value.trim(), correct: r.querySelector('input[type="radio"]').checked }));
+                        const valid = options.filter(o => o.text);
+                        if (valid.length < 2) return Swal.fire('Error', 'Ongeraho byibura amahitamo abiri', 'warning');
+                        if (!valid.some(o => o.correct)) return Swal.fire('Error', 'Hitamo igisubizo cy\'ukuri', 'warning');
+                        postData.quizOptions = valid;
+                        postData.quizAnswers = [];
+                    }
+
+                    await db.collection(parentType + 's').doc(parentId).collection('posts').add(postData);
+                    createModal.style.display = 'none';
+                    Swal.fire({ toast: true, position: 'bottom', icon: 'success', title: 'Byoherejwe!', showConfirmButton: false, timer: 1500 });
+                };
+                createModal.style.display = 'flex';
+            }
+
+            // ================= STATUS (24hr stories) — unchanged =================
+            function loadStatuses() {
+                if (statusesUnsubscribe) statusesUnsubscribe();
+                statusesUnsubscribe = db.collection('statuses').orderBy('createdAt', 'desc').limit(300)
+                    .onSnapshot(snap => {
+                        const now = Date.now();
+                        allStatuses = [];
+                        snap.forEach(doc => {
+                            const d = doc.data();
+                            const t = d.createdAt ? d.createdAt.toDate().getTime() : 0;
+                            if (t && (now - t) < STATUS_LIFETIME_MS) allStatuses.push({ id: doc.id, ...d });
+                        });
+                        if (currentTab === 'status') renderStatusTab();
+                    });
+            }
+
+            function renderStatusTab() {
+                searchBarWrap.style.display = 'none';
+                const grouped = {};
+                allStatuses.forEach(s => { (grouped[s.userEmail] = grouped[s.userEmail] || []).push(s); });
+
+                let html = '';
+                const myStatuses = grouped[currentUserEmail] || [];
+                html += `<div class="status-add-row" id="myStatusRow">
+                    <div class="status-add-avatar">
+                        <div class="avatar user">${escapeHtml((currentUserProfile?.name||'B').charAt(0).toUpperCase())}</div>
+                        <div class="status-plus"><i class="fas fa-plus"></i></div>
+                    </div>
+                    <div class="list-info">
+                        <div class="list-name">Status Yanjye</div>
+                        <div class="list-sub">${myStatuses.length ? myStatuses.length + ' active — kanda kugira ngo urebe/wongereho' : 'Kanda kugira ngo wongereho status'}</div>
+                    </div>
+                </div>`;
+
+                const others = Object.keys(grouped).filter(e => e !== currentUserEmail);
+                if (others.length) {
+                    html += `<div class="status-section-label">Vuba aha</div>`;
+                    others.forEach(email => {
+                        const list = grouped[email].sort((a,b)=> (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+                        const latest = list[0];
+                        html += `<div class="list-item" data-status-user="${escapeHtml(email)}">
+                            <div class="status-ring"><div class="avatar user">${escapeHtml((latest.userName||'B').charAt(0).toUpperCase())}</div></div>
+                            <div class="list-info">
+                                <div class="list-name">${escapeHtml(latest.userName || email)}</div>
+                                <div class="list-sub">${list.length} status • ${timeAgo(latest.createdAt)}</div>
+                            </div>
+                        </div>`;
+                    });
+                } else {
+                    html += `<p style="text-align:center;color:#999;padding:30px 20px;">Nta status ihari muri masaha 24 ashize.</p>`;
+                }
+
+                listItems.innerHTML = html;
+                document.getElementById('myStatusRow').onclick = () => {
+                    if (myStatuses.length) openStatusViewer(currentUserEmail, myStatuses);
+                    else showStatusComposer();
+                };
+                listItems.querySelectorAll('[data-status-user]').forEach(el => {
+                    el.onclick = () => openStatusViewer(el.dataset.statusUser, grouped[el.dataset.statusUser].sort((a,b)=> (a.createdAt?.seconds||0)-(b.createdAt?.seconds||0)));
+                });
+            }
+
+            function showStatusComposer() {
+                const content = document.getElementById('createModalContent');
+                content.innerHTML = `<h2>Ongeraho Status (24h)</h2>
+                    <select id="statusType">
+                        <option value="text">📝 Ubutumwa</option>
+                        <option value="image">🖼️ Ishusho (link)</option>
+                        <option value="video">🎬 Video (link)</option>
+                    </select>
+                    <textarea id="statusText" placeholder="Andika ubutumwa..."></textarea>
+                    <input id="statusMediaUrl" placeholder="Link y'ishusho/video (https://...)" style="display:none;">
+                    <div class="color-swatch-row" id="colorSwatchRow"></div>
+                    <div class="modal-btns">
+                        <button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">Cancel</button>
+                        <button class="btn-save" id="submitStatusBtn">Sohora</button>
+                    </div>`;
+                const typeSel = content.querySelector('#statusType');
+                const textArea = content.querySelector('#statusText');
+                const mediaInput = content.querySelector('#statusMediaUrl');
+                const swatchRow = content.querySelector('#colorSwatchRow');
+                let selectedColor = STATUS_COLORS[0];
+                STATUS_COLORS.forEach((c, i) => {
+                    const sw = document.createElement('div'); sw.className = 'color-swatch' + (i===0?' selected':'');
+                    sw.style.background = c;
+                    sw.onclick = () => { swatchRow.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected')); sw.classList.add('selected'); selectedColor = c; };
+                    swatchRow.appendChild(sw);
+                });
+                typeSel.onchange = () => {
+                    const isText = typeSel.value === 'text';
+                    mediaInput.style.display = isText ? 'none' : 'block';
+                    swatchRow.style.display = isText ? 'flex' : 'none';
+                    textArea.placeholder = isText ? 'Andika ubutumwa...' : 'Andika ibisobanuro (optional)...';
+                };
+                content.querySelector('#submitStatusBtn').onclick = async () => {
+                    const type = typeSel.value;
+                    const text = textArea.value.trim();
+                    const mediaUrl = mediaInput.value.trim();
+                    if (type === 'text' && !text) return Swal.fire('Error', 'Andika ubutumwa', 'warning');
+                    if (type !== 'text' && !mediaUrl) return Swal.fire('Error', 'Shyiramo link', 'warning');
+                    await db.collection('statuses').add({
+                        userEmail: currentUserEmail, userName: currentUserProfile.name,
+                        type, text, mediaUrl: type !== 'text' ? mediaUrl : null,
+                        bgColor: selectedColor, createdAt: FV.serverTimestamp()
+                    });
+                    createModal.style.display = 'none';
+                    Swal.fire({ toast: true, position: 'bottom', icon: 'success', title: 'Status yoherejwe!', showConfirmButton: false, timer: 1500 });
+                };
+                createModal.style.display = 'flex';
+            }
+
+            // ---------- STATUS VIEWER ----------
+            let viewerQueue = [];
+            let viewerIndex = 0;
+            let viewerTimer = null;
+
+            function openStatusViewer(userEmail, statuses) {
+                viewerQueue = statuses;
+                viewerIndex = 0;
+                statusViewerAvatar.textContent = (statuses[0].userName || '?').charAt(0).toUpperCase();
+                statusViewerName.textContent = statuses[0].userName || userEmail;
+                statusProgressWrap.innerHTML = statuses.map(() => `<div class="status-progress-track"><div class="status-progress-fill"></div></div>`).join('');
+                statusViewer.classList.add('open');
+                renderViewerSlide();
+            }
+
+            function renderViewerSlide() {
+                clearTimeout(viewerTimer);
+                const s = viewerQueue[viewerIndex];
+                if (!s) { closeStatusViewer(); return; }
+                statusViewerTime.textContent = timeAgo(s.createdAt);
+                const fills = statusProgressWrap.querySelectorAll('.status-progress-fill');
+                fills.forEach((f, i) => { f.style.transition = 'none'; f.style.width = i < viewerIndex ? '100%' : '0%'; });
+
+                statusViewerBody.querySelectorAll('img, video, .status-text-slide').forEach(el => el.remove());
+                let duration = 6000;
+                if (s.type === 'text') {
+                    const slide = document.createElement('div'); slide.className = 'status-text-slide';
+                    slide.style.background = s.bgColor || '#25D366';
+                    slide.textContent = s.text || '';
+                    statusViewerBody.insertBefore(slide, statusPrevZone);
+                } else if (s.type === 'image') {
+                    const img = document.createElement('img'); img.src = s.mediaUrl;
+                    statusViewerBody.insertBefore(img, statusPrevZone);
+                    if (s.text) { const cap = document.createElement('div'); cap.className='status-text-slide'; cap.style.background='transparent'; cap.style.position='absolute'; cap.style.bottom='0'; cap.style.fontSize='1rem'; cap.textContent = s.text; statusViewerBody.appendChild(cap); }
+                } else if (s.type === 'video') {
+                    const vid = document.createElement('video'); vid.src = s.mediaUrl; vid.autoplay = true; vid.playsInline = true; vid.controls = false;
+                    statusViewerBody.insertBefore(vid, statusPrevZone);
+                    vid.addEventListener('loadedmetadata', () => { duration = Math.min((vid.duration||6)*1000, 20000); startProgress(duration); });
+                    vid.addEventListener('ended', nextStatus);
+                    startProgress(duration);
+                    return;
+                }
+                startProgress(duration);
+            }
+
+            function startProgress(duration) {
+                const fills = statusProgressWrap.querySelectorAll('.status-progress-fill');
+                const fill = fills[viewerIndex];
+                if (fill) { requestAnimationFrame(() => { fill.style.transition = `width ${duration}ms linear`; fill.style.width = '100%'; }); }
+                clearTimeout(viewerTimer);
+                viewerTimer = setTimeout(nextStatus, duration);
+            }
+
+            function nextStatus() { viewerIndex++; if (viewerIndex >= viewerQueue.length) { closeStatusViewer(); } else { renderViewerSlide(); } }
+            function prevStatus() { viewerIndex = Math.max(0, viewerIndex - 1); renderViewerSlide(); }
+            function closeStatusViewer() { clearTimeout(viewerTimer); statusViewer.classList.remove('open'); statusViewerBody.querySelectorAll('video').forEach(v=>v.pause()); }
+
+            statusNextZone.addEventListener('click', nextStatus);
+            statusPrevZone.addEventListener('click', prevStatus);
+            statusCloseBtn.addEventListener('click', closeStatusViewer);
+
+            // ---------- SETTINGS ----------
+            settingsBtn.addEventListener('click', ()=> settingsModal.style.display='flex');
+            closeSettings.addEventListener('click', ()=> settingsModal.style.display='none');
+            saveSettings.addEventListener('click', async ()=>{
+                const name = editName.value.trim(); const phone = editPhone.value.trim();
+                if(!name) return Swal.fire('Required','Name required','warning');
+                await db.collection('quiz-profile').doc(currentUserEmail).update({ name, phone });
+                currentUserProfile.name=name; currentUserProfile.phone=phone;
+                settingsModal.style.display='none'; Swal.fire('Saved!','','success'); loadAllData();
+            });
+            syncContactsBtn.addEventListener('click', async ()=>{
+                if(!('contacts' in navigator)) return Swal.fire('Not supported','','info');
+                try {
+                    const contacts = await navigator.contacts.select(['name','email','tel'], {multiple:true});
+                    const emails = contacts.filter(c=>c.email).map(c=>c.email[0].toLowerCase());
+                    if(emails.length){
+                        const snap = await db.collection('quiz-profile').where('email','in',emails).get();
+                        const found = []; snap.forEach(d=>found.push(d.id));
+                        if(found.length) Swal.fire('Synced!', `Found ${found.length} friends.`,'success');
+                        else Swal.fire('No matches','','info');
+                    }
+                } catch(e) { console.error(e); Swal.fire('Error','','error'); }
+            });
+
+            function doLogout() {
+                Swal.fire({ title:'Logout?', text:'You will need your access code.', icon:'warning', showCancelButton:true }).then(r=>{
+                    if(r.isConfirmed){ localStorage.removeItem('userEmail'); window.location.replace('quiz-reg.html'); }
+                });
+            }
+            logoutBtn.addEventListener('click', doLogout);
+
+            // ---------- INIT ----------
+            loadUserProfile().then(()=>{ loadAllData(); });
+        })();
+    </script>
+</body>
+</html>
