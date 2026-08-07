@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; transition: 0.3s; }
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; text-decoration: none; color: #1e293b; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+
+        /* Gate / Overlay */
+        .gate-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .gate-card {
+            background: white; border-radius: 30px; padding: 40px; max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .gate-icon { font-size: 3rem; margin-bottom: 15px; color: var(--primary); }
+
+        /* Floating language button */
+        .floating-lang {
+            position: fixed; bottom: 20px; right: 20px; width: 55px; height: 55px; border-radius: 50%; background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+            cursor: pointer; z-index: 200; border: 2px solid #e2e8f0; transition: 0.3s;
+        }
+        .floating-lang:hover { background: #f0f7ff; border-color: var(--primary); }
+        .lang-dropdown {
+            position: fixed; bottom: 85px; right: 20px; background: white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            padding: 10px; display: none; z-index: 200; flex-direction: column; gap: 5px;
+        }
+        .lang-dropdown button {
+            background: transparent; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px;
+        }
+        .lang-dropdown button:hover { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+    <!-- AUTHORIZATION GATE -->
+    <div id="auth-gate" class="gate-overlay">
+        <div class="gate-card">
+            <div class="gate-icon"><i class="fas fa-lock"></i></div>
+            <h5 id="gate-title">Access Restricted</h5>
+            <p id="gate-message">You must be an approved member with all requirements completed to take this quiz.</p>
+            <button class="btn btn-primary" id="gate-action-btn" onclick="handleGateAction()">Go to Home</button>
+        </div>
+    </div>
+
+    <div class="top-nav">
+        <a href="quiz-center.html" class="back-btn"> ⬅ Back</a>
+        <div id="google_translate_element" style="display: none;"></div>
+        <span id="translate-manual-trigger" style="font-size:0.8rem; color: var(--primary); cursor: pointer;" onclick="toggleLangMenu()">
+            🌐 <span id="current-lang-label">Language</span>
+        </span>
+    </div>
+
+    <div class="user-profile" id="user-header">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">
+                🎓 CLAIM CERTIFICATE
+            </button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+    <!-- Floating language selector -->
+    <div class="floating-lang" onclick="toggleLangMenu()">
+        <i class="fas fa-globe"></i>
+    </div>
+    <div class="lang-dropdown" id="langDropdown">
+        <button onclick="setAppLanguage('en')">🇬🇧 English</button>
+        <button onclick="setAppLanguage('fr')">🇫🇷 Français</button>
+        <button onclick="setAppLanguage('sw')">🇹🇿 Kiswahili</button>
+        <button onclick="setAppLanguage('rw')">🇷🇼 Kinyarwanda</button>
+    </div>
+
+<script>
+     const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    db.enablePersistence().catch(err => console.error("Offline Error", err));
+
+    const QUIZ_PROFILE_COLLECTION = "quiz-profile";
+
+    // ========== AUTH GATE: check quiz-profile for approval & requirementSubmitted ==========
+    async function checkAuthorization() {
+        const email = localStorage.getItem('userEmail');
+        if (!email) {
+            showGate("No account detected", "Please log in to continue.", "Go to Login", () => { window.location.href = 'quiz-reg.html'; });
+            return false;
+        }
+        try {
+            const docSnap = await db.collection(QUIZ_PROFILE_COLLECTION).doc(email).get();
+            if (!docSnap.exists) {
+                showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => { window.location.href = 'quiz-reg.html'; });
+                return false;
+            }
+            const profile = docSnap.data();
+            if (profile.status !== 'approved') {
+                showGate("Pending Approval", "Your account is awaiting Admin approval.", "Contact Admin on WhatsApp", () => { window.open('https://wa.me/250780382909', '_blank'); });
+                return false;
+            }
+            if (!profile.requirementSubmitted) {
+                showGate("Requirements Incomplete", "You must submit your medical background / requirements before taking the quiz.", "Submit Requirements", () => { window.location.href = 'requirements.html'; });
+                return false;
+            }
+            // All good
+            document.getElementById('auth-gate').style.display = 'none';
+            document.getElementById('display-name').textContent = profile.name || email;
+            return true;
+        } catch (e) {
+            console.error(e);
+            showGate("Error", "Could not verify your account. Please try again.", "Retry", () => location.reload());
+            return false;
+        }
+    }
+
+    function showGate(title, message, btnText, action) {
+        document.getElementById('gate-title').textContent = title;
+        document.getElementById('gate-message').textContent = message;
+        const btn = document.getElementById('gate-action-btn');
+        btn.textContent = btnText;
+        btn.onclick = action;
+        document.getElementById('auth-gate').style.display = 'flex';
+    }
+
+    window.handleGateAction = () => {}; // overridden by showGate
+
+    // ========== LANGUAGE HANDLING ==========
+    const supportedLangs = { en: "English", fr: "French", sw: "Swahili", rw: "Kinyarwanda" };
+
+    function setAppLanguage(langCode) {
+        if (!supportedLangs[langCode]) return;
+        // Set cookie for Google Translate
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${langCode}; domain=.${domain}; path=/; max-age=31536000`;
+        // Reload to apply translation
+        location.reload();
+    }
+
+    function applySavedLanguage() {
+        const savedLang = localStorage.getItem('appLanguage');
+        if (savedLang && supportedLangs[savedLang] && savedLang !== 'rw') { // default is Kinyarwanda
+            const currentCookie = document.cookie.split('; ').find(row => row.startsWith('googtrans='));
+            const expected = `/auto/${savedLang}`;
+            if (!currentCookie || !currentCookie.includes(expected)) {
+                setAppLanguage(savedLang); // will reload
+            }
+        }
+        // Update label
+        const saved = savedLang || 'rw';
+        document.getElementById('current-lang-label').textContent = supportedLangs[saved] || 'Language';
+    }
+
+    function toggleLangMenu() {
+        const dropdown = document.getElementById('langDropdown');
+        dropdown.style.display = dropdown.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    // Hide dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+        const btn = document.querySelector('.floating-lang');
+        const dropdown = document.getElementById('langDropdown');
+        if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.style.display = 'none';
+        }
+    });
+
+    // ========== GOOGLE TRANSLATE INIT ==========
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'auto',
+            includedLanguages: 'en,fr,sw,rw',
+            layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
+            autoDisplay: false,
+            multilanguagePage: true
+        }, 'google_translate_element');
+    }
+
+    // ========== QUIZ DATA (unchanged) ==========
+    const quizData = [
+    {
+        question: "1. Pendant la systole (contraction) des ventricules :",
+        options: [
+            "a) Les quatre valvules se ferment",
+            "b) Les quatre valvules s’ouvrent",
+            "c) Les valvules auriculo-ventriculaires se ferment et les valvules semi-lunaires s’ouvrent",
+            "d) Les valvules auriculo-ventriculaires s’ouvrent et les valvules semi-lunaires se ferment"
+        ],
+        answer: 2,
+        explanation: "La contraction ventriculaire augmente la pression, fermant les valves AV (évite le reflux) et ouvrant les valves semi-lunaires (éjection)."
+    },
+    {
+        question: "2. Le stimulateur cardiaque normal est :",
+        options: [
+            "a) Le nœud SA",
+            "b) Le nœud AV",
+            "c) Le faisceau de His",
+            "d) Les ventricules"
+        ],
+        answer: 0,
+        explanation: "Le nœud sino-auriculaire (SA) a la fréquence de dépolarisation la plus rapide (70–80/min) ; il impose son rythme au reste du cœur."
+    },
+    {
+        question: "3. Sur un ECG, l'onde P correspond à :",
+        options: [
+            "a) La dépolarisation des ventricules",
+            "b) La repolarisation des ventricules",
+            "c) La dépolarisation des oreillettes",
+            "d) La repolarisation des oreillettes"
+        ],
+        answer: 2,
+        explanation: "L'onde P est générée par la dépolarisation des oreillettes, juste avant leur contraction."
+    },
+    {
+        question: "4. Le complexe QRS sur l'ECG est dû à :",
+        options: [
+            "a) La dépolarisation ventriculaire",
+            "b) La repolarisation ventriculaire",
+            "c) La dépolarisation auriculaire",
+            "d) La pause diastolique"
+        ],
+        answer: 0,
+        explanation: "Le QRS large et rapide reflète la dépolarisation massive des deux ventricules."
+    },
+    {
+        question: "5. L'onde T représente :",
+        options: [
+            "a) La dépolarisation des oreillettes",
+            "b) La repolarisation des ventricules",
+            "c) La contraction des ventricules",
+            "d) La fermeture des valvules"
+        ],
+        answer: 1,
+        explanation: "L'onde T est la repolarisation ventriculaire, qui prépare le cœur pour le prochain cycle."
+    },
+    {
+        question: "6. Le débit cardiaque (DC) est égal à :",
+        options: [
+            "a) Fréquence cardiaque × Pression artérielle",
+            "b) Fréquence cardiaque × Volume d'éjection systolique",
+            "c) Volume télédiastolique – Volume télésystolique",
+            "d) Pression artérielle moyenne × Résistances"
+        ],
+        answer: 1,
+        explanation: "DC = FC × VES. C'est le volume de sang éjecté par le cœur en une minute."
+    },
+    {
+        question: "7. La valve mitrale est située entre :",
+        options: [
+            "a) L'oreillette droite et le ventricule droit",
+            "b) L'oreillette gauche et le ventricule gauche",
+            "c) Le ventricule gauche et l'aorte",
+            "d) Le ventricule droit et l'artère pulmonaire"
+        ],
+        answer: 1,
+        explanation: "La mitrale (bicuspide) sépare l'oreillette gauche du ventricule gauche."
+    },
+    {
+        question: "8. La valve aortique s'ouvre quand :",
+        options: [
+            "a) La pression ventriculaire gauche dépasse la pression aortique",
+            "b) La pression aortique dépasse la pression ventriculaire gauche",
+            "c) Les oreillettes se contractent",
+            "d) La diastole commence"
+        ],
+        answer: 0,
+        explanation: "L'ouverture aortique est passive, déclenchée par le gradient de pression ventriculo-aortique positif."
+    },
+    {
+        question: "9. Le premier bruit du cœur (B1) est causé par :",
+        options: [
+            "a) L'ouverture des valvules semi-lunaires",
+            "b) La fermeture des valvules auriculo-ventriculaires",
+            "c) La fermeture des valvules semi-lunaires",
+            "d) Le remplissage ventriculaire"
+        ],
+        answer: 1,
+        explanation: "B1 ('loup') correspond à la fermeture des valves mitrale et tricuspide en début de systole."
+    },
+    {
+        question: "10. Le deuxième bruit du cœur (B2) est dû à :",
+        options: [
+            "a) L'ouverture des mitrale et tricuspide",
+            "b) La fermeture des valves aortique et pulmonaire",
+            "c) La contraction des oreillettes",
+            "d) L'éjection du sang"
+        ],
+        answer: 1,
+        explanation: "B2 ('tac') marque la fermeture des valves semi-lunaires en fin de systole."
+    },
+    {
+        question: "11. La fréquence cardiaque normale au repos chez l'adulte est d'environ :",
+        options: [
+            "a) 40–50 bpm",
+            "b) 60–100 bpm",
+            "c) 100–120 bpm",
+            "d) 120–150 bpm"
+        ],
+        answer: 1,
+        explanation: "La norme est de 60 à 100 battements par minute au repos."
+    },
+    {
+        question: "12. Le nœud auriculo-ventriculaire (AV) a pour rôle :",
+        options: [
+            "a) Générer l'onde P",
+            "b) Ralentir l'influx électrique avant de le transmettre aux ventricules",
+            "c) Accélérer l'influx pour une contraction rapide",
+            "d) Produire le complexe QRS"
+        ],
+        answer: 1,
+        explanation: "Le nœud AV crée un léger retard (environ 0,1 s) pour permettre le remplissage ventriculaire complet."
+    },
+    {
+        question: "13. La pression artérielle systolique est mesurée :",
+        options: [
+            "a) Pendant la diastole",
+            "b) Pendant la contraction ventriculaire",
+            "c) Pendant le remplissage auriculaire",
+            "d) Entre deux battements"
+        ],
+        answer: 1,
+        explanation: "La systolique correspond au pic de pression lors de l'éjection ventriculaire."
+    },
+    {
+        question: "14. Le volume d'éjection systolique (VES) normal est d'environ :",
+        options: [
+            "a) 30 mL",
+            "b) 70 mL",
+            "c) 120 mL",
+            "d) 200 mL"
+        ],
+        answer: 1,
+        explanation: "Chez un adulte au repos, le VES est de 60 à 80 mL en moyenne."
+    },
+    {
+        question: "15. L'innervation sympathique du cœur :",
+        options: [
+            "a) Diminue la fréquence cardiaque",
+            "b) Augmente la fréquence cardiaque et la force de contraction",
+            "c) N'a pas d'effet sur le cœur",
+            "d) Ne modifie que la pression"
+        ],
+        answer: 1,
+        explanation: "Le système sympathique (catécholamines) accélère le rythme et renforce la contractilité."
+    },
+    {
+        question: "16. L'innervation parasympathique (nerf vague) :",
+        options: [
+            "a) Accélère le cœur",
+            "b) Ralentit le cœur et diminue la force de contraction",
+            "c) N'agit que sur les vaisseaux",
+            "d) Augmente le débit cardiaque"
+        ],
+        answer: 1,
+        explanation: "Le vague libère de l'acétylcholine, ce qui diminue la fréquence et la conductivité."
+    },
+    {
+        question: "17. La fraction d'éjection (FE) normale est de :",
+        options: [
+            "a) 20–30 %",
+            "b) 50–70 %",
+            "c) 80–90 %",
+            "d) 100 %"
+        ],
+        answer: 1,
+        explanation: "La FE = VES / VTD. Une valeur entre 55 et 70 % est considérée comme normale."
+    },
+    {
+        question: "18. L'hypertrophie ventriculaire gauche peut être suspectée sur l'ECG par :",
+        options: [
+            "a) Un QRS fin",
+            "b) Des ondes R amples en V5‑V6",
+            "c) Une onde P absente",
+            "d) Un intervalle PR court"
+        ],
+        answer: 1,
+        explanation: "Une hypertrophie du VG augmente la masse musculaire, ce qui majore l'amplitude des complexes QRS dans les dérivations gauches."
+    },
+    {
+        question: "19. La loi de Frank‑Starling stipule que :",
+        options: [
+            "a) Le cœur se contracte plus fort quand il est moins rempli",
+            "b) Plus le cœur est distendu en diastole, plus la contraction suivante est forte",
+            "c) La pression artérielle est constante",
+            "d) Le débit est indépendant du retour veineux"
+        ],
+        answer: 1,
+        explanation: "Cette loi fondamentale montre que le cœur adapte sa force de contraction au volume télédiastolique (précharge)."
+    },
+    {
+        question: "20. La cause la plus fréquente d'insuffisance cardiaque est :",
+        options: [
+            "a) La cardiomyopathie dilatée",
+            "b) La maladie coronarienne (ischémie)",
+            "c) La valvulopathie aortique",
+            "d) L'hypertension artérielle seule"
+        ],
+        answer: 1,
+        explanation: "La cardiopathie ischémique (infarctus, angor) est la première cause d'insuffisance cardiaque dans les pays développés."
+    }
+];
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid,
+                email: user.email,
+                score: score,
+                total: quizData.length,
+                percent: percent,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ========== INIT ==========
+    window.addEventListener('load', async () => {
+        applySavedLanguage();
+        const authorized = await checkAuthorization();
+        if (authorized) {
+            document.getElementById('auth-gate').style.display = 'none';
+        }
+    });
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</body>
+</html>
