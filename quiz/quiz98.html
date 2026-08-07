@@ -1,0 +1,592 @@
+here<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; transition: 0.3s; }
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; text-decoration: none; color: #1e293b; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+
+        /* Gate / Overlay */
+        .gate-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .gate-card {
+            background: white; border-radius: 30px; padding: 40px; max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .gate-icon { font-size: 3rem; margin-bottom: 15px; color: var(--primary); }
+
+        /* Floating language button */
+        .floating-lang {
+            position: fixed; bottom: 20px; right: 20px; width: 55px; height: 55px; border-radius: 50%; background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+            cursor: pointer; z-index: 200; border: 2px solid #e2e8f0; transition: 0.3s;
+        }
+        .floating-lang:hover { background: #f0f7ff; border-color: var(--primary); }
+        .lang-dropdown {
+            position: fixed; bottom: 85px; right: 20px; background: white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            padding: 10px; display: none; z-index: 200; flex-direction: column; gap: 5px;
+        }
+        .lang-dropdown button {
+            background: transparent; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px;
+        }
+        .lang-dropdown button:hover { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+    <!-- AUTHORIZATION GATE -->
+    <div id="auth-gate" class="gate-overlay">
+        <div class="gate-card">
+            <div class="gate-icon"><i class="fas fa-lock"></i></div>
+            <h5 id="gate-title">Access Restricted</h5>
+            <p id="gate-message">You must be an approved member with all requirements completed to take this quiz.</p>
+            <button class="btn btn-primary" id="gate-action-btn" onclick="handleGateAction()">Go to Home</button>
+        </div>
+    </div>
+
+    <div class="top-nav">
+    <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div id="google_translate_element" style="display: none;"></div>
+        <span id="translate-manual-trigger" style="font-size:0.8rem; color: var(--primary); cursor: pointer;" onclick="toggleLangMenu()">
+            🌐 <span id="current-lang-label">Language</span>
+        </span>
+    </div>
+
+    <div class="user-profile" id="user-header">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">
+                🎓 CLAIM CERTIFICATE
+            </button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+    <!-- Floating language selector -->
+    <div class="floating-lang" onclick="toggleLangMenu()">
+        <i class="fas fa-globe"></i>
+    </div>
+    <div class="lang-dropdown" id="langDropdown">
+        <button onclick="setAppLanguage('en')">🇬🇧 English</button>
+        <button onclick="setAppLanguage('fr')">🇫🇷 Français</button>
+        <button onclick="setAppLanguage('sw')">🇹🇿 Kiswahili</button>
+        <button onclick="setAppLanguage('rw')">🇷🇼 Kinyarwanda</button>
+    </div>
+
+<script>
+     const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    db.enablePersistence().catch(err => console.error("Offline Error", err));
+
+    const QUIZ_PROFILE_COLLECTION = "quiz-profile";
+
+    // ========== AUTH GATE: check quiz-profile for approval & requirementSubmitted ==========
+    async function checkAuthorization() {
+        const email = localStorage.getItem('userEmail');
+        if (!email) {
+            showGate("No account detected", "Please log in to continue.", "Go to Login", () => { window.location.href = 'quiz-reg.html'; });
+            return false;
+        }
+        try {
+            const docSnap = await db.collection(QUIZ_PROFILE_COLLECTION).doc(email).get();
+            if (!docSnap.exists) {
+                showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => { window.location.href = 'quiz-reg.html'; });
+                return false;
+            }
+            const profile = docSnap.data();
+            if (profile.status !== 'approved') {
+                showGate("Pending Approval", "Your account is awaiting Admin approval.", "Contact Admin on WhatsApp", () => { window.open('https://wa.me/250780382909', '_blank'); });
+                return false;
+            }
+            if (!profile.requirementSubmitted) {
+                showGate("Requirements Incomplete", "You must submit your medical background / requirements before taking the quiz.", "Submit Requirements", () => { window.location.href = 'requirements.html'; });
+                return false;
+            }
+            // All good
+            document.getElementById('auth-gate').style.display = 'none';
+            document.getElementById('display-name').textContent = profile.name || email;
+            return true;
+        } catch (e) {
+            console.error(e);
+            showGate("Error", "Could not verify your account. Please try again.", "Retry", () => location.reload());
+            return false;
+        }
+    }
+
+    function showGate(title, message, btnText, action) {
+        document.getElementById('gate-title').textContent = title;
+        document.getElementById('gate-message').textContent = message;
+        const btn = document.getElementById('gate-action-btn');
+        btn.textContent = btnText;
+        btn.onclick = action;
+        document.getElementById('auth-gate').style.display = 'flex';
+    }
+
+    window.handleGateAction = () => {}; // overridden by showGate
+
+    // ========== LANGUAGE HANDLING ==========
+    const supportedLangs = { en: "English", fr: "French", sw: "Swahili", rw: "Kinyarwanda" };
+
+    function setAppLanguage(langCode) {
+        if (!supportedLangs[langCode]) return;
+        // Set cookie for Google Translate
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${langCode}; domain=.${domain}; path=/; max-age=31536000`;
+        // Reload to apply translation
+        location.reload();
+    }
+
+    function applySavedLanguage() {
+        const savedLang = localStorage.getItem('appLanguage');
+        if (savedLang && supportedLangs[savedLang] && savedLang !== 'rw') { // default is Kinyarwanda
+            const currentCookie = document.cookie.split('; ').find(row => row.startsWith('googtrans='));
+            const expected = `/auto/${savedLang}`;
+            if (!currentCookie || !currentCookie.includes(expected)) {
+                setAppLanguage(savedLang); // will reload
+            }
+        }
+        // Update label
+        const saved = savedLang || 'rw';
+        document.getElementById('current-lang-label').textContent = supportedLangs[saved] || 'Language';
+    }
+
+    function toggleLangMenu() {
+        const dropdown = document.getElementById('langDropdown');
+        dropdown.style.display = dropdown.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    // Hide dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+        const btn = document.querySelector('.floating-lang');
+        const dropdown = document.getElementById('langDropdown');
+        if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.style.display = 'none';
+        }
+    });
+
+    // ========== GOOGLE TRANSLATE INIT ==========
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'auto',
+            includedLanguages: 'en,fr,sw,rw',
+            layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
+            autoDisplay: false,
+            multilanguagePage: true
+        }, 'google_translate_element');
+    }
+
+    // ========== QUIZ DATA (unchanged) ==========
+    
+   const quizData = [
+    {
+        question: "21. L'oreillette droite reçoit le sang provenant de :",
+        options: [
+            "a) L'aorte et l'artère pulmonaire",
+            "b) La veine cave supérieure, la veine cave inférieure et le sinus coronaire",
+            "c) Les veines pulmonaires",
+            "d) Le ventricule gauche par la valve mitrale"
+        ],
+        answer: 1,
+        explanation: "L'oreillette droite est la chambre réceptrice du sang veineux (désoxygéné) en provenance de l'ensemble de l'organisme. Elle reçoit la veine cave supérieure (qui draine la tête, le cou, les membres supérieurs), la veine cave inférieure (qui draine le tronc et les membres inférieurs) et le sinus coronaire (qui draine le sang veineux du muscle cardiaque lui-même). C'est à partir de l'oreillette droite que le sang passe dans le ventricule droit à travers la valve tricuspide. L'option a concerne les grosses artères, l'option c est la voie du retour veineux pulmonaire vers l'oreillette gauche, et l'option d est totalement fausse anatomiquement (le VG ne se vide pas dans l'OD)."
+    },
+    {
+        question: "22. L'ischémie myocardique est définie comme :",
+        options: [
+            "a) Une infection du muscle cardiaque",
+            "b) Une diminution de l'apport sanguin (et donc d'oxygène) au myocarde",
+            "c) Un excès de calcium dans les cellules cardiaques",
+            "d) Une hypertrophie du ventricule gauche"
+        ],
+        answer: 1,
+        explanation: "L'ischémie myocardique correspond à un déséquilibre entre les besoins en oxygène du cœur et l'apport sanguin qui lui est délivré par les artères coronaires. Cette hypoxie survient le plus souvent en raison de l'athérosclérose coronarienne (rétrécissement des artères par des plaques d'athérome). L'ischémie prolongée entraîne une souffrance cellulaire, des troubles du repolarisation (sous-décalage du ST sur l'ECG) et peut évoluer vers l'infarctus si elle n'est pas rapidement corrigée. L'option a décrit une myocardite, l'option c un trouble métabolique (hypercalcémie), et l'option d une adaptation chronique à l'hypertension, non aiguë."
+    },
+    {
+        question: "23. La pression différentielle (ou pulsée) est la différence entre :",
+        options: [
+            "a) La pression systolique et la pression diastolique",
+            "b) La pression artérielle moyenne et la pression veineuse centrale",
+            "c) La pression ventriculaire gauche et la pression aortique",
+            "d) La pression systolique et la pression atmosphérique"
+        ],
+        answer: 0,
+        explanation: "La pression différentielle, également appelée pression pulsée (pulse pressure en anglais), est définie comme la soustraction de la pression artérielle diastolique (PAD) de la pression artérielle systolique (PAS). Par exemple, si une personne a une PAS à 120 mmHg et une PAD à 80 mmHg, sa pression différentielle est de 40 mmHg. Cette valeur est un reflet de la compliance artérielle : une pression différentielle élevée (par exemple > 60 mmHg chez un sujet âgé) témoigne d'une rigidité aortique (athérosclérose), tandis qu'une pression différentielle basse peut orienter vers un état de choc ou une insuffisance cardiaque. Les options b, c et d n'ont aucun sens en hémodynamique clinique de routine."
+    },
+    {
+        question: "24. Les artères coronaires naissent :",
+        options: [
+            "a) De l'artère pulmonaire",
+            "b) Des oreillettes",
+            "c) Du sinus coronaire",
+            "d) De l'aorte ascendante, au niveau des sinus de Valsalva"
+        ],
+        answer: 3,
+        explanation: "Les artères coronaires (coronaire droite et coronaire gauche) prennent naissance à la racine de l'aorte ascendante, juste au-dessus de la valve aortique, dans les renflements appelés sinus de Valsalva (ou sinus aortiques). La coronaire gauche naît du sinus aortique gauche, tandis que la coronaire droite naît du sinus aortique droit. Ces vaisseaux sont les premiers à recevoir le sang fraîchement oxygéné en sortie du ventricule gauche pendant la systole, bien que le remplissage coronaire se fasse principalement pendant la diastole (car la compression myocardique en systole limite le débit). L'option a est erronée, l'option b est absurde, et l'option c est le collecteur veineux du cœur (sinus coronaire), pas les artères."
+    },
+    {
+        question: "25. Pendant le remplissage rapide du ventricule (phase protodiastolique), les valvules sont dans quel état ?",
+        options: [
+            "a) Valvules AV ouvertes, semi-lunaires fermées",
+            "b) Valvules AV fermées, semi-lunaires ouvertes",
+            "c) Toutes les valvules fermées",
+            "d) Toutes les valvules ouvertes"
+        ],
+        answer: 0,
+        explanation: "Le remplissage rapide du ventricule (également appelé phase de diastole précoce) survient juste après la fermeture des valvules semi-lunaires (fin de la systole). À ce moment, les ventricules sont en relâchement (diastole) et la pression intraventriculaire chute en dessous de la pression des oreillettes. Les valvules auriculo-ventriculaires (mitrale et tricuspide) s'ouvrent alors passivement, permettant au sang qui s'est accumulé dans les oreillettes pendant la systole de s'écouler rapidement vers les ventricules (environ 70 % du remplissage se fait durant cette phase). Les valvules semi-lunaires sont bien évidemment fermées pendant toute la diastole pour empêcher le reflux du sang de l'aorte et de l'artère pulmonaire vers les ventricules. L'option b décrit la phase d'éjection systolique. L'option c correspond à la phase de contraction isovolumétrique (toutes fermées). L'option d est un état impossible."
+    },
+    {
+        question: "26. La fréquence cardiaque augmente en réponse à :",
+        options: [
+            "a) Une stimulation du nerf vague",
+            "b) Une augmentation de la pression artérielle",
+            "c) La libération de catécholamines (adrénaline, noradrénaline)",
+            "d) Une hypothermie sévère"
+        ],
+        answer: 2,
+        explanation: "Les catécholamines (adrénaline et noradrénaline) sont des hormones et neurotransmetteurs du système sympathique. Elles se lient aux récepteurs β1-adrénergiques du cœur et provoquent une chronotropie positive (accélération de la fréquence cardiaque) en augmentant la pente de dépolarisation diastolique spontanée du nœud sinusal. L'effet inotrope positif (augmentation de la force de contraction) s'ajoute à cet effet chronotrope. L'option a est exactement l'inverse (le vague ralentit le cœur). L'option b : une augmentation de la pression artérielle déclenche, via les barorécepteurs, une baisse réflexe de la FC (effet parasympathique) pour réduire le débit. L'option d : l'hypothermie ralentit le métabolisme cellulaire et diminue la FC (bradycardie)."
+    },
+    {
+        question: "27. La précharge du cœur est déterminée principalement par :",
+        options: [
+            "a) La résistance vasculaire systémique",
+            "b) Le retour veineux (volume télédiastolique)",
+            "c) L'état des valvules semi-lunaires",
+            "d) La fréquence cardiaque"
+        ],
+        answer: 1,
+        explanation: "La précharge est la tension appliquée sur la paroi du ventricule en fin de diastole, juste avant la contraction. Elle est directement proportionnelle au volume de sang qui remplit le ventricule à ce moment précis, c'est-à-dire le volume télédiastolique (VTD). Ce volume dépend essentiellement du retour veineux, lui-même influencé par la position du corps, la vasodilatation, la volémie et la capacité des veines à stocker du sang. Plus le retour veineux est important, plus la précharge est élevée, et par la loi de Frank-Starling, plus la contraction sera forte. L'option a (résistance systémique) définit plutôt la postcharge (la résistance que le cœur doit vaincre pour éjecter le sang). L'option c est sans rapport direct, et l'option d (FC) modifie le temps de remplissage, mais le déterminant principal reste le volume sanguin."
+    },
+    {
+        question: "28. La postcharge du ventricule gauche est augmentée dans toutes les situations suivantes SAUF :",
+        options: [
+            "a) L'hypertension artérielle systolique",
+            "b) La coarctation de l'aorte",
+            "c) La vasodilatation périphérique massive (choc septique)",
+            "d) La sténose aortique"
+        ],
+        answer: 2,
+        explanation: "La postcharge est la résistance que le ventricule gauche doit surmonter pour éjecter le sang vers l'aorte. Cette résistance est principalement liée aux résistances artérielles périphériques (RAP). Tout ce qui augmente ces résistances ou provoque un obstacle à l'éjection augmente la postcharge. L'hypertension artérielle (option a) élève les résistances ; la coarctation (rétrécissement de l'aorte, option b) crée un obstacle ; la sténose aortique (option d) rétrécit l'orifice valvulaire, augmentant aussi la postcharge. En revanche, une vasodilatation périphérique massive, comme dans le choc septique, diminue les résistances vasculaires, ce qui réduit considérablement la postcharge (le cœur a moins d'efforts à fournir pour éjecter le sang). La réponse correcte est donc l'option c."
+    },
+    {
+        question: "29. Sur l'ECG, l'intervalle QT est mesuré du début du QRS à la fin de l'onde T. Un allongement de cet intervalle expose à un risque de :",
+        options: [
+            "a) Bradycardie sinusale",
+            "b) Torsades de pointes (tachyarythmie ventriculaire)",
+            "c) Bloc auriculo-ventriculaire",
+            "d) Infarctus du myocarde silencieux"
+        ],
+        answer: 1,
+        explanation: "L'intervalle QT reflète le temps total de dépolarisation et de repolarisation ventriculaire (systole électrique). Un allongement pathologique du QT (QTc > 440 ms chez l'homme, > 460 ms chez la femme) est un facteur de risque majeur de survenue de torsades de pointes, une tachyarythmie ventriculaire polymorphe potentiellement mortelle pouvant dégénérer en fibrillation ventriculaire. Les causes incluent les hypokaliémies, hypomagnésémies, certains médicaments (antiarythmiques de classe I et III, macrolides, antihistaminiques), les cardiomyopathies génétiques (syndrome du QT long). L'option a (bradycardie) est un signe indépendant, l'option c est un trouble de conduction auriculo-ventriculaire (mesuré par l'intervalle PR), et l'option d n'a pas de lien direct avec le QT."
+    },
+    {
+        question: "30. L'onde U sur l'ECG, lorsqu'elle est visible, est généralement attribuée à :",
+        options: [
+            "a) La dépolarisation des papilles",
+            "b) La repolarisation des fibres de Purkinje ou du septum",
+            "c) La contraction des oreillettes",
+            "d) Une ischémie sous-épicardique"
+        ],
+        answer: 1,
+        explanation: "L'onde U est une petite déflection positive qui suit l'onde T sur l'ECG. Sa signification précise est encore discutée, mais la théorie la plus largement admise est qu'elle représente la repolarisation des fibres de Purkinje (le système de conduction intraventriculaire) ou du septum interventriculaire. Elle est souvent visible dans les dérivations précordiales (V2 à V4), surtout en cas de bradycardie ou d'hypokaliémie (où elle devient proéminente). Une onde U inversée ou de très grande amplitude peut être pathologique (ischémie, hypertension sévère). L'option a est rarement utilisée, l'option c concerne l'onde P, et l'option d n'est pas la cause principale (l'ischémie altère plutôt le segment ST et l'onde T)."
+    },
+    {
+        question: "31. Un troisième bruit cardiaque (B3) est souvent le signe d'une :",
+        options: [
+            "a) Sténose aortique sévère",
+            "b) Insuffisance cardiaque congestive ou hypervolémie",
+            "c) Perforation de la valve mitrale",
+            "d) Hypertension artérielle pulmonaire"
+        ],
+        answer: 1,
+        explanation: "Le troisième bruit (B3) est un bruit diastolique basse fréquence, entendu précocement en protodiastole (juste après B2). Il est dû à la vibration des parois ventriculaires lors du remplissage rapide, lorsque le sang entre brutalement dans un ventricule dont la compliance (distensibilité) est réduite ou qui est déjà en surcharge volumique. Sa présence chez l'adulte est généralement pathologique et indique une insuffisance ventriculaire gauche (cardiomyopathie dilatée) ou une hypervolémie (ex. insuffisance rénale, surcharge hydrique). Chez l'enfant et le jeune adulte sportif, B3 peut être physiologique (ventricule très compliant). L'option a (sténose aortique) donne plutôt un souffle systolique rude ; l'option c est rare ; l'option d (HTAP) est associée à un B2 intense (dédoublement fixe)."
+    },
+    {
+        question: "32. La valve pulmonaire s'ouvre lorsque la pression dans le ventricule droit dépasse celle de :",
+        options: [
+            "a) L'oreillette droite",
+            "b) L'artère pulmonaire",
+            "c) L'aorte",
+            "d) La veine cave inférieure"
+        ],
+        answer: 1,
+        explanation: "La valve pulmonaire (ou valve semi-lunaire pulmonaire) est située entre le ventricule droit et le tronc de l'artère pulmonaire. Son mécanisme d'ouverture est strictement identique à celui de la valve aortique : elle s'ouvre passivement dès que la pression intraventriculaire droite dépasse la pression diastolique régnant dans l'artère pulmonaire (qui est d'environ 10-15 mmHg au repos). Le sang est alors éjecté vers les poumons pour s'y oxygéner. L'option a (oreillette droite) est la pression précédant la fermeture de la valve tricuspide. L'option c (aorte) est sans rapport (circuit systémique). L'option d est une veine de retour, bien plus basse pression. On retient que pour chaque ventricule, la valve semi-lunaire associée (aortique à gauche, pulmonaire à droite) s'ouvre en réponse au gradient de pression entre le ventricule et son artère respective."
+    },
+    {
+        question: "33. Le flux sanguin coronaire est maximal pendant la diastole car :",
+        options: [
+            "a) Les artères coronaires se dilatent sous l'effet du calcium",
+            "b) La compression myocardique lors de la systole réduit le calibre des artères intramurales",
+            "c) La fréquence cardiaque est plus basse en diastole",
+            "d) Les valvules aortiques obstruent les ostia en systole"
+        ],
+        answer: 1,
+        explanation: "Contrairement à la plupart des territoires artériels où le flux est systolique, le flux sanguin coronaire se fait majoritairement pendant la diastole. En effet, pendant la contraction systolique, la pression intraventriculaire et la contraction du muscle cardiaque compriment les artères coronaires intramurales (qui pénètrent dans le myocarde) et les vaisseaux sous-endocardiques. Cette compression augmente les résistances coronaires et diminue drastiquement le débit. Dès que le cœur se relâche en diastole, la pression intramyocardique chute, les vaisseaux se décompriment et le flux peut s'écouler librement. C'est pour cette raison qu'une tachycardie (qui raccourcit la diastole) est mal tolérée chez un coronarien, car elle réduit le temps de perfusion. L'option a est fausse (calcium vasoconstricteur), l'option c n'est pas le mécanisme principal, et l'option d est anatomiquement incorrecte (les ostia sont au-dessus des valvules)."
+    },
+    {
+        question: "34. L'administration de noradrénaline entraîne une augmentation de la pression artérielle principalement via :",
+        options: [
+            "a) Une vasodilatation des artérioles",
+            "b) Une vasoconstriction périphérique (augmentation des RAP)",
+            "c) Une diminution du débit cardiaque",
+            "d) Un ralentissement du rythme cardiaque"
+        ],
+        answer: 1,
+        explanation: "La noradrénaline est une catécholamine puissante qui agit principalement sur les récepteurs α1-adrénergiques des vaisseaux, induisant une vasoconstriction artériolaire et veineuse généralisée. Cette vasoconstriction augmente les résistances vasculaires périphériques (RAP), ce qui élève la pression artérielle, notamment la pression diastolique. De plus, la noradrénaline a un effet β1 modéré sur le cœur (augmentation de la FC et de la contractilité), ce qui peut aussi maintenir le débit. L'option a est l'inverse (vasodilatation). L'option c est fausse (le DC peut être maintenu voire augmenté). L'option d est l'effet du parasympathique, pas de la noradrénaline."
+    },
+    {
+        question: "35. L'hypertension artérielle pulmonaire est définie par une pression artérielle pulmonaire moyenne au repos supérieure à :",
+        options: [
+            "a) 10 mmHg",
+            "b) 20 mmHg",
+            "c) 35 mmHg",
+            "d) 50 mmHg"
+        ],
+        answer: 1,
+        explanation: "Selon les dernières recommandations de l'ESH/ESC, l'hypertension pulmonaire est définie par une pression artérielle pulmonaire moyenne (PAPm) ≥ 20 mmHg mesurée par cathétérisme cardiaque droit au repos. La PAPm normale est d'environ 14 ± 3 mmHg. Une PAPm entre 20 et 25 mmHg est dite 'limite'. L'option a (10 mmHg) est inférieure à la normale, l'option c (35 mmHg) correspond à une hypertension pulmonaire sévère, et l'option d (50 mmHg) est une élévation extrême (risque de cœur pulmonaire). Cette élévation de pression résulte soit d'une augmentation des résistances vasculaires pulmonaires (hypertension pré-capillaire) soit d'une congestion veineuse pulmonaire (hypertension post-capillaire, par exemple insuffisance cardiaque gauche)."
+    },
+    {
+        question: "36. Lors d'un exercice physique intense, le débit cardiaque peut atteindre :",
+        options: [
+            "a) 5 à 10 L/min",
+            "b) 15 à 25 L/min chez un sujet non entraîné, et jusqu'à 35 L/min chez un athlète de haut niveau",
+            "c) 50 L/min",
+            "d) Moins de 5 L/min (il diminue)"
+        ],
+        answer: 1,
+        explanation: "Le débit cardiaque au repos est d'environ 5 L/min. Pendant l'exercice, les besoins métaboliques des muscles augmentent, le retour veineux s'accroît, la fréquence cardiaque et le VES montent. Chez un sujet sédentaire, le débit peut atteindre 15-20 L/min à l'effort maximal. Chez un athlète d'endurance, grâce à un VES très augmenté (hypertrophie physiologique) et une FC élevée, le débit peut dépasser 30 L/min, voire 35 L/min chez les cyclistes ou nageurs de très haut niveau. L'option a correspond au débit basal ou à un effort léger. L'option c (50 L/min) est supra-physiologique (record absolu > 40 L/min chez les chiens de traîneau, mais chez l'homme c'est exceptionnel). L'option d est absurde (le débit augmente avec l'effort)."
+    },
+    {
+        question: "37. L'athérosclérose est un processus inflammatoire qui touche :",
+        options: [
+            "a) La média des artères de gros calibre",
+            "b) L'intima des artères de moyen et gros calibre",
+            "c) L'adventice des veines",
+            "d) Les capillaires"
+        ],
+        answer: 1,
+        explanation: "L'athérosclérose est une maladie chronique dégénérative qui débute par une dysfonction endothéliale au niveau de l'intima (la couche interne) des artères de gros et moyen calibre (aorte, coronaires, carotides, artères fémorales, etc.). Des lipides (LDL-cholestérol) s'infiltrent dans l'intima, s'oxydent et déclenchent une réaction inflammatoire recrutant des macrophages qui se transforment en cellules spumeuses. Ces processus aboutissent à la formation d'une plaque d'athérome (fibro-lipidique) qui peut rétrécir la lumière artérielle, se fissurer et provoquer une thrombose. La média (option a) est touchée secondairement dans les stades avancés (atrophie, calcification). L'option c concerne l'extérieur des vaisseaux (veines), et l'option d les vaisseaux microscopiques (l'athérosclérose ne touche pas les capillaires)."
+    },
+    {
+        question: "38. La thrombose coronarienne aiguë est le plus souvent due à :",
+        options: [
+            "a) La rupture d'une plaque d'athérome instable",
+            "b) Une embolie gazeuse",
+            "c) Une dissection de l'aorte",
+            "d) Un spasme coronaire isolé sans plaque"
+        ],
+        answer: 0,
+        explanation: "Dans plus de 70 % des cas, l'infarctus du myocarde (IDM) est provoqué par la rupture ou l'érosion d'une plaque d'athérome dite 'vulnérable' (plaque riche en lipides, avec un cap fibreux mince). Lorsque cette plaque se rompt, le contenu (lipides, facteurs tissulaires) est exposé au sang circulant, ce qui active immédiatement les plaquettes et la cascade de la coagulation, formant un thrombus (caillot) occlusif qui bloque brutalement l'artère coronaire. L'option b (embolie gazeuse) est rare (accident de plongée, manœuvre médicale). L'option c (dissection aortique) est une pathologie distincte (elle peut obstruer l'ostium coronaire, mais c'est moins fréquent). L'option d (spasme) peut causer un IDM (angor de Prinzmetal) mais reste minoritaire par rapport à la rupture de plaque."
+    },
+    {
+        question: "39. Le péricarde est une membrane fibreuse qui entoure le cœur. Son rôle principal est de :",
+        options: [
+            "a) Générer les impulsions électriques",
+            "b) Limiter les mouvements du cœur et le protéger des frottements contre les structures voisines",
+            "c) Fournir l'oxygène au myocarde",
+            "d) Réguler la pression artérielle"
+        ],
+        answer: 1,
+        explanation: "Le péricarde est une enveloppe fibro-séreuse qui contient le cœur, formée de deux feuillets (péricarde fibreux externe et séreux interne). Ses fonctions principales sont : 1) Protéger le cœur des frottements contre les organes adjacents (poumons, sternum, diaphragme) en sécrétant un liquide lubrifiant (cavité péricardique), 2) Limiter la distension excessive du cœur en cas de surcharge volumique aiguë, 3) Ancrer le cœur dans le médiastin. L'option a est le rôle du système de conduction (nœuds, faisceaux). L'option c est le rôle des artères coronaires. L'option d est une fonction hémodynamique systémique non liée au péricarde."
+    },
+    {
+        question: "40. Chez le fœtus, le canal artériel (ou ductus arteriosus) permet de court-circuiter la circulation pulmonaire. Normalement, il se ferme :",
+        options: [
+            "a) Dans les 24 à 72 heures suivant la naissance",
+            "b) Au 3e mois de gestation",
+            "c) À la puberté",
+            "d) Jamais (il reste ouvert toute la vie)"
+        ],
+        answer: 0,
+        explanation: "Le canal artériel (ou ductus arteriosus) est un vaisseau fœtal qui relie l'artère pulmonaire à l'aorte, permettant au sang de contourner les poumons non fonctionnels (qui ne sont pas encore ventilés) et de se diriger vers le placenta pour s'oxygéner. À la naissance, lors de la première inspiration, la dilatation pulmonaire et l'augmentation de l'oxygène artériel provoquent une vasoconstriction et une fermeture fonctionnelle du canal en 24 à 72 heures (ou moins). La fermeture anatomique définitive (fibrose) se fait en quelques semaines. L'option b est trop précoce (le canal est ouvert pendant toute la gestation). L'option c est totalement fausse. L'option d définit une persistance du canal artériel (PCA), une pathologie congénitale qui nécessite souvent une fermeture chirurgicale ou percutanée."
+    }
+];
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid,
+                email: user.email,
+                score: score,
+                total: quizData.length,
+                percent: percent,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ========== INIT ==========
+    window.addEventListener('load', async () => {
+        applySavedLanguage();
+        const authorized = await checkAuthorization();
+        if (authorized) {
+            document.getElementById('auth-gate').style.display = 'none';
+        }
+    });
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</body>
+</html>
