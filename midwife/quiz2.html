@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; transition: 0.3s; }
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; text-decoration: none; color: #1e293b; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+
+        /* Gate / Overlay */
+        .gate-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .gate-card {
+            background: white; border-radius: 30px; padding: 40px; max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .gate-icon { font-size: 3rem; margin-bottom: 15px; color: var(--primary); }
+
+        /* Floating language button */
+        .floating-lang {
+            position: fixed; bottom: 20px; right: 20px; width: 55px; height: 55px; border-radius: 50%; background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+            cursor: pointer; z-index: 200; border: 2px solid #e2e8f0; transition: 0.3s;
+        }
+        .floating-lang:hover { background: #f0f7ff; border-color: var(--primary); }
+        .lang-dropdown {
+            position: fixed; bottom: 85px; right: 20px; background: white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            padding: 10px; display: none; z-index: 200; flex-direction: column; gap: 5px;
+        }
+        .lang-dropdown button {
+            background: transparent; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px;
+        }
+        .lang-dropdown button:hover { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+    <!-- AUTHORIZATION GATE -->
+    <div id="auth-gate" class="gate-overlay">
+        <div class="gate-card">
+            <div class="gate-icon"><i class="fas fa-lock"></i></div>
+            <h5 id="gate-title">Access Restricted</h5>
+            <p id="gate-message">You must be an approved member with all requirements completed to take this quiz.</p>
+            <button class="btn btn-primary" id="gate-action-btn" onclick="handleGateAction()">Go to Home</button>
+        </div>
+    </div>
+
+    <div class="top-nav">
+    <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div id="google_translate_element" style="display: none;"></div>
+        <span id="translate-manual-trigger" style="font-size:0.8rem; color: var(--primary); cursor: pointer;" onclick="toggleLangMenu()">
+            🌐 <span id="current-lang-label">Language</span>
+        </span>
+    </div>
+
+    <div class="user-profile" id="user-header">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">
+                🎓 CLAIM CERTIFICATE
+            </button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+    <!-- Floating language selector -->
+    <div class="floating-lang" onclick="toggleLangMenu()">
+        <i class="fas fa-globe"></i>
+    </div>
+    <div class="lang-dropdown" id="langDropdown">
+        <button onclick="setAppLanguage('en')">🇬🇧 English</button>
+        <button onclick="setAppLanguage('fr')">🇫🇷 Français</button>
+        <button onclick="setAppLanguage('sw')">🇹🇿 Kiswahili</button>
+        <button onclick="setAppLanguage('rw')">🇷🇼 Kinyarwanda</button>
+    </div>
+
+<script>
+     const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    db.enablePersistence().catch(err => console.error("Offline Error", err));
+
+    const QUIZ_PROFILE_COLLECTION = "quiz-profile";
+
+    // ========== AUTH GATE: check quiz-profile for approval & requirementSubmitted ==========
+    async function checkAuthorization() {
+        const email = localStorage.getItem('userEmail');
+        if (!email) {
+            showGate("No account detected", "Please log in to continue.", "Go to Login", () => { window.location.href = 'quiz-reg.html'; });
+            return false;
+        }
+        try {
+            const docSnap = await db.collection(QUIZ_PROFILE_COLLECTION).doc(email).get();
+            if (!docSnap.exists) {
+                showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => { window.location.href = 'quiz-reg.html'; });
+                return false;
+            }
+            const profile = docSnap.data();
+            if (profile.status !== 'approved') {
+                showGate("Pending Approval", "Your account is awaiting Admin approval.", "Contact Admin on WhatsApp", () => { window.open('https://wa.me/250780382909', '_blank'); });
+                return false;
+            }
+            if (!profile.requirementSubmitted) {
+                showGate("Requirements Incomplete", "You must submit your medical background / requirements before taking the quiz.", "Submit Requirements", () => { window.location.href = 'requirements.html'; });
+                return false;
+            }
+            // All good
+            document.getElementById('auth-gate').style.display = 'none';
+            document.getElementById('display-name').textContent = profile.name || email;
+            return true;
+        } catch (e) {
+            console.error(e);
+            showGate("Error", "Could not verify your account. Please try again.", "Retry", () => location.reload());
+            return false;
+        }
+    }
+
+    function showGate(title, message, btnText, action) {
+        document.getElementById('gate-title').textContent = title;
+        document.getElementById('gate-message').textContent = message;
+        const btn = document.getElementById('gate-action-btn');
+        btn.textContent = btnText;
+        btn.onclick = action;
+        document.getElementById('auth-gate').style.display = 'flex';
+    }
+
+    window.handleGateAction = () => {}; // overridden by showGate
+
+    // ========== LANGUAGE HANDLING ==========
+    const supportedLangs = { en: "English", fr: "French", sw: "Swahili", rw: "Kinyarwanda" };
+
+    function setAppLanguage(langCode) {
+        if (!supportedLangs[langCode]) return;
+        // Set cookie for Google Translate
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${langCode}; domain=.${domain}; path=/; max-age=31536000`;
+        // Reload to apply translation
+        location.reload();
+    }
+
+    function applySavedLanguage() {
+        const savedLang = localStorage.getItem('appLanguage');
+        if (savedLang && supportedLangs[savedLang] && savedLang !== 'rw') { // default is Kinyarwanda
+            const currentCookie = document.cookie.split('; ').find(row => row.startsWith('googtrans='));
+            const expected = `/auto/${savedLang}`;
+            if (!currentCookie || !currentCookie.includes(expected)) {
+                setAppLanguage(savedLang); // will reload
+            }
+        }
+        // Update label
+        const saved = savedLang || 'rw';
+        document.getElementById('current-lang-label').textContent = supportedLangs[saved] || 'Language';
+    }
+
+    function toggleLangMenu() {
+        const dropdown = document.getElementById('langDropdown');
+        dropdown.style.display = dropdown.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    // Hide dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+        const btn = document.querySelector('.floating-lang');
+        const dropdown = document.getElementById('langDropdown');
+        if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.style.display = 'none';
+        }
+    });
+
+    // ========== GOOGLE TRANSLATE INIT ==========
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'auto',
+            includedLanguages: 'en,fr,sw,rw',
+            layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
+            autoDisplay: false,
+            multilanguagePage: true
+        }, 'google_translate_element');
+    }
+
+    // ========== QUIZ DATA (unchanged) ==========
+    
+   
+        const quizData = [
+    {
+        question: "21. The placenta is formed from both fetal and maternal tissues. The fetal component of the placenta is derived from the:",
+        options: [
+            "a) Decidua basalis",
+            "b) Chorionic villi (trophoblast and extraembryonic mesoderm)",
+            "c) Myometrium",
+            "d) Amnion"
+        ],
+        answer: 1,
+        explanation: "The placenta is a fetomaternal organ. The fetal portion is derived from the chorionic villi, which consist of an outer trophoblastic layer (cytotrophoblast and syncytiotrophoblast) and an inner core of extraembryonic mesoderm containing fetal blood vessels. These villi grow into the maternal decidua basalis (the endometrial lining beneath the implantation site) and establish the interface for nutrient and gas exchange. The maternal component is the decidua basalis, which becomes the decidual plate. Option a (decidua basalis) is the maternal part, not fetal. Option c (myometrium) is the uterine muscle, not part of the placenta. Option d (amnion) is the innermost fetal membrane that forms the amniotic sac, which contains the fetus and amniotic fluid, but it is not the primary structural component of the placenta itself."
+    },
+    {
+        question: "22. A patient presents with painless, bright red vaginal bleeding in the third trimester. Ultrasound reveals that the placenta is covering the internal cervical os. What is the most likely diagnosis?",
+        options: [
+            "a) Placental abruption",
+            "b) Vasa previa",
+            "c) Placenta previa",
+            "d) Uterine rupture"
+        ],
+        answer: 2,
+        explanation: "Placenta previa is a condition in which the placenta partially or completely covers the internal cervical os. It typically presents as painless, bright red vaginal bleeding in the second or third trimester (often after 28 weeks). The bleeding results from the separation of the placenta from the lower uterine segment as the cervix begins to efface and dilate, exposing the friable placental vessels. Diagnosis is made by transabdominal or transvaginal ultrasound. Management depends on the gestational age, the severity of bleeding, and fetal condition. It may include hospitalization, corticosteroids for fetal lung maturity, and cesarean delivery. Option a (placental abruption) presents with painful bleeding and a tense, tender uterus. Option b (vasa previa) involves fetal vessels running over the cervical os and is associated with fetal bradycardia and bleeding after rupture of membranes. Option d (uterine rupture) is a catastrophic event with acute abdominal pain and fetal distress."
+    },
+    {
+        question: "23. Placental abruption (abruptio placentae) is a serious obstetric emergency characterized by premature separation of the placenta from the uterine wall. Which of the following is a major risk factor?",
+        options: [
+            "a) Multiparity",
+            "b) Maternal hypertension (pre-eclampsia)",
+            "c) Young maternal age",
+            "d) Cephalopelvic disproportion"
+        ],
+        answer: 1,
+        explanation: "Placental abruption is the premature separation of a normally implanted placenta from the uterine wall before delivery. It is a significant cause of antepartum hemorrhage and perinatal mortality. The most important risk factors include maternal hypertension (pre-eclampsia or chronic hypertension), which is present in up to 50% of cases, followed by trauma, cocaine use, smoking, and thrombophilia. The pathophysiology involves rupture of the spiral arteries, leading to decidual hemorrhage and separation. Option a (multiparity) is a less significant risk factor compared to hypertension. Option c (young maternal age) is not a major risk factor. Option d (cephalopelvic disproportion) is associated with obstructed labor, not abruption. Clinical features include painful vaginal bleeding, uterine tenderness, hypertonic contractions, and fetal distress."
+    },
+    {
+        question: "24. A pregnant woman at 32 weeks gestation is diagnosed with pre-eclampsia. Which of the following findings is most consistent with the diagnosis of pre-eclampsia?",
+        options: [
+            "a) Blood pressure of 130/80 mmHg with proteinuria",
+            "b) Blood pressure of 150/95 mmHg with generalized edema",
+            "c) Blood pressure of 145/92 mmHg with proteinuria ≥ 300 mg/24 hours",
+            "d) Blood pressure of 120/80 mmHg and headache"
+        ],
+        answer: 2,
+        explanation: "Pre-eclampsia is a multisystem disorder of pregnancy, defined as new-onset hypertension (systolic ≥ 140 mmHg or diastolic ≥ 90 mmHg) on two separate occasions at least 4 hours apart, AND proteinuria (≥ 300 mg in a 24-hour urine collection, or protein/creatinine ratio ≥ 0.3, or ≥ 1+ on dipstick), OR in the absence of proteinuria, new-onset organ dysfunction (e.g., thrombocytopenia, renal insufficiency, impaired liver function, pulmonary edema, or cerebral/visual symptoms). Option c (145/92 mmHg with significant proteinuria) meets the diagnostic criteria. Option a (130/80 mmHg) is below the threshold for hypertension. Option b (150/95 mmHg) has hypertension but edema is not part of the diagnostic criteria (edema is common in normal pregnancy). Option d (120/80 mmHg) is normal. Pre-eclampsia is a progressive condition that requires close monitoring and timely delivery to prevent complications such as eclampsia."
+    },
+    {
+        question: "25. Twin pregnancy (multiple gestation) is associated with increased maternal and fetal risks. Which of the following is the most common complication specifically associated with monozygotic (identical) twins?",
+        options: [
+            "a) Twin-to-twin transfusion syndrome (TTTS)",
+            "b) Preterm labor",
+            "c) Gestational diabetes",
+            "d) Placenta previa"
+        ],
+        answer: 0,
+        explanation: "Twin-to-twin transfusion syndrome (TTTS) is a severe complication that occurs in approximately 10-15% of monochorionic-diamniotic (MCDA) twin pregnancies. It results from abnormal placental vascular anastomoses (arteriovenous shunts) that cause an unequal distribution of blood flow between the two fetuses. One fetus (the donor) becomes hypovolemic and oliguric (resulting in oligohydramnios), while the other (the recipient) becomes hypervolemic and polyuric (resulting in polyhydramnios). This can lead to cardiac failure and fetal demise in both twins. TTTS does not occur in dizygotic (fraternal) twins because they have separate placentas. Preterm labor (option b), gestational diabetes (option c), and placenta previa (option d) can occur in any twin pregnancy but are not specific to monozygotic twins."
+    },
+    {
+        question: "26. Vaginal bleeding in early pregnancy (first trimester) is a common presentation. Which of the following is the most common cause of first-trimester bleeding?",
+        options: [
+            "a) Ectopic pregnancy",
+            "b) Molar pregnancy (gestational trophoblastic disease)",
+            "c) Threatened miscarriage (abortion)",
+            "d) Cervical polyp"
+        ],
+        answer: 2,
+        explanation: "Threatened miscarriage (or threatened abortion) is the most common cause of first-trimester bleeding, accounting for approximately 50-60% of cases. It is defined as vaginal bleeding in a viable pregnancy (with a closed cervical os and positive fetal heartbeat) before 20 weeks of gestation. Approximately 80% of threatened miscarriages will resolve without progressing to a complete miscarriage if fetal cardiac activity is present. Ectopic pregnancy (option a) is a serious cause but less common (about 1-2% of pregnancies). Molar pregnancy (option b) is a rare gestational trophoblastic disease (about 1 in 1000 pregnancies). Cervical polyp (option d) is a benign cause but much less frequent. The management of threatened miscarriage includes bed rest, pelvic rest, and serial monitoring of symptoms and ultrasound."
+    },
+    {
+        question: "27. A woman at 8 weeks gestation presents with vaginal bleeding and severe, unilateral lower abdominal pain. On examination, the cervix is closed, and there is adnexal tenderness. Beta-hCG is 2,500 IU/L. A transvaginal ultrasound shows no intrauterine gestational sac. What is the most likely diagnosis?",
+        options: [
+            "a) Inevitable miscarriage",
+            "b) Ectopic pregnancy",
+            "c) Blighted ovum (anembryonic pregnancy)",
+            "d) Hydatidiform mole"
+        ],
+        answer: 1,
+        explanation: "This presentation is highly suspicious for an ectopic pregnancy, which is the implantation of the embryo outside the uterine cavity, most commonly in the ampulla of the fallopian tube (about 90% of cases). The classic triad of ectopic pregnancy includes abdominal pain, vaginal bleeding, and an adnexal mass. The absence of an intrauterine gestational sac on ultrasound with a positive beta-hCG, especially when the beta-hCG is above the discriminatory zone (typically > 1,500-2,000 IU/L), strongly suggests ectopic pregnancy. Severe unilateral pelvic pain is a hallmark symptom, and the patient is at risk for tubal rupture, which can lead to life-threatening intra-abdominal hemorrhage. Inevitable miscarriage (option a) involves a dilated cervix. Blighted ovum (option c) is an empty gestational sac with no embryo, typically with a closed cervix and less pain. Hydatidiform mole (option d) presents with excessive uterine size, hyperemesis, and extremely high beta-hCG, not unilateral pain."
+    },
+    {
+        question: "28. A complete hydatidiform mole (complete molar pregnancy) is a type of gestational trophoblastic disease (GTD). Its classic chromosomal pattern is:",
+        options: [
+            "a) 46,XX (androgenetic – all paternal chromosomes, no maternal chromosomes)",
+            "b) 46,XY (normal male)",
+            "c) 46,XX (normal female)",
+            "d) Triploidy (69 chromosomes)"
+        ],
+        answer: 0,
+        explanation: "A complete hydatidiform mole is a diploid (46 chromosomes) androgenetic conception, meaning that all chromosomes are of paternal origin. It results from the fertilization of an 'empty' ovum (which has lost its maternal nucleus) by a single sperm that duplicates (46,XX) or by two sperm (46,XX or 46,XY). Because there is no maternal genetic contribution, there is no fetal tissue – the pregnancy consists solely of proliferative trophoblastic tissue, forming vesicles (hydropic villi). Clinically, it presents with vaginal bleeding, excessive uterine size (larger than dates), hyperemesis, and very high beta-hCG levels. Option b (46,XY normal) is the chromosomal makeup of a normal male. Option c (46,XX normal) is a normal female. Option d (triploidy) is associated with partial moles, where there is a triploid karyotype (69,XXX or 69,XXY) with both maternal and paternal contributions. Complete moles have a higher risk of malignant transformation (persistent GTD) compared to partial moles."
+    },
+    {
+        question: "29. In a patient with a confirmed molar pregnancy (hydatidiform mole), which of the following is the most critical component of post-molar surveillance?",
+        options: [
+            "a) Regular pelvic ultrasound every 2 weeks",
+            "b) Serial measurement of serum beta-hCG levels until they become undetectable and then continued monitoring for 6-12 months",
+            "c) Routine chest X-ray to detect pulmonary metastases",
+            "d) Immediate hysterectomy"
+        ],
+        answer: 1,
+        explanation: "Serial monitoring of serum beta-hCG is the cornerstone of follow-up after evacuation of a molar pregnancy. The beta-hCG should be measured weekly until it becomes undetectable for 3 consecutive weeks, and then monthly for 6 to 12 months. This is crucial because approximately 15-20% of complete moles and about 3-5% of partial moles progress to persistent gestational trophoblastic disease (GTD) or choriocarcinoma, which is highly sensitive to chemotherapy. Beta-hCG is a sensitive tumor marker that detects residual trophoblastic tissue. A rising or plateauing beta-hCG after mole evacuation indicates persistent GTD and requires further evaluation and treatment. Option a (ultrasound) is not the primary surveillance tool. Option c (chest X-ray) is indicated if there is suspicion of metastasis (high-risk factors). Option d (hysterectomy) is not the standard initial management for all molar pregnancies; suction evacuation is the preferred treatment, with hysterectomy reserved for women who do not desire future fertility."
+    },
+    {
+        question: "30. Spontaneous abortion (miscarriage) is the loss of a pregnancy before 20 weeks of gestation. The most common cause of early spontaneous abortion (first trimester) is:",
+        options: [
+            "a) Maternal infection",
+            "b) Chromosomal abnormalities of the embryo (aneuploidy)",
+            "c) Uterine anomalies",
+            "d) Cervical incompetence"
+        ],
+        answer: 1,
+        explanation: "Chromosomal abnormalities are the most frequent cause of spontaneous abortion in the first trimester, accounting for approximately 50-60% of all miscarriages. The most common anomalies include trisomies (especially trisomy 16, 22, and 21), monosomy X (Turner syndrome), and triploidy. Most of these are sporadic and non-recurrent. The risk increases with advanced maternal age (especially > 35 years). Maternal infection (option a) is a less common cause. Uterine anomalies (option c), such as a septate uterus or fibroids, are associated with second-trimester losses more than first-trimester. Cervical incompetence (option d) is a specific cause of recurrent second-trimester losses, characterized by painless cervical dilation and premature rupture of membranes, typically not in the first trimester."
+    },
+    {
+        question: "31. A pregnant woman at 34 weeks presents with preterm labor, defined as regular uterine contractions causing progressive cervical change before 37 weeks of gestation. Which of the following is a first-line tocolytic agent used to inhibit uterine contractions and delay delivery for 48 hours to allow for corticosteroid administration?",
+        options: [
+            "a) Nifedipine (calcium channel blocker)",
+            "b) Magnesium sulfate",
+            "c) Indomethacin (NSAID)",
+            "d) Betamimetics (e.g., terbutaline)"
+        ],
+        answer: 0,
+        explanation: "Nifedipine, a calcium channel blocker, is a first-line tocolytic agent for the management of preterm labor. It inhibits calcium influx into uterine smooth muscle cells, reducing the frequency and intensity of contractions. Its advantages include oral administration, fewer maternal side effects compared to betamimetics (tachycardia, palpitations), and proven efficacy in delaying delivery for 48-72 hours, which is sufficient time to administer antenatal corticosteroids (betamethasone or dexamethasone) to accelerate fetal lung maturity. Magnesium sulfate (option b) is primarily used as a neuroprotectant for the fetus (to reduce the risk of cerebral palsy) and has mild tocolytic effects, but it is not the first-line tocolytic. Indomethacin (option c) is a prostaglandin synthase inhibitor and can be used but is limited to gestations < 32 weeks due to the risk of fetal ductus arteriosus constriction. Betamimetics (option d) were historically used but are now less favored due to significant maternal cardiovascular side effects, though they may still be used in some settings."
+    },
+    {
+        question: "32. The administration of antenatal corticosteroids (betamethasone or dexamethasone) to a pregnant woman at risk of preterm delivery is indicated primarily to:",
+        options: [
+            "a) Prevent maternal hypertension",
+            "b) Accelerate fetal lung maturation and reduce the risk of neonatal respiratory distress syndrome (RDS)",
+            "c) Reduce the risk of maternal infection",
+            "d) Increase fetal birth weight"
+        ],
+        answer: 1,
+        explanation: "Antenatal corticosteroids (betamethasone or dexamethasone) are administered to pregnant women at risk of preterm delivery between 24 and 34 weeks of gestation to accelerate fetal lung maturity. They induce the production of surfactant, a substance that reduces alveolar surface tension and prevents alveolar collapse at end-expiration, thereby reducing the incidence and severity of neonatal respiratory distress syndrome (RDS). A complete course of two doses of betamethasone 12 mg IM given 24 hours apart (or four doses of dexamethasone 6 mg IM every 12 hours) is most effective when given at least 24 hours before delivery. The benefits are maximal for delivery within 7 days of administration. Option a is incorrect (corticosteroids may raise blood pressure). Option c is incorrect (they do not prevent infection). Option d is incorrect (they do not increase birth weight; they may actually slightly reduce it in some studies)."
+    },
+    {
+        question: "33. Group B Streptococcus (GBS) colonization is a significant cause of early-onset neonatal sepsis. The current standard of care for GBS prophylaxis during labor is:",
+        options: [
+            "a) Routine screening of all pregnant women at 35-37 weeks with a rectovaginal culture, and intrapartum antibiotic prophylaxis (penicillin or ampicillin) for those who are positive",
+            "b) Universal intrapartum antibiotic prophylaxis for all women, regardless of GBS status",
+            "c) No screening; antibiotics are given only if the infant shows signs of sepsis",
+            "d) Routine screening at the first prenatal visit only"
+        ],
+        answer: 0,
+        explanation: "The current standard of care, as recommended by the CDC and ACOG, is to perform routine rectovaginal screening for GBS colonization between 35 and 37 weeks of gestation in all pregnant women. Those who test positive should receive intrapartum antibiotic prophylaxis (IAP) with intravenous penicillin G or ampicillin, initiated at least 4 hours before delivery to achieve adequate fetal blood levels and reduce the risk of early-onset GBS sepsis in the neonate. This strategy has significantly reduced the incidence of early-onset GBS disease. Option b (universal antibiotics) is not recommended as it would lead to unnecessary antibiotic exposure and resistance. Option c (no screening) is outdated and associated with higher neonatal morbidity. Option d (screening only at the first visit) is insufficient because GBS colonization can be transient and may change during pregnancy."
+    },
+    {
+        question: "34. Toxoplasmosis, rubella, cytomegalovirus (CMV), and herpes simplex virus (HSV) are the classic TORCH infections. Which of the following TORCH infections is most commonly associated with congenital cataracts and sensorineural deafness?",
+        options: [
+            "a) Toxoplasmosis",
+            "b) Rubella",
+            "c) Cytomegalovirus (CMV)",
+            "d) Herpes simplex virus (HSV)"
+        ],
+        answer: 1,
+        explanation: "Congenital rubella syndrome (CRS) is the classic TORCH infection associated with the triad of congenital cataracts, sensorineural deafness, and congenital heart defects (especially patent ductus arteriosus and pulmonary artery stenosis). Rubella virus infection during the first trimester (particularly before 11 weeks) carries the highest risk of fetal anomalies. Cataracts are a hallmark of congenital rubella. Cytomegalovirus (option c) is more commonly associated with microcephaly, periventricular calcifications, and hearing loss, but cataracts are less characteristic. Toxoplasmosis (option a) is associated with chorioretinitis, hydrocephalus, and intracranial calcifications. Herpes simplex (option d) can cause skin vesicles, encephalitis, and disseminated disease, but is less frequently associated with cataracts. Prevention of rubella relies on vaccination (MMR) before pregnancy, as the rubella vaccine is contraindicated during pregnancy."
+    },
+    {
+        question: "35. HIV (Human Immunodeficiency Virus) can be transmitted from mother to child during pregnancy, labor, or breastfeeding. Which of the following interventions has been shown to most significantly reduce the risk of mother-to-child transmission (MTCT) of HIV?",
+        options: [
+            "a) Exclusive breastfeeding",
+            "b) Administration of antiretroviral therapy (ART) to the mother during pregnancy and to the neonate after birth",
+            "c) Cesarean delivery before the onset of labor in all HIV-positive women",
+            "d) Vitamin A supplementation"
+        ],
+        answer: 1,
+        explanation: "Maternal antiretroviral therapy (ART) during pregnancy and intrapartum, combined with neonatal prophylaxis, is the most effective intervention to reduce the risk of mother-to-child transmission (MTCT) of HIV. With optimal ART and viral suppression (undetectable viral load), the transmission rate can be reduced to less than 1% (from 25-30% without any intervention). ART reduces maternal plasma viral load, preventing in utero and intrapartum transmission. Option a (exclusive breastfeeding) is actually a risk factor (HIV is transmitted through breast milk), though in resource-limited settings, exclusive breastfeeding is recommended over mixed feeding if the mother is on ART. Option c (cesarean delivery) is indicated for women with a high viral load (> 1000 copies/mL) or unknown viral load, but it is not the most significant intervention compared to ART. Option d (vitamin A supplementation) has not been shown to significantly reduce MTCT."
+    },
+    {
+        question: "36. Syphilis in pregnancy can cause congenital syphilis if the mother is untreated. Which of the following is a hallmark finding in a newborn with congenital syphilis?",
+        options: [
+            "a) Hydrocephalus",
+            "b) Rhinitis with a persistent mucoid or bloody nasal discharge ('snuffles')",
+            "c) Jaundice due to biliary atresia",
+            "d) Clubfoot"
+        ],
+        answer: 1,
+        explanation: "Congenital syphilis is caused by transplacental transmission of Treponema pallidum from an untreated or inadequately treated mother. The classic early manifestation in a newborn is 'snuffles' – a persistent, mucoid or bloody nasal discharge (rhinitis) that appears within the first few weeks of life. Other early signs include generalized lymphadenopathy, hepatosplenomegaly, jaundice, a maculopapular rash (especially on the palms and soles), and bony abnormalities (osteochondritis). If left untreated, it can lead to late manifestations such as Hutchinson's teeth, interstitial keratitis, and sensorineural deafness. Option a (hydrocephalus) is not typical; calcifications are more common in toxoplasmosis and CMV. Option c (biliary atresia) is not a feature of congenital syphilis. Option d (clubfoot) is a structural anomaly unrelated to syphilis. Screening for syphilis is part of routine prenatal care (e.g., the VDRL or RPR test), and treatment with penicillin is highly effective in preventing congenital syphilis."
+    },
+    {
+        question: "37. Hepatitis B virus (HBV) infection in pregnancy poses a risk of perinatal transmission to the neonate. Which of the following strategies is recommended to prevent mother-to-child transmission of HBV?",
+        options: [
+            "a) Routine cesarean delivery for all HBV-positive mothers",
+            "b) Administration of hepatitis B vaccine and hepatitis B immune globulin (HBIG) to the neonate within 12 hours of birth",
+            "c) Antiretroviral therapy during pregnancy",
+            "d) Avoidance of breastfeeding"
+        ],
+        answer: 1,
+        explanation: "The most effective strategy to prevent perinatal transmission of Hepatitis B is the administration of the hepatitis B vaccine (first dose) and hepatitis B immune globulin (HBIG) to the neonate within 12 hours of birth. This combination provides both passive immunity (HBIG) and active immunity (vaccine) and is more than 95% effective in preventing chronic HBV infection in infants born to HBsAg-positive mothers. The infant should then complete the full vaccination series (3-4 doses). Option a (cesarean delivery) is not routinely recommended; vaginal delivery is safe as long as the neonate receives immunoprophylaxis. Option c (antiretroviral therapy) is specific to HIV, not HBV (though some antivirals may be used for high viral load). Option d (avoidance of breastfeeding) is not required; breastfeeding is not contraindicated if the infant has received HBIG and the vaccine, as HBV is not transmitted through breast milk in significant amounts."
+    },
+    {
+        question: "38. Preterm premature rupture of membranes (PPROM) is defined as rupture of the fetal membranes before the onset of labor at a gestational age of less than 37 weeks. The most significant risk associated with PPROM is:",
+        options: [
+            "a) Fetal macrosomia",
+            "b) Intrauterine infection (chorioamnionitis) and neonatal sepsis",
+            "c) Placental abruption",
+            "d) Maternal hypertension"
+        ],
+        answer: 1,
+        explanation: "Preterm premature rupture of membranes (PPROM) significantly increases the risk of ascending intrauterine infection, known as chorioamnionitis (infection of the chorion and amnion), which can progress to neonatal sepsis and even maternal sepsis. The risk of infection increases with the duration of membrane rupture. Management of PPROM involves close monitoring for signs of infection (maternal fever, uterine tenderness, fetal tachycardia, foul-smelling amniotic fluid), administration of corticosteroids for fetal lung maturity, and antibiotics to prolong latency and reduce the risk of infection (e.g., a combination of ampicillin and erythromycin or azithromycin). Option a (fetal macrosomia) is associated with maternal diabetes, not PPROM. Option c (placental abruption) is a separate complication. Option d (maternal hypertension) is a risk factor for pre-eclampsia, not directly related to PPROM."
+    },
+    {
+        question: "39. A pregnant woman at 10 weeks of gestation presents with nausea, vomiting, and abdominal pain. Ultrasound reveals a 'snowstorm' appearance (no identifiable fetus, multiple echogenic foci). Serum beta-hCG is > 200,000 IU/L. Which of the following is the most likely diagnosis?",
+        options: [
+            "a) Ectopic pregnancy",
+            "b) Complete hydatidiform mole",
+            "c) Partial mole",
+            "d) Missed abortion"
+        ],
+        answer: 1,
+        explanation: "The 'snowstorm' appearance on ultrasound, the absence of fetal parts, and a very elevated beta-hCG (often > 100,000 IU/L) are classic features of a complete hydatidiform mole. The term 'snowstorm' refers to the multiple cystic spaces (edematous villi) that appear as echogenic foci interspersed with anechoic spaces, resembling snow on an ultrasound screen. Additionally, the patient may have hyperemesis (excessive vomiting), and the uterus is usually larger than expected for dates. A partial mole (option c) can also present with cystic changes but usually contains some fetal tissue and has a lower beta-hCG level. Ectopic pregnancy (option a) does not produce a snowstorm appearance. Missed abortion (option d) is a non-viable pregnancy without molar changes."
+    },
+    {
+        question: "40. In the context of recurrent miscarriage (three or more consecutive spontaneous abortions), which of the following is a correct statement regarding the evaluation?",
+        options: [
+            "a) The evaluation should only be done after the patient has had one miscarriage",
+            "b) It should include screening for antiphospholipid syndrome (APS), uterine anomalies via saline infusion sonography or hysteroscopy, and parental karyotyping",
+            "c) The partner's semen analysis is not necessary",
+            "d) The patient should be advised to avoid all exercise"
+        ],
+        answer: 1,
+        explanation: "Recurrent miscarriage (RM) is defined as two or more (some definitions say three or more) consecutive pregnancy losses. A thorough evaluation is recommended after three consecutive losses, but often earlier if there are risk factors or advanced maternal age. The standard evaluation includes: 1) Antiphospholipid antibody testing (lupus anticoagulant, anticardiolipin, anti-beta2-glycoprotein I) – APS is the most treatable cause, 2) Assessment of uterine anatomy by saline infusion sonography (sonohysterography), hysteroscopy, or 3D ultrasound to detect anomalies (septate uterus, fibroids), 3) Parental karyotyping to detect balanced translocations, 4) Thyroid function and prolactin levels, and 5) Genetic testing of products of conception for aneuploidy. Option a is incorrect; one loss does not warrant a full workup. Option c is incorrect; male factor (sperm DNA fragmentation) can contribute to recurrent loss. Option d is incorrect; exercise is not contraindicated unless medically indicated."
+    }
+];
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid,
+                email: user.email,
+                score: score,
+                total: quizData.length,
+                percent: percent,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ========== INIT ==========
+    window.addEventListener('load', async () => {
+        applySavedLanguage();
+        const authorized = await checkAuthorization();
+        if (authorized) {
+            document.getElementById('auth-gate').style.display = 'none';
+        }
+    });
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</body>
+</html>
