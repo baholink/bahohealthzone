@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; transition: 0.3s; }
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; text-decoration: none; color: #1e293b; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+
+        /* Gate / Overlay */
+        .gate-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .gate-card {
+            background: white; border-radius: 30px; padding: 40px; max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .gate-icon { font-size: 3rem; margin-bottom: 15px; color: var(--primary); }
+
+        /* Floating language button */
+        .floating-lang {
+            position: fixed; bottom: 20px; right: 20px; width: 55px; height: 55px; border-radius: 50%; background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+            cursor: pointer; z-index: 200; border: 2px solid #e2e8f0; transition: 0.3s;
+        }
+        .floating-lang:hover { background: #f0f7ff; border-color: var(--primary); }
+        .lang-dropdown {
+            position: fixed; bottom: 85px; right: 20px; background: white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            padding: 10px; display: none; z-index: 200; flex-direction: column; gap: 5px;
+        }
+        .lang-dropdown button {
+            background: transparent; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px;
+        }
+        .lang-dropdown button:hover { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+    <!-- AUTHORIZATION GATE -->
+    <div id="auth-gate" class="gate-overlay">
+        <div class="gate-card">
+            <div class="gate-icon"><i class="fas fa-lock"></i></div>
+            <h5 id="gate-title">Access Restricted</h5>
+            <p id="gate-message">You must be an approved member with all requirements completed to take this quiz.</p>
+            <button class="btn btn-primary" id="gate-action-btn" onclick="handleGateAction()">Go to Home</button>
+        </div>
+    </div>
+
+    <div class="top-nav">
+    <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div id="google_translate_element" style="display: none;"></div>
+        <span id="translate-manual-trigger" style="font-size:0.8rem; color: var(--primary); cursor: pointer;" onclick="toggleLangMenu()">
+            🌐 <span id="current-lang-label">Language</span>
+        </span>
+    </div>
+
+    <div class="user-profile" id="user-header">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">
+                🎓 CLAIM CERTIFICATE
+            </button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+    <!-- Floating language selector -->
+    <div class="floating-lang" onclick="toggleLangMenu()">
+        <i class="fas fa-globe"></i>
+    </div>
+    <div class="lang-dropdown" id="langDropdown">
+        <button onclick="setAppLanguage('en')">🇬🇧 English</button>
+        <button onclick="setAppLanguage('fr')">🇫🇷 Français</button>
+        <button onclick="setAppLanguage('sw')">🇹🇿 Kiswahili</button>
+        <button onclick="setAppLanguage('rw')">🇷🇼 Kinyarwanda</button>
+    </div>
+
+<script>
+     const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    db.enablePersistence().catch(err => console.error("Offline Error", err));
+
+    const QUIZ_PROFILE_COLLECTION = "quiz-profile";
+
+    // ========== AUTH GATE: check quiz-profile for approval & requirementSubmitted ==========
+    async function checkAuthorization() {
+        const email = localStorage.getItem('userEmail');
+        if (!email) {
+            showGate("No account detected", "Please log in to continue.", "Go to Login", () => { window.location.href = 'quiz-reg.html'; });
+            return false;
+        }
+        try {
+            const docSnap = await db.collection(QUIZ_PROFILE_COLLECTION).doc(email).get();
+            if (!docSnap.exists) {
+                showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => { window.location.href = 'quiz-reg.html'; });
+                return false;
+            }
+            const profile = docSnap.data();
+            if (profile.status !== 'approved') {
+                showGate("Pending Approval", "Your account is awaiting Admin approval.", "Contact Admin on WhatsApp", () => { window.open('https://wa.me/250780382909', '_blank'); });
+                return false;
+            }
+            if (!profile.requirementSubmitted) {
+                showGate("Requirements Incomplete", "You must submit your medical background / requirements before taking the quiz.", "Submit Requirements", () => { window.location.href = 'requirements.html'; });
+                return false;
+            }
+            // All good
+            document.getElementById('auth-gate').style.display = 'none';
+            document.getElementById('display-name').textContent = profile.name || email;
+            return true;
+        } catch (e) {
+            console.error(e);
+            showGate("Error", "Could not verify your account. Please try again.", "Retry", () => location.reload());
+            return false;
+        }
+    }
+
+    function showGate(title, message, btnText, action) {
+        document.getElementById('gate-title').textContent = title;
+        document.getElementById('gate-message').textContent = message;
+        const btn = document.getElementById('gate-action-btn');
+        btn.textContent = btnText;
+        btn.onclick = action;
+        document.getElementById('auth-gate').style.display = 'flex';
+    }
+
+    window.handleGateAction = () => {}; // overridden by showGate
+
+    // ========== LANGUAGE HANDLING ==========
+    const supportedLangs = { en: "English", fr: "French", sw: "Swahili", rw: "Kinyarwanda" };
+
+    function setAppLanguage(langCode) {
+        if (!supportedLangs[langCode]) return;
+        // Set cookie for Google Translate
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${langCode}; domain=.${domain}; path=/; max-age=31536000`;
+        // Reload to apply translation
+        location.reload();
+    }
+
+    function applySavedLanguage() {
+        const savedLang = localStorage.getItem('appLanguage');
+        if (savedLang && supportedLangs[savedLang] && savedLang !== 'rw') { // default is Kinyarwanda
+            const currentCookie = document.cookie.split('; ').find(row => row.startsWith('googtrans='));
+            const expected = `/auto/${savedLang}`;
+            if (!currentCookie || !currentCookie.includes(expected)) {
+                setAppLanguage(savedLang); // will reload
+            }
+        }
+        // Update label
+        const saved = savedLang || 'rw';
+        document.getElementById('current-lang-label').textContent = supportedLangs[saved] || 'Language';
+    }
+
+    function toggleLangMenu() {
+        const dropdown = document.getElementById('langDropdown');
+        dropdown.style.display = dropdown.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    // Hide dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+        const btn = document.querySelector('.floating-lang');
+        const dropdown = document.getElementById('langDropdown');
+        if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.style.display = 'none';
+        }
+    });
+
+    // ========== GOOGLE TRANSLATE INIT ==========
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'auto',
+            includedLanguages: 'en,fr,sw,rw',
+            layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
+            autoDisplay: false,
+            multilanguagePage: true
+        }, 'google_translate_element');
+    }
+
+    // ========== QUIZ DATA (unchanged) ==========
+    
+  const quizData = [
+    {
+        question: "81. A 28-year-old primigravida delivers a healthy 3.8 kg baby vaginally. Within 15 minutes of delivery, she has a large gush of vaginal blood (approximately 800 mL). Her uterus is soft and boggy on palpation, and fundal massage produces more bleeding. What is the most likely cause of her postpartum hemorrhage, and what is the FIRST pharmacological agent to administer?",
+        options: [
+            "a) Retained placental tissue; administer misoprostol rectally",
+            "b) Uterine atony; administer oxytocin 10 IU IM/IV as the first-line uterotonic",
+            "c) Genital tract laceration; administer tranexamic acid",
+            "d) Uterine inversion; administer magnesium sulfate"
+        ],
+        answer: 1,
+        explanation: "The clinical picture – a large gush of blood, a soft and boggy uterus that does not contract firmly, and bleeding that responds temporarily to fundal massage – is classic for uterine atony, the most common cause of primary postpartum hemorrhage (PPH) (accounting for about 70-80% of cases). Uterine atony occurs when the myometrium fails to contract adequately after delivery, failing to compress the spiral arteries. Oxytocin (10 IU IM or slow IV) is the first-line uterotonic agent recommended by WHO and ACOG. It acts rapidly (within 2-3 minutes) to stimulate rhythmic uterine contractions. If oxytocin is ineffective, second-line agents include ergometrine (contraindicated in hypertension), carboprost (prostaglandin F2α), or misoprostol (rectal/sublingual). Option a (retained tissue) is another cause but would typically present with a uterus that is not well contracted and possible exploration revealing tissue fragments; it is not the first suspicion. Option c (laceration) would present with a well-contracted uterus but persistent bright red bleeding from the birth canal. Option d (uterine inversion) is rare and presents with a bulge in the vagina or a visible inverted uterus, shock, and severe pain, not a boggy uterus. The correct answer is b."
+    },
+    {
+        question: "82. A 32-year-old multiparous woman delivered her baby 2 hours ago. She has been bleeding continuously (500 mL so far) despite receiving oxytocin 10 IU IM, and her uterus is now well contracted. On perineal inspection, you notice a small, oozing laceration on the left vaginal wall that continues to bleed. What is the most appropriate NEXT step in management?",
+        options: [
+            "a) Administer a second dose of oxytocin 10 IU IV",
+            "b) Perform a bimanual compression of the uterus",
+            "c) Examine the genital tract systematically under good lighting and suture the laceration",
+            "d) Insert a Bakri balloon tamponade"
+        ],
+        answer: 2,
+        explanation: "This scenario describes a woman with a well-contracted uterus but persistent bleeding from a visible vaginal laceration. The '4 T's' of PPH are Tone (atony), Trauma (lacerations, episiotomy, uterine rupture), Tissue (retained products), and Thrombin (coagulopathy). Since the uterus is well contracted, the cause is not atony (tone is good). The bleeding is coming from a visible laceration, which falls under 'Trauma'. The appropriate next step is a careful, systematic inspection of the entire genital tract (including the cervix, vagina, and perineum) under good lighting and adequate analgesia/anesthesia, followed by surgical repair (suturing) of the laceration. Option a (second oxytocin) is not indicated because the uterus is already well contracted. Option b (bimanual compression) is used for atony, not for lacerations. Option d (Bakri balloon) is used for atony or lower uterine segment bleeding, not for a simple visible laceration. Therefore, option c is the correct management step."
+    },
+    {
+        question: "83. A patient has a primary postpartum hemorrhage that is refractory to oxytocin, ergometrine, and prostaglandins. The obstetric team decides to use a uterine balloon tamponade (e.g., Bakri balloon). What is the mechanism of action of the balloon tamponade in controlling PPH?",
+        options: [
+            "a) It exerts pressure on the placental bed to reduce bleeding by increasing intrauterine pressure above the systolic blood pressure",
+            "b) It delivers prostaglandins directly to the uterine cavity",
+            "c) It drains the blood and prevents clot formation",
+            "d) It stimulates uterine contractions by mechanical distension"
+        ],
+        answer: 0,
+        explanation: "Uterine balloon tamponade (e.g., Bakri balloon, Foley catheter balloon) is a life-saving device for the management of atonic PPH when medical therapy fails. The balloon is inserted into the uterine cavity and inflated with sterile saline (typically 250-500 mL). The mechanism of action is mechanical compression: the inflated balloon exerts pressure directly on the endometrial surface, particularly the placental bed, compressing the spiral arteries and reducing blood flow. The intrauterine pressure created exceeds the systolic blood pressure, effectively tamponading the bleeding vessels. It does NOT release prostaglandins (option b) – that is a separate therapy (e.g., carboprost). It does not drain blood or prevent clot formation (option c); in fact, it may prevent clots from escaping. It does not stimulate contractions (option d); it is a mechanical tamponade, not a uterotonic. The balloon is left in place for 12-24 hours and then gradually deflated. If bleeding persists, surgical interventions (e.g., compression sutures, uterine artery embolization, or hysterectomy) may be required."
+    },
+    {
+        question: "84. A woman has delivered her baby, and the placenta is not delivered after 30 minutes. The uterus is well contracted, and there is minimal bleeding. She has had one previous vaginal delivery. The umbilical cord is not lengthening. What is the most appropriate management at this point?",
+        options: [
+            "a) Administer oxytocin 10 IU and wait for 15 more minutes",
+            "b) Perform manual removal of the placenta under regional or general anesthesia",
+            "c) Apply controlled cord traction to deliver the placenta",
+            "d) Perform a curettage of the uterine cavity"
+        ],
+        answer: 1,
+        explanation: "Retained placenta is defined as the failure to deliver the placenta within 30 minutes of the birth of the baby, with a well-contracted uterus and minimal bleeding. In this scenario, the cord is not lengthening, and the uterus is contracted – this suggests a 'trapped' placenta (the placenta has separated but is trapped behind a closed cervix or due to uterine contractions) or a 'true' retained placenta (adherent). The WHO and RCOG guidelines recommend that if the placenta is not delivered within 30 minutes, manual removal of the placenta should be performed under appropriate anesthesia (regional or general) to reduce the risk of hemorrhage and infection. Option a (waiting with oxytocin) is not appropriate at 30 minutes; active management is indicated. Option c (controlled cord traction) is indicated only if the placenta has separated (signs of separation: cord lengthening, a gush of blood, the uterus becoming globular); if these signs are absent, CCT can cause uterine inversion. Option d (curettage) is performed if there are retained fragments after manual removal, but not as the first step. Manual removal involves inserting a sterile hand into the uterus, identifying the cleavage plane, and gently peeling the placenta off the uterine wall."
+    },
+    {
+        question: "85. Secondary postpartum hemorrhage (PPH) is defined as bleeding occurring from 24 hours up to 12 weeks after delivery. The most common cause of secondary PPH is:",
+        options: [
+            "a) Uterine atony",
+            "b) Retained products of conception (RPOC) with endometritis",
+            "c) Cervical laceration",
+            "d) Uterine rupture"
+        ],
+        answer: 1,
+        explanation: "Secondary postpartum hemorrhage is defined as excessive bleeding from the genital tract occurring between 24 hours and 12 weeks post-delivery. The most common cause is retained products of conception (RPOC), which are fragments of placental or fetal tissue left behind in the uterus after delivery. These retained fragments can cause subinvolution of the uterus, infection (endometritis), and abnormal bleeding, often presenting as intermittent or continuous heavy bleeding, passing clots, or foul-smelling lochia. Other causes include infection (endometritis), uterine artery pseudoaneurysm, and, rarely, choriocarcinoma. Option a (uterine atony) is the most common cause of primary PPH (within 24 hours), not secondary. Option c (cervical laceration) causes primary hemorrhage. Option d (uterine rupture) is an acute emergency during labor. The diagnosis of RPOC is made by ultrasound (showing an echogenic mass in the endometrial cavity) and management involves antibiotics and surgical evacuation (curettage or hysteroscopy)."
+    },
+    {
+        question: "86. A 30-year-old woman, 5 days postpartum, presents with a fever of 38.5°C, lower abdominal pain, and offensive lochia. On examination, her uterus is tender and bulky, and she has a foul-smelling vaginal discharge. What is the most likely diagnosis, and what is the most appropriate initial treatment?",
+        options: [
+            "a) Urinary tract infection; start oral nitrofurantoin",
+            "b) Endometritis (puerperal sepsis); start broad-spectrum intravenous antibiotics (e.g., ampicillin + gentamicin + metronidazole)",
+            "c) Mastitis; start oral flucloxacillin",
+            "d) Wound infection; start local wound care"
+        ],
+        answer: 1,
+        explanation: "This patient has the classic triad of postpartum endometritis (also called puerperal sepsis): fever, uterine tenderness, and foul-smelling lochia. Endometritis is an infection of the decidua and endometrial lining, usually polymicrobial (involving anaerobes, group B Streptococcus, E. coli, and other pathogens). It occurs more commonly after cesarean section, prolonged labor, or retained products. The standard initial treatment is broad-spectrum intravenous antibiotics to cover both aerobes and anaerobes, such as ampicillin + gentamicin + metronidazole (or clindamycin + gentamicin). If the patient improves, she can be switched to oral antibiotics. Option a (UTI) would present with dysuria, frequency, and suprapubic pain, not uterine tenderness and foul discharge. Option c (mastitis) presents with breast pain, erythema, and fever, not uterine tenderness. Option d (wound infection) is for a surgical site, not uterine infection. Early recognition and treatment of endometritis are crucial to prevent progression to sepsis."
+    },
+    {
+        question: "87. A breastfeeding mother at 3 weeks postpartum develops a fever (39°C), chills, malaise, and a painful, swollen, erythematous area on the upper outer quadrant of her right breast. She reports that her baby has been feeding poorly on that side. What is the most likely diagnosis and the most appropriate management?",
+        options: [
+            "a) Breast engorgement; apply cold compresses and restrict fluids",
+            "b) Galactocele; aspirate the cyst with a needle",
+            "c) Mastitis; continue breastfeeding (or express milk), start oral antibiotics (e.g., dicloxacillin or cephalexin), and use analgesics",
+            "d) Breast abscess; immediate incision and drainage"
+        ],
+        answer: 2,
+        explanation: "The clinical presentation – fever, erythema, pain, and induration in a lactating breast – is classic for acute mastitis, usually caused by Staphylococcus aureus (or occasionally Streptococcus). The infection often starts with cracked nipples or milk stasis, allowing bacteria to enter the breast tissue. Management involves: 1) Complete and frequent emptying of the affected breast (continue breastfeeding or pump) – this is crucial and not harmful to the baby; 2) Analgesics (e.g., ibuprofen, paracetamol) for pain and fever; 3) A 10-14 day course of oral antibiotics effective against penicillin-resistant S. aureus (e.g., dicloxacillin, flucloxacillin, or cephalexin; if MRSA is suspected, clindamycin or vancomycin). Option a (engorgement) typically presents with bilateral, diffuse, non-febrile breast fullness. Option b (galactocele) is a milk-filled cyst, usually painless unless infected. Option d (breast abscess) would present as a fluctuant, tender mass, often with persistent fever despite antibiotics; it requires ultrasound-guided aspiration or surgical drainage, but is not the first diagnosis. Therefore, option c is the correct management."
+    },
+    {
+        question: "88. A woman who had a cesarean section 2 days ago complains of dysuria, frequency, and suprapubic discomfort. She has a temperature of 37.8°C. A clean-catch urine sample shows leukocyte esterase positive and nitrite positive. What is the most appropriate next step in management?",
+        options: [
+            "a) Start empirical oral nitrofurantoin for 5-7 days, and send urine for culture and sensitivity",
+            "b) Start intravenous antibiotics and admit for observation",
+            "c) Encourage increased oral fluids and reassure her",
+            "d) Perform an ultrasound to rule out renal abscess"
+        ],
+        answer: 0,
+        explanation: "This patient has symptoms and signs suggestive of a urinary tract infection (UTI) – dysuria, frequency, suprapubic pain, and positive urinalysis (leukocyte esterase and nitrites). Postpartum UTI is common, especially after catheterization during labor or cesarean section. The appropriate management is to start empirical antibiotics (nitrofurantoin is commonly used for uncomplicated cystitis, but it is contraindicated near term and in G6PD deficiency; trimethoprim-sulfamethoxazole or fosfomycin are also options) while sending a urine specimen for culture and sensitivity to confirm the diagnosis and adjust therapy if needed. A 5-7 day course is usually sufficient. Option b (IV antibiotics and admission) is too aggressive for an uncomplicated cystitis without signs of pyelonephritis (e.g., fever > 38.5°C, flank pain, rigors). Option c (fluids and reassurance) is inappropriate; untreated UTI can ascend to the kidneys. Option d (ultrasound) is not indicated for uncomplicated cystitis. The correct answer is a."
+    },
+    {
+        question: "89. The APGAR score is a quick assessment of a newborn's condition at 1 and 5 minutes after birth. Which of the following components is NOT assessed in the APGAR score?",
+        options: [
+            "a) Heart rate",
+            "b) Respiratory effort",
+            "c) Reflex irritability (response to stimulation)",
+            "d) Blood pressure"
+        ],
+        answer: 3,
+        explanation: "The APGAR score, developed by Dr. Virginia Apgar in 1952, assesses five parameters: 1) Heart rate (0, 1, or 2 points), 2) Respiratory effort (0, 1, or 2), 3) Muscle tone (0, 1, or 2), 4) Reflex irritability (response to nasal suction or a gentle stimulus – 0, 1, or 2), and 5) Color (0, 1, or 2). The total score ranges from 0 to 10. The APGAR score is NOT a measure of blood pressure (option d), which is not routinely assessed in the immediate newborn assessment. The score is performed at 1 minute (to identify the need for immediate resuscitation) and 5 minutes (to assess response to resuscitation and predict neonatal outcome). A score of 7-10 is normal, 4-6 is moderately abnormal, and 0-3 indicates severe depression requiring full resuscitation. The mnemonic 'Appearance, Pulse, Grimace, Activity, Respiration' is often used to remember the components (though the order differs)."
+    },
+    {
+        question: "90. A term baby is born with poor tone, cyanosis, and a heart rate of 80 beats per minute. The initial steps of neonatal resuscitation (warming, drying, positioning, and stimulation) have been performed, but the baby remains with a heart rate < 100 bpm. What is the NEXT step in the neonatal resuscitation algorithm?",
+        options: [
+            "a) Start chest compressions immediately",
+            "b) Administer intravenous epinephrine",
+            "c) Initiate positive pressure ventilation (PPV) with a self-inflating bag and mask at 40-60 breaths per minute",
+            "d) Administer endotracheal intubation and give surfactant"
+        ],
+        answer: 2,
+        explanation: "The Neonatal Resuscitation Program (NRP) guidelines provide a systematic approach. After the initial steps (warming, drying, positioning the airway, suctioning if needed, and tactile stimulation), the baby's heart rate is assessed. If the heart rate is < 100 bpm, the next step is to start positive pressure ventilation (PPV) with a self-inflating bag and mask (or T-piece resuscitator) at a rate of 40-60 breaths per minute, using room air (21% O2) for term babies and 30% for preterm (or guided by pulse oximetry). The goal is to inflate the lungs and improve oxygenation and ventilation. Chest compressions (option a) are indicated only if the heart rate remains < 60 bpm despite 30 seconds of adequate PPV. Epinephrine (option b) is indicated only if the heart rate remains < 60 bpm despite 30 seconds of PPV and chest compressions (i.e., the third step). Intubation and surfactant (option d) are not the next step; they may be considered if PPV is ineffective (e.g., diaphragmatic hernia, surfactant deficiency in prematurity). Therefore, option c is the correct sequential step."
+    },
+    {
+        question: "91. You are assisting at the birth of a term infant. Immediately after delivery, the baby is not breathing, has a heart rate of 50 bpm, and is cyanotic. You have already given PPV for 30 seconds and chest compressions for another 30 seconds (a 3:1 ratio of compressions to ventilations). The heart rate remains 50 bpm. What is the next step in the NRP algorithm?",
+        options: [
+            "a) Increase the rate of chest compressions to 120 per minute",
+            "b) Administer intravenous (or intraosseous) epinephrine at a dose of 0.01-0.03 mg/kg (1:10,000 solution)",
+            "c) Administer naloxone to reverse possible opioid depression",
+            "d) Insert an orogastric tube to decompress the stomach"
+        ],
+        answer: 1,
+        explanation: "Following the NRP guidelines, if the heart rate remains < 60 bpm after 30 seconds of effective PPV and 30 seconds of coordinated chest compressions (the 3:1 compression-to-ventilation ratio, giving approximately 90 compressions and 30 breaths per minute), the next step is to administer epinephrine. The dose is 0.01-0.03 mg/kg (i.e., 0.1-0.3 mL/kg of the 1:10,000 solution) via the intravenous (IV) route (preferred) or intraosseous (IO) if IV access is not available. It can also be given via the endotracheal tube, but higher doses (0.05-0.1 mg/kg) are used for that route. Epinephrine is a potent vasoconstrictor and inotrope that increases coronary perfusion and improves cardiac output. Option a (increasing compression rate) is not recommended; the 3:1 ratio is standard. Option c (naloxone) is given for suspected opioid-induced respiratory depression, but only after ventilation is established; it is not a priority in this cardiac arrest scenario. Option d (orogastric tube) is used to decompress the stomach, which is important but not the immediate life-saving step when the heart rate remains critically low. Therefore, option b is the correct next step."
+    },
+    {
+        question: "92. A baby is delivered through meconium-stained amniotic fluid. The baby is vigorous (strong respiratory effort, heart rate > 100 bpm, and good muscle tone). What is the current recommendation for managing the airway in this scenario?",
+        options: [
+            "a) Perform routine intubation and suctioning of the trachea before stimulation",
+            "b) Do not perform routine intubation; proceed with the initial steps (warm, dry, stimulate) and begin PPV if indicated",
+            "c) Perform deep suctioning of the oropharynx and nasopharynx while the baby is still on the perineum (before delivery of the shoulders)",
+            "d) Immediately intubate and administer surfactant"
+        ],
+        answer: 1,
+        explanation: "The NRP guidelines (2020 update) have revised the management of meconium-stained amniotic fluid. Previously, routine intubation and tracheal suctioning were recommended. The current recommendation is that routine intubation should NOT be performed for the baby with meconium-stained fluid IF the baby is VIGOROUS (defined as strong respiratory effort, heart rate > 100 bpm, and good muscle tone). Instead, the initial steps of resuscitation (warming, drying, positioning, and stimulation) should be performed, and then PPV should be initiated if the baby becomes apneic or has a heart rate < 100 bpm. Option a (routine intubation) is no longer recommended for vigorous infants. Option c (intrapartum suctioning) has been shown to be ineffective and is no longer recommended. Option d (surfactant) is not indicated for meconium aspiration unless the baby develops respiratory distress syndrome, which is a separate diagnosis. The rationale is that there is no evidence that routine suctioning benefits vigorous infants and may cause harm (iatrogenic trauma). Therefore, option b is correct."
+    },
+    {
+        question: "93. A preterm infant born at 28 weeks of gestation is breathing spontaneously but has signs of respiratory distress (grunting, retractions, and oxygen desaturation). The neonatologist decides to administer surfactant. Through which route is surfactant typically administered?",
+        options: [
+            "a) Intramuscular injection",
+            "b) Intravenous infusion",
+            "c) Endotracheal tube (intratracheal instillation) followed by brief positive pressure ventilation",
+            "d) Subcutaneous injection"
+        ],
+        answer: 2,
+        explanation: "Surfactant is administered directly into the lungs via an endotracheal tube (intratracheal instillation). It is given as a liquid bolus (e.g., 100-200 mg/kg of poractant alfa) through a small catheter inserted into the ETT, often with the baby positioned in a specific way. After instillation, the baby is ventilated with a brief period of positive pressure ventilation (bag-mask or ventilator) to distribute the surfactant evenly in the lungs. This is done in the delivery room or in the neonatal intensive care unit (NICU) as part of the management of neonatal respiratory distress syndrome (RDS), which is common in preterm infants due to surfactant deficiency. Option a (IM) and b (IV) are incorrect; surfactant is not administered by these routes. Option d (subcutaneous) is also incorrect. Surfactant therapy has dramatically reduced mortality and complications from RDS in preterm infants."
+    },
+    {
+        question: "94. A newborn has a heart rate of 40 bpm and is not breathing despite 30 seconds of PPV. You have placed the baby on a radiant warmer, dried and stimulated the infant, and cleared the airway. What is the correct compression-to-ventilation ratio for a single rescuer performing neonatal CPR?",
+        options: [
+            "a) 1:1",
+            "b) 3:1",
+            "c) 15:2",
+            "d) 30:2"
+        ],
+        answer: 1,
+        explanation: "In neonatal resuscitation, the recommended compression-to-ventilation ratio for a single rescuer or for a two-rescuer team is 3:1. This is unique to neonatal resuscitation (unlike adults, where the ratio is 30:2 for one rescuer or 15:2 for two rescuers). The 3:1 ratio provides 90 compressions and 30 ventilations per minute (assuming 120 events per minute total). The rationale is that neonatal cardiac arrest is primarily of respiratory origin (asphyxia), and adequate ventilation is critical; thus, a higher proportion of ventilations is needed compared to adults (where the arrest is often cardiac in origin). Option a (1:1) is incorrect. Options c and d are the ratios for adult and pediatric resuscitation (not neonatal). The compressions should be delivered at a depth of about one-third of the anteroposterior diameter of the chest (approximately 4 cm), using the two-thumb technique with the hands encircling the chest, or the two-finger technique."
+    },
+    {
+        question: "95. A 6-hour-old baby develops progressive respiratory distress, grunting, and central cyanosis requiring supplemental oxygen. The mother had a history of gestational diabetes, and the baby was born at 37 weeks by cesarean section. The chest radiograph shows a 'ground-glass' appearance and air bronchograms. What is the most likely diagnosis and the appropriate initial therapy?",
+        options: [
+            "a) Transient tachypnea of the newborn; administer oxygen and CPAP",
+            "b) Neonatal respiratory distress syndrome (RDS); administer surfactant and respiratory support",
+            "c) Meconium aspiration syndrome; perform endotracheal suction and give antibiotics",
+            "d) Congenital diaphragmatic hernia; immediate surgical correction"
+        ],
+        answer: 1,
+        explanation: "The clinical presentation – respiratory distress in a preterm or late preterm infant (especially 37 weeks, which is early term) with a ground-glass appearance and air bronchograms on chest X-ray – is classic for neonatal respiratory distress syndrome (RDS), caused by surfactant deficiency. The mother with gestational diabetes is a risk factor for RDS (maternal hyperglycemia delays fetal lung maturation). The appropriate initial therapy includes respiratory support (CPAP or mechanical ventilation) and exogenous surfactant (intratracheal instillation). Option a (transient tachypnea of the newborn, TTN) typically presents with mild respiratory distress, a normal or hyperinflated X-ray with prominent perihilar markings, and resolves within 24-48 hours; it is more common after cesarean delivery (without labor) but the X-ray findings here suggest RDS. Option c (meconium aspiration) would have a history of meconium-stained fluid and X-ray findings of patchy opacities, hyperinflation, and possibly pneumothorax. Option d (diaphragmatic hernia) would show bowel loops in the chest on X-ray. Therefore, option b is correct."
+    },
+    {
+        question: "96. A newborn at 5 minutes of life is being assessed with the APGAR score. The baby's heart rate is 130 bpm, respiratory effort is good (crying), muscle tone is active, he has a strong cry (reflex irritability is good), but his extremities are cyanotic while his trunk is pink. What is the APGAR score at 5 minutes?",
+        options: [
+            "a) 7 (Heart rate 2, Respiratory 2, Muscle tone 2, Reflex 2, Color 1)",
+            "b) 8 (Heart rate 2, Respiratory 2, Muscle tone 2, Reflex 2, Color 0)",
+            "c) 9 (Heart rate 2, Respiratory 2, Muscle tone 2, Reflex 2, Color 1)",
+            "d) 10 (Heart rate 2, Respiratory 2, Muscle tone 2, Reflex 2, Color 2)"
+        ],
+        answer: 2,
+        explanation: "The APGAR score is calculated as follows: Heart rate: > 100 bpm = 2 points. Respiratory effort: good crying = 2 points. Muscle tone: active motion = 2 points. Reflex irritability: strong cry = 2 points. Color: The baby has pink trunk but cyanotic extremities = 1 point (this is the 'acrocyanosis' score). If the entire body were pink, it would be 2 points. Therefore, the total score = 2+2+2+2+1 = 9. Option a (7) would be if there were 1 point in color and something else missing. Option b (8) would be if color was 0 (completely blue/pale). Option d (10) would be if the extremities were also pink, which is not the case. An APGAR of 9 at 5 minutes is a normal, reassuring score indicating that the baby has responded well to the transition to extrauterine life. The color parameter is the last to improve, so 1 point for acrocyanosis is common and acceptable."
+    },
+    {
+        question: "97. A mother presents with a history of prolonged second stage, and after a difficult vacuum-assisted delivery, her baby is diagnosed with a caput succedaneum. What is the characteristic feature of caput succedaneum, and how does it differ from a cephalohematoma?",
+        options: [
+            "a) Caput is a subperiosteal collection of blood that does not cross suture lines; cephalohematoma is a diffuse edema that crosses sutures",
+            "b) Caput is a diffuse, boggy swelling of the scalp that crosses suture lines and resolves within 24-48 hours; cephalohematoma is a subperiosteal hemorrhage that does not cross suture lines and takes weeks to resolve",
+            "c) Both are the same condition with different names",
+            "d) Caput is caused by a skull fracture; cephalohematoma is not"
+        ],
+        answer: 1,
+        explanation: "Caput succedaneum is a diffuse, edematous swelling of the soft tissues of the scalp that occurs due to pressure from the presenting part against the cervix during labor. It can cross suture lines and is usually situated over the vertex. It resolves spontaneously within 24-48 hours and does not require specific treatment. Cephalohematoma, on the other hand, is a subperiosteal collection of blood (hemorrhage) that occurs due to rupture of blood vessels between the skull and the periosteum. It is limited by suture lines (because the periosteum is attached at the sutures), and it typically appears a few hours after birth, peaks in size over 1-2 days, and may take weeks to months to resolve as the blood is gradually reabsorbed. Option a is incorrect because it reverses the definitions. Option c is incorrect; they are distinct entities. Option d is incorrect; cephalohematoma can be associated with an underlying skull fracture (especially linear fracture) but is not caused by it; caput is not from a fracture. Both are common after a difficult delivery. Management is usually conservative, but large cephalohematomas may cause jaundice due to hemolysis and may require phototherapy."
+    },
+    {
+        question: "98. A baby born at 39 weeks is found to have Erb's palsy (brachial plexus injury) on the left side, with the arm held in the 'waiter's tip' position (internal rotation, adduction, elbow extension). This injury is most commonly associated with which obstetric complication?",
+        options: [
+            "a) Breech delivery",
+            "b) Shoulder dystocia",
+            "c) Macrosomia without dystocia",
+            "d) Prolonged labor"
+        ],
+        answer: 1,
+        explanation: "Erb's palsy is the most common brachial plexus injury, affecting the C5-C6 nerve roots. It results from excessive traction on the fetal head and neck during delivery, most frequently caused by shoulder dystocia – when the anterior shoulder becomes impacted behind the maternal pubic symphysis, and the clinician applies traction to the head to deliver it. The classic 'waiter's tip' position includes the arm adducted, internally rotated, extended at the elbow, pronated forearm, and flexed wrist (with fingers extended). Shoulder dystocia is the primary risk factor. Breech delivery (option a) is also a risk factor for brachial plexus injuries (especially involving the posterior arm), but shoulder dystocia is the most common cause in vertex presentations. Macrosomia (option c) increases the risk of shoulder dystocia, but the injury is caused by the dystocia itself, not by macrosomia alone. Prolonged labor (option d) is not directly causative. Most cases of Erb's palsy recover fully within a few months with physiotherapy, but a small percentage have permanent deficits."
+    },
+    {
+        question: "99. A mother who gave birth 1 hour ago is at risk for postpartum hemorrhage due to a history of uterine atony in a previous pregnancy. In addition to administering oxytocin after delivery, what other prophylactic measure should be taken to prevent PPH?",
+        options: [
+            "a) Administer tranexamic acid prophylactically before delivery",
+            "b) Insert a balloon catheter into the uterus immediately after delivery",
+            "c) Active management of the third stage, including controlled cord traction and uterine massage, along with the uterotonic agent",
+            "d) Administer ergometrine in addition to oxytocin for all patients with a history of atony"
+        ],
+        answer: 2,
+        explanation: "Active management of the third stage of labor (AMTSL) is the standard of care for ALL women, especially those at high risk (previous atony, multiple pregnancy, macrosomia, prolonged labor, etc.). The three components are: 1) A prophylactic uterotonic (oxytocin is first-line) within 1 minute of delivery, 2) Controlled cord traction to facilitate placental delivery, and 3) Uterine massage after placental delivery. This combination has been proven to reduce PPH by up to 60%. Option a (tranexamic acid) is an antifibrinolytic; the WHO recommends it for the treatment of PPH (not routine prophylaxis, though some high-risk settings may use it). Option b (balloon catheter) is a treatment for refractory atony, not a prophylactic measure in all high-risk cases. Option d (ergometrine) is a second-line uterotonic and is not routinely added to oxytocin in all high-risk patients due to side effects (hypertension). Therefore, the best prophylactic measure is the complete AMTSL protocol (option c)."
+    },
+    {
+        question: "100. A woman is 2 hours postpartum and has a persistent vaginal bleeding of 600 mL. Her uterus is firm and well contracted. On examination, you find a large, bleeding laceration extending through the vaginal fornix. Which of the following would be the most appropriate immediate intervention to manage this patient?",
+        options: [
+            "a) Administer oxytocin 40 IU in 500 mL of normal saline as an infusion",
+            "b) Perform bimanual compression of the uterus and apply a uterine balloon",
+            "c) Identify the full extent of the laceration, repair it surgically under adequate anesthesia, and check for any additional lacerations (including the cervix and upper vagina)",
+            "d) Administer carboprost intramuscularly"
+        ],
+        answer: 2,
+        explanation: "In this scenario, the uterus is firm and well contracted, indicating that uterine atony is NOT the cause of the bleeding. The bleeding is coming from a visible laceration (trauma). The management of genital tract lacerations involves: 1) A thorough examination of the entire genital tract (cervix, vagina, and perineum) under good lighting and anesthesia, 2) Identification of the source and extent of the laceration, 3) Surgical repair (suturing) of the laceration with absorbable sutures, 4) Checking for any associated hematomas or other injuries, 5) Ensuring that no other lacerations are missed (the cervix and upper vagina often have 'blind' lacerations). Option a (oxytocin) is for atony, not for lacerations. Option b (bimanual compression and balloon) is also for atony. Option d (carboprost) is for atony refractory to oxytocin. Therefore, option c is the correct management. This is a classic example of a 'trauma' cause of PPH, and surgical repair is the definitive treatment."
+    }
+];
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid,
+                email: user.email,
+                score: score,
+                total: quizData.length,
+                percent: percent,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ========== INIT ==========
+    window.addEventListener('load', async () => {
+        applySavedLanguage();
+        const authorized = await checkAuthorization();
+        if (authorized) {
+            document.getElementById('auth-gate').style.display = 'none';
+        }
+    });
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</body>
+</html>
