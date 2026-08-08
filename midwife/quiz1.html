@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; transition: 0.3s; }
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; text-decoration: none; color: #1e293b; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+
+        /* Gate / Overlay */
+        .gate-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .gate-card {
+            background: white; border-radius: 30px; padding: 40px; max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .gate-icon { font-size: 3rem; margin-bottom: 15px; color: var(--primary); }
+
+        /* Floating language button */
+        .floating-lang {
+            position: fixed; bottom: 20px; right: 20px; width: 55px; height: 55px; border-radius: 50%; background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+            cursor: pointer; z-index: 200; border: 2px solid #e2e8f0; transition: 0.3s;
+        }
+        .floating-lang:hover { background: #f0f7ff; border-color: var(--primary); }
+        .lang-dropdown {
+            position: fixed; bottom: 85px; right: 20px; background: white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            padding: 10px; display: none; z-index: 200; flex-direction: column; gap: 5px;
+        }
+        .lang-dropdown button {
+            background: transparent; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px;
+        }
+        .lang-dropdown button:hover { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+    <!-- AUTHORIZATION GATE -->
+    <div id="auth-gate" class="gate-overlay">
+        <div class="gate-card">
+            <div class="gate-icon"><i class="fas fa-lock"></i></div>
+            <h5 id="gate-title">Access Restricted</h5>
+            <p id="gate-message">You must be an approved member with all requirements completed to take this quiz.</p>
+            <button class="btn btn-primary" id="gate-action-btn" onclick="handleGateAction()">Go to Home</button>
+        </div>
+    </div>
+
+    <div class="top-nav">
+    <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div id="google_translate_element" style="display: none;"></div>
+        <span id="translate-manual-trigger" style="font-size:0.8rem; color: var(--primary); cursor: pointer;" onclick="toggleLangMenu()">
+            🌐 <span id="current-lang-label">Language</span>
+        </span>
+    </div>
+
+    <div class="user-profile" id="user-header">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">
+                🎓 CLAIM CERTIFICATE
+            </button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+    <!-- Floating language selector -->
+    <div class="floating-lang" onclick="toggleLangMenu()">
+        <i class="fas fa-globe"></i>
+    </div>
+    <div class="lang-dropdown" id="langDropdown">
+        <button onclick="setAppLanguage('en')">🇬🇧 English</button>
+        <button onclick="setAppLanguage('fr')">🇫🇷 Français</button>
+        <button onclick="setAppLanguage('sw')">🇹🇿 Kiswahili</button>
+        <button onclick="setAppLanguage('rw')">🇷🇼 Kinyarwanda</button>
+    </div>
+
+<script>
+     const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    db.enablePersistence().catch(err => console.error("Offline Error", err));
+
+    const QUIZ_PROFILE_COLLECTION = "quiz-profile";
+
+    // ========== AUTH GATE: check quiz-profile for approval & requirementSubmitted ==========
+    async function checkAuthorization() {
+        const email = localStorage.getItem('userEmail');
+        if (!email) {
+            showGate("No account detected", "Please log in to continue.", "Go to Login", () => { window.location.href = 'quiz-reg.html'; });
+            return false;
+        }
+        try {
+            const docSnap = await db.collection(QUIZ_PROFILE_COLLECTION).doc(email).get();
+            if (!docSnap.exists) {
+                showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => { window.location.href = 'quiz-reg.html'; });
+                return false;
+            }
+            const profile = docSnap.data();
+            if (profile.status !== 'approved') {
+                showGate("Pending Approval", "Your account is awaiting Admin approval.", "Contact Admin on WhatsApp", () => { window.open('https://wa.me/250780382909', '_blank'); });
+                return false;
+            }
+            if (!profile.requirementSubmitted) {
+                showGate("Requirements Incomplete", "You must submit your medical background / requirements before taking the quiz.", "Submit Requirements", () => { window.location.href = 'requirements.html'; });
+                return false;
+            }
+            // All good
+            document.getElementById('auth-gate').style.display = 'none';
+            document.getElementById('display-name').textContent = profile.name || email;
+            return true;
+        } catch (e) {
+            console.error(e);
+            showGate("Error", "Could not verify your account. Please try again.", "Retry", () => location.reload());
+            return false;
+        }
+    }
+
+    function showGate(title, message, btnText, action) {
+        document.getElementById('gate-title').textContent = title;
+        document.getElementById('gate-message').textContent = message;
+        const btn = document.getElementById('gate-action-btn');
+        btn.textContent = btnText;
+        btn.onclick = action;
+        document.getElementById('auth-gate').style.display = 'flex';
+    }
+
+    window.handleGateAction = () => {}; // overridden by showGate
+
+    // ========== LANGUAGE HANDLING ==========
+    const supportedLangs = { en: "English", fr: "French", sw: "Swahili", rw: "Kinyarwanda" };
+
+    function setAppLanguage(langCode) {
+        if (!supportedLangs[langCode]) return;
+        // Set cookie for Google Translate
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${langCode}; domain=.${domain}; path=/; max-age=31536000`;
+        // Reload to apply translation
+        location.reload();
+    }
+
+    function applySavedLanguage() {
+        const savedLang = localStorage.getItem('appLanguage');
+        if (savedLang && supportedLangs[savedLang] && savedLang !== 'rw') { // default is Kinyarwanda
+            const currentCookie = document.cookie.split('; ').find(row => row.startsWith('googtrans='));
+            const expected = `/auto/${savedLang}`;
+            if (!currentCookie || !currentCookie.includes(expected)) {
+                setAppLanguage(savedLang); // will reload
+            }
+        }
+        // Update label
+        const saved = savedLang || 'rw';
+        document.getElementById('current-lang-label').textContent = supportedLangs[saved] || 'Language';
+    }
+
+    function toggleLangMenu() {
+        const dropdown = document.getElementById('langDropdown');
+        dropdown.style.display = dropdown.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    // Hide dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+        const btn = document.querySelector('.floating-lang');
+        const dropdown = document.getElementById('langDropdown');
+        if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.style.display = 'none';
+        }
+    });
+
+    // ========== GOOGLE TRANSLATE INIT ==========
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'auto',
+            includedLanguages: 'en,fr,sw,rw',
+            layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
+            autoDisplay: false,
+            multilanguagePage: true
+        }, 'google_translate_element');
+    }
+
+    // ========== QUIZ DATA (unchanged) ==========
+    
+   
+        const quizData = [
+    {
+        question: "1. The uterus is a hollow, pear-shaped muscular organ. Its wall is composed of three layers. Which layer is shed during menstruation and is the site of implantation for the embryo?",
+        options: [
+            "a) Perimetrium",
+            "b) Myometrium",
+            "c) Endometrium (stratum functionalis)",
+            "d) Endocervical canal"
+        ],
+        answer: 2,
+        explanation: "The uterine wall consists of three layers: the outer serosal layer (perimetrium), the thick middle muscular layer (myometrium), and the inner mucosal lining (endometrium). The endometrium itself has two sub-layers: the basal layer (stratum basalis), which is permanent and regenerates, and the functional layer (stratum functionalis), which responds to cyclic hormonal changes (estrogen and progesterone). During each menstrual cycle, the functional layer proliferates, becomes secretory, and if implantation does not occur, it is sloughed off during menstruation. This functional layer is also the crucial site where the blastocyst implants and the placenta develops. The myometrium (option b) is responsible for powerful contractions during labor. The perimetrium (option a) is just a covering. The endocervical canal (option d) is part of the cervix, not the uterine body."
+    },
+    {
+        question: "2. The ovarian cycle is divided into the follicular phase, ovulation, and the luteal phase. Which hormone surge is directly responsible for triggering ovulation?",
+        options: [
+            "a) Follicle-Stimulating Hormone (FSH)",
+            "b) Luteinizing Hormone (LH)",
+            "c) Estrogen",
+            "d) Progesterone"
+        ],
+        answer: 1,
+        explanation: "Ovulation is triggered by a dramatic and abrupt surge of Luteinizing Hormone (LH) from the anterior pituitary gland. In the late follicular phase, rising estrogen levels (from the dominant follicle) exert a positive feedback effect on the hypothalamus-pituitary axis, causing a massive release of LH (and a smaller surge of FSH). This LH surge occurs approximately 36 hours before ovulation. It completes the maturation of the oocyte (resumption of meiosis), weakens the follicular wall through the action of proteolytic enzymes, and causes the follicle to rupture, releasing the secondary oocyte. FSH (option a) is crucial for initial follicular recruitment and growth but does not trigger ovulation. Estrogen (option c) primes the endometrium and provides the feedback for the LH surge, but it is the LH itself that is the direct trigger. Progesterone (option d) rises after ovulation during the luteal phase and maintains the endometrium."
+    },
+    {
+        question: "3. Following ovulation, the ruptured follicle transforms into the corpus luteum. What is the primary function of the corpus luteum during a normal menstrual cycle?",
+        options: [
+            "a) To produce FSH and LH",
+            "b) To secrete progesterone and estrogen to maintain the secretory endometrium",
+            "c) To nourish the oocyte before ovulation",
+            "d) To produce hCG and maintain pregnancy"
+        ],
+        answer: 1,
+        explanation: "After ovulation, the granulosa and theca cells of the ruptured follicle undergo luteinization under the influence of LH to form the corpus luteum (meaning 'yellow body'). The corpus luteum secretes large amounts of progesterone and moderate amounts of estrogen. Progesterone is essential for transforming the proliferative endometrium into a highly vascularized secretory endometrium, rich in glycogen and nutrients, which is receptive for implantation. It also inhibits uterine contractility. If fertilization and implantation do not occur, the corpus luteum degenerates into the corpus albicans after approximately 14 days, leading to a drop in progesterone and estrogen, triggering menstruation. Option a is incorrect because the corpus luteum does not produce gonadotropins (those come from the pituitary). Option c describes the role of the follicle itself. Option d is the role of the *corpus luteum of pregnancy*, which is rescued by hCG from the embryo, but that is not its function in a non-fertile cycle."
+    },
+    {
+        question: "4. Fertilization of the oocyte by the spermatozoon normally occurs in which specific anatomical site?",
+        options: [
+            "a) The uterine cavity",
+            "b) The cervix",
+            "c) The infundibulum (fimbriated end) of the fallopian tube",
+            "d) The ampulla of the fallopian tube"
+        ],
+        answer: 3,
+        explanation: "Fertilization almost always takes place in the ampulla, which is the widest and longest portion of the fallopian tube, located between the infundibulum (near the ovary) and the isthmus (closer to the uterus). The ampulla provides the optimal microenvironment for sperm capacitation, sperm-oocyte fusion, and the completion of oocyte meiosis. The oocyte is swept into the infundibulum by the fimbriae and propelled towards the ampulla. The sperm travel up through the uterus and into the tube. The uterine cavity (option a) is too far – the embryo would be at a later stage by then. The cervix (option b) is the site of sperm deposition and cervical mucus changes, not fertilization. The infundibulum (option c) is the funnel-shaped opening with fimbriae, but it's the ampulla just beyond it where the actual fusion occurs."
+    },
+    {
+        question: "5. After fertilization, the zygote undergoes cleavage and forms a blastocyst. Implantation into the endometrium typically occurs at what day post-ovulation?",
+        options: [
+            "a) Day 1-2",
+            "b) Day 3-4",
+            "c) Day 6-10",
+            "d) Day 14-16"
+        ],
+        answer: 2,
+        explanation: "Implantation of the blastocyst into the endometrium typically occurs between days 6 and 10 post-ovulation (or post-fertilization). The embryo reaches the uterine cavity around day 3-4 as a morula and then develops into a blastocyst. By day 5-6, the blastocyst 'hatches' from the zona pellucida. Between days 6-10, the trophoblast cells begin to invade the endometrial epithelium and stroma, a process facilitated by the secretory, progesterone-dominated endometrium (the 'window of implantation'). The syncytiotrophoblast erodes the endometrial tissue and establishes contact with the maternal blood vessels. Implantation is usually complete by day 10-12. Option a (day 1-2) is too early; the embryo is still in the tube. Option b (day 3-4) is when it reaches the uterus but hasn't hatched or implanted. Option d (day 14-16) corresponds to the missed period in a cycle, which is after implantation has already occurred and hCG is already being produced."
+    },
+    {
+        question: "6. Human Chorionic Gonadotropin (hCG) is a key hormone of early pregnancy. Which cell type is the primary source of hCG secretion?",
+        options: [
+            "a) Cytotrophoblast cells",
+            "b) Syncytiotrophoblast cells",
+            "c) Decidual cells",
+            "d) Yolk sac cells"
+        ],
+        answer: 1,
+        explanation: "Human Chorionic Gonadotropin (hCG) is produced almost exclusively by the syncytiotrophoblast cells of the developing placenta. These cells are a multinucleated, continuous outer layer of the trophoblast that invades the endometrial stroma and maternal blood vessels. hCG is a glycoprotein hormone similar to LH. Its primary role is to 'rescue' the corpus luteum by binding to LH/hCG receptors on the luteal cells, stimulating them to continue producing progesterone and estrogen past their normal 14-day lifespan. This sustains the endometrium until the placenta itself is capable of producing sufficient steroids (around 8-10 weeks of gestation). Detection of hCG in maternal urine or serum is the basis for all early pregnancy tests. The cytotrophoblast (option a) is the inner, mononuclear layer that gives rise to the syncytiotrophoblast but does not secrete hCG significantly. Decidual cells (option c) are the specialized endometrial stromal cells. The yolk sac (option d) provides nutrients and contributes to early hematopoiesis, but not hCG."
+    },
+    {
+        question: "7. The mature placenta has multiple essential functions. Which of the following is NOT a primary function of the placenta?",
+        options: [
+            "a) Gas exchange (O2 and CO2) between maternal and fetal blood",
+            "b) Nutritional and waste transfer",
+            "c) Production of maternal hormones such as cortisol and thyroxine",
+            "d) Production of hormones such as hCG, estrogen, and progesterone to maintain pregnancy"
+        ],
+        answer: 2,
+        explanation: "The placenta is a temporary organ with a wide range of functions: it facilitates gas exchange (oxygen from mother to fetus, carbon dioxide from fetus to mother), transfers nutrients (glucose, amino acids, fatty acids) and eliminates fetal waste products (urea, uric acid) via the maternal circulation. It acts as an endocrine organ, producing hCG (early pregnancy), human placental lactogen (hPL), estrogen, and progesterone (especially after the 8th week, when it takes over from the corpus luteum). However, the placenta does NOT produce the mother's thyroid hormones (thyroxine) or cortisol. While the mother's body does produce these hormones, the placenta does not synthesize them; rather, the placenta is involved in the metabolism of these hormones (e.g., it produces corticotropin-releasing hormone (CRH), which influences the fetal adrenal gland). Option c is therefore the correct answer because it is NOT a primary function. The placenta also acts as a barrier, but it is not impermeable."
+    },
+    {
+        question: "8. The fetal circulatory system has several unique shunts that bypass the non-functional fetal lungs and liver. Which structure connects the umbilical vein to the inferior vena cava, bypassing the liver?",
+        options: [
+            "a) Ductus arteriosus",
+            "b) Foramen ovale",
+            "c) Ductus venosus",
+            "d) Umbilical arteries"
+        ],
+        answer: 2,
+        explanation: "The ductus venosus is a vascular shunt present during fetal life that allows the majority (approximately 50%) of the highly oxygenated blood coming from the placenta via the umbilical vein to bypass the liver and flow directly into the inferior vena cava. This is crucial because the liver has high resistance and the fetus needs oxygenated blood to reach the heart and brain quickly. The ductus arteriosus (option a) connects the pulmonary artery to the descending aorta, bypassing the lungs. The foramen ovale (option b) is an opening between the right and left atria that allows blood to bypass the pulmonary circulation. The umbilical arteries (option d) carry deoxygenated blood from the fetus back to the placenta. After birth, the ductus venosus closes and becomes the ligamentum venosum; the ductus arteriosus becomes the ligamentum arteriosum; and the foramen ovale closes and becomes the fossa ovalis."
+    },
+    {
+        question: "9. Fetal hemoglobin (HbF) differs from adult hemoglobin (HbA). The key clinical significance of HbF is that it:",
+        options: [
+            "a) Has a higher affinity for oxygen, allowing the fetus to extract oxygen from maternal blood at lower partial pressures",
+            "b) Has a lower affinity for oxygen, promoting oxygen delivery to fetal tissues",
+            "c) Transports carbon dioxide more efficiently",
+            "d) Contains four alpha chains and no beta chains"
+        ],
+        answer: 0,
+        explanation: "Fetal hemoglobin (HbF) is composed of two alpha and two gamma globin chains, whereas adult hemoglobin (HbA) has two alpha and two beta chains. The gamma chains confer a higher affinity for oxygen compared to HbA (the oxygen dissociation curve is shifted to the left). This is physiologically essential because the fetus must extract oxygen from the maternal blood across the placenta, where the partial pressure of oxygen (PO2) is relatively low (around 30-40 mmHg). The higher affinity of HbF allows it to bind oxygen effectively even at this lower PO2, ensuring adequate oxygenation of fetal tissues. Option b is incorrect because lower affinity would mean less oxygen binding at the placenta. Option c (CO2 transport) is not the primary advantage of HbF. Option d is incorrect because HbF has 2 alpha and 2 gamma chains, not 4 alpha."
+    },
+    {
+        question: "10. During pregnancy, the maternal cardiovascular system undergoes profound physiological adaptations. Which of the following changes is typical?",
+        options: [
+            "a) Decreased cardiac output",
+            "b) Increased systemic vascular resistance (SVR)",
+            "c) Decreased blood pressure (systolic and diastolic) due to peripheral vasodilation",
+            "d) Decrease in plasma volume"
+        ],
+        answer: 2,
+        explanation: "During normal pregnancy, there is a significant increase in plasma volume (by about 40-50%) due to aldosterone-mediated sodium retention and a reduced osmotic threshold. There is also a rise in cardiac output (by 30-50%) starting in the first trimester. However, despite increased blood volume, the systemic vascular resistance (SVR) drops significantly due to the vasodilatory effects of progesterone, prostaglandins, and relaxin. This peripheral vasodilation leads to a decrease in both systolic and diastolic blood pressure, with the diastolic pressure reaching its nadir (lowest point) in the second trimester. Option a is incorrect (cardiac output increases). Option b is incorrect (SVR decreases). Option d is incorrect (plasma volume increases). These adaptations are crucial to meet the increased metabolic demands of the mother and fetus, and to ensure adequate placental perfusion."
+    },
+    {
+        question: "11. Respiratory changes in pregnancy are driven mainly by progesterone. Which of the following is a hallmark finding?",
+        options: [
+            "a) Decreased tidal volume",
+            "b) Increased residual volume",
+            "c) Increased minute ventilation (tidal volume × respiratory rate)",
+            "d) Decreased oxygen consumption (VO2)"
+        ],
+        answer: 2,
+        explanation: "Progesterone acts as a respiratory stimulant, increasing the sensitivity of the respiratory center to CO2. This results in an increase in tidal volume (the volume of air moved per breath) by about 40%, while the respiratory rate remains largely unchanged. Consequently, the minute ventilation (tidal volume × respiratory rate) increases significantly (by about 40-50%). This leads to a state of mild hyperventilation, with a decrease in arterial PCO2 from ~40 mmHg to ~30-32 mmHg. Residual volume (option b) actually decreases because the enlarging uterus elevates the diaphragm. Option a is incorrect (tidal volume increases). Option d is incorrect (oxygen consumption increases significantly due to the metabolic demands of the fetus, placenta, and enlarged uterus). These respiratory changes ensure that there is sufficient oxygen delivery to the fetus."
+    },
+    {
+        question: "12. Renal and urinary system adaptations in pregnancy include an increased glomerular filtration rate (GFR). Which clinical consequence is common?",
+        options: [
+            "a) Increased serum creatinine levels",
+            "b) Decreased renal plasma flow",
+            "c) Glycosuria (presence of glucose in urine) without hyperglycemia",
+            "d) Reduced urine output"
+        ],
+        answer: 2,
+        explanation: "During pregnancy, the GFR increases by about 40-50% due to increased renal blood flow and vasodilation. This leads to a decreased reabsorption capacity for glucose in the proximal tubules, which is often exceeded, resulting in glycosuria (glucose in the urine). This is a physiological finding in pregnancy and is not necessarily indicative of diabetes mellitus, provided fasting blood glucose levels are normal. Conversely, serum creatinine and urea levels decrease because of the increased GFR (option a is incorrect). Renal plasma flow increases, not decreases (option b is incorrect). Urine output generally increases or stays the same, not decreases (option d is incorrect). This enhanced renal function helps eliminate fetal metabolic waste products."
+    },
+    {
+        question: "13. Gastrointestinal motility is commonly altered in pregnancy, leading to symptoms such as heartburn and constipation. This is primarily attributed to:",
+        options: [
+            "a) Increased estrogen levels causing gastric hyperacidity",
+            "b) Progesterone-induced smooth muscle relaxation and decreased gastrointestinal motility",
+            "c) Increased pressure from the gravid uterus on the stomach, only in the third trimester",
+            "d) Decreased production of gastric acid"
+        ],
+        answer: 1,
+        explanation: "Progesterone, which is elevated throughout pregnancy, has a generalized smooth muscle relaxant effect, including on the gastrointestinal tract. This leads to decreased gastrointestinal motility, slowed gastric emptying, and relaxation of the cardiac sphincter (lower esophageal sphincter). This relaxation causes acid reflux (heartburn), particularly in the second and third trimesters. The slow transit time also increases water absorption from the colon, leading to constipation. While the enlarged uterus can mechanically displace the stomach (option c), this is not the primary hormonal cause. Estrogen (option a) does not primarily cause hyperacidity. Option d is incorrect as gastric acid production is generally not decreased. Management includes frequent small meals, lifestyle modifications, and antacids safe for pregnancy."
+    },
+    {
+        question: "14. Musculoskeletal changes during pregnancy, such as an increased lumbar lordosis and a waddling gait, are primarily due to:",
+        options: [
+            "a) Increased calcium deposition in the pelvic bones",
+            "b) Relaxation of the pelvic ligaments and a forward shift of the center of gravity",
+            "c) Compression of the sciatic nerve by the enlarging uterus",
+            "d) Decreased joint mobility"
+        ],
+        answer: 1,
+        explanation: "During pregnancy, the hormone relaxin, along with estrogen and progesterone, causes relaxation and softening of the pelvic ligaments, particularly at the pubic symphysis and sacroiliac joints. This increases pelvic mobility to facilitate childbirth. Additionally, as the uterus grows, the woman's center of gravity shifts forward. To compensate for this forward shift and maintain balance, she arches her lower back (increased lumbar lordosis), which can cause lower back pain. This combination also leads to a characteristic waddling gait. Option a is incorrect because bone density is generally protected and calcium is mobilized. Option c (sciatic compression) can occur but is a specific nerve condition, not the primary cause of postural changes. Option d is incorrect because joint mobility actually increases, not decreases."
+    },
+    {
+        question: "15. Common skin changes observed during pregnancy include hyperpigmentation, striae gravidarum, and vascular changes. Which of the following is a specific sign of hyperpigmentation, typically appearing as a dark line extending from the umbilicus to the pubic symphysis?",
+        options: [
+            "a) Chloasma (melasma)",
+            "b) Linea nigra",
+            "c) Palmar erythema",
+            "d) Spider angiomas"
+        ],
+        answer: 1,
+        explanation: "Linea nigra is a dark, pigmented line that typically appears on the midline of the abdomen, extending from the umbilicus down to the pubic symphysis, and sometimes up to the xiphoid process. It is caused by increased melanocyte-stimulating hormone (MSH) levels during pregnancy, leading to increased melanin deposition. It usually fades after delivery. Chloasma (option a), also known as 'mask of pregnancy', is irregular brown patches on the face (cheeks, forehead). Palmar erythema (option c) and spider angiomas (option d) are vascular changes caused by increased estrogen and hyperdynamic circulation, presenting as reddened palms and small, red, branching blood vessels on the skin, respectively."
+    },
+    {
+        question: "16. Folic acid (vitamin B9) supplementation before and during early pregnancy is crucial primarily to prevent:",
+        options: [
+            "a) Iron-deficiency anemia",
+            "b) Maternal gestational diabetes",
+            "c) Neural tube defects (NTDs) such as spina bifida and anencephaly",
+            "d) Pre-eclampsia"
+        ],
+        answer: 2,
+        explanation: "Folic acid is essential for the synthesis of nucleotides (DNA and RNA) and is critical for the rapid cell division and growth that occurs during early embryogenesis. The neural tube, which develops into the brain and spinal cord, closes approximately 28 days after conception, often before a woman even knows she is pregnant. Adequate folic acid supplementation (400-800 mcg daily, with higher doses for high-risk women) significantly reduces the risk of neural tube defects, including spina bifida and anencephaly. Option a (anemia) is managed with iron supplementation, not folic acid (though folic acid is needed for red blood cell formation). Option b (GDM) is a metabolic condition with a different pathogenesis. Option d (pre-eclampsia) is a vascular condition where low-dose aspirin is used as prevention, not folic acid."
+    },
+    {
+        question: "17. According to standard antenatal care guidelines (e.g., WHO, ACOG), what is the recommended schedule for routine prenatal visits in a normal, uncomplicated pregnancy?",
+        options: [
+            "a) Every 2 weeks until 36 weeks, then weekly",
+            "b) Monthly visits until 28 weeks, every 2 weeks until 36 weeks, then weekly",
+            "c) Monthly visits throughout the entire pregnancy",
+            "d) Weekly visits from the first trimester onward"
+        ],
+        answer: 1,
+        explanation: "The standard schedule for antenatal visits in a low-risk pregnancy is typically as follows: visits every 4 weeks (monthly) up to 28 weeks of gestation; then every 2 weeks (biweekly) from 28 weeks to 36 weeks; and then every week from 36 weeks until delivery. This schedule allows for appropriate monitoring of maternal weight, blood pressure, fetal growth, and fetal heart rate, and provides opportunities for health education and screening tests. Option a is incorrect because the schedule is monthly in the first and second trimesters. Option c is incorrect as it does not increase the frequency in the third trimester when risks are higher. Option d is unnecessary and unrealistic for routine, low-risk pregnancies."
+    },
+    {
+        question: "18. The estimated date of delivery (EDD) or due date is most commonly calculated using Naegele's rule. What is the correct formula for Naegele's rule?",
+        options: [
+            "a) LMP (Last Menstrual Period) + 7 days - 3 months",
+            "b) LMP + 9 months + 7 days",
+            "c) LMP - 7 days + 3 months",
+            "d) LMP + 14 days + 9 months"
+        ],
+        answer: 0,
+        explanation: "Naegele's rule is the standard method for estimating the expected date of delivery (EDD) in a woman with a regular 28-day menstrual cycle. The formula is: EDD = (LMP) + 7 days - 3 months (or alternatively, LMP + 9 months + 7 days). For example, if the LMP is January 1st, 2026, then: January 1 + 7 days = January 8; then minus 3 months = October 8, 2026. It is important to note that this rule assumes ovulation occurs on day 14 of the cycle. It is less accurate in women with irregular cycles. Option a is correct. Option b is incorrect (it would add a month). Option c is the inverse. Option d adds 14 days incorrectly. Ultrasound in the first trimester (crown-rump length) is more accurate for dating pregnancies."
+    },
+    {
+        question: "19. 'Quickening' is a term used to describe which maternal sensation during pregnancy?",
+        options: [
+            "a) Braxton Hicks contractions",
+            "b) The first feeling of fetal movements by the mother",
+            "c) Nausea and vomiting (morning sickness)",
+            "d) Round ligament pain"
+        ],
+        answer: 1,
+        explanation: "Quickening refers to the first time the mother perceives fetal movements. In a primigravida (first pregnancy), this typically occurs around 18 to 20 weeks of gestation. In a multigravida (woman who has had previous pregnancies), it can be felt earlier, around 16 to 18 weeks, because the mother recognizes the sensation. The movements initially feel like a gentle fluttering, 'butterflies,' or gas bubbles. This is a crucial milestone in pregnancy, indicating fetal well-being. Braxton Hicks contractions (option a) are painless, irregular uterine contractions that occur later in pregnancy. Nausea (option c) is a first-trimester symptom. Round ligament pain (option d) is a sharp pain in the lower abdomen or groin caused by stretching of the round ligament."
+    },
+    {
+        question: "20. During the first trimester, which of the following screening tests combines maternal serum markers (PAPP-A and free β-hCG) with a nuchal translucency (NT) ultrasound measurement to assess the risk of chromosomal anomalies?",
+        options: [
+            "a) The Quadruple (Quad) screen",
+            "b) The Non-Invasive Prenatal Test (NIPT) using cell-free fetal DNA",
+            "c) The Combined First-Trimester Screening (FTS)",
+            "d) The Oral Glucose Tolerance Test (OGTT)"
+        ],
+        answer: 2,
+        explanation: "The Combined First-Trimester Screening (FTS) is a non-invasive screening test performed between 11 weeks and 13 weeks + 6 days of gestation. It combines two elements: (1) maternal blood test measuring Pregnancy-Associated Plasma Protein-A (PAPP-A) and free beta-human chorionic gonadotropin (β-hCG), and (2) a high-resolution ultrasound measurement of nuchal translucency (NT) – the fluid-filled space at the back of the fetal neck. This combination yields a risk estimate for trisomy 21 (Down syndrome), trisomy 18, and trisomy 13. The Quad screen (option a) is a second-trimester test (15-20 weeks) measuring four markers (AFP, hCG, uE3, inhibin A). NIPT (option b) is a more advanced cell-free DNA test from maternal blood, often used as a secondary screening or for high-risk groups. OGTT (option d) screens for gestational diabetes, usually at 24-28 weeks."
+    }
+];
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid,
+                email: user.email,
+                score: score,
+                total: quizData.length,
+                percent: percent,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ========== INIT ==========
+    window.addEventListener('load', async () => {
+        applySavedLanguage();
+        const authorized = await checkAuthorization();
+        if (authorized) {
+            document.getElementById('auth-gate').style.display = 'none';
+        }
+    });
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</body>
+</html>
