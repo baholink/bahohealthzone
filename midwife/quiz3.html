@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; transition: 0.3s; }
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; text-decoration: none; color: #1e293b; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+
+        /* Gate / Overlay */
+        .gate-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .gate-card {
+            background: white; border-radius: 30px; padding: 40px; max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .gate-icon { font-size: 3rem; margin-bottom: 15px; color: var(--primary); }
+
+        /* Floating language button */
+        .floating-lang {
+            position: fixed; bottom: 20px; right: 20px; width: 55px; height: 55px; border-radius: 50%; background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+            cursor: pointer; z-index: 200; border: 2px solid #e2e8f0; transition: 0.3s;
+        }
+        .floating-lang:hover { background: #f0f7ff; border-color: var(--primary); }
+        .lang-dropdown {
+            position: fixed; bottom: 85px; right: 20px; background: white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            padding: 10px; display: none; z-index: 200; flex-direction: column; gap: 5px;
+        }
+        .lang-dropdown button {
+            background: transparent; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px;
+        }
+        .lang-dropdown button:hover { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+    <!-- AUTHORIZATION GATE -->
+    <div id="auth-gate" class="gate-overlay">
+        <div class="gate-card">
+            <div class="gate-icon"><i class="fas fa-lock"></i></div>
+            <h5 id="gate-title">Access Restricted</h5>
+            <p id="gate-message">You must be an approved member with all requirements completed to take this quiz.</p>
+            <button class="btn btn-primary" id="gate-action-btn" onclick="handleGateAction()">Go to Home</button>
+        </div>
+    </div>
+
+    <div class="top-nav">
+    <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div id="google_translate_element" style="display: none;"></div>
+        <span id="translate-manual-trigger" style="font-size:0.8rem; color: var(--primary); cursor: pointer;" onclick="toggleLangMenu()">
+            🌐 <span id="current-lang-label">Language</span>
+        </span>
+    </div>
+
+    <div class="user-profile" id="user-header">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">
+                🎓 CLAIM CERTIFICATE
+            </button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+    <!-- Floating language selector -->
+    <div class="floating-lang" onclick="toggleLangMenu()">
+        <i class="fas fa-globe"></i>
+    </div>
+    <div class="lang-dropdown" id="langDropdown">
+        <button onclick="setAppLanguage('en')">🇬🇧 English</button>
+        <button onclick="setAppLanguage('fr')">🇫🇷 Français</button>
+        <button onclick="setAppLanguage('sw')">🇹🇿 Kiswahili</button>
+        <button onclick="setAppLanguage('rw')">🇷🇼 Kinyarwanda</button>
+    </div>
+
+<script>
+     const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    db.enablePersistence().catch(err => console.error("Offline Error", err));
+
+    const QUIZ_PROFILE_COLLECTION = "quiz-profile";
+
+    // ========== AUTH GATE: check quiz-profile for approval & requirementSubmitted ==========
+    async function checkAuthorization() {
+        const email = localStorage.getItem('userEmail');
+        if (!email) {
+            showGate("No account detected", "Please log in to continue.", "Go to Login", () => { window.location.href = 'quiz-reg.html'; });
+            return false;
+        }
+        try {
+            const docSnap = await db.collection(QUIZ_PROFILE_COLLECTION).doc(email).get();
+            if (!docSnap.exists) {
+                showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => { window.location.href = 'quiz-reg.html'; });
+                return false;
+            }
+            const profile = docSnap.data();
+            if (profile.status !== 'approved') {
+                showGate("Pending Approval", "Your account is awaiting Admin approval.", "Contact Admin on WhatsApp", () => { window.open('https://wa.me/250780382909', '_blank'); });
+                return false;
+            }
+            if (!profile.requirementSubmitted) {
+                showGate("Requirements Incomplete", "You must submit your medical background / requirements before taking the quiz.", "Submit Requirements", () => { window.location.href = 'requirements.html'; });
+                return false;
+            }
+            // All good
+            document.getElementById('auth-gate').style.display = 'none';
+            document.getElementById('display-name').textContent = profile.name || email;
+            return true;
+        } catch (e) {
+            console.error(e);
+            showGate("Error", "Could not verify your account. Please try again.", "Retry", () => location.reload());
+            return false;
+        }
+    }
+
+    function showGate(title, message, btnText, action) {
+        document.getElementById('gate-title').textContent = title;
+        document.getElementById('gate-message').textContent = message;
+        const btn = document.getElementById('gate-action-btn');
+        btn.textContent = btnText;
+        btn.onclick = action;
+        document.getElementById('auth-gate').style.display = 'flex';
+    }
+
+    window.handleGateAction = () => {}; // overridden by showGate
+
+    // ========== LANGUAGE HANDLING ==========
+    const supportedLangs = { en: "English", fr: "French", sw: "Swahili", rw: "Kinyarwanda" };
+
+    function setAppLanguage(langCode) {
+        if (!supportedLangs[langCode]) return;
+        // Set cookie for Google Translate
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${langCode}; domain=.${domain}; path=/; max-age=31536000`;
+        // Reload to apply translation
+        location.reload();
+    }
+
+    function applySavedLanguage() {
+        const savedLang = localStorage.getItem('appLanguage');
+        if (savedLang && supportedLangs[savedLang] && savedLang !== 'rw') { // default is Kinyarwanda
+            const currentCookie = document.cookie.split('; ').find(row => row.startsWith('googtrans='));
+            const expected = `/auto/${savedLang}`;
+            if (!currentCookie || !currentCookie.includes(expected)) {
+                setAppLanguage(savedLang); // will reload
+            }
+        }
+        // Update label
+        const saved = savedLang || 'rw';
+        document.getElementById('current-lang-label').textContent = supportedLangs[saved] || 'Language';
+    }
+
+    function toggleLangMenu() {
+        const dropdown = document.getElementById('langDropdown');
+        dropdown.style.display = dropdown.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    // Hide dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+        const btn = document.querySelector('.floating-lang');
+        const dropdown = document.getElementById('langDropdown');
+        if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.style.display = 'none';
+        }
+    });
+
+    // ========== GOOGLE TRANSLATE INIT ==========
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'auto',
+            includedLanguages: 'en,fr,sw,rw',
+            layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
+            autoDisplay: false,
+            multilanguagePage: true
+        }, 'google_translate_element');
+    }
+
+    // ========== QUIZ DATA (unchanged) ==========
+    
+   
+        const quizData = [
+    {
+        question: "41. Antepartum hemorrhage (APH) is defined as bleeding from the genital tract after 24 weeks of gestation and before delivery. Which of the following is the most common cause of APH globally?",
+        options: [
+            "a) Placenta previa",
+            "b) Placental abruption",
+            "c) Vasa previa",
+            "d) Uterine rupture"
+        ],
+        answer: 0,
+        explanation: "Placenta previa is the most common cause of antepartum hemorrhage, accounting for approximately 30-40% of cases. It is characterized by painless, bright red vaginal bleeding in the second or third trimester due to the placenta partially or completely covering the internal cervical os. The bleeding results from the separation of the placenta from the lower uterine segment as the cervix begins to efface and dilate. Placental abruption (option b) is the second most common cause and presents with painful bleeding and uterine tenderness. Vasa previa (option c) is a rare but serious condition where fetal vessels run over the cervical os, often presenting with fetal bradycardia and bleeding after rupture of membranes. Uterine rupture (option d) is a catastrophic obstetric emergency, usually occurring during labor, especially in women with a previous cesarean section scar."
+    },
+    {
+        question: "42. A pregnant woman at 34 weeks gestation presents with painless, bright red vaginal bleeding. On abdominal examination, the uterus is soft and non-tender, and fetal heart rate is reassuring. The cervix is not visualized, and a digital vaginal examination is NOT performed. What is the most appropriate next step in management?",
+        options: [
+            "a) Perform a sterile speculum examination and a digital vaginal examination to assess cervical dilation",
+            "b) Admit to hospital, perform a transabdominal and/or transvaginal ultrasound to confirm placental location, and prepare for possible delivery",
+            "c) Send the patient home with pelvic rest and a follow-up appointment in 1 week",
+            "d) Start induction of labor immediately"
+        ],
+        answer: 1,
+        explanation: "In a patient with painless third-trimester bleeding, placenta previa must be suspected until proven otherwise. A digital vaginal examination is strictly contraindicated because it can disrupt the placenta, precipitate massive hemorrhage, and endanger the mother and fetus. The appropriate management is hospital admission, assessment of maternal hemodynamic stability, and immediate ultrasound (transabdominal, followed by transvaginal if necessary with caution) to determine placental location. If placenta previa is confirmed, the patient requires close monitoring, corticosteroids for fetal lung maturity (if < 37 weeks), and a planned cesarean delivery. Option a (digital examination) is dangerous. Option c (sending home) is inappropriate for acute bleeding. Option d (induction) is not indicated without confirmation and stabilization."
+    },
+    {
+        question: "43. Vasa previa is a rare but life-threatening cause of antepartum hemorrhage. It occurs when fetal blood vessels traverse the fetal membranes over the internal cervical os. Which of the following is a classic clinical presentation of vasa previa?",
+        options: [
+            "a) Painful vaginal bleeding with a hypertonic uterus",
+            "b) Painless vaginal bleeding, fetal bradycardia, and high perinatal mortality if not detected antenatally",
+            "c) Vaginal bleeding with hypotension and a positive 'D-dimer' test",
+            "d) Persistent nausea and vomiting in the third trimester"
+        ],
+        answer: 1,
+        explanation: "Vasa previa is a condition where unprotected fetal vessels run across the cervical os, below the presenting part. These vessels are vulnerable to rupture when the membranes rupture, leading to fetal hemorrhage. The classic presentation is painless vaginal bleeding (bright red) associated with fetal bradycardia (because the fetus is losing blood) and, if severe, fetal demise. Because the blood loss is fetal, the mother may not show signs of hypovolemia initially. Perinatal mortality is extremely high (50-90%) if vasa previa is not diagnosed antenatally. Antenatal diagnosis by ultrasound (color Doppler) allows for planned cesarean delivery before membrane rupture, reducing mortality to near zero. Option a describes placental abruption (painful, tense uterus). Option c describes thromboembolic events. Option d describes hyperemesis gravidarum."
+    },
+    {
+        question: "44. A patient at 36 weeks gestation presents with sudden onset of severe abdominal pain, vaginal bleeding (dark red), and a uterus that is described as 'woody' or 'board-like' on palpation. The fetus shows signs of distress. Which of the following is the most likely diagnosis and its immediate complication?",
+        options: [
+            "a) Placenta previa; immediate cesarean section",
+            "b) Placental abruption; risk of disseminated intravascular coagulation (DIC) and maternal shock",
+            "c) Uterine rupture; requires emergency laparotomy",
+            "d) Preterm labor; tocolysis and corticosteroid administration"
+        ],
+        answer: 1,
+        explanation: "This is a classic presentation of placental abruption (abruptio placentae), characterized by painful vaginal bleeding (dark red) and a tense, tender uterus that often feels 'woody' or 'board-like' due to concealed hemorrhage and uterine hypertonicity. It is a severe obstetric emergency. The immediate complications include maternal hypovolemic shock from hemorrhage, disseminated intravascular coagulation (DIC) due to the release of thromboplastin from the damaged decidua, and fetal distress or demise due to hypoxia and reduced placental perfusion. Management includes maternal stabilization (IV fluids, blood products), immediate delivery (usually cesarean if fetal distress or maternal instability), and correction of coagulopathy. Option a (placenta previa) is painless. Option c (uterine rupture) usually occurs in labor with a scarred uterus. Option d (preterm labor) does not cause a woody uterus."
+    },
+    {
+        question: "45. Hyperemesis gravidarum (HG) is a severe form of nausea and vomiting in pregnancy that leads to dehydration, electrolyte imbalances, and weight loss. Which of the following is a major complication of untreated hyperemesis gravidarum that requires prompt correction?",
+        options: [
+            "a) Wernicke's encephalopathy (due to thiamine deficiency)",
+            "b) Gestational diabetes",
+            "c) Polyhydramnios",
+            "d) Pre-eclampsia"
+        ],
+        answer: 0,
+        explanation: "Wernicke's encephalopathy is a serious neurological complication of prolonged, untreated vomiting in hyperemesis gravidarum. It is caused by thiamine (vitamin B1) deficiency, which impairs glucose metabolism in the brain. Clinical features include the classic triad of ophthalmoplegia, ataxia, and confusion (though all three are not always present). It is a medical emergency that can be prevented by administering thiamine (e.g., 100 mg IV or IM) before giving dextrose (glucose), as glucose can precipitate Wernicke's encephalopathy in thiamine-deficient patients. Other metabolic complications include hypokalemia, hyponatremia, and metabolic alkalosis. Option b (GDM) is unrelated. Option c (polyhydramnios) is associated with poorly controlled diabetes or fetal anomalies. Option d (pre-eclampsia) is a hypertensive disorder of pregnancy."
+    },
+    {
+        question: "46. A woman with severe hyperemesis gravidarum is admitted for intravenous fluids and antiemetics. In addition to rehydration and electrolyte correction, which vitamin supplementation is crucial before administering dextrose-containing fluids to prevent a specific neurological complication?",
+        options: [
+            "a) Vitamin C",
+            "b) Vitamin D",
+            "c) Thiamine (Vitamin B1)",
+            "d) Folic acid"
+        ],
+        answer: 2,
+        explanation: "Thiamine (Vitamin B1) is essential for carbohydrate metabolism. In hyperemesis gravidarum, prolonged vomiting depletes thiamine stores. If dextrose (glucose) is administered without prior thiamine supplementation, it can precipitate Wernicke's encephalopathy by increasing glucose metabolism and exhausting the remaining thiamine reserves, leading to neuronal damage. The recommended practice is to administer thiamine (e.g., 100 mg IV or IM) before or simultaneously with IV dextrose-containing fluids. Option a (Vitamin C) is an antioxidant but not specific to this complication. Option b (Vitamin D) is important for calcium metabolism. Option d (Folic acid) is for neural tube defect prevention. Prevention of Wernicke's is a critical aspect of HG management."
+    },
+    {
+        question: "47. Gestational Diabetes Mellitus (GDM) is defined as glucose intolerance that is first recognized during pregnancy. Which of the following patients has the highest risk of developing GDM?",
+        options: [
+            "a) A primigravida with a body mass index (BMI) of 22 kg/m²",
+            "b) A 22-year-old woman with a family history of hypertension",
+            "c) A 35-year-old woman with a BMI of 34 kg/m² and a previous history of GDM",
+            "d) A 28-year-old woman with no prior pregnancies"
+        ],
+        answer: 2,
+        explanation: "The most significant risk factors for Gestational Diabetes Mellitus include: advanced maternal age (≥ 35 years), obesity (BMI ≥ 30 kg/m²), a personal history of GDM in a previous pregnancy (increases recurrence risk to 30-60%), a first-degree relative with diabetes (especially type 2), and a history of macrosomia (birth weight > 4 kg). Option c combines multiple high-risk factors: advanced age (35), obesity (BMI 34), and prior GDM – making this patient at the highest risk. Option a (normal BMI, primigravida) is low risk. Option b (hypertension is not a direct risk factor for GDM, though it's a risk for pre-eclampsia). Option d (young age, no prior GDM) is lower risk. Universal screening for GDM is recommended between 24 and 28 weeks of gestation, but high-risk women may be screened earlier."
+    },
+    {
+        question: "48. The current standard screening approach for GDM in many countries (e.g., WHO and some European guidelines) involves a one-step 75-gram oral glucose tolerance test (OGTT) at 24-28 weeks. What are the diagnostic thresholds for GDM using the WHO criteria?",
+        options: [
+            "a) Fasting ≥ 5.1 mmol/L, 1-hour ≥ 8.5 mmol/L, 2-hour ≥ 11.1 mmol/L",
+            "b) Fasting ≥ 5.1 mmol/L, 1-hour ≥ 10.0 mmol/L, 2-hour ≥ 8.5 mmol/L",
+            "c) Fasting ≥ 6.1 mmol/L, 2-hour ≥ 7.8 mmol/L",
+            "d) Fasting ≥ 7.0 mmol/L, 2-hour ≥ 11.1 mmol/L"
+        ],
+        answer: 1,
+        explanation: "The World Health Organization (WHO) and the International Association of Diabetes and Pregnancy Study Groups (IADPSG) recommend a one-step 75-gram OGTT for the diagnosis of GDM. A diagnosis is made if any one of the following plasma glucose thresholds is met or exceeded: Fasting ≥ 5.1 mmol/L (92 mg/dL), 1-hour ≥ 10.0 mmol/L (180 mg/dL), or 2-hour ≥ 8.5 mmol/L (153 mg/dL). Option a has incorrect values (2-hour is too high, 11.1 is the threshold for overt diabetes, not GDM). Option c corresponds to older Carpenter-Coustan criteria for a 100-gram test. Option d corresponds to thresholds for overt diabetes (type 2) in a non-pregnant individual. GDM management includes medical nutrition therapy, glucose monitoring, and insulin if glycemia targets are not achieved."
+    },
+    {
+        question: "49. Maternal hyperglycemia in gestational diabetes exposes the fetus to excess glucose. Which of the following is the most common fetal complication associated with poorly controlled GDM?",
+        options: [
+            "a) Fetal growth restriction (IUGR)",
+            "b) Fetal macrosomia (birth weight > 4 kg) with an increased risk of shoulder dystocia and birth trauma",
+            "c) Neural tube defects",
+            "d) Oligohydramnios"
+        ],
+        answer: 1,
+        explanation: "Fetal macrosomia (excessive birth weight, typically defined as > 4,000 g or > 4,500 g, or > 90th percentile) is the most common fetal complication of poorly controlled GDM. The mechanism is fetal hyperinsulinemia: maternal glucose crosses the placenta, stimulating fetal pancreatic beta-cells to produce insulin. Insulin acts as a fetal growth hormone, leading to increased adipose tissue deposition and somatic overgrowth, particularly in the shoulders and trunk. This asymmetrical overgrowth predisposes to shoulder dystocia (difficulty delivering the shoulders after the head) and birth trauma (e.g., brachial plexus injury, clavicular fracture). Macrosomic infants are also at risk for neonatal hypoglycemia, respiratory distress syndrome, and polycythemia. Option a (IUGR) is more common in pre-eclampsia. Option c (NTDs) is associated with folic acid deficiency. Option d (oligohydramnios) is associated with placental insufficiency, not GDM."
+    },
+    {
+        question: "50. A woman with GDM is started on insulin therapy because her fasting blood glucose levels remain elevated despite dietary modifications. What is the most important metabolic consequence for the neonate after birth?",
+        options: [
+            "a) Hyperglycemia",
+            "b) Hypoglycemia",
+            "c) Hypercalcemia",
+            "d) Respiratory alkalosis"
+        ],
+        answer: 1,
+        explanation: "Neonatal hypoglycemia is the most significant and common immediate complication in infants born to mothers with GDM, especially if maternal glycemic control is poor. During pregnancy, the fetus compensates for maternal hyperglycemia by producing high levels of insulin. After delivery, the maternal glucose supply is abruptly cut off, but the infant's pancreas continues to overproduce insulin, leading to a rapid drop in blood glucose. This is why the baby's blood glucose must be monitored within the first 24-48 hours of life, and early feeding (breast milk or formula) is encouraged to prevent hypoglycemia. Severe hypoglycemia can lead to seizures and neurological damage. Option a (hyperglycemia) is the maternal problem, not the neonatal. Option c (hypocalcemia) can occur in other settings (e.g., prematurity). Option d is not typical."
+    },
+    {
+        question: "51. Pre-eclampsia is a multisystem hypertensive disorder of pregnancy. According to the ACOG 2020 guidelines, the diagnosis requires new-onset hypertension (≥ 140/90 mmHg) after 20 weeks of gestation and:",
+        options: [
+            "a) Proteinuria ≥ 300 mg/24 hours or protein/creatinine ratio ≥ 0.3, OR in the absence of proteinuria, evidence of end-organ dysfunction (thrombocytopenia, renal insufficiency, impaired liver function, pulmonary edema, or cerebral/visual symptoms)",
+            "b) Gestational diabetes mellitus",
+            "c) Oligohydramnios",
+            "d) Fetal macrosomia"
+        ],
+        answer: 0,
+        explanation: "The diagnosis of pre-eclampsia is based on new-onset hypertension (systolic ≥ 140 mmHg or diastolic ≥ 90 mmHg on two occasions at least 4 hours apart) after 20 weeks of gestation, in a previously normotensive woman, AND the presence of proteinuria (≥ 300 mg/24 hours, or a protein/creatinine ratio ≥ 0.3, or ≥ 1+ on dipstick) OR, in the absence of proteinuria, new-onset end-organ dysfunction. End-organ dysfunction includes: renal insufficiency (creatinine ≥ 1.1 mg/dL or doubling), hepatic involvement (elevated transaminases), hematological involvement (thrombocytopenia < 100,000), neurological symptoms (headache, visual disturbances), or pulmonary edema. Option a accurately reflects this. Option b (GDM) is a separate condition. Option c (oligohydramnios) can occur with placental insufficiency but is not a diagnostic criterion. Option d (macrosomia) is associated with GDM, not pre-eclampsia."
+    },
+    {
+        question: "52. Severe features of pre-eclampsia indicate imminent danger and the need for urgent delivery. Which of the following is NOT considered a severe feature of pre-eclampsia?",
+        options: [
+            "a) Systolic blood pressure ≥ 160 mmHg or diastolic ≥ 110 mmHg",
+            "b) Platelet count < 150,000/µL",
+            "c) Elevated liver enzymes (transaminases twice the upper limit of normal) with epigastric pain",
+            "d) Pulmonary edema"
+        ],
+        answer: 1,
+        explanation: "The severe features of pre-eclampsia include: 1) Severe hypertension (systolic ≥ 160 mmHg or diastolic ≥ 110 mmHg), 2) Thrombocytopenia (platelet count < 100,000/µL, not 150,000 – note: 150,000 is the lower limit of normal in some labs, but the diagnostic threshold is < 100,000), 3) Hepatic dysfunction (transaminases > 2x upper limit of normal with epigastric or right upper quadrant pain), 4) Renal insufficiency (creatinine > 1.1 mg/dL or doubling), 5) Pulmonary edema, 6) Neurological symptoms (severe headache, visual disturbances, altered mental status). Option b states < 150,000/µL, which is not the severe feature threshold (the threshold is < 100,000/µL). A platelet count between 100,000 and 150,000 may be a warning sign but is not classified as a severe feature until it drops below 100,000. Therefore, option b is the correct answer because it is NOT considered a severe feature as stated. The presence of any severe feature indicates the need for immediate delivery, regardless of gestational age, after maternal stabilization."
+    },
+    {
+        question: "53. HELLP syndrome is a severe variant of pre-eclampsia. The acronym HELLP stands for:",
+        options: [
+            "a) Hypertension, Edema, Low Platelets, Proteinuria",
+            "b) Hemolysis, Elevated Liver enzymes, Low Platelets",
+            "c) Hepatic Encephalopathy, Low Lactate, Peripheral edema",
+            "d) Hematuria, Elevated Lipase, Low Perfusion"
+        ],
+        answer: 1,
+        explanation: "HELLP syndrome is a life-threatening complication of pregnancy, usually considered a severe form of pre-eclampsia, but it can occur without overt hypertension or proteinuria. The acronym stands for: Hemolysis (evidenced by schistocytes on blood smear, elevated LDH, and low haptoglobin), Elevated Liver enzymes (AST/ALT > 2x upper normal, often with right upper quadrant pain), and Low Platelets (< 100,000/µL). It is a microangiopathic hemolytic process. Patients can present with epigastric pain, nausea, vomiting, and malaise. Option a describes classic pre-eclampsia (with proteinuria and edema, but edema is no longer a required criterion). Option c and d are incorrect. HELLP syndrome can rapidly progress to DIC, acute renal failure, and hepatic rupture, requiring expedited delivery and multidisciplinary management."
+    },
+    {
+        question: "54. Eclampsia is defined as the occurrence of generalized tonic-clonic seizures in a woman with pre-eclampsia, in the absence of other neurological causes. What is the first-line management for a seizure in a patient with eclampsia?",
+        options: [
+            "a) Intravenous diazepam",
+            "b) Intravenous magnesium sulfate (loading dose followed by maintenance infusion)",
+            "c) Intravenous phenytoin",
+            "d) Intravenous lorazepam"
+        ],
+        answer: 1,
+        explanation: "Magnesium sulfate is the first-line and most effective anticonvulsant for the prevention and management of eclamptic seizures. The standard regimen is a loading dose of 4-6 grams of MgSO4 administered intravenously over 15-20 minutes, followed by a maintenance infusion of 1-2 grams per hour. It acts by blocking NMDA receptors, reducing neuronal excitability, and preventing seizures. The landmark Magpie Trial confirmed its superiority over diazepam and phenytoin. Option a (diazepam) and option d (lorazepam) are benzodiazepines that can be used as second-line if MgSO4 fails or if a seizure occurs despite MgSO4, but they are not first-line. Option c (phenytoin) has been shown to be less effective than MgSO4. During a seizure, maternal and fetal monitoring, airway management, and supportive care are also essential. After the seizure is controlled, urgent delivery is indicated once the mother is stabilized."
+    },
+    {
+        question: "55. Magnesium sulfate (MgSO4) is widely used to prevent seizures in women with severe pre-eclampsia and eclampsia. It is also used for fetal neuroprotection in preterm labor. Which clinical sign is the most important to monitor for MgSO4 toxicity?",
+        options: [
+            "a) Tachycardia",
+            "b) Hypertension",
+            "c) Loss of deep tendon reflexes (DTRs)",
+            "d) Tremors"
+        ],
+        answer: 2,
+        explanation: "The most sensitive and earliest clinical sign of magnesium toxicity is the loss of deep tendon reflexes (DTRs), particularly the patellar reflex. This occurs at serum magnesium levels of approximately 7-10 mmol/L. As the level rises, patients develop nausea, flushing, weakness, and somnolence. At levels of 10-12 mmol/L, respiratory depression and paralysis can occur. At levels > 12-15 mmol/L, cardiac arrest (due to cardiac conduction block) can occur. Therefore, DTRs must be checked frequently (every 1-2 hours) in patients receiving MgSO4. Other parameters to monitor include respiratory rate (should be ≥ 12 breaths/min) and urine output (should be ≥ 30 mL/hour). Option a (tachycardia) is not a feature of MgSO4 toxicity (it may cause bradycardia in severe cases). Option b (hypertension) is not associated; it may cause mild hypotension. Option d (tremors) is not the classic finding."
+    },
+    {
+        question: "56. If a patient on magnesium sulfate develops signs of severe toxicity (e.g., absent DTRs, respiratory depression), what is the immediate antidote and its mechanism of action?",
+        options: [
+            "a) Naloxone; reverses opioid toxicity",
+            "b) Calcium gluconate; antagonizes the effects of magnesium on neuromuscular transmission",
+            "c) Sodium bicarbonate; corrects metabolic acidosis",
+            "d) Flumazenil; reverses benzodiazepine toxicity"
+        ],
+        answer: 1,
+        explanation: "Calcium gluconate (1-2 grams IV over 5-10 minutes) is the specific antidote for magnesium sulfate toxicity. It is a calcium salt that directly antagonizes the effects of magnesium at the neuromuscular junction, reversing the blockade and restoring neuromuscular transmission. It should be readily available at the bedside of any patient receiving MgSO4. Option a (naloxone) reverses opioid overdose. Option c (sodium bicarbonate) treats metabolic acidosis. Option d (flumazenil) reverses benzodiazepine overdose. If magnesium toxicity is suspected (loss of DTRs or respiratory depression), the MgSO4 infusion should be immediately stopped, and calcium gluconate should be administered. The patient may also require ventilatory support."
+    },
+    {
+        question: "57. Low-dose aspirin is recommended for the prevention of pre-eclampsia in high-risk women. According to current guidelines, aspirin should be started at what gestational age and at what dose?",
+        options: [
+            "a) 8-12 weeks, 81 mg daily",
+            "b) 12-16 weeks, 100-150 mg daily (or 81 mg in the US)",
+            "c) 20-24 weeks, 162 mg twice daily",
+            "d) 30-34 weeks, 75 mg daily"
+        ],
+        answer: 1,
+        explanation: "Low-dose aspirin (81 mg daily in the US, or 100-150 mg daily in other countries such as Europe) is recommended for the prevention of pre-eclampsia in women at high risk. High-risk factors include prior pre-eclampsia, chronic hypertension, chronic kidney disease, autoimmune disease (SLE, APS), or multiple pregnancy. The recommended starting time is between 12 and 16 weeks of gestation (ideally before 16 weeks). It should be continued daily until delivery or until 36 weeks. The mechanism involves inhibition of cyclooxygenase-1 (COX-1), reducing thromboxane A2 production (a vasoconstrictor) while preserving prostacyclin (a vasodilator), thereby improving the balance of placental vasoregulation. Option a (8-12 weeks) is too early; there is less evidence for benefit. Option c (20-24 weeks) is too late; the preventive effect is maximal when started early. Option d (30-34 weeks) is far too late."
+    },
+    {
+        question: "58. Acute fatty liver of pregnancy (AFLP) is a rare but life-threatening condition that can mimic HELLP syndrome. Which of the following laboratory findings is more characteristic of AFLP than HELLP syndrome?",
+        options: [
+            "a) Marked thrombocytopenia (< 50,000/µL)",
+            "b) Hypoglycemia and a prolonged prothrombin time (PT)/INR with elevated ammonia",
+            "c) Elevated lactate dehydrogenase (LDH)",
+            "d) Proteinuria"
+        ],
+        answer: 1,
+        explanation: "Acute fatty liver of pregnancy (AFLP) is a rare, potentially fatal disorder of the third trimester characterized by microvesicular fatty infiltration of the hepatocytes, often associated with mitochondrial dysfunction (fetal LCHAD deficiency). It presents with nausea, vomiting, abdominal pain, jaundice, and encephalopathy. Laboratory findings typically include: hypoglycemia (due to impaired gluconeogenesis), severe coagulopathy (prolonged PT/INR, PTT) due to impaired hepatic synthesis of clotting factors, elevated ammonia, elevated bilirubin, and mild-to-moderate leukocytosis. Option a (marked thrombocytopenia < 50,000) is more common in severe HELLP (though AFLP can also cause thrombocytopenia, it is usually not as profound as in HELLP). Option c (elevated LDH) is common in both, but is a hallmark of HELLP (hemolysis). Option d (proteinuria) is common in pre-eclampsia/HELLP but less consistent in AFLP. AFLP is a medical emergency requiring immediate delivery and intensive maternal support."
+    },
+    {
+        question: "59. In patients with pre-eclampsia, antepartum fetal surveillance is essential to detect fetal compromise. Which of the following is the most common and reliable method for fetal surveillance in pre-eclamptic pregnancies?",
+        options: [
+            "a) Fetal kick counts (daily maternal perception of fetal movements)",
+            "b) Biophysical profile (BPP) and umbilical artery Doppler velocimetry",
+            "c) Non-stress test (NST) alone",
+            "d) Amniocentesis for fetal lung maturity"
+        ],
+        answer: 1,
+        explanation: "The biophysical profile (BPP) and umbilical artery Doppler are the cornerstone of fetal surveillance in pre-eclampsia. The BPP is a composite score (8-10/10) that evaluates five parameters: fetal breathing movements, fetal movements, fetal tone, amniotic fluid volume, and the non-stress test (NST). It provides information on acute fetal well-being. Umbilical artery Doppler assesses the resistance in the placental circulation; an elevated S/D ratio, absent, or reversed end-diastolic flow indicates worsening placental insufficiency and fetal compromise, and is a strong predictor of adverse perinatal outcome. This combination is more sensitive than NST alone (option c). Fetal kick counts (option a) are a simple screening tool but less reliable in high-risk pregnancies. Amniocentesis for lung maturity (option d) is rarely performed now, as management decisions in pre-eclampsia are based on gestational age and maternal/fetal status, not solely on lung maturity."
+    },
+    {
+        question: "60. The definitive treatment for severe pre-eclampsia, HELLP syndrome, and eclampsia is:",
+        options: [
+            "a) Bed rest and antihypertensive therapy only",
+            "b) Administration of corticosteroids",
+            "c) Delivery of the fetus and placenta",
+            "d) Plasma exchange"
+        ],
+        answer: 2,
+        explanation: "Delivery of the fetus and placenta is the only definitive cure for pre-eclampsia and its variants (including HELLP syndrome and eclampsia). The disease originates from the placenta, and once the placenta is removed, the pathophysiological process ceases and the mother recovers (though recovery may take days to weeks). However, the timing of delivery is a delicate balance between maternal safety and fetal maturity. In cases of severe pre-eclampsia, HELLP, or eclampsia, delivery is indicated regardless of gestational age, after maternal stabilization with magnesium sulfate, antihypertensives, and corticosteroids (for fetal lung maturity if < 34 weeks). Option a (bed rest) is only supportive, not curative. Option b (corticosteroids) are used to improve platelet count in HELLP and for fetal lung maturity, but they do not cure the disease. Option d (plasma exchange) may be used in severe cases of TTP/HUS, not as standard for pre-eclampsia."
+    }
+];
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid,
+                email: user.email,
+                score: score,
+                total: quizData.length,
+                percent: percent,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ========== INIT ==========
+    window.addEventListener('load', async () => {
+        applySavedLanguage();
+        const authorized = await checkAuthorization();
+        if (authorized) {
+            document.getElementById('auth-gate').style.display = 'none';
+        }
+    });
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</body>
+</html>
