@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; transition: 0.3s; }
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; text-decoration: none; color: #1e293b; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+
+        /* Gate / Overlay */
+        .gate-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .gate-card {
+            background: white; border-radius: 30px; padding: 40px; max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .gate-icon { font-size: 3rem; margin-bottom: 15px; color: var(--primary); }
+
+        /* Floating language button */
+        .floating-lang {
+            position: fixed; bottom: 20px; right: 20px; width: 55px; height: 55px; border-radius: 50%; background: white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+            cursor: pointer; z-index: 200; border: 2px solid #e2e8f0; transition: 0.3s;
+        }
+        .floating-lang:hover { background: #f0f7ff; border-color: var(--primary); }
+        .lang-dropdown {
+            position: fixed; bottom: 85px; right: 20px; background: white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            padding: 10px; display: none; z-index: 200; flex-direction: column; gap: 5px;
+        }
+        .lang-dropdown button {
+            background: transparent; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px;
+        }
+        .lang-dropdown button:hover { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+    <!-- AUTHORIZATION GATE -->
+    <div id="auth-gate" class="gate-overlay">
+        <div class="gate-card">
+            <div class="gate-icon"><i class="fas fa-lock"></i></div>
+            <h5 id="gate-title">Access Restricted</h5>
+            <p id="gate-message">You must be an approved member with all requirements completed to take this quiz.</p>
+            <button class="btn btn-primary" id="gate-action-btn" onclick="handleGateAction()">Go to Home</button>
+        </div>
+    </div>
+
+    <div class="top-nav">
+    <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div id="google_translate_element" style="display: none;"></div>
+        <span id="translate-manual-trigger" style="font-size:0.8rem; color: var(--primary); cursor: pointer;" onclick="toggleLangMenu()">
+            🌐 <span id="current-lang-label">Language</span>
+        </span>
+    </div>
+
+    <div class="user-profile" id="user-header">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">
+                🎓 CLAIM CERTIFICATE
+            </button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+    <!-- Floating language selector -->
+    <div class="floating-lang" onclick="toggleLangMenu()">
+        <i class="fas fa-globe"></i>
+    </div>
+    <div class="lang-dropdown" id="langDropdown">
+        <button onclick="setAppLanguage('en')">🇬🇧 English</button>
+        <button onclick="setAppLanguage('fr')">🇫🇷 Français</button>
+        <button onclick="setAppLanguage('sw')">🇹🇿 Kiswahili</button>
+        <button onclick="setAppLanguage('rw')">🇷🇼 Kinyarwanda</button>
+    </div>
+
+<script>
+     const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    db.enablePersistence().catch(err => console.error("Offline Error", err));
+
+    const QUIZ_PROFILE_COLLECTION = "quiz-profile";
+
+    // ========== AUTH GATE: check quiz-profile for approval & requirementSubmitted ==========
+    async function checkAuthorization() {
+        const email = localStorage.getItem('userEmail');
+        if (!email) {
+            showGate("No account detected", "Please log in to continue.", "Go to Login", () => { window.location.href = 'quiz-reg.html'; });
+            return false;
+        }
+        try {
+            const docSnap = await db.collection(QUIZ_PROFILE_COLLECTION).doc(email).get();
+            if (!docSnap.exists) {
+                showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => { window.location.href = 'quiz-reg.html'; });
+                return false;
+            }
+            const profile = docSnap.data();
+            if (profile.status !== 'approved') {
+                showGate("Pending Approval", "Your account is awaiting Admin approval.", "Contact Admin on WhatsApp", () => { window.open('https://wa.me/250780382909', '_blank'); });
+                return false;
+            }
+            if (!profile.requirementSubmitted) {
+                showGate("Requirements Incomplete", "You must submit your medical background / requirements before taking the quiz.", "Submit Requirements", () => { window.location.href = 'requirements.html'; });
+                return false;
+            }
+            // All good
+            document.getElementById('auth-gate').style.display = 'none';
+            document.getElementById('display-name').textContent = profile.name || email;
+            return true;
+        } catch (e) {
+            console.error(e);
+            showGate("Error", "Could not verify your account. Please try again.", "Retry", () => location.reload());
+            return false;
+        }
+    }
+
+    function showGate(title, message, btnText, action) {
+        document.getElementById('gate-title').textContent = title;
+        document.getElementById('gate-message').textContent = message;
+        const btn = document.getElementById('gate-action-btn');
+        btn.textContent = btnText;
+        btn.onclick = action;
+        document.getElementById('auth-gate').style.display = 'flex';
+    }
+
+    window.handleGateAction = () => {}; // overridden by showGate
+
+    // ========== LANGUAGE HANDLING ==========
+    const supportedLangs = { en: "English", fr: "French", sw: "Swahili", rw: "Kinyarwanda" };
+
+    function setAppLanguage(langCode) {
+        if (!supportedLangs[langCode]) return;
+        // Set cookie for Google Translate
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${langCode}; domain=.${domain}; path=/; max-age=31536000`;
+        // Reload to apply translation
+        location.reload();
+    }
+
+    function applySavedLanguage() {
+        const savedLang = localStorage.getItem('appLanguage');
+        if (savedLang && supportedLangs[savedLang] && savedLang !== 'rw') { // default is Kinyarwanda
+            const currentCookie = document.cookie.split('; ').find(row => row.startsWith('googtrans='));
+            const expected = `/auto/${savedLang}`;
+            if (!currentCookie || !currentCookie.includes(expected)) {
+                setAppLanguage(savedLang); // will reload
+            }
+        }
+        // Update label
+        const saved = savedLang || 'rw';
+        document.getElementById('current-lang-label').textContent = supportedLangs[saved] || 'Language';
+    }
+
+    function toggleLangMenu() {
+        const dropdown = document.getElementById('langDropdown');
+        dropdown.style.display = dropdown.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    // Hide dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+        const btn = document.querySelector('.floating-lang');
+        const dropdown = document.getElementById('langDropdown');
+        if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.style.display = 'none';
+        }
+    });
+
+    // ========== GOOGLE TRANSLATE INIT ==========
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'auto',
+            includedLanguages: 'en,fr,sw,rw',
+            layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
+            autoDisplay: false,
+            multilanguagePage: true
+        }, 'google_translate_element');
+    }
+
+    // ========== QUIZ DATA (unchanged) ==========
+    
+   const quizData = [
+    {
+        question: "61. Labor is defined as the process by which the fetus and placenta are expelled from the uterus through the birth canal. The onset of labor is characterized by regular, painful uterine contractions that cause progressive cervical changes. Which of the following is the most reliable sign of true labor?",
+        options: [
+            "a) Rupture of membranes",
+            "b) Show (bloody mucus discharge)",
+            "c) Progressive cervical dilation and effacement",
+            "d) Braxton Hicks contractions becoming more frequent"
+        ],
+        answer: 2,
+        explanation: "The most reliable criterion for true labor is progressive cervical dilation and effacement (thinning and opening of the cervix) in the presence of regular uterine contractions. This is assessed by serial vaginal examinations. Rupture of membranes (option a) can occur before the onset of labor (PROM) or during labor; it is not always reliable as a sign of true labor (some women have prelabor rupture without contractions). Show (option b) – the passage of blood-tinged mucus – often occurs a few days before labor but is not definitive. Braxton Hicks contractions (option d) are irregular, painless, and do not cause cervical change, distinguishing them from true labor contractions. True labor contractions are regular, increase in frequency, duration, and intensity, and result in progressive cervical effacement and dilation."
+    },
+    {
+        question: "62. The first stage of labor is divided into a latent phase and an active phase. The active phase of the first stage is defined as:",
+        options: [
+            "a) From the onset of regular contractions to full cervical dilation (10 cm)",
+            "b) From 4 cm to 10 cm cervical dilation, characterized by accelerated cervical dilation (usually ≥ 1 cm/hour)",
+            "c) From 0 to 3 cm cervical dilation with slow, minimal progression",
+            "d) From the time of full dilation to the delivery of the fetus"
+        ],
+        answer: 1,
+        explanation: "The first stage of labor is the period from the onset of regular contractions (true labor) to full cervical dilation (10 cm). It is divided into: (1) The latent phase – from the onset of labor to 4 cm dilation; this phase is often slow and can last several hours, especially in nulliparous women. (2) The active phase – from 4 cm to 10 cm dilation, characterized by a more rapid rate of cervical dilation (at least 1 cm/hour for nulliparas, and ≥ 1.2 cm/hour for multiparas). This phase usually begins when the cervix is about 4-5 cm dilated. Option a is the entire first stage, not just the active phase. Option c describes the latent phase. Option d describes the second stage of labor (from full dilation to delivery). The active phase is important for monitoring progress; a prolonged active phase may indicate cephalopelvic disproportion or inadequate contractions, requiring intervention."
+    },
+    {
+        question: "63. In normal labor, the second stage begins with full cervical dilation (10 cm) and ends with the delivery of the fetus. The maximum duration of the second stage, before considering it prolonged, is generally:",
+        options: [
+            "a) 30 minutes for nulliparous, 15 minutes for multiparous",
+            "b) 1 hour for nulliparous, 30 minutes for multiparous",
+            "c) 3 hours for nulliparous, 2 hours for multiparous (with epidural, up to 4 and 3 hours respectively)",
+            "d) There is no time limit; it is acceptable as long as the fetal heart rate is normal"
+        ],
+        answer: 2,
+        explanation: "The second stage of labor is the pushing phase, from full dilation to delivery. According to modern obstetric guidelines (ACOG, RCOG), the second stage is considered prolonged if it exceeds: 3 hours for a nulliparous woman (with epidural, up to 4 hours) and 2 hours for a multiparous woman (with epidural, up to 3 hours). Without epidural, the durations are shorter: 2 hours for nulliparas and 1 hour for multiparas. These guidelines acknowledge that with epidural analgesia, the pushing reflex may be blunted, allowing more time for descent. Option a is too short and not evidence-based. Option b is also shorter than current recommendations. Option d is dangerous; although fetal well-being is paramount, a prolonged second stage increases risks of maternal exhaustion, operative delivery, and perineal trauma. Therefore, timely interventions (e.g., vacuum or forceps) are indicated if the second stage exceeds these limits without progress."
+    },
+    {
+        question: "64. Fetal station describes the level of the fetal presenting part in relation to the maternal ischial spines. Station 0 corresponds to the level of the ischial spines. Which of the following statements about fetal station is correct?",
+        options: [
+            "a) Station -3 means the presenting part is 3 cm below the ischial spines",
+            "b) Station +2 indicates the presenting part is 2 cm above the ischial spines",
+            "c) Engagement of the fetal head usually occurs when the biparietal diameter reaches the pelvic inlet, corresponding to station 0",
+            "d) At station +3, the head is crowning and delivery is imminent"
+        ],
+        answer: 3,
+        explanation: "Fetal station is measured in centimeters above or below the level of the ischial spines (which is designated as station 0). Stations below the spines are positive numbers (+1, +2, +3), indicating descent. Stations above the spines are negative numbers (-1, -2, -3, -4, -5). Option a is incorrect because -3 means the presenting part is 3 cm above the ischial spines (not below). Option b is incorrect because +2 means 2 cm below the spines. Option c is partially correct but not precise: engagement is defined when the biparietal diameter of the fetal head has passed through the pelvic inlet, which usually occurs at about station 0 or slightly above. However, the most accurate statement is option d: at station +3, the fetal head is on the perineum, and crowning is imminent (the head is visible at the introitus). Clinical assessment of station is essential for monitoring progress and determining the need for operative delivery."
+    },
+    {
+        question: "65. The mechanism of labor describes the positional changes that the fetus undergoes as it passes through the birth canal. The first step in the mechanism of labor is:",
+        options: [
+            "a) Internal rotation",
+            "b) Extension",
+            "c) Engagement (descent)",
+            "d) External rotation (restitution)"
+        ],
+        answer: 2,
+        explanation: "The classic mechanism of labor (for a vertex presentation with occiput anterior) consists of the following cardinal movements in order: 1) Engagement (descent) – the fetal head enters the pelvic inlet, usually in a transverse or oblique diameter. 2) Flexion – the fetal chin is brought down to the chest, reducing the presenting diameter. 3) Internal rotation – the occiput rotates anteriorly to reach the symphysis pubis (rotation of about 45 degrees). 4) Extension – the fetal head extends as it passes under the pubic symphysis, delivering the head. 5) External rotation (restitution) – the head rotates back to align with the shoulders. 6) Expulsion – delivery of the shoulders and body. Thus, engagement/descent is the first step. Option a (internal rotation) occurs later. Option b (extension) occurs when the head is crowning. Option d (external rotation) is after the head is delivered. Understanding these movements helps clinicians anticipate and assist delivery."
+    },
+    {
+        question: "66. The Bishop score is a pre-induction cervical assessment tool that predicts the likelihood of successful induction of labor. Which of the following parameters is NOT included in the Bishop score?",
+        options: [
+            "a) Cervical dilation",
+            "b) Cervical effacement",
+            "c) Fetal station",
+            "d) Fetal heart rate variability"
+        ],
+        answer: 3,
+        explanation: "The Bishop score evaluates five components of the cervix and fetal position to assess favorability for induction: 1) Cervical dilation (0-3 cm), 2) Cervical effacement (0-80%), 3) Cervical consistency (firm, medium, soft), 4) Cervical position (posterior, mid, anterior), and 5) Fetal station (above or below the ischial spines). Each parameter is scored 0-3, with a maximum total of 13. A score ≥ 6 is considered favorable for induction (especially ≥ 8), indicating a higher likelihood of successful vaginal delivery. Option d (fetal heart rate variability) is a component of fetal monitoring (CTG) and is not part of the Bishop score. The Bishop score helps guide the decision to induce labor and the choice of induction method (e.g., prostaglandins vs. oxytocin)."
+    },
+    {
+        question: "67. Prostaglandins (e.g., misoprostol, dinoprostone) are commonly used for cervical ripening and induction of labor. What is the primary mechanism of action of prostaglandins in this context?",
+        options: [
+            "a) Stimulation of uterine smooth muscle contraction only",
+            "b) Softening and effacement of the cervix by altering collagen structure, and increasing uterine contractions",
+            "c) Oxytocin receptor sensitization",
+            "d) Inhibition of cervical prostaglandin synthesis"
+        ],
+        answer: 1,
+        explanation: "Prostaglandins (PGE2 and PGE1 analogues) have a dual role in labor induction: they promote cervical ripening (softening, effacement, and dilation) by breaking down collagen and increasing glycosaminoglycan content in the cervical stroma, making it more compliant. They also stimulate uterine contractions by increasing intracellular calcium and activating myosin light chain kinase. This dual action makes them effective for women with an unfavorable cervix (low Bishop score). Option a is incomplete because they also affect the cervix. Option c (oxytocin sensitization) is an indirect effect but not the primary mechanism. Option d is incorrect; they are exogenous prostaglandins, not inhibitors. Misoprostol (PGE1) is the most commonly used due to its low cost and ease of administration, but it carries a risk of uterine hyperstimulation; dose and route must be carefully controlled."
+    },
+    {
+        question: "68. Oxytocin is a synthetic hormone used to augment or induce labor. Which of the following is the most serious adverse effect of oxytocin administration?",
+        options: [
+            "a) Maternal hypotension",
+            "b) Uterine hyperstimulation and hypertonic contractions leading to fetal distress, uterine rupture, and water intoxication",
+            "c) Neonatal jaundice",
+            "d) Postpartum hemorrhage"
+        ],
+        answer: 1,
+        explanation: "Oxytocin is a potent uterotonic agent that mimics the natural hormone. The most serious complications of oxytocin administration are uterine hyperstimulation (excessive frequency, duration, or intensity of contractions) and uterine hypertonicity (sustained contraction without relaxation). This can compromise uteroplacental perfusion, leading to fetal hypoxia and distress, and can, in rare cases, cause uterine rupture, especially in women with a scarred uterus (previous cesarean). Additionally, oxytocin has antidiuretic-like effects (due to structural similarity to ADH), which can lead to water intoxication and hyponatremia (especially if given in large volumes of hypotonic fluids). Option a (hypotension) is less common and usually related to rapid IV bolus. Option c (neonatal jaundice) is not a direct effect. Option d (postpartum hemorrhage) is actually prevented by oxytocin (used for active management of third stage). Close monitoring of contractions and fetal heart rate (CTG) is essential when using oxytocin."
+    },
+    {
+        question: "69. Continuous electronic fetal monitoring (cardiotocography, CTG) is widely used in labor to assess fetal well-being. The normal baseline fetal heart rate (FHR) is:",
+        options: [
+            "a) 80-100 beats per minute (bpm)",
+            "b) 100-120 bpm",
+            "c) 110-160 bpm",
+            "d) 160-180 bpm"
+        ],
+        answer: 2,
+        explanation: "The normal baseline fetal heart rate (FHR) at term is 110 to 160 beats per minute (bpm), as defined by the National Institute of Child Health and Human Development (NICHD) and the FIGO guidelines. A baseline outside this range is abnormal: bradycardia (< 110 bpm) may indicate fetal hypoxia, maternal hypothermia, or medications; tachycardia (> 160 bpm) may indicate maternal fever, infection, fetal anemia, or drug effects. Option a (80-100) is bradycardic. Option b (100-120) is at the lower end but technically below normal. Option d (160-180) is tachycardic. The baseline is determined over a 10-minute window, excluding accelerations and decelerations. Variability (oscillations around the baseline) is a key indicator of fetal neurological status and is classified as absent, minimal, moderate (6-25 bpm, normal), or marked."
+    },
+    {
+        question: "70. Fetal heart rate decelerations are classified into early, late, and variable types. Which type of deceleration is typically a benign, physiological response to head compression during contractions and mirrors the contraction?",
+        options: [
+            "a) Early decelerations",
+            "b) Late decelerations",
+            "c) Variable decelerations",
+            "d) Prolonged decelerations"
+        ],
+        answer: 0,
+        explanation: "Early decelerations are characterized by a gradual decrease in FHR that begins and ends with the contraction, reflecting a benign response to fetal head compression during uterine contractions. They are often seen in the second stage as the head descends. The deceleration mirrors the contraction (the nadir occurs at the peak of the contraction). They are not associated with fetal distress and do not require intervention. Late decelerations (option b) are a gradual decrease in FHR that starts after the onset of the contraction and returns to baseline after the contraction ends; they indicate uteroplacental insufficiency and fetal hypoxia, requiring urgent assessment and intervention (e.g., change maternal position, stop oxytocin, consider delivery). Variable decelerations (option c) are abrupt, variable in onset and duration, often with a 'U' or 'V' shape, indicating umbilical cord compression; they can be benign if not repetitive and with normal variability, but if severe, they may indicate cord compression. Prolonged decelerations (option d) last ≥ 2 minutes and may indicate acute hypoxic events."
+    },
+    {
+        question: "71. Non-pharmacological methods of pain relief during labor include various techniques. Which of the following is an example of a non-pharmacological analgesic method that may reduce the need for pharmacological intervention?",
+        options: [
+            "a) Epidural analgesia",
+            "b) Parenteral opioids (e.g., pethidine)",
+            "c) Transcutaneous electrical nerve stimulation (TENS) and immersion in warm water (hydrotherapy)",
+            "d) Nitrous oxide inhalation"
+        ],
+        answer: 2,
+        explanation: "Non-pharmacological methods of pain relief are those that do not involve drugs. They include continuous support (doula), position changes, massage, acupressure, warm showers or baths (hydrotherapy), TENS, and relaxation techniques. These methods can reduce anxiety, promote endorphin release, and enhance the woman's sense of control. Option a (epidural) is a pharmacological regional analgesic. Option b (opioids) is systemic pharmacological. Option d (nitrous oxide) is an inhaled analgesic (pharmacological). Therefore, option c is the only one that lists non-pharmacological methods. Epidural analgesia is the most effective form of pain relief but can prolong the second stage and increase the risk of instrumental delivery; non-pharmacological methods are often used as adjuncts or alternatives."
+    },
+    {
+        question: "72. Epidural analgesia is a common regional anesthetic technique used in labor. Which of the following is a recognized complication of epidural analgesia?",
+        options: [
+            "a) Maternal hypotension and post-dural puncture headache",
+            "b) Fetal tachycardia",
+            "c) Uterine hypertonicity",
+            "d) Prolonged first stage of labor"
+        ],
+        answer: 0,
+        explanation: "Epidural analgesia involves the injection of local anesthetic and/or opioids into the epidural space. Common complications include: 1) Maternal hypotension (due to sympathetic blockade) – can reduce placental perfusion and requires IV fluids and vasopressors. 2) Post-dural puncture headache (if the dura is accidentally punctured) – a severe headache that may require a blood patch. 3) Incomplete block or patchy analgesia, 4) Urinary retention, 5) Pruritus (from opioids), 6) Rarely, spinal cord damage or infection. Option b (fetal tachycardia) is not a typical complication; maternal hypotension can cause fetal bradycardia. Option c (uterine hypertonicity) is associated with oxytocin, not epidural. Option d (prolonged second stage) is a recognized association (due to reduced expulsive urge), but the first stage is usually not prolonged; in fact, epidural may allow relaxation and cervical dilation. Option a is the most classic and significant complication."
+    },
+    {
+        question: "73. Episiotomy is a surgical incision of the perineum to enlarge the vaginal outlet. The most common type of episiotomy performed in current obstetric practice is:",
+        options: [
+            "a) Median (midline) episiotomy",
+            "b) Mediolateral episiotomy",
+            "c) Lateral episiotomy",
+            "d) J-shaped episiotomy"
+        ],
+        answer: 1,
+        explanation: "Mediolateral episiotomy is the most common type in many countries (especially in Europe, Africa, and Asia) because it reduces the risk of extension into the rectum (third/fourth-degree perineal tears) compared to a midline episiotomy. It is angled about 45 degrees from the midline towards the ischial tuberosity. In the United States, a midline (median) episiotomy (option a) has historically been more common because it heals better and causes less pain, but it carries a higher risk of extension to the anal sphincter (third-degree tear). The use of episiotomy has become much more restricted, with a policy of selective use (e.g., for shoulder dystocia, fetal distress, or operative vaginal delivery) rather than routine. Option c (lateral) and d (J-shaped) are less common. The mediolateral cut involves more blood loss and may be more painful postnatally, but it protects the anal sphincter. The choice depends on clinician preference and institutional guidelines."
+    },
+    {
+        question: "74. Active management of the third stage of labor (AMTSL) is a standard protocol to prevent postpartum hemorrhage. The essential components of AMTSL include:",
+        options: [
+            "a) Controlled cord traction, uterine massage, and administration of a uterotonic agent (e.g., oxytocin) within 1 minute of birth",
+            "b) Immediate umbilical cord clamping and cutting before placental delivery",
+            "c) Manual removal of the placenta immediately after delivery",
+            "d) Continuous oxytocin infusion for 24 hours"
+        ],
+        answer: 0,
+        explanation: "Active management of the third stage of labor is a key intervention to reduce postpartum hemorrhage, the leading cause of maternal mortality worldwide. The three core components (WHO guidelines) are: 1) Administration of a uterotonic drug (oxytocin is the first choice, 10 IU IM or IV) within 1 minute of the baby's birth, 2) Controlled cord traction (CCT) – gentle traction on the umbilical cord combined with counter-traction on the uterus to facilitate placental delivery, and 3) Uterine massage immediately after placental delivery. Option b (immediate cord clamping) is not part of AMTSL; delayed cord clamping (1-3 minutes) is now recommended for term and preterm infants to improve iron status and neonatal outcomes. Option c (manual removal) is not routine; it is reserved for retained placenta. Option d (continuous oxytocin infusion for 24 hours) is not a standard component for all; it may be used in high-risk cases. AMTSL has been shown to reduce hemorrhage by about 60%."
+    },
+    {
+        question: "75. Shoulder dystocia is an obstetric emergency that occurs when the fetal shoulders become impacted behind the maternal pubic symphysis after delivery of the head. Which of the following maneuvers is the first-line intervention for shoulder dystocia?",
+        options: [
+            "a) McRoberts' maneuver (flexion and abduction of the mother's thighs against her abdomen)",
+            "b) Suprapubic pressure (applied downward on the fetal shoulder)",
+            "c) Woods' screw maneuver (rotational maneuver)",
+            "d) Delivery of the posterior arm"
+        ],
+        answer: 0,
+        explanation: "Shoulder dystocia is an unpredictable obstetric emergency requiring a systematic approach (e.g., HELPERR mnemonic). The first and most effective maneuver is McRoberts' maneuver, which involves flexing the mother's thighs against her abdomen (hyperflexion of the hips). This straightens the lumbosacral angle, rotates the pelvis, and releases the impacted anterior shoulder by elevating the pubic symphysis. It is successful in about 70-90% of cases. The second step is suprapubic pressure (option b) applied downward on the posterior aspect of the anterior shoulder (not fundal pressure, which is contraindicated). If these fail, internal rotational maneuvers (Woods' screw or Rubin maneuver) or delivery of the posterior arm (option d) are attempted. Option c (Woods' screw) is a rotation maneuver but is not first-line. Shoulder dystocia is associated with fetal macrosomia, maternal diabetes, and obesity. Complications include brachial plexus injury, clavicular fracture, and neonatal hypoxia. Time is critical; the goal is to deliver within 5-7 minutes to prevent fetal compromise."
+    },
+    {
+        question: "76. Umbilical cord prolapse is an obstetric emergency where the umbilical cord descends through the cervix beside or past the presenting fetal part, leading to compression and fetal hypoxia. The immediate management of cord prolapse includes:",
+        options: [
+            "a) Administering oxytocin to augment contractions",
+            "b) Elevating the presenting part (e.g., by placing a hand in the vagina to lift the fetal head), filling the bladder to elevate the uterus, and preparing for emergency cesarean delivery",
+            "c) Applying fundal pressure to push the baby out quickly",
+            "d) Clamping and cutting the cord immediately"
+        ],
+        answer: 1,
+        explanation: "Umbilical cord prolapse is a serious emergency that requires immediate action to relieve cord compression and preserve fetal oxygenation. The management steps include: 1) Call for help and inform the team. 2) Elevate the presenting part off the cord (e.g., by inserting a sterile gloved hand into the vagina and pushing the fetal head up). 3) Place the mother in a knee-chest or Trendelenburg position to reduce pressure. 4) Fill the bladder with 500-1000 mL of saline via a Foley catheter to elevate the uterus. 5) Administer tocolytics (e.g., terbutaline) to reduce uterine contractions and cord compression. 6) Prepare for immediate emergency cesarean delivery. Option a (oxytocin) would worsen contractions and compression; it is contraindicated. Option c (fundal pressure) is contraindicated as it pushes the fetus further down onto the cord. Option d (clamping the cord) would cut off fetal blood supply; the cord should be kept warm and moist. The goal is to deliver the fetus as quickly as possible (within 30 minutes)."
+    },
+    {
+        question: "77. Uterine inversion is a rare but life-threatening complication of the third stage of labor where the uterus turns inside out, with the fundus prolapsing through the cervix. The most important initial management step is:",
+        options: [
+            "a) Immediate manual replacement of the inverted uterus before the cervix contracts",
+            "b) Administration of magnesium sulfate to relax the uterus",
+            "c) Hysterectomy as the first treatment",
+            "d) Administration of oxytocin to contract the uterus"
+        ],
+        answer: 0,
+        explanation: "Uterine inversion is a catastrophic obstetric emergency, usually caused by excessive traction on the umbilical cord before placental separation or by vigorous fundal pressure. The inverted uterus can cause massive hemorrhage and shock, which may be out of proportion to visible blood loss due to neurogenic shock. The immediate management is prompt manual replacement of the uterus (the Johnson maneuver) – the obstetrician uses a fist to push the fundus back through the cervix and vagina, proceeding in the reverse direction of the inversion. This should be done before the cervix contracts, as the cervix constricts and makes reduction impossible. If manual reduction fails, pharmacological uterine relaxation (e.g., nitroglycerin, magnesium sulfate, or terbutaline) can be used to reduce the cervix, and then the uterus is repositioned. Option a is the correct first step. Option b (MgSO4) is a tocolytic that may be used if manual reduction fails, but not the first step. Option c (hysterectomy) is a last resort if replacement fails or there is uncontrolled hemorrhage. Option d (oxytocin) would worsen the inversion by contracting the uterus, so it should be given only after successful replacement."
+    },
+    {
+        question: "78. Amniotic fluid embolism (AFE) is a rare but catastrophic complication of labor, often considered the most severe form of anaphylactic shock. What is the hallmark clinical presentation of AFE?",
+        options: [
+            "a) Gradual onset of fever and uterine tenderness",
+            "b) Sudden onset of severe hypotension, hypoxia, and disseminated intravascular coagulation (DIC) during labor or immediately postpartum",
+            "c) Slow, progressive headache and visual disturbances",
+            "d) Painless vaginal bleeding and a soft uterus"
+        ],
+        answer: 1,
+        explanation: "Amniotic fluid embolism (AFE) is a rare obstetric emergency (1-12 per 100,000 deliveries) characterized by the sudden entry of amniotic fluid, fetal cells, and debris into the maternal circulation, triggering a severe anaphylactoid reaction and coagulation cascade. The classic presentation is acute onset of hypotension (cardiovascular collapse), profound hypoxia (respiratory distress), and consumptive coagulopathy (DIC) with massive hemorrhage, often occurring during labor, or immediately following delivery (or sometimes during cesarean or termination). The maternal mortality is very high (up to 60%). Option a (fever and uterine tenderness) is more suggestive of chorioamnionitis. Option c (headache/visual) is consistent with pre-eclampsia. Option d (painless bleeding, soft uterus) suggests placenta previa or atony, not AFE. Management is supportive: hemodynamic support, oxygenation, correction of DIC (blood products), and immediate delivery if the fetus is viable. There is no specific treatment; prevention is not possible."
+    },
+    {
+        question: "79. The partogram is a graphical tool used to monitor the progress of labor. It plots cervical dilation against time, with alert and action lines. What is the clinical significance of the 'action line' on the partogram?",
+        options: [
+            "a) It indicates the point at which the mother is fully dilated",
+            "b) It indicates the point at which the fetal heart rate should be monitored",
+            "c) It indicates the point at which intervention (e.g., augmentation or assisted delivery) should be considered if the progress crosses the line",
+            "d) It indicates the point at which the mother should be transferred to the operating room"
+        ],
+        answer: 2,
+        explanation: "The partogram (or partograph) is a pre-printed chart for recording maternal and fetal observations during labor. It typically includes a graph of cervical dilation plotted against time, with two lines: an alert line (at 1 cm/hour dilation) and an action line (usually 4 hours after the alert line). If the progress of labor crosses the alert line, the patient should be monitored closely. If the progress crosses the action line (meaning the cervix is dilating slower than 1 cm/hour), it indicates that labor is prolonged, and the health provider should initiate active management: assess for cephalopelvic disproportion, consider augmentation of labor with oxytocin, or prepare for operative delivery. Option a is incorrect (full dilation is at 10 cm, not a line on the partogram). Option b is incorrect; fetal monitoring is continuous and not determined by a line. Option d is too specific; the action line triggers a review and possible interventions, not immediate transfer to the OR unless indicated. The partogram is essential for early detection of labor abnormalities to reduce maternal and neonatal mortality."
+    },
+    {
+        question: "80. Vaginal examination during labor is performed to assess cervical dilation, effacement, fetal station, and presentation. Which of the following is a correct statement regarding the frequency of vaginal examinations in active labor?",
+        options: [
+            "a) Vaginal examinations should be performed every 30 minutes routinely in all laboring women",
+            "b) Vaginal examinations should be performed every 4 hours in the active phase, and more frequently only if there is a clinical indication (e.g., abnormal progress)",
+            "c) Vaginal examinations should only be performed by the attending obstetrician, not midwives",
+            "d) Vaginal examinations are not necessary if the woman has an epidural"
+        ],
+        answer: 1,
+        explanation: "In active labor, vaginal examinations should be performed at intervals of about 4 hours to assess progress (cervical dilation and descent), unless there are indications for more frequent examinations (e.g., suspected fetal distress, slow progress, or induction). Routine, more frequent examinations increase the risk of maternal infection (chorioamnionitis) and discomfort without clear benefit. The WHO recommends a minimum of one vaginal examination every 4 hours during active labor. Option a (every 30 minutes) is too frequent and not evidence-based. Option c is incorrect; midwives are trained and authorized to perform vaginal examinations in most settings. Option d is incorrect; vaginal examinations are still required to assess progress in a woman with an epidural, though the mother may not feel the urge to push. The examination should be performed aseptically, with gloves, and with the mother's consent. The findings are documented on the partogram to guide management."
+    }
+];
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid,
+                email: user.email,
+                score: score,
+                total: quizData.length,
+                percent: percent,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ========== INIT ==========
+    window.addEventListener('load', async () => {
+        applySavedLanguage();
+        const authorized = await checkAuthorization();
+        if (authorized) {
+            document.getElementById('auth-gate').style.display = 'none';
+        }
+    });
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</body>
+</html>
