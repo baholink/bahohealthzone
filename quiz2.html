@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; top: 0 !important; }
+        
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
+
+        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .lang-selector { display: flex; gap: 5px; background: #f1f5f9; padding: 4px; border-radius: 12px; }
+        .lang-btn { padding: 6px 10px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 11px; font-weight: 800; color: #64748b; }
+        .lang-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+        
+        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+        
+        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
+        
+        /* Hidden images by default */
+        .q-img { display: none; width: 100%; max-height: 350px; object-fit: contain; margin-bottom: 15px; border-radius: 10px; background: #f8fafc; }
+        
+        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
+        
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        .review-mode .q-img { display: block; } /* Show images only in review mode */
+        
+        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
+        .ref-link { display: inline-block; margin-top: 10px; color: var(--primary); text-decoration: none; font-weight: 600; }
+        
+        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--accent); color: white; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div class="lang-selector">
+            <button class="lang-btn" id="btn-en" onclick="changeLang('en')">EN</button>
+            <button class="lang-btn" id="btn-fr" onclick="changeLang('fr')">FR</button>
+            <button class="lang-btn" id="btn-sw" onclick="changeLang('sw')">SW</button>
+            <button class="lang-btn" id="btn-rw" onclick="changeLang('rw')">RW</button>
+        </div>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: #64748b;">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn btn-primary" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    // --- 1. LANGUAGE PERSISTENCE ---
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en', includedLanguages: 'en,fr,sw,rw', autoDisplay: false}, 'google_translate_element');
+        setTimeout(() => {
+            const savedLang = localStorage.getItem('preferredLang') || 'en';
+            changeLang(savedLang);
+        }, 1000);
+    }
+
+    function changeLang(langCode) {
+        const selectField = document.querySelector("select.goog-te-combo");
+        if (selectField) {
+            selectField.value = langCode;
+            selectField.dispatchEvent(new Event('change'));
+            localStorage.setItem('preferredLang', langCode);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + langCode).classList.add('active');
+        } else {
+            setTimeout(() => changeLang(langCode), 500);
+        }
+    }
+
+    // --- 2. FIREBASE & QUIZ ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    const quizData = [
+  {
+    number: 1,
+    question: "« Les enfants de moins de 5 ans doivent recevoir 500 mg de mébendazole à titre préventif contre l’ascaridiose. À quelle fréquence ce traitement prophylactique doit-il être administré à ces enfants ? »",
+    options: [
+      "Tous les 4 mois après 6 mois de naissance",
+      "Tous les 3 mois après 12 mois de naissance",
+      "Tous les 5 mois après 9 mois de naissance",
+      "Tous les 6 mois après 12 mois de naissance"
+    ],
+    answer: 3,
+    explanation: "Selon les recommandations OMS et du ministère de la Santé du Rwanda, le déparasitage systématique par mébendazole/albendazole (500 mg) est administré tous les 6 mois aux enfants de 1 à 5 ans dans les zones endémiques.",
+    image: "https://www.who.int/images/default-source/health-topics/soil-transmitted-helminths/deworming-children.jpg",
+    reference: "https://www.who.int/activities/preventing-and-controlling-soil-transmitted-helminth-infections"
+  },
+  {
+    number: 2,
+    question: "« Quand l'énurésie peut-elle être classée comme énurésie primaire ? »",
+    options: [
+      "Lorsqu'un enfant qui était propre depuis au moins six mois présente des symptômes après cette période",
+      "Lorsque la cause est idiopathique",
+      "Lorsqu'un enfant ne se contrôle pas lorsqu'il est stressé",
+      "Si un enfant a un bon contrôle de sa vessie pendant la journée mais n'a jamais eu de nuit sèche"
+    ],
+    answer: 3,
+    explanation: "L'énurésie primaire est définie par l'absence de période prolongée (≥6 mois) de propreté nocturne ; l'enfant n'a jamais été continence nocturne de façon durable.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fenuresis-primary-vs-secondary.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Enuresis"
+  },
+  {
+    number: 3,
+    question: "« Laquelle des procédures suivantes est fiable pour diagnostiquer ou exclure la présence d'un corps étranger dans les voies respiratoires d'un nourrisson ? »",
+    options: [
+      "Un examen physique",
+      "Un historique complet",
+      "Bronchoscopie",
+      "Transillumination thoracique (signe de Holzkecht)"
+    ],
+    answer: 2,
+    explanation: "La bronchoscopie rigide ou souple est le gold standard pour diagnostiquer et extraire un corps étranger des voies aériennes chez l'enfant.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fbronchoscopy-foreign-body.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Airway_foreign_body"
+  },
+  {
+    number: 4,
+    question: "« Laquelle des interventions thérapeutiques suivantes est interdite lors d'une crise d'asthme ? »",
+    options: [
+      "Une augmentation de l'apport en liquides",
+      "agonistes des récepteurs bêta",
+      "bêta-bloquants",
+      "Théophylline"
+    ],
+    answer: 2,
+    explanation: "Les bêta-bloquants non sélectifs (ex. propranolol) sont contre-indiqués dans l'asthme car ils aggravent le bronchospasme en bloquant les récepteurs β2.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fasthma-acute-management.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Asthma:_Acute_exacerbation"
+  },
+  {
+    number: 5,
+    question: "« Un enfant, SW, hospitalisé dans le service de pédiatrie d'un hôpital universitaire au Rwanda où vous travaillez comme infirmière diplômée, présente des complications du paludisme. Lequel des signes suivants est un signe de complications graves du paludisme et doit être immédiatement signalé au pédiatre ? »",
+    options: [
+      "Fièvre de 400 °C",
+      "Anurie depuis 2 jours et présence de sang dans les selles",
+      "Diarrhée",
+      "Vomissement"
+    ],
+    answer: 1,
+    explanation: "L'anurie (insuffisance rénale aiguë) et l'hémorragie digestive (blackwater fever ou saignement) sont des signes de paludisme grave nécessitant une prise en charge urgente.",
+    image: "https://www.who.int/images/default-source/health-topics/malaria/severe-malaria-signs.jpg",
+    reference: "https://www.who.int/publications/i/item/9789241549127"
+  },
+  {
+    number: 6,
+    question: "« Une fillette de 3 ans a été amenée par sa mère au centre de santé pour les symptômes suivants : antécédents de 2 crises convulsives nocturnes, fièvre à 39,2 °C pendant 3 heures, vomissements continus et grande léthargie. Lequel des signes suivants ne constitue PAS la principale raison du transfert à l’hôpital de district ? »",
+    options: [
+      "Convulsion",
+      "fièvre de 39,20°C",
+      "Léthargique",
+      "Tout vomir"
+    ],
+    answer: 1,
+    explanation: "La fièvre isolée à 39,2°C n'est pas la raison principale de transfert ; les convulsions, léthargie (altération conscience) et vomissements persistants évoquent une méningite ou encéphalite grave.",
+    image: "https://www.who.int/images/default-source/health-topics/meningitis/meningitis-signs.jpg",
+    reference: "https://www.who.int/publications/i/item/9789241565011"
+  },
+  {
+    number: 7,
+    question: "« Lors de l'évaluation d'un enfant ayant subi une surdose d'aspirine, lequel des éléments suivants sera attendu ? »",
+    options: [
+      "Alcalose métabolique",
+      "Alcalose respiratoire",
+      "acidose métabolique",
+      "Acidose respiratoire"
+    ],
+    answer: 2,
+    explanation: "Intoxication à la salicylate : phase initiale alcalose respiratoire (hyperventilation), puis acidose métabolique (accumulation acide).",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fsalicylate-toxicity.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Salicylate_toxicity"
+  },
+  {
+    number: 8,
+    question: "« Combien de jours dure en moyenne une grossesse humaine, en comptant à partir du premier jour des dernières règles ? »",
+    options: [
+      "260 jours",
+      "270 jours",
+      "280 jours",
+      "290 jours"
+    ],
+    answer: 2,
+    explanation: "Durée moyenne de grossesse : 280 jours (40 semaines) à partir du 1er jour des dernières règles (règle de Naegele).",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fpregnancy-duration.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Pregnancy_duration"
+  },
+  {
+    number: 9,
+    question: "« Une mère déclare que le premier jour de ses dernières règles (DDR) était le 7 janvier 2018. Quelle devrait être la date prévue d'accouchement (DPA) ? »",
+    options: [
+      "7 août 2018",
+      "31 septembre 2018",
+      "14 octobre 2018",
+      "17 novembre 2018"
+    ],
+    answer: 2,
+    explanation: "Règle de Naegele : DPA = DDR + 7 jours - 3 mois + 1 an → 7 janv +7 jours = 14 janv → -3 mois = 14 oct → +1 an = 14 octobre 2018.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fnaegeles-rule.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Naegele_rule"
+  },
+  {
+    number: 10,
+    question: "« Le faux bassin est séparé du vrai bassin par l'un des plans suivants ? »",
+    options: [
+      "Détroit inférieur du bassin",
+      "cavité pelvienne",
+      "Débit pelvien",
+      "Angle pelvien"
+    ],
+    answer: 0,
+    explanation: "Le détroit supérieur (brim pelvien) sépare le faux bassin (au-dessus) du vrai bassin (excavation pelvienne).",
+    image: "https://teachmeobgyn.com/wp-content/uploads/2019/02/Pelvic-Brim.png",
+    reference: "https://teachmeobgyn.com/pregnancy/anatomy/pelvis/"
+  },
+  {
+    number: 11,
+    question: "« Une patiente se présente à 42 semaines et 3 jours de grossesse, et son col de l'utérus est fermé. Quelle est la MEILLEURE méthode pour déclencher le travail ? »",
+    options: [
+      "Ocytocine",
+      "Misoprostol",
+      "sonde de Foley",
+      "Rupture des membranes"
+    ],
+    answer: 1,
+    explanation: "Misoprostol (PGE1) est recommandé pour maturation cervicale et induction en cas de col défavorable post-terme.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fpost-term-induction.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Post-term_pregnancy"
+  },
+  {
+    number: 12,
+    question: "« Laquelle des affirmations suivantes concernant les changements physiologiques des seins pendant la grossesse est fausse ? »",
+    options: [
+      "On observe une augmentation du volume des seins due au lait maternel",
+      "L'aréole présente une pigmentation intense.",
+      "Le mamelon devient considérablement plus gros et érectile.",
+      "On observe la présence de vergetures de grossesse similaires à celles présentes sur l'abdomen."
+    ],
+    answer: 0,
+    explanation: "L'augmentation de volume est due à la prolifération glandulaire et vasculaire ; la production de lait (lactogénèse) commence après l'accouchement.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fbreast-changes-pregnancy.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Breast_changes_in_pregnancy"
+  },
+  {
+    number: 13,
+    question: "« Afin de prévenir les complications liées à l'anémie, à quel moment administre-t-on des comprimés de fer aux femmes enceintes ? »",
+    options: [
+      "Du premier trimestre à la grossesse à terme",
+      "Du deuxième trimestre à la grossesse à terme",
+      "Durant les trois premiers mois de grossesse",
+      "Durant les trois derniers mois de grossesse"
+    ],
+    answer: 1,
+    explanation: "Supplémentation fer/folate commence dès le 2e trimestre (ou dès la première consultation prénatale) jusqu'à l'accouchement et postpartum.",
+    image: "https://www.who.int/images/default-source/health-topics/anaemia/iron-supplementation-pregnancy.jpg",
+    reference: "https://www.who.int/publications/i/item/9789241549912"
+  },
+  {
+    number: 14,
+    question: "« Laquelle des affirmations suivantes est VRAIE en obstétrique normale ? »",
+    options: [
+      "L'allongement de l'utérus se produit lorsque le segment inférieur de l'utérus s'étire, permettant ainsi le déclenchement du travail.",
+      "La quantité de liquide amniotique est liée à l'apport hydrique de la femme enceinte.",
+      "L'engagement a lieu lorsque le diamètre le plus large de la partie fœtale présentée a franchi le détroit supérieur du bassin.",
+      "L'engagement a lieu lorsque le diamètre le plus large de la partie fœtale présentée se trouve dans la cavité pelvienne."
+    ],
+    answer: 2,
+    explanation: "L'engagement (descent) : le plus grand diamètre de la présentation passe le détroit supérieur.",
+    image: "https://teachmeobgyn.com/wp-content/uploads/2019/02/Fetal-Descent-Stations.png",
+    reference: "https://teachmeobgyn.com/labour/mechanisms/fetal-descent/"
+  },
+  {
+    number: 15,
+    question: "« Le diagnostic de disproportion fœto-pelvienne repose sur lequel des éléments suivants ? »",
+    options: [
+      "L'arrêt secondaire de la descente de la tête en présence de bonnes contractions.",
+      "Une tête que l'on peut sentir sur le côté lors d'un examen abdominal sans contractions.",
+      "Rupture des membranes, en début de travail, avant 40 semaines de gestation",
+      "La dilatation cervicale se situe à droite de la ligne d'alerte du partogramme."
+    ],
+    answer: 0,
+    explanation: "Arrêt de progression (dilatation ou descente) malgré contractions adéquates = suspicion CPD.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fcephalopelvic-disproportion.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Cephalopelvic_disproportion"
+  },
+  {
+    number: 16,
+    question: "« Lequel des éléments suivants est très important avant d'exécuter la Manœuvre de Léopold ? »",
+    options: [
+      "Vidange du rectum",
+      "Vider la vessie",
+      "Donner beaucoup de liquides",
+      "Toutes les réponses sont correctes."
+    ],
+    answer: 1,
+    explanation: "Vider la vessie améliore la précision des manœuvres de Léopold en réduisant l'interférence.",
+    image: "https://teachmeobgyn.com/wp-content/uploads/2019/02/Leopolds-Manoeuvres.png",
+    reference: "https://teachmeobgyn.com/history-taking-examination/obstetric-examination/"
+  },
+  {
+    number: 17,
+    question: "« Lequel des éléments suivants est le dénominateur dans une présentation céphalique normale ? »",
+    options: [
+      "Sommet",
+      "Occiput",
+      "Bregma",
+      "Céphalique"
+    ],
+    answer: 1,
+    explanation: "Dénominateur = point de référence pour la position : occiput en présentation vertex (la plus fréquente).",
+    image: "https://teachmeobgyn.com/wp-content/uploads/2019/02/Fetal-Position.png",
+    reference: "https://teachmeobgyn.com/labour/mechanisms/fetal-position/"
+  },
+  {
+    number: 18,
+    question: "« Les signes suivants sont de VRAIS signes de travail, SAUF : »",
+    options: [
+      "Frissons et douleurs abdominales irradiant vers le dos",
+      "spectacle et dilatation cervicale",
+      "« Grossesse », douleurs pelviennes irradiant vers le dos et dilatation du col de l’utérus",
+      "Douleurs abdominales, dilatation et effacement du col de l'utérus"
+    ],
+    answer: 0,
+    explanation: "Frissons peuvent survenir mais ne sont pas un signe diagnostique fiable de travail ; les vrais signes sont contractions régulières causant dilatation/effacement col et show.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Ftrue-vs-false-labor.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/True_vs_false_labor"
+  },
+  {
+    number: 19,
+    question: "« Quelle est la position la plus fréquente du bébé à terme ? »",
+    options: [
+      "Céphalique avec dos droit postérieur",
+      "Céphalique avec arrière gauche postérieur",
+      "Céphalique avec postérieur gauche antérieur",
+      "Céphalique avec dos droit antérieur"
+    ],
+    answer: 2,
+    explanation: "Position la plus fréquente : occipito-antérieure gauche (LOA) — favorable pour accouchement.",
+    image: "https://teachmeobgyn.com/wp-content/uploads/2019/02/Fetal-Position-LOA.png",
+    reference: "https://teachmeobgyn.com/labour/mechanisms/fetal-position/"
+  },
+  {
+    number: 20,
+    question: "« Au cours du déroulement normal du travail, lequel des énoncés suivants explique le mieux le processus d'effacement du col de l'utérus ? »",
+    options: [
+      "Le degré d'ouverture du col de l'utérus pendant l'accouchement",
+      "Le degré d'amincissement du col de l'utérus pendant l'accouchement",
+      "Le degré de rapport entre la partie présentée et le col de l'utérus pendant le travail",
+      "Le degré de souplesse du col de l'utérus pendant l'accouchement"
+    ],
+    answer: 1,
+    explanation: "Effacement = amincissement et raccourcissement du col (de 3-4 cm à papier fin) avant/prendant dilatation.",
+    image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2Fcervical-effacement-dilatation.jpg&w=1920&q=75",
+    reference: "https://www.osmosis.org/learn/Cervical_effacement_and_dilatation"
+  }
+];
+
+    let timer;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            const snap = await db.collection("quiz_results").where("uid", "==", user.uid).get();
+            document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`;
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block">
+                    ${data.image ? `<img src="${data.image}" class="q-img" id="img-${i}">` : ''}
+                    <div style="font-weight:700; margin-bottom:15px;">${i+1}. ${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">
+                        💡 <b>Explanation:</b> ${data.explanation}<br>
+                        ${data.reference ? `<a href="${data.reference}" target="_blank" class="ref-link">📖 Read Reference</a>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+        
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid, score: score, total: quizData.length,
+                percent: percent, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        
+        if (percent >= 70) {
+            document.getElementById("result-status").textContent = "Congratulations! 🏆";
+            document.getElementById("cert-btn").style.display = "block";
+        } else {
+            document.getElementById("result-status").textContent = "Keep Practicing!";
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        
+        // Add class to show images and explanation
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+</body>
+</html>
