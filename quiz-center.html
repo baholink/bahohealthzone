@@ -32,6 +32,20 @@
         }
         .lock-overlay .lock-icon { width: 54px; height: 54px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 12px; }
 
+        /* Quiz type toggle */
+        .quiz-type-toggle {
+            display: flex; justify-content: center; gap: 10px; margin-bottom: 20px;
+        }
+        .quiz-type-btn {
+            flex: 1; max-width: 200px; padding: 12px 20px; border-radius: 18px; border: 2px solid #e2e8f0;
+            background: white; font-weight: 700; color: #64748b; cursor: pointer; transition: 0.3s; text-align: center;
+        }
+        .quiz-type-btn.active {
+            border-color: var(--primary); background: #ebf4ff; color: var(--primary);
+            box-shadow: 0 5px 15px rgba(0,98,255,0.15);
+        }
+        .quiz-type-btn i { margin-right: 6px; }
+
         .updates-bar { display: flex; gap: 12px; overflow-x: auto; padding: 10px 5px; scrollbar-width: none; }
         .updates-bar::-webkit-scrollbar { display: none; }
 
@@ -63,50 +77,43 @@
 
         #auth-card { max-width: 420px; margin: 20px auto; }
 
-        /* Language selector */
+        /* Language selector modal */
         .lang-modal-content {
-            border-radius: 30px;
-            padding: 30px 20px;
-            text-align: center;
-            background: white;
-            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+            border-radius: 40px; padding: 35px 20px; text-align: center;
+            background: white; box-shadow: 0 30px 60px rgba(0,0,0,0.25);
         }
-        .lang-flag-btn {
-            width: 80px;
-            height: 80px;
-            border-radius: 25px;
-            background: #f1f5f9;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2.5rem;
-            margin: 10px;
-            border: 3px solid transparent;
-            cursor: pointer;
+        .lang-options {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+        }
+        .lang-option-card {
+            width: 110px; padding: 20px 10px; border-radius: 24px;
+            background: #f8fafc; border: 2px solid transparent; cursor: pointer;
+            transition: 0.3s; position: relative;
+        }
+        .lang-option-card:hover {
+            border-color: #cbd5e1; transform: translateY(-4px);
+        }
+        .lang-option-card.active {
+            border-color: var(--primary); background: #ebf4ff;
+            box-shadow: 0 8px 20px rgba(0,98,255,0.2);
+        }
+        .lang-option-card .flag { font-size: 2.2rem; margin-bottom: 8px; }
+        .lang-option-card .lang-name { font-weight: 700; font-size: 0.9rem; color: #1e293b; }
+        .lang-option-card .check {
+            position: absolute; top: 10px; right: 12px; color: var(--primary);
+            font-size: 1.2rem; display: none;
+        }
+        .lang-option-card.active .check { display: block; }
+
+        .floating-lang-btn {
+            position: fixed; bottom: 25px; left: 25px; z-index: 999;
+            width: 60px; height: 60px; border-radius: 50%;
+            background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 1.6rem; border: 2px solid #e2e8f0;
             transition: 0.3s;
         }
-        .lang-flag-btn:hover, .lang-flag-btn.active {
-            border-color: var(--primary);
-            background: #ebf4ff;
-            transform: scale(1.05);
-        }
-        .floating-lang-btn {
-            position: fixed;
-            bottom: 25px;
-            left: 25px;
-            z-index: 999;
-            width: 55px;
-            height: 55px;
-            border-radius: 50%;
-            background: white;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 1.5rem;
-            border: 2px solid #e2e8f0;
-        }
+        .floating-lang-btn:hover { transform: scale(1.1); }
     </style>
 </head>
 <body>
@@ -120,19 +127,27 @@
     <div class="modal fade" id="langModal" tabindex="-1" data-bs-backdrop="static" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content lang-modal-content">
-                <h5 class="fw-bold mb-3" id="langModalTitle">Choose Language / Hitamo Ururimi</h5>
-                <div class="d-flex flex-wrap justify-content-center">
-                    <div class="lang-flag-btn" data-lang="en" onclick="selectLanguage('en')">
-                        🇬🇧 <br><small style="font-size:11px;">English</small>
+                <h5 class="fw-bold mb-4" id="langModalTitle">Choose Language / Hitamo Ururimi</h5>
+                <div class="lang-options" id="langOptions">
+                    <div class="lang-option-card" data-lang="en" onclick="selectLanguage('en')">
+                        <span class="check"><i class="fas fa-check-circle"></i></span>
+                        <div class="flag">🇬🇧</div>
+                        <div class="lang-name">English</div>
                     </div>
-                    <div class="lang-flag-btn" data-lang="fr" onclick="selectLanguage('fr')">
-                        🇫🇷 <br><small style="font-size:11px;">Français</small>
+                    <div class="lang-option-card" data-lang="fr" onclick="selectLanguage('fr')">
+                        <span class="check"><i class="fas fa-check-circle"></i></span>
+                        <div class="flag">🇫🇷</div>
+                        <div class="lang-name">Français</div>
                     </div>
-                    <div class="lang-flag-btn" data-lang="sw" onclick="selectLanguage('sw')">
-                        🇹🇿 <br><small style="font-size:11px;">Kiswahili</small>
+                    <div class="lang-option-card" data-lang="sw" onclick="selectLanguage('sw')">
+                        <span class="check"><i class="fas fa-check-circle"></i></span>
+                        <div class="flag">🇹🇿</div>
+                        <div class="lang-name">Kiswahili</div>
                     </div>
-                    <div class="lang-flag-btn" data-lang="rw" onclick="selectLanguage('rw')">
-                        🇷🇼 <br><small style="font-size:11px;">Kinyarwanda</small>
+                    <div class="lang-option-card" data-lang="rw" onclick="selectLanguage('rw')">
+                        <span class="check"><i class="fas fa-check-circle"></i></span>
+                        <div class="flag">🇷🇼</div>
+                        <div class="lang-name">Kinyarwanda</div>
                     </div>
                 </div>
                 <p class="text-muted small mt-3">You can change later using the globe button.</p>
@@ -195,6 +210,17 @@
                 <h6 class="fw-bold mb-0" id="archiveTitle"><i class="fas fa-archive text-primary me-2"></i>Archive Quizzes (1-100)</h6>
                 <span class="badge bg-light text-muted fw-normal" id="freeAccessBadge">Free Access</span>
             </div>
+
+            <!-- Quiz Type Toggle -->
+            <div class="quiz-type-toggle">
+                <div class="quiz-type-btn active" id="generalTypeBtn" onclick="setQuizType('quiz')">
+                    <i class="fas fa-file-medical"></i> General Quizzes
+                </div>
+                <div class="quiz-type-btn" id="midwifeTypeBtn" onclick="setQuizType('midwife')">
+                    <i class="fas fa-baby"></i> Midwife Quizzes
+                </div>
+            </div>
+
             <div class="updates-bar" id="circleBar"></div>
             <div class="quiz-grid" id="gridContainer"></div>
         </div>
@@ -240,8 +266,6 @@
                 freeAccessBadge: "Free Access",
                 freeBadge: "FREE",
                 supportLinkText: "SUPPORT",
-                donateAndStart: "Donate & Start",
-                startForFree: "Start for Free",
                 quizLabel: "Quiz",
                 expiredDays: (d) => `Access valid for ${d} more day${d===1?'':'s'}`,
                 expiredContact: "Access expired — contact Admin",
@@ -272,8 +296,6 @@
                 freeAccessBadge: "Accès gratuit",
                 freeBadge: "GRATUIT",
                 supportLinkText: "SOUTIEN",
-                donateAndStart: "Faire un don & Démarrer",
-                startForFree: "Démarrer gratuitement",
                 quizLabel: "Quiz",
                 expiredDays: (d) => `Accès valide ${d} jour${d===1?'':'s'} de plus`,
                 expiredContact: "Accès expiré — contactez l'Admin",
@@ -304,8 +326,6 @@
                 freeAccessBadge: "Ufikiaji Bure",
                 freeBadge: "BURE",
                 supportLinkText: "USAIDIZI",
-                donateAndStart: "Changia & Anza",
-                startForFree: "Anza Bure",
                 quizLabel: "Maswali",
                 expiredDays: (d) => `Ufikiaji halali kwa siku ${d} zaidi`,
                 expiredContact: "Ufikiaji umeisha — wasiliana na Msimamizi",
@@ -336,8 +356,6 @@
                 freeAccessBadge: "Free Access",
                 freeBadge: "FREE",
                 supportLinkText: "SUPPORT",
-                donateAndStart: "Donate & Start",
-                startForFree: "Start for Free",
                 quizLabel: "Quiz",
                 expiredDays: (d) => `Access valid for ${d} more day${d===1?'':'s'}`,
                 expiredContact: "Access expired — contact Admin",
@@ -350,8 +368,11 @@
             }
         };
 
-        // Current language
+        // Current language from localStorage or default 'rw'
         let currentLang = localStorage.getItem('appLanguage') || null;
+        let profile = null;
+        let quizzesRendered = false;
+        let currentQuizType = localStorage.getItem('quizType') || 'quiz'; // 'quiz' or 'midwife'
 
         function t(key, args) {
             const lang = currentLang || 'rw';
@@ -362,24 +383,34 @@
 
         // ---------- LANGUAGE SELECTION ----------
         function showLanguageModal() {
+            updateLanguageModalUI();
             const modal = new bootstrap.Modal(document.getElementById('langModal'), { backdrop: 'static', keyboard: false });
             modal.show();
+        }
+
+        function updateLanguageModalUI() {
+            document.querySelectorAll('.lang-option-card').forEach(card => {
+                card.classList.toggle('active', card.dataset.lang === currentLang);
+            });
         }
 
         window.selectLanguage = (lang) => {
             localStorage.setItem('appLanguage', lang);
             currentLang = lang;
-            const modal = bootstrap.Modal.getInstance(document.getElementById('langModal'));
-            modal.hide();
-            applyLanguage();
-            // Re-render quizzes because the grid might need translation updates
-            if (profile && profile.status === 'approved' && quizzesRendered) {
-                renderQuizzes();
+            // Optional: save to Firestore profile if logged in
+            const email = localStorage.getItem('userEmail');
+            if (email) {
+                const docRef = doc(db, MEMBERS_COLLECTION, email);
+                // Update only preferredLanguage field
+                setDoc(docRef, { preferredLanguage: lang }, { merge: true }).catch(() => {});
             }
+            const modal = bootstrap.Modal.getInstance(document.getElementById('langModal'));
+            if (modal) modal.hide();
+            applyLanguage();
+            if (quizzesRendered) renderQuizzes();
         };
 
         function applyLanguage() {
-            // Update all static elements
             document.getElementById('quizCenterTitle').textContent = t('quizCenterTitle');
             document.getElementById('authCardTitle').innerHTML = `<i class="fas fa-lock text-primary me-2"></i>${t('authCardTitle')}`;
             document.getElementById('authCardDesc').textContent = t('authCardDesc');
@@ -399,25 +430,59 @@
             document.getElementById('loginCode').placeholder = t('accessCodePlaceholder');
             document.getElementById('logoutBtn').title = t('logout');
             document.getElementById('langModalTitle').textContent = t('chooseLanguage');
-            // Also update any dynamically generated text later via re-render
+            document.querySelectorAll('.lang-option-card .lang-name').forEach(el => {
+                const langCode = el.parentElement.dataset.lang;
+                // Keep original names
+            });
         }
 
-        // Check if language already set
-        if (!currentLang) {
-            showLanguageModal();
-        } else {
-            applyLanguage();
+        // ---------- QUIZ TYPE TOGGLE ----------
+        window.setQuizType = (type) => {
+            currentQuizType = type;
+            localStorage.setItem('quizType', type);
+            document.getElementById('generalTypeBtn').classList.toggle('active', type === 'quiz');
+            document.getElementById('midwifeTypeBtn').classList.toggle('active', type === 'midwife');
+            // Re-render quiz grid if already rendered
+            if (quizzesRendered) renderQuizzes();
+        };
+
+        // Initialize toggle UI
+        function applyQuizTypeUI() {
+            document.getElementById('generalTypeBtn').classList.toggle('active', currentQuizType === 'quiz');
+            document.getElementById('midwifeTypeBtn').classList.toggle('active', currentQuizType === 'midwife');
         }
 
-        // Floating button to change language
+        // ---------- INITIAL LANGUAGE LOAD ----------
+        async function loadInitialLanguage() {
+            if (!currentLang) {
+                // Try to load from profile
+                const email = localStorage.getItem('userEmail');
+                if (email) {
+                    try {
+                        const snap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
+                        if (snap.exists() && snap.data().preferredLanguage) {
+                            currentLang = snap.data().preferredLanguage;
+                            localStorage.setItem('appLanguage', currentLang);
+                        }
+                    } catch (e) {}
+                }
+                if (!currentLang) {
+                    showLanguageModal();
+                } else {
+                    applyLanguage();
+                }
+            } else {
+                applyLanguage();
+            }
+            applyQuizTypeUI();
+        }
+
+        // Floating button opens language modal
         document.getElementById('floatingLangBtn').addEventListener('click', () => {
             showLanguageModal();
         });
 
-        // ========== EXISTING QUIZ LOGIC ==========
-        let profile = null;
-        let quizzesRendered = false;
-
+        // ========== QUIZ ACCESS ==========
         function showState(state) {
             document.getElementById('auth-card').classList.toggle('d-none', state !== 'guest');
             document.getElementById('pending-card').classList.toggle('d-none', state !== 'pending');
@@ -478,8 +543,6 @@
                 if (current) select.value = current;
             });
         }
-        loadQuizSheets();
-        checkAccess();
 
         // ========== LOGIN / REGISTER ==========
         window.verifyAccess = async () => {
@@ -529,7 +592,7 @@
             location.reload();
         });
 
-        // ========== QUIZ ARCHIVE: ALL FREE ==========
+        // ========== QUIZ ARCHIVE RENDER ==========
         function renderQuizzes() {
             const grid = document.getElementById('gridContainer');
             const circles = document.getElementById('circleBar');
@@ -537,7 +600,7 @@
 
             for (let i = 1; i <= 100; i++) {
                 const circle = document.createElement('div');
-                circle.className = `circle active-quiz`; // all active
+                circle.className = `circle active-quiz`;
                 circle.textContent = `Q${i}`;
                 circle.onclick = () => handleAccess(i);
                 circles.appendChild(circle);
@@ -555,8 +618,9 @@
         }
 
         window.handleAccess = (id) => {
-            // No donation prompt anymore – directly open quiz
-            window.location.href = `quiz/quiz${id}.html`;
+            // Use currentQuizType to determine path
+            const basePath = currentQuizType === 'midwife' ? 'midwife' : 'quiz';
+            window.location.href = `${basePath}/quiz${id}.html`;
         };
 
         window.startSheetQuiz = function () {
@@ -564,6 +628,11 @@
             if (!url) return Swal.fire('Hitamo!', 'Banza uhitemo ikizami ushaka gukora.', 'info');
             window.location.href = `quiz_engine.html?sheet=${encodeURIComponent(url)}`;
         };
+
+        // Initialize
+        loadInitialLanguage();
+        loadQuizSheets();
+        checkAccess();
     </script>
 </body>
 </html>
