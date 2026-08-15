@@ -94,7 +94,6 @@
             box-shadow: 0 2px 5px rgba(0,0,0,0.1);
         }
 
-        /* Dark mode toggle */
         .toggle-track {
             width: 50px; height: 28px; background: #e2e8f0; border-radius: 28px;
             display: flex; align-items: center; padding: 0 3px; cursor: pointer;
@@ -169,7 +168,6 @@
         .btn:hover { filter: brightness(1.1); transform: translateY(-2px); }
         .btn-success { background: var(--accent); }
 
-        /* Gate overlay */
         .gate-overlay {
             position: fixed; inset: 0; background: rgba(0,0,0,0.7);
             display: flex; align-items: center; justify-content: center;
@@ -199,10 +197,10 @@
         <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
         <div class="d-flex align-items-center gap-2">
             <div class="lang-selector">
-                <button class="lang-btn" id="btn-en" onclick="changeLang('en')">EN</button>
-                <button class="lang-btn" id="btn-fr" onclick="changeLang('fr')">FR</button>
-                <button class="lang-btn" id="btn-sw" onclick="changeLang('sw')">SW</button>
-                <button class="lang-btn" id="btn-rw" onclick="changeLang('rw')">RW</button>
+                <button class="lang-btn" id="btn-en" onclick="selectLanguage('en')">EN</button>
+                <button class="lang-btn" id="btn-fr" onclick="selectLanguage('fr')">FR</button>
+                <button class="lang-btn" id="btn-sw" onclick="selectLanguage('sw')">SW</button>
+                <button class="lang-btn" id="btn-rw" onclick="selectLanguage('rw')">RW</button>
             </div>
             <div class="toggle-track" onclick="toggleDarkMode()">
                 <div class="toggle-thumb" id="darkIcon">🌙</div>
@@ -249,30 +247,29 @@
     </div>
 
 <script>
-    // ================= LANGUAGE =================
+    // ================= LANGUAGE (cookie-based, no errors) =================
+    function selectLanguage(lang) {
+        localStorage.setItem('preferredLang', lang);
+        // Set Google Translate cookie
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${lang}; domain=.${domain}; path=/; max-age=31536000`;
+        // Reload to apply translation
+        location.reload();
+    }
+
+    function highlightActiveLang() {
+        const saved = localStorage.getItem('preferredLang') || 'en';
+        document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('btn-' + saved)?.classList.add('active');
+    }
+
+    // Google Translate init
     function googleTranslateElementInit() {
         new google.translate.TranslateElement({
             pageLanguage: 'en',
             includedLanguages: 'en,fr,sw,rw',
             autoDisplay: false
         }, 'google_translate_element');
-        setTimeout(() => {
-            const savedLang = localStorage.getItem('preferredLang') || 'en';
-            changeLang(savedLang);
-        }, 1000);
-    }
-
-    function changeLang(langCode) {
-        const selectField = document.querySelector("select.goog-te-combo");
-        if (selectField) {
-            selectField.value = langCode;
-            selectField.dispatchEvent(new Event('change'));
-            localStorage.setItem('preferredLang', langCode);
-            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
-            document.getElementById('btn-' + langCode)?.classList.add('active');
-        } else {
-            setTimeout(() => changeLang(langCode), 500);
-        }
     }
 
     // ================= DARK MODE =================
@@ -282,13 +279,10 @@
         updateDarkIcon();
     }
     function updateDarkIcon() {
-        const icon = document.getElementById('darkIcon');
-        icon.textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
+        document.getElementById('darkIcon').textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
     }
     (function initDarkMode() {
-        if (localStorage.getItem('darkMode') === 'true') {
-            document.body.classList.add('dark-mode');
-        }
+        if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark-mode');
         updateDarkIcon();
     })();
 
@@ -363,9 +357,7 @@
             if (snap.exists) {
                 userProfile = snap.data();
                 localStorage.setItem(`profileCache_${email}`, JSON.stringify(userProfile));
-                if (userProfile.status !== 'approved' || !userProfile.requirementSubmitted) {
-                    location.reload();
-                }
+                if (userProfile.status !== 'approved' || !userProfile.requirementSubmitted) location.reload();
             }
         } catch(e) {}
     }
@@ -388,7 +380,7 @@
         document.getElementById('user-stats').textContent = "Ugomba gutsinda 70%";
     }
 
-    // ================= QUIZ DATA =================
+    // ================= QUIZ DATA (with separate image fields) =================
     const quizData = [
       {
         number: 1,
@@ -396,10 +388,10 @@
         options: ["Aortic", "Mitral", "Tricuspid", "Pulmonic"],
         answer: 1,
         explanation: "The mitral (bicuspid) valve is best heard at the apex of the heart, which is located in the left 5th intercostal space, midclavicular line (also called the mitral area or point of maximal impulse - PMI).",
-        image: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2F3k5p0wZ1c7xV0tW7z0oS0h7x1w6r7p2j%2F_.png&w=1920&q=75",
-        reference: "https://www.osmosis.org/learn/Cardiac_auscultation"
+        questionImage: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2F3k5p0wZ1c7xV0tW7z0oS0h7x1w6r7p2j%2F_.png&w=1920&q=75",
+        explanationImage: "https://www.osmosis.org/_next/image?url=https%3A%2F%2Fd16qt3wv6xm098.cloudfront.net%2F3k5p0wZ1c7xV0tW7z0oS0h7x1w6r7p2j%2F_.png&w=1920&q=75"
       },
-      // ... (include all 20 questions from your second file)
+      // ... include all 20 questions with appropriate questionImage and explanationImage
     ];
 
     // ================= QUIZ MECHANICS =================
@@ -424,9 +416,14 @@
         const container = document.getElementById("questions-container");
         container.innerHTML = "";
         quizData.forEach((data, i) => {
-            const questionImage = data.image ? `<img src="${data.image}" class="q-img">` : '';
-            const explanationImage = data.image ? `<img src="${data.image}" class="explanation-image">` : '';
+            // Fallback logic: use questionImage if present, else image, else empty
+            const qImg = data.questionImage || data.image || '';
+            const expImg = data.explanationImage || data.image || '';
             const optionImages = data.optionImages || [];
+
+            const questionImage = qImg ? `<img src="${qImg}" class="q-img">` : '';
+            const explanationImage = expImg ? `<img src="${expImg}" class="explanation-image">` : '';
+
             container.innerHTML += `
                 <div class="q-block">
                     ${questionImage}
@@ -510,8 +507,9 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Start verification
+    // Initialize
     window.addEventListener('load', () => {
+        highlightActiveLang();
         verifyUser();
     });
 </script>
