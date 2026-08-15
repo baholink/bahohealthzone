@@ -15,6 +15,10 @@
             --card-bg: #ffffff;
             --shadow: 0 8px 30px rgba(0,0,0,0.08);
             --radius: 28px;
+            --income: #10b981;
+            --expense: #ef4444;
+            --credit: #3b82f6;
+            --debit: #f59e0b;
         }
         body {
             background: var(--bg);
@@ -70,7 +74,9 @@
             justify-content: space-between;
             align-items: center;
             box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            transition: 0.2s;
         }
+        .txn-row:hover { box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
         .txn-amount {
             font-weight: 700;
             font-size: 1.1rem;
@@ -88,6 +94,17 @@
             transition: 0.3s;
         }
         .btn-add:hover { transform: scale(1.08); }
+        .loan-btn {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 15px 25px;
+            font-weight: 700;
+            transition: 0.3s;
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.3);
+        }
+        .loan-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgba(245, 158, 11, 0.4); }
     </style>
 </head>
 <body>
@@ -104,10 +121,14 @@
                 <span id="current-balance" class="balance-amount">0</span> <small>RWF</small>
             </div>
         </div>
+        <!-- Loan Request Button -->
+        <button class="loan-btn mt-3" onclick="window.location.href='baho-finance-index.html'">
+            <i class="fas fa-hand-holding-usd me-2"></i> Request for Loan
+        </button>
     </div>
 
     <div class="container" style="max-width: 500px;">
-        <!-- Starting Balance Setting (shown only if not set) -->
+        <!-- Starting Balance Setting -->
         <div id="starting-balance-section" class="card-custom mb-3 d-none">
             <h6 class="fw-bold">Set Starting Balance</h6>
             <p class="text-muted small">How much money did you start with today?</p>
@@ -119,25 +140,32 @@
 
         <!-- Quick Stats -->
         <div class="row g-3 mb-4">
-            <div class="col-4">
+            <div class="col-6">
                 <div class="stat-box">
                     <i class="fas fa-arrow-down text-success mb-1"></i>
-                    <div class="small">In</div>
+                    <div class="small">Total In</div>
                     <strong id="total-in">0</strong>
                 </div>
             </div>
-            <div class="col-4">
+            <div class="col-6">
                 <div class="stat-box">
                     <i class="fas fa-arrow-up text-danger mb-1"></i>
-                    <div class="small">Out</div>
+                    <div class="small">Total Out</div>
                     <strong id="total-out">0</strong>
                 </div>
             </div>
-            <div class="col-4">
+            <div class="col-6">
                 <div class="stat-box">
-                    <i class="fas fa-piggy-bank text-warning mb-1"></i>
-                    <div class="small">Started With</div>
-                    <strong id="starting-amount-display">0</strong>
+                    <i class="fas fa-credit-card text-info mb-1"></i>
+                    <div class="small">Credit</div>
+                    <strong id="total-credit">0</strong>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="stat-box">
+                    <i class="fas fa-money-bill-wave text-warning mb-1"></i>
+                    <div class="small">Debit</div>
+                    <strong id="total-debit">0</strong>
                 </div>
             </div>
         </div>
@@ -151,15 +179,21 @@
 
     <!-- Floating Action Buttons -->
     <div class="position-fixed bottom-0 end-0 p-4 d-flex flex-column gap-3 align-items-end" style="z-index:1000;">
-        <button class="btn-add bg-success" onclick="showAddModal('in')" title="Add Income">
+        <button class="btn-add bg-success" onclick="showAddModal('income')" title="Add Income">
             <i class="fas fa-plus"></i>
         </button>
-        <button class="btn-add bg-danger" onclick="showAddModal('out')" title="Add Expense">
+        <button class="btn-add bg-danger" onclick="showAddModal('expense')" title="Add Expense">
             <i class="fas fa-minus"></i>
+        </button>
+        <button class="btn-add bg-info" onclick="showAddModal('credit')" title="Add Credit">
+            <i class="fas fa-credit-card"></i>
+        </button>
+        <button class="btn-add bg-warning" onclick="showAddModal('debit')" title="Add Debit">
+            <i class="fas fa-money-bill"></i>
         </button>
     </div>
 
-    <!-- Add Transaction Modal -->
+    <!-- Add / Edit Transaction Modal -->
     <div class="modal fade" id="txnModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 rounded-4">
@@ -168,7 +202,16 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <input type="hidden" id="txnType">
+                    <input type="hidden" id="txnId"> <!-- empty for new, docId for edit -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">Type</label>
+                        <select class="form-select" id="txnType">
+                            <option value="income">💚 Income (Money In)</option>
+                            <option value="expense">❤️ Expense (Money Out)</option>
+                            <option value="credit">💙 Credit (Money In)</option>
+                            <option value="debit">💛 Debit (Money Out)</option>
+                        </select>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold small">Amount (RWF)</label>
                         <input type="number" class="form-control form-control-lg" id="txnAmount" placeholder="0" required>
@@ -191,7 +234,7 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getFirestore, collection, addDoc, query, where, orderBy, onSnapshot, serverTimestamp, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, query, where, orderBy, onSnapshot, serverTimestamp, doc, setDoc, getDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
     const firebaseConfig = {
         apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
@@ -214,14 +257,13 @@
     document.getElementById('user-email-display').textContent = userEmail || 'Guest';
     document.getElementById('txnDate').value = new Date().toISOString().split('T')[0];
 
-    // Firestore refs
     const settingsDoc = doc(db, "cashbook_settings", userEmail);
     const transactionsCol = collection(db, "cashbook_transactions");
 
     let startingBalance = 0;
     let transactions = [];
 
-    // ---------- Load settings (starting balance) ----------
+    // ---------- Load settings ----------
     async function loadSettings() {
         const snap = await getDoc(settingsDoc);
         if (snap.exists()) {
@@ -230,7 +272,6 @@
         } else {
             document.getElementById('starting-balance-section').classList.remove('d-none');
         }
-        document.getElementById('starting-amount-display').textContent = startingBalance.toLocaleString();
         refreshBalance();
     }
     loadSettings();
@@ -244,12 +285,11 @@
         startingBalance = val;
         await setDoc(settingsDoc, { startingBalance: val }, { merge: true });
         document.getElementById('starting-balance-section').classList.add('d-none');
-        document.getElementById('starting-amount-display').textContent = val.toLocaleString();
         refreshBalance();
         Swal.fire('Saved', 'Starting balance set!', 'success');
     };
 
-    // ---------- Real‑time transaction listener ----------
+    // ---------- Real-time listener ----------
     const q = query(transactionsCol, where("email", "==", userEmail), orderBy("createdAt", "desc"));
     onSnapshot(q, (snap) => {
         transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -257,22 +297,33 @@
         refreshBalance();
     });
 
-    // ---------- Calculate & display balance ----------
+    // ---------- Balance calculation ----------
     function refreshBalance() {
-        const totalIn = transactions.filter(t => t.type === 'in').reduce((sum, t) => sum + parseFloat(t.amount), 0);
-        const totalOut = transactions.filter(t => t.type === 'out').reduce((sum, t) => sum + parseFloat(t.amount), 0);
-        const balance = startingBalance + totalIn - totalOut;
+        let totalIn = 0, totalOut = 0, totalCredit = 0, totalDebit = 0;
+        transactions.forEach(t => {
+            const amt = parseFloat(t.amount) || 0;
+            switch (t.type) {
+                case 'income': totalIn += amt; break;
+                case 'expense': totalOut += amt; break;
+                case 'credit': totalCredit += amt; break;
+                case 'debit': totalDebit += amt; break;
+            }
+        });
+        const netIn = totalIn + totalCredit;
+        const netOut = totalOut + totalDebit;
+        const balance = startingBalance + netIn - netOut;
 
         document.getElementById('current-balance').textContent = balance.toLocaleString();
-        document.getElementById('total-in').textContent = totalIn.toLocaleString() + ' RWF';
-        document.getElementById('total-out').textContent = totalOut.toLocaleString() + ' RWF';
+        document.getElementById('total-in').textContent = netIn.toLocaleString() + ' RWF';
+        document.getElementById('total-out').textContent = netOut.toLocaleString() + ' RWF';
+        document.getElementById('total-credit').textContent = totalCredit.toLocaleString() + ' RWF';
+        document.getElementById('total-debit').textContent = totalDebit.toLocaleString() + ' RWF';
 
-        // Color the balance
         const balEl = document.getElementById('current-balance');
         balEl.style.color = balance >= 0 ? '#10b981' : '#ef4444';
     }
 
-    // ---------- Render transaction list ----------
+    // ---------- Render transaction list with edit/delete ----------
     function renderTransactions() {
         const list = document.getElementById('transactions-list');
         if (transactions.length === 0) {
@@ -280,25 +331,39 @@
             return;
         }
         list.innerHTML = transactions.map(t => {
-            const isIn = t.type === 'in';
+            const isIn = ['income', 'credit'].includes(t.type);
             const sign = isIn ? '+' : '-';
             const color = isIn ? 'text-success' : 'text-danger';
+            const icon = t.type === 'income' ? '💚' : t.type === 'expense' ? '❤️' : t.type === 'credit' ? '💙' : '💛';
             const date = t.date || (t.createdAt?.toDate()?.toLocaleDateString() || '');
+            const desc = t.description || (t.type === 'income' ? 'Income' : t.type === 'expense' ? 'Expense' : t.type === 'credit' ? 'Credit' : 'Debit');
             return `
                 <div class="txn-row">
-                    <div>
-                        <strong>${t.description || 'Transaction'}</strong>
-                        <div class="text-muted small">${date}</div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span style="font-size:1.5rem;">${icon}</span>
+                        <div>
+                            <strong>${desc}</strong>
+                            <div class="text-muted small">${date}</div>
+                        </div>
                     </div>
-                    <div class="txn-amount ${color}">${sign}${parseFloat(t.amount).toLocaleString()} RWF</div>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="txn-amount ${color}">${sign}${parseFloat(t.amount).toLocaleString()} RWF</div>
+                        <button class="btn btn-sm btn-outline-primary rounded-circle" onclick="editTransaction('${t.id}')" title="Edit">
+                            <i class="fas fa-pen"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger rounded-circle" onclick="deleteTransaction('${t.id}')" title="Delete">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
                 </div>`;
         }).join('');
     }
 
-    // ---------- Modal & save ----------
+    // ---------- Show add modal (new) ----------
     window.showAddModal = (type) => {
+        document.getElementById('txnId').value = '';
         document.getElementById('txnType').value = type;
-        document.getElementById('modalTitle').textContent = type === 'in' ? 'Add Income' : 'Add Expense';
+        document.getElementById('modalTitle').textContent = `Add ${type.charAt(0).toUpperCase() + type.slice(1)}`;
         document.getElementById('txnAmount').value = '';
         document.getElementById('txnDesc').value = '';
         document.getElementById('txnDate').value = new Date().toISOString().split('T')[0];
@@ -306,7 +371,23 @@
         modal.show();
     };
 
+    // ---------- Edit transaction ----------
+    window.editTransaction = (id) => {
+        const txn = transactions.find(t => t.id === id);
+        if (!txn) return;
+        document.getElementById('txnId').value = id;
+        document.getElementById('txnType').value = txn.type;
+        document.getElementById('modalTitle').textContent = 'Edit Transaction';
+        document.getElementById('txnAmount').value = txn.amount;
+        document.getElementById('txnDesc').value = txn.description || '';
+        document.getElementById('txnDate').value = txn.date || '';
+        const modal = new bootstrap.Modal(document.getElementById('txnModal'));
+        modal.show();
+    };
+
+    // ---------- Save (add or update) ----------
     window.saveTransaction = async () => {
+        const id = document.getElementById('txnId').value;
         const type = document.getElementById('txnType').value;
         const amount = parseFloat(document.getElementById('txnAmount').value);
         const desc = document.getElementById('txnDesc').value.trim();
@@ -317,19 +398,49 @@
             return;
         }
 
+        const data = {
+            email: userEmail,
+            type,
+            amount,
+            description: desc || type,
+            date,
+        };
+
         try {
-            await addDoc(transactionsCol, {
-                email: userEmail,
-                type,
-                amount,
-                description: desc || (type === 'in' ? 'Income' : 'Expense'),
-                date,
-                createdAt: serverTimestamp()
-            });
+            if (id) {
+                // Update existing
+                await updateDoc(doc(db, "cashbook_transactions", id), data);
+            } else {
+                // Add new
+                await addDoc(transactionsCol, {
+                    ...data,
+                    createdAt: serverTimestamp()
+                });
+            }
             bootstrap.Modal.getInstance(document.getElementById('txnModal')).hide();
             Swal.fire({ icon: 'success', title: 'Saved!', timer: 1000, showConfirmButton: false });
         } catch (err) {
             Swal.fire('Error', err.message, 'error');
+        }
+    };
+
+    // ---------- Delete transaction ----------
+    window.deleteTransaction = async (id) => {
+        const confirm = await Swal.fire({
+            title: 'Delete this transaction?',
+            text: 'This action cannot be undone.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            confirmButtonText: 'Yes, delete'
+        });
+        if (confirm.isConfirmed) {
+            try {
+                await deleteDoc(doc(db, "cashbook_transactions", id));
+                Swal.fire({ icon: 'success', title: 'Deleted!', timer: 1000, showConfirmButton: false });
+            } catch (err) {
+                Swal.fire('Error', err.message, 'error');
+            }
         }
     };
 </script>
