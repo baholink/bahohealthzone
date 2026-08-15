@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Health Hub — Official Certificate</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Montserrat:wght@400;700;800&display=swap');
+
+        :root { --gold: #c5a059; --navy: #1e293b; --white: #ffffff; }
+        body { background: #4b5563; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; font-family: 'Montserrat', sans-serif; }
+        
+        .cert-outer { 
+            width: 880px; height: 640px; background: var(--white); padding: 20px; 
+            border: 2px solid var(--gold); position: relative; box-shadow: 0 0 60px rgba(0,0,0,0.4);
+        }
+
+        .cert-inner { 
+            width: 100%; height: 100%; border: 15px solid var(--navy); 
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            padding: 40px; box-sizing: border-box; position: relative;
+        }
+
+        /* Watermark */
+        .watermark { 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); 
+            font-size: 8rem; opacity: 0.03; font-weight: 900; pointer-events: none; color: var(--navy);
+        }
+        
+        /* Your App Icon in folder icons/icon-192.png */
+        .app-icon { width: 80px; height: 80px; margin-bottom: 5px; object-fit: contain; }
+
+        .header-title { font-weight: 800; letter-spacing: 5px; color: var(--navy); font-size: 1.4rem; margin: 0; }
+
+        h1 { font-size: 3.8rem; color: var(--gold); margin: 10px 0; font-family: 'Times New Roman', serif; text-transform: uppercase; letter-spacing: 3px; }
+        
+        .sub-text { font-size: 0.9rem; letter-spacing: 4px; color: #64748b; font-weight: 600; margin-top: -10px; }
+
+        .presented-to { margin-top: 30px; font-style: italic; color: #475569; font-size: 1.2rem; }
+
+        .candidate-name { 
+            font-size: 3.2rem; font-family: 'Pinyon Script', cursive; color: var(--navy); 
+            margin: 10px 0; border-bottom: 2px solid var(--gold); display: inline-block; padding: 0 50px; 
+        }
+        
+        .desc-text { font-size: 1.1rem; color: #334155; width: 85%; margin: 15px auto; line-height: 1.5; font-weight: 400; }
+        .grade-box { font-weight: 800; color: var(--navy); font-size: 1.6rem; margin-top: 5px; background: #f8fafc; padding: 5px 20px; border-radius: 8px; }
+
+        /* Footer Section */
+        .footer-row { width: 100%; display: flex; justify-content: space-between; align-items: flex-end; margin-top: 20px; }
+        
+        .qr-area { text-align: left; }
+        .qr-box { width: 75px; height: 75px; border: 1px solid #eee; background: #fff; padding: 3px; }
+        .date-text { font-size: 0.8rem; font-weight: 700; margin-top: 5px; color: var(--navy); }
+
+        .sig-area { text-align: center; }
+        .signature-img { height: 45px; margin-bottom: -5px; filter: contrast(1.5); }
+        .sig-line { border-top: 2px solid var(--navy); width: 220px; padding-top: 5px; font-weight: 800; font-size: 0.75rem; color: var(--navy); }
+
+        /* Control Buttons */
+        .controls { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; gap: 12px; }
+        .btn { padding: 12px 25px; border: none; border-radius: 50px; cursor: pointer; font-weight: bold; font-size: 0.9rem; box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: 0.2s; text-decoration: none; }
+        .btn-home { background: white; color: var(--navy); }
+        .btn-print { background: #059669; color: white; }
+        .btn:hover { transform: scale(1.05); }
+
+        @media print { 
+            .controls { display: none; } 
+            body { background: white; padding: 0; } 
+            .cert-outer { box-shadow: none; margin: 0; } 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <a href="javascript:history.back()" class="btn btn-home">⬅ Back to Quiz</a>
+        <button class="btn btn-print" onclick="window.print()">Download Certificate</button>
+    </div>
+
+    <div class="cert-outer">
+        <div class="cert-inner">
+            <div class="watermark">OFFICIAL</div>
+            
+            <img src="../icons/icon-192.png" class="app-icon" alt="Baho Logo" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3063/3063176.png'">
+            
+            <div class="header-title">BAHO HEALTH HUB</div>
+            
+            <h1>CERTIFICATE</h1>
+            <div class="sub-text">OF PROFESSIONAL EXCELLENCE</div>
+            
+            <p class="presented-to">This recognition is proudly presented to</p>
+            <div class="candidate-name" id="user-display-name">Medical Candidate</div>
+            
+            <p class="desc-text">
+                For demonstrating exceptional proficiency and dedication in the <b>Advanced Medical Knowledge Assessment</b>, meeting all professional standards required by Baho Health Hub.
+            </p>
+            
+            <div class="grade-box" id="final-grade">Score: --%</div>
+
+            <div class="footer-row">
+                <div class="qr-area">
+                    <div class="qr-box">
+                        <img id="qr-code-img" src="" alt="QR" style="width:100%;">
+                    </div>
+                    <div class="date-text">Issued: <span id="issue-date">--/--/----</span></div>
+                </div>
+
+                <div class="sig-area">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/b/b5/James_H._Signature.png" class="signature-img" alt="Signature"><br>
+                    <div class="sig-line">ACADEMIC DIRECTOR</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            // 1. Set Name
+            document.getElementById("user-display-name").textContent = user.displayName || user.email.split('@')[0].toUpperCase();
+
+            // 2. Set Current Date
+            const today = new Date();
+            const dateStr = today.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById("issue-date").textContent = dateStr;
+
+            // 3. Generate QR Code (Verification)
+            const verifyLink = `https://baho-app-123.web.app/verify?id=${user.uid}`;
+            document.getElementById("qr-code-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(verifyLink)}`;
+
+            // 4. Fetch the latest score from Firestore
+            try {
+                const snapshot = await db.collection("quiz_results")
+                    .where("uid", "==", user.uid)
+                    .get();
+                
+                if (!snapshot.empty) {
+                    const results = snapshot.docs.map(doc => doc.data());
+                    // Sort locally to get the most recent one
+                    results.sort((a, b) => b.timestamp - a.timestamp);
+                    const latestResult = results[0];
+                    document.getElementById("final-grade").textContent = `Final Grade: ${latestResult.percent}%`;
+                }
+            } catch (err) {
+                console.error("Firestore Error:", err);
+                document.getElementById("final-grade").textContent = "Status: Certified";
+            }
+        } else {
+            window.location.href = "index.html";
+        }
+    });
+</script>
+</body>
+</html>
