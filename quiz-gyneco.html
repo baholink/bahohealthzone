@@ -32,6 +32,20 @@
         }
         .lock-overlay .lock-icon { width: 54px; height: 54px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 12px; }
 
+        /* Quiz type toggle */
+        .quiz-type-toggle {
+            display: flex; justify-content: center; gap: 10px; margin-bottom: 20px;
+        }
+        .quiz-type-btn {
+            flex: 1; max-width: 200px; padding: 12px 20px; border-radius: 18px; border: 2px solid #e2e8f0;
+            background: white; font-weight: 700; color: #64748b; cursor: pointer; transition: 0.3s; text-align: center;
+        }
+        .quiz-type-btn.active {
+            border-color: var(--primary); background: #ebf4ff; color: var(--primary);
+            box-shadow: 0 5px 15px rgba(0,98,255,0.15);
+        }
+        .quiz-type-btn i { margin-right: 6px; }
+
         .updates-bar { display: flex; gap: 12px; overflow-x: auto; padding: 10px 5px; scrollbar-width: none; }
         .updates-bar::-webkit-scrollbar { display: none; }
 
@@ -63,62 +77,43 @@
 
         #auth-card { max-width: 420px; margin: 20px auto; }
 
-        /* Language selector */
+        /* Language selector modal */
         .lang-modal-content {
-            border-radius: 30px;
-            padding: 30px 20px;
-            text-align: center;
-            background: white;
-            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+            border-radius: 40px; padding: 35px 20px; text-align: center;
+            background: white; box-shadow: 0 30px 60px rgba(0,0,0,0.25);
         }
-        .lang-flag-btn {
-            width: 80px;
-            height: 80px;
-            border-radius: 25px;
-            background: #f1f5f9;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2.5rem;
-            margin: 10px;
-            border: 3px solid transparent;
-            cursor: pointer;
-            transition: 0.3s;
+        .lang-options {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
         }
-        .lang-flag-btn:hover, .lang-flag-btn.active {
-            border-color: var(--primary);
-            background: #ebf4ff;
-            transform: scale(1.05);
+        .lang-option-card {
+            width: 110px; padding: 20px 10px; border-radius: 24px;
+            background: #f8fafc; border: 2px solid transparent; cursor: pointer;
+            transition: 0.3s; position: relative;
         }
+        .lang-option-card:hover {
+            border-color: #cbd5e1; transform: translateY(-4px);
+        }
+        .lang-option-card.active {
+            border-color: var(--primary); background: #ebf4ff;
+            box-shadow: 0 8px 20px rgba(0,98,255,0.2);
+        }
+        .lang-option-card .flag { font-size: 2.2rem; margin-bottom: 8px; }
+        .lang-option-card .lang-name { font-weight: 700; font-size: 0.9rem; color: #1e293b; }
+        .lang-option-card .check {
+            position: absolute; top: 10px; right: 12px; color: var(--primary);
+            font-size: 1.2rem; display: none;
+        }
+        .lang-option-card.active .check { display: block; }
+
         .floating-lang-btn {
-            position: fixed;
-            bottom: 25px;
-            left: 25px;
-            z-index: 999;
-            width: 55px;
-            height: 55px;
-            border-radius: 50%;
-            background: white;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 1.5rem;
-            border: 2px solid #e2e8f0;
-        }
-        /* Midwife modal */
-        .midwife-btn {
-            background: linear-gradient(135deg, #ff6b9d, #c44569);
-            color: white;
-            border: none;
-            border-radius: 20px;
-            padding: 20px;
-            font-weight: 800;
-            font-size: 1.1rem;
+            position: fixed; bottom: 25px; left: 25px; z-index: 999;
+            width: 60px; height: 60px; border-radius: 50%;
+            background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 1.6rem; border: 2px solid #e2e8f0;
             transition: 0.3s;
         }
-        .midwife-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(196,69,105,0.3); }
+        .floating-lang-btn:hover { transform: scale(1.1); }
     </style>
 </head>
 <body>
@@ -128,38 +123,34 @@
         <i class="fas fa-globe"></i>
     </div>
 
-    <!-- Language selection modal -->
+    <!-- Language selection modal (shown on first visit) -->
     <div class="modal fade" id="langModal" tabindex="-1" data-bs-backdrop="static" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content lang-modal-content">
-                <h5 class="fw-bold mb-3" id="langModalTitle">Choose Language / Hitamo Ururimi</h5>
-                <div class="d-flex flex-wrap justify-content-center">
-                    <div class="lang-flag-btn" data-lang="en" onclick="selectLanguage('en')">🇬🇧<br><small>English</small></div>
-                    <div class="lang-flag-btn" data-lang="fr" onclick="selectLanguage('fr')">🇫🇷<br><small>Français</small></div>
-                    <div class="lang-flag-btn" data-lang="sw" onclick="selectLanguage('sw')">🇹🇿<br><small>Kiswahili</small></div>
-                    <div class="lang-flag-btn" data-lang="rw" onclick="selectLanguage('rw')">🇷🇼<br><small>Kinyarwanda</small></div>
+                <h5 class="fw-bold mb-4" id="langModalTitle">Choose Language / Hitamo Ururimi</h5>
+                <div class="lang-options" id="langOptions">
+                    <div class="lang-option-card" data-lang="en" onclick="selectLanguage('en')">
+                        <span class="check"><i class="fas fa-check-circle"></i></span>
+                        <div class="flag">🇬🇧</div>
+                        <div class="lang-name">English</div>
+                    </div>
+                    <div class="lang-option-card" data-lang="fr" onclick="selectLanguage('fr')">
+                        <span class="check"><i class="fas fa-check-circle"></i></span>
+                        <div class="flag">🇫🇷</div>
+                        <div class="lang-name">Français</div>
+                    </div>
+                    <div class="lang-option-card" data-lang="sw" onclick="selectLanguage('sw')">
+                        <span class="check"><i class="fas fa-check-circle"></i></span>
+                        <div class="flag">🇹🇿</div>
+                        <div class="lang-name">Kiswahili</div>
+                    </div>
+                    <div class="lang-option-card" data-lang="rw" onclick="selectLanguage('rw')">
+                        <span class="check"><i class="fas fa-check-circle"></i></span>
+                        <div class="flag">🇷🇼</div>
+                        <div class="lang-name">Kinyarwanda</div>
+                    </div>
                 </div>
                 <p class="text-muted small mt-3">You can change later using the globe button.</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Midwife quiz selection modal -->
-    <div class="modal fade" id="midwifeModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 rounded-4">
-                <div class="modal-header border-0">
-                    <h5 class="modal-title fw-bold" id="midwifeModalTitle">Choose Quiz Type</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body text-center">
-                    <button class="btn btn-primary w-100 mb-3 rounded-pill py-3 fw-bold" onclick="openGyneco()">
-                        <i class="fas fa-female me-2"></i> <span id="gynecoText">Gyneco-Obstetric</span>
-                    </button>
-                    <button class="btn btn-success w-100 rounded-pill py-3 fw-bold" onclick="openNursing()">
-                        <i class="fas fa-user-nurse me-2"></i> <span id="nursingText">Nursing Quiz</span>
-                    </button>
-                </div>
             </div>
         </div>
     </div>
@@ -208,19 +199,6 @@
         </div>
     </div>
 
-    <!-- Midwife Quiz Section -->
-    <div class="position-relative">
-        <div id="lock-overlay-midwife" class="lock-overlay d-none">
-            <div class="lock-icon"><i class="fas fa-lock"></i></div>
-            <p class="fw-bold small mb-0" id="lockMsgMidwife">Injira kandi wemezwe kugira ngo ubone Midwife Quiz</p>
-        </div>
-        <div class="section-card" id="midwife-card">
-            <button class="midwife-btn w-100" onclick="openMidwifeModal()">
-                <i class="fas fa-baby me-2"></i> <span id="midwifeBtnText">Midwife Quiz</span>
-            </button>
-        </div>
-    </div>
-
     <!-- Archive Quizzes -->
     <div class="position-relative">
         <div id="lock-overlay-archive" class="lock-overlay d-none">
@@ -232,6 +210,17 @@
                 <h6 class="fw-bold mb-0" id="archiveTitle"><i class="fas fa-archive text-primary me-2"></i>Archive Quizzes (1-100)</h6>
                 <span class="badge bg-light text-muted fw-normal" id="freeAccessBadge">Free Access</span>
             </div>
+
+            <!-- Quiz Type Toggle -->
+            <div class="quiz-type-toggle">
+                <div class="quiz-type-btn active" id="generalTypeBtn" onclick="setQuizType('quiz')">
+                    <i class="fas fa-file-medical"></i> General Quizzes
+                </div>
+                <div class="quiz-type-btn" id="midwifeTypeBtn" onclick="setQuizType('midwife')">
+                    <i class="fas fa-baby"></i> Midwife Quizzes
+                </div>
+            </div>
+
             <div class="updates-bar" id="circleBar"></div>
             <div class="quiz-grid" id="gridContainer"></div>
         </div>
@@ -239,7 +228,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, query, orderBy, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
@@ -272,15 +261,11 @@
                 engineTitle: "Live Exam Engine",
                 sheetDefault: "-- Choose a Quiz --",
                 startEngineBtn: "START ENGINE",
-                lockMsgMidwife: "Login & be approved to access Midwife Quiz",
-                midwifeBtnText: "Midwife Quiz",
-                midwifeModalTitle: "Choose Quiz Type",
-                gynecoText: "Gyneco-Obstetric",
-                nursingText: "Nursing Quiz",
                 lockMsgArchive: "Login & be approved to see Archive Quizzes",
                 archiveTitle: "Archive Quizzes (1-100)",
                 freeAccessBadge: "Free Access",
                 freeBadge: "FREE",
+                supportLinkText: "SUPPORT",
                 quizLabel: "Quiz",
                 expiredDays: (d) => `Access valid for ${d} more day${d===1?'':'s'}`,
                 expiredContact: "Access expired — contact Admin",
@@ -306,15 +291,11 @@
                 engineTitle: "Moteur d'examen en direct",
                 sheetDefault: "-- Choisissez un quiz --",
                 startEngineBtn: "DÉMARRER LE MOTEUR",
-                lockMsgMidwife: "Connectez-vous et soyez approuvé pour accéder au quiz Sage-femme",
-                midwifeBtnText: "Quiz Sage-femme",
-                midwifeModalTitle: "Choisissez le type de quiz",
-                gynecoText: "Gynéco-Obstétrique",
-                nursingText: "Quiz Infirmier",
                 lockMsgArchive: "Connectez-vous et soyez approuvé pour voir les quiz archivés",
                 archiveTitle: "Quiz archivés (1-100)",
                 freeAccessBadge: "Accès gratuit",
                 freeBadge: "GRATUIT",
+                supportLinkText: "SOUTIEN",
                 quizLabel: "Quiz",
                 expiredDays: (d) => `Accès valide ${d} jour${d===1?'':'s'} de plus`,
                 expiredContact: "Accès expiré — contactez l'Admin",
@@ -340,15 +321,11 @@
                 engineTitle: "Injini ya Mtihani wa Moja kwa Moja",
                 sheetDefault: "-- Chagua Mtihani --",
                 startEngineBtn: "ANZA INJINI",
-                lockMsgMidwife: "Ingia na uidhinishwe ili kufikia Mtihani wa Mkunga",
-                midwifeBtnText: "Mtihani wa Mkunga",
-                midwifeModalTitle: "Chagua Aina ya Mtihani",
-                gynecoText: "Gyneco-Obstetric",
-                nursingText: "Mtihani wa Uuguzi",
                 lockMsgArchive: "Ingia na uidhinishwe ili kuona Maswali ya Kumbukumbu",
                 archiveTitle: "Maswali ya Kumbukumbu (1-100)",
                 freeAccessBadge: "Ufikiaji Bure",
                 freeBadge: "BURE",
+                supportLinkText: "USAIDIZI",
                 quizLabel: "Maswali",
                 expiredDays: (d) => `Ufikiaji halali kwa siku ${d} zaidi`,
                 expiredContact: "Ufikiaji umeisha — wasiliana na Msimamizi",
@@ -374,15 +351,11 @@
                 engineTitle: "Live Exam Engine",
                 sheetDefault: "-- Hitamo Quiz usome --",
                 startEngineBtn: "START ENGINE",
-                lockMsgMidwife: "Injira kandi wemezwe kugira ngo ubone Midwife Quiz",
-                midwifeBtnText: "Midwife Quiz",
-                midwifeModalTitle: "Hitamo Ubwoko bw'Ikizamini",
-                gynecoText: "Gyneco-Obstetric",
-                nursingText: "Nursing Quiz",
                 lockMsgArchive: "Injira kandi wemezwe kugira ngo ubone Archive Quizzes",
                 archiveTitle: "Archive Quizzes (1-100)",
                 freeAccessBadge: "Free Access",
                 freeBadge: "FREE",
+                supportLinkText: "SUPPORT",
                 quizLabel: "Quiz",
                 expiredDays: (d) => `Access valid for ${d} more day${d===1?'':'s'}`,
                 expiredContact: "Access expired — contact Admin",
@@ -395,36 +368,46 @@
             }
         };
 
+        // Current language from localStorage or default 'rw'
         let currentLang = localStorage.getItem('appLanguage') || null;
         let profile = null;
         let quizzesRendered = false;
+        let currentQuizType = localStorage.getItem('quizType') || 'quiz'; // 'quiz' or 'midwife'
 
         function t(key, args) {
             const lang = currentLang || 'rw';
             const str = translations[lang]?.[key] || translations.en[key] || key;
-            return typeof str === 'function' ? str(args) : str;
+            if (typeof str === 'function') return str(args);
+            return str;
         }
 
-        // ---------- LANGUAGE ----------
+        // ---------- LANGUAGE SELECTION ----------
         function showLanguageModal() {
-            new bootstrap.Modal(document.getElementById('langModal'), { backdrop: 'static', keyboard: false }).show();
+            updateLanguageModalUI();
+            const modal = new bootstrap.Modal(document.getElementById('langModal'), { backdrop: 'static', keyboard: false });
+            modal.show();
         }
 
-        window.selectLanguage = async (lang) => {
+        function updateLanguageModalUI() {
+            document.querySelectorAll('.lang-option-card').forEach(card => {
+                card.classList.toggle('active', card.dataset.lang === currentLang);
+            });
+        }
+
+        window.selectLanguage = (lang) => {
             localStorage.setItem('appLanguage', lang);
             currentLang = lang;
-            bootstrap.Modal.getInstance(document.getElementById('langModal')).hide();
-            applyLanguage();
-            // Optional: Save to Firestore if user exists
+            // Optional: save to Firestore profile if logged in
             const email = localStorage.getItem('userEmail');
             if (email) {
-                try {
-                    await updateDoc(doc(db, MEMBERS_COLLECTION, email), { language: lang });
-                } catch (e) {}
+                const docRef = doc(db, MEMBERS_COLLECTION, email);
+                // Update only preferredLanguage field
+                setDoc(docRef, { preferredLanguage: lang }, { merge: true }).catch(() => {});
             }
-            if (profile?.status === 'approved' && quizzesRendered) {
-                renderQuizzes();
-            }
+            const modal = bootstrap.Modal.getInstance(document.getElementById('langModal'));
+            if (modal) modal.hide();
+            applyLanguage();
+            if (quizzesRendered) renderQuizzes();
         };
 
         function applyLanguage() {
@@ -440,11 +423,6 @@
             document.getElementById('engineTitle').innerHTML = `<i class="fas fa-bolt text-warning me-2"></i>${t('engineTitle')}`;
             document.getElementById('sheetDefault').textContent = t('sheetDefault');
             document.getElementById('startEngineBtn').innerHTML = `${t('startEngineBtn')} <i class="fas fa-play ms-2"></i>`;
-            document.getElementById('lockMsgMidwife').textContent = t('lockMsgMidwife');
-            document.getElementById('midwifeBtnText').textContent = t('midwifeBtnText');
-            document.getElementById('midwifeModalTitle').textContent = t('midwifeModalTitle');
-            document.getElementById('gynecoText').textContent = t('gynecoText');
-            document.getElementById('nursingText').textContent = t('nursingText');
             document.getElementById('lockMsgArchive').textContent = t('lockMsgArchive');
             document.getElementById('archiveTitle').innerHTML = `<i class="fas fa-archive text-primary me-2"></i>${t('archiveTitle')}`;
             document.getElementById('freeAccessBadge').textContent = t('freeAccessBadge');
@@ -452,32 +430,59 @@
             document.getElementById('loginCode').placeholder = t('accessCodePlaceholder');
             document.getElementById('logoutBtn').title = t('logout');
             document.getElementById('langModalTitle').textContent = t('chooseLanguage');
+            document.querySelectorAll('.lang-option-card .lang-name').forEach(el => {
+                const langCode = el.parentElement.dataset.lang;
+                // Keep original names
+            });
         }
 
-        if (!currentLang) {
+        // ---------- QUIZ TYPE TOGGLE ----------
+        window.setQuizType = (type) => {
+            currentQuizType = type;
+            localStorage.setItem('quizType', type);
+            document.getElementById('generalTypeBtn').classList.toggle('active', type === 'quiz');
+            document.getElementById('midwifeTypeBtn').classList.toggle('active', type === 'midwife');
+            // Re-render quiz grid if already rendered
+            if (quizzesRendered) renderQuizzes();
+        };
+
+        // Initialize toggle UI
+        function applyQuizTypeUI() {
+            document.getElementById('generalTypeBtn').classList.toggle('active', currentQuizType === 'quiz');
+            document.getElementById('midwifeTypeBtn').classList.toggle('active', currentQuizType === 'midwife');
+        }
+
+        // ---------- INITIAL LANGUAGE LOAD ----------
+        async function loadInitialLanguage() {
+            if (!currentLang) {
+                // Try to load from profile
+                const email = localStorage.getItem('userEmail');
+                if (email) {
+                    try {
+                        const snap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
+                        if (snap.exists() && snap.data().preferredLanguage) {
+                            currentLang = snap.data().preferredLanguage;
+                            localStorage.setItem('appLanguage', currentLang);
+                        }
+                    } catch (e) {}
+                }
+                if (!currentLang) {
+                    showLanguageModal();
+                } else {
+                    applyLanguage();
+                }
+            } else {
+                applyLanguage();
+            }
+            applyQuizTypeUI();
+        }
+
+        // Floating button opens language modal
+        document.getElementById('floatingLangBtn').addEventListener('click', () => {
             showLanguageModal();
-        } else {
-            applyLanguage();
-        }
+        });
 
-        document.getElementById('floatingLangBtn').addEventListener('click', showLanguageModal);
-
-        // ---------- MIDWIFE MODAL ----------
-        window.openMidwifeModal = () => {
-            new bootstrap.Modal(document.getElementById('midwifeModal')).show();
-        };
-
-        window.openGyneco = () => {
-            // Adjust path as needed – e.g., midwife/gyneco.html
-            window.location.href = 'midwife/gyneco.html';
-        };
-
-        window.openNursing = () => {
-            // Adjust path as needed – e.g., quiz/nursing.html
-            window.location.href = 'quiz/nursing.html';
-        };
-
-        // ---------- ACCESS CONTROL ----------
+        // ========== QUIZ ACCESS ==========
         function showState(state) {
             document.getElementById('auth-card').classList.toggle('d-none', state !== 'guest');
             document.getElementById('pending-card').classList.toggle('d-none', state !== 'pending');
@@ -485,10 +490,8 @@
 
             const locked = state !== 'approved';
             document.getElementById('lock-overlay-engine').classList.toggle('d-none', !locked);
-            document.getElementById('lock-overlay-midwife').classList.toggle('d-none', !locked);
             document.getElementById('lock-overlay-archive').classList.toggle('d-none', !locked);
             document.getElementById('engine-card').classList.toggle('locked-section', locked);
-            document.getElementById('midwife-card').classList.toggle('locked-section', locked);
             document.getElementById('archive-card').classList.toggle('locked-section', locked);
         }
 
@@ -528,12 +531,6 @@
                     renderQuizzes();
                     quizzesRendered = true;
                 }
-                // If user has saved language in Firestore, sync it (only if localStorage absent)
-                if (!localStorage.getItem('appLanguage') && profile.language) {
-                    localStorage.setItem('appLanguage', profile.language);
-                    currentLang = profile.language;
-                    applyLanguage();
-                }
             });
         }
 
@@ -546,10 +543,8 @@
                 if (current) select.value = current;
             });
         }
-        loadQuizSheets();
-        checkAccess();
 
-        // ---------- LOGIN / REGISTER ----------
+        // ========== LOGIN / REGISTER ==========
         window.verifyAccess = async () => {
             const email = document.getElementById('loginEmail').value.trim().toLowerCase();
             const code = document.getElementById('loginCode').value.trim();
@@ -597,7 +592,7 @@
             location.reload();
         });
 
-        // ---------- QUIZ ARCHIVE: ALL FREE ----------
+        // ========== QUIZ ARCHIVE RENDER ==========
         function renderQuizzes() {
             const grid = document.getElementById('gridContainer');
             const circles = document.getElementById('circleBar');
@@ -623,7 +618,9 @@
         }
 
         window.handleAccess = (id) => {
-            window.location.href = `quiz/quiz${id}.html`;
+            // Use currentQuizType to determine path
+            const basePath = currentQuizType === 'midwife' ? 'midwife' : 'quiz';
+            window.location.href = `${basePath}/quiz${id}.html`;
         };
 
         window.startSheetQuiz = function () {
@@ -631,6 +628,11 @@
             if (!url) return Swal.fire('Hitamo!', 'Banza uhitemo ikizami ushaka gukora.', 'info');
             window.location.href = `quiz_engine.html?sheet=${encodeURIComponent(url)}`;
         };
+
+        // Initialize
+        loadInitialLanguage();
+        loadQuizSheets();
+        checkAccess();
     </script>
 </body>
 </html>
