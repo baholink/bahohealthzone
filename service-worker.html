@@ -1,0 +1,188 @@
+// =========================================================================
+// SERVICE WORKER - Baho Health Zone (v2.0.0 - Fixed)
+// =========================================================================
+// Strategy:
+// - Navigations: network-first, fallback cache → offline
+// - Static assets: cache-first, refresh in background
+// - Firebase/Google APIs: network-only
+// - Quiz pages: cache on first visit (not pre-cached all 100)
+// - Offline fallback to offline.html
+// =========================================================================
+
+const CACHE_NAME = 'baho-app-v2.0.0';
+const OFFLINE_PAGE = '/offline.html';
+
+// Static assets that always exist (do NOT include all quiz pages)
+const STATIC_ASSETS = [
+  '/',
+  '/index.html',
+  '/auth.html',
+  '/dashboard.html',
+  '/profile.html',
+  '/donate.html',
+  '/contact.html',
+  '/aboutus.html',
+  '/terms.html',
+  '/privacy.html',
+  '/notifications.html',
+  '/feed.html',
+  '/community.html',
+  '/education-hub.html',
+  '/health-hub.html',
+  '/jobs.html',
+  '/manifest.json',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/offline.html'
+];
+
+// =========================================================================
+// INSTALL
+// =========================================================================
+self.addEventListener('install', (event) => {
+  console.log('[SW] Installing...');
+
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => {
+        return Promise.allSettled(
+          STATIC_ASSETS.map((url) => cache.add(url))
+        );
+      })
+      .then(() => self.skipWaiting())
+  );
+});
+
+// =========================================================================
+// ACTIVATE: Clean old caches
+// =========================================================================
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+// =========================================================================
+// FETCH
+// =========================================================================
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+
+  // Only GET
+  if (request.method !== 'GET') return;
+
+  // Bypass for Firebase/Google/APIs (always fresh)
+  if (
+    url.hostname.includes('firebase') ||
+    url.hostname.includes('google') ||
+    url.hostname.includes('gstatic') ||
+    url.hostname.includes('googleapis') ||
+    url.hostname.includes('cdnjs.cloudflare.com')
+  ) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
+  // ===== NAVIGATION =====
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          // Cache a copy of the page (only if OK)
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => {
+          // Network failed → try cache → offline
+          return caches.match(request).then((cached) => {
+            if (cached) return cached;
+            return caches.match(OFFLINE_PAGE);
+          });
+        })
+    );
+    return;
+  }
+
+  // ===== STATIC ASSETS (JS, CSS, images) =====
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) {
+        // Background refresh (stale-while-revalidate)
+        fetch(request).then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+        }).catch(() => {});
+        return cached;
+      }
+
+      // Not cached → fetch and cache if OK
+      return fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      }).catch(() => {
+        // Final fallback
+        return caches.match(OFFLINE_PAGE);
+      });
+    })
+  );
+});
+
+// =========================================================================
+// PUSH NOTIFICATIONS (unchanged)
+// =========================================================================
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'Baho Health Zone',
+    body: 'Ubutumwa bushya bwabonetse!',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    data: { url: '/notifications.html' }
+  };
+
+  if (event.data) {
+    try {
+      payload = { ...payload, ...event.data.json() };
+    } catch (e) {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: payload.icon,
+      badge: payload.badge,
+      data: payload.data
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const urlToOpen = event.notification.data?.url || '/index.html';
+
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then((list) => {
+        for (const client of list) {
+          if (client.url.includes(urlToOpen) && 'focus' in client) {
+            return client.focus();
+          }
+        }
+        return clients.openWindow(urlToOpen);
+      })
+  );
+});
