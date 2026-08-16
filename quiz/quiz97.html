@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root {
+            --primary: #0062ff;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e5e7eb;
+            --sidebar-width: 280px;
+        }
+
+        .dark-mode {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f1f5f9;
+            --text-light: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            color: var(--text);
+            transition: background 0.4s, color 0.4s;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            top: 0 !important;
+        }
+
+        /* Hide Google Translate elements */
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
+
+        /* SIDEBAR PANEL */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--card-bg);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+        
+        .sidebar .back-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text);
+            text-align: center;
+            margin-bottom: 20px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .user-profile {
+            text-align: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 15px;
+        }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+
+        .question-navigator {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .q-dot {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            transition: 0.2s;
+        }
+        .q-dot.answered { background: var(--accent); color: white; border-color: var(--accent); }
+        .q-dot.active { border: 2px solid var(--primary); transform: scale(1.08); font-size: 14px; }
+
+        /* MAIN LAYOUT */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* TOP NAV WITH GLOBE TRANSLATOR */
+        .top-nav {
+            background: var(--card-bg);
+            padding: 12px 30px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            gap: 15px;
+        }
+
+        /* Globe Language Dropdown */
+        .lang-dropdown-wrapper {
+            position: relative;
+        }
+        .globe-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+        }
+        .lang-menu {
+            position: absolute;
+            right: 0;
+            top: 45px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            display: none;
+            flex-direction: column;
+            width: 160px;
+            overflow: hidden;
+            z-index: 200;
+        }
+        .lang-menu.show { display: flex; }
+        .lang-menu button {
+            background: transparent;
+            border: none;
+            padding: 10px 15px;
+            text-align: left;
+            color: var(--text);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .lang-menu button:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .toggle-track {
+            width: 48px; height: 26px; background: #e2e8f0; border-radius: 28px;
+            display: flex; align-items: center; padding: 0 3px; cursor: pointer;
+            transition: 0.3s;
+        }
+        .toggle-thumb {
+            width: 20px; height: 20px; background: white; border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: 0.3s; display: flex; align-items: center; justify-content: center;
+            font-size: 11px;
+        }
+        .dark-mode .toggle-track { background: var(--primary); }
+        .dark-mode .toggle-thumb { transform: translateX(22px); }
+
+        /* QUIZ CARD & QUESTIONS */
+        .quiz-card {
+            max-width: 800px; margin: 25px auto; background: var(--card-bg);
+            border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            width: 92%; overflow: hidden;
+        }
+
+        .timer-header {
+            padding: 15px; background: linear-gradient(135deg, var(--primary), #4f46e5);
+            color: white; text-align: center;
+        }
+
+        .q-block { padding: 30px; display: none; }
+        .q-block.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .opt-label {
+            display: flex; align-items: center; padding: 15px;
+            border: 2px solid var(--border); border-radius: 15px; margin-bottom: 12px;
+            cursor: pointer; transition: 0.2s; background: var(--card-bg);
+            font-size: 1rem; color: var(--text);
+        }
+        .opt-label:hover { border-color: var(--primary); background: rgba(0,98,255,0.04); }
+        .opt-label.selected {
+            border-color: var(--primary);
+            background: rgba(0, 98, 255, 0.08);
+            font-weight: 600;
+        }
+        .opt-label input { margin-right: 12px; transform: scale(1.2); }
+
+        /* REVIEW STYLING */
+        .review-mode .opt-label.correct { background: #dcfce7 !important; border-color: #22c55e !important; color: #166534; font-weight: bold; }
+        .review-mode .opt-label.wrong { background: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b; }
+        
+        .explanation {
+            background: var(--bg); padding: 15px; border-left: 5px solid var(--primary);
+            margin-top: 15px; border-radius: 10px; display: none; font-size: 0.9rem;
+            color: var(--text); line-height: 1.5;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 30px;
+            border-top: 1px solid var(--border);
+            background: var(--bg);
+        }
+
+        .btn {
+            padding: 12px 25px; border: none; border-radius: 12px; font-weight: 700;
+            cursor: pointer; transition: 0.3s; background: var(--primary); color: white;
+            font-size: 0.95rem; display: inline-block;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
+        .btn-success { background: var(--accent); }
+        .btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
+
+        /* GATE OVERLAY & MODALS */
+        .overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; backdrop-filter: blur(5px);
+        }
+        .gate-card, .modal-card {
+            background: var(--card-bg); border-radius: 25px; padding: 35px;
+            max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            color: var(--text);
+        }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; overflow: auto; height: auto; }
+            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+            .quiz-card { margin: 15px auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Auth Verification Gate -->
+    <div id="auth-gate" class="overlay" style="display: flex;">
+        <div class="gate-card">
+            <div style="font-size: 3rem; margin-bottom: 15px;">⏳</div>
+            <h3 id="gate-title">access...</h3>
+            <p id="gate-message">wait...</p>
+            <button class="btn" id="gate-action-btn" style="display: none; margin-top: 15px;" onclick="handleGateAction()">Komeza</button>
+        </div>
+    </div>
+
+    <!-- Sidebar Panel -->
+    <aside class="sidebar">
+        <button class="back-btn" onclick="history.back()">⬅ Back</button>
+        
+        <div class="user-profile">
+            <div class="user-name" id="display-name">Guest User</div>
+            <div id="user-stats" style="font-size: 0.8rem; color: var(--text-light); margin-top: 5px;">Minimum: 70%</div>
+        </div>
+
+        <div id="sidebar-quiz-info" style="display: none;">
+            <div style="font-size: 0.85rem; font-weight: bold; margin-bottom: 8px;">Progress:</div>
+            <div class="question-navigator" id="q-navigator"></div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Nav -->
+        <header class="top-nav">
+            <!-- Globe Language Menu -->
+            <div class="lang-dropdown-wrapper">
+                <button class="globe-btn" onclick="toggleLangDropdown()">🌐 <span id="current-lang">EN</span></button>
+                <div class="lang-menu" id="lang-menu">
+                    <button onclick="selectLanguage('en')">🇬🇧 English</button>
+                    <button onclick="selectLanguage('fr')">🇫🇷 Français</button>
+                    <button onclick="selectLanguage('sw')">🇸🇼 Kiswahili</button>
+                    <button onclick="selectLanguage('rw')">🇷🇼 Kinyarwanda</button>
+                </div>
+            </div>
+
+            <!-- Dark Mode Toggle -->
+            <div class="toggle-track" onclick="toggleDarkMode()">
+                <div class="toggle-thumb" id="darkIcon">🌙</div>
+            </div>
+            
+            <div id="google_translate_element"></div>
+        </header>
+
+        <!-- Quiz Container -->
+        <div class="quiz-card">
+            
+            <!-- Start Screen -->
+            <div id="start-screen" style="padding: 50px 30px; text-align: center;">
+                <div style="font-size: 45px; margin-bottom: 15px;">🩺</div>
+                <h2>Medical Knowledge Assessment</h2>
+                <p style="color: var(--text-light); margin-bottom: 25px;">20 Questions | 20 Minutes | 70% to Pass</p>
+                <button class="btn" onclick="checkSavedProgress()" style="width: 100%; max-width: 280px;">START QUIZ</button>
+            </div>
+
+            <!-- Quiz Main UI -->
+            <div id="quiz-ui" style="display:none">
+                <div class="timer-header">
+                    <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85;">Time Left</div>
+                    <h2 id="timer-display" style="margin: 5px 0 0 0;">20:00</h2>
+                </div>
+                
+                <form id="quiz-form" onsubmit="return handleFormSubmit(event)">
+                    <div id="questions-container"></div>
+                    
+                    <div class="btn-group" id="quiz-btn-group">
+                        <button type="button" id="prev-btn" class="btn btn-outline" onclick="changeQuestion(-1)">⬅ Previous</button>
+                        <button type="button" id="next-btn" class="btn" onclick="changeQuestion(1)">Next ➡</button>
+                        <button type="submit" id="submit-btn" class="btn btn-success" style="display: none;">SUBMIT 🚀</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Result Screen -->
+            <div id="result-screen" style="display:none; padding: 45px 25px; text-align: center;">
+                <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+                <h2 id="result-status">Gutegereza...</h2>
+                <p id="score-text" style="color: var(--text-light); margin-bottom: 25px;"></p>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px; max-width: 280px; margin: 0 auto;">
+                    <button id="cert-btn" class="btn btn-success" style="display:none;" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+                    <button class="btn" onclick="toggleReview()">🔍 REVIEW ANSWERS</button>
+                    <button class="btn btn-outline" onclick="clearAndRestart()">🔄 RETAKE QUIZ</button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Resume Progress Modal -->
+    <div id="resume-modal" class="overlay" style="display: none;">
+        <div class="modal-card">
+            <h3>Urakaza neza!</h3>
+            <p style="color: var(--text-light); margin-bottom: 25px;">Wari wageze hagati mu kizamini. Urakomeza aho wari ugeze cyangwa utangire bushya?</p>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn btn-outline" onclick="startFresh()">Start Over</button>
+                <button class="btn" onclick="resumeQuiz()">Resume ➡</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // ================= FIREBASE SETUP =================
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    const QUIZ_PROFILE = "quiz-profile";
+    let userEmail = localStorage.getItem('userEmail');
+    let userProfile = null;
+
+    // ================= VERIFICATION GATE =================
+    async function verifyUser() {
+        if (!userEmail) {
+            const user = auth.currentUser;
+            if (user) {
+                userEmail = user.email;
+                localStorage.setItem('userEmail', userEmail);
+            } else {
+                showGate("No account", "Please log in to take this quiz.", "Login", () => window.location.href='quiz-reg.html');
+                return;
+            }
+        }
+
+        const cached = localStorage.getItem(`profileCache_${userEmail}`);
+        if (cached) {
+            userProfile = JSON.parse(cached);
+            if (userProfile.status === 'approved' && userProfile.requirementSubmitted) {
+                hideGate();
+                updateUI();
+                revalidateProfile(userEmail);
+                return;
+            }
+        }
+
+        try {
+            const snap = await db.collection(QUIZ_PROFILE).doc(userEmail).get();
+            if (!snap.exists) {
+                showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => window.location.href='quiz-reg.html');
+                return;
+            }
+            userProfile = snap.data();
+            localStorage.setItem(`profileCache_${userEmail}`, JSON.stringify(userProfile));
+        } catch (e) {
+            showGate("Error", "Could not verify account.", "Retry", () => location.reload());
+            return;
+        }
+
+        if (userProfile.status !== 'approved') {
+            showGate("Pending Approval", "Your account is awaiting admin approval.", "Contact Admin", () => window.open('https://wa.me/250780382909', '_blank'));
+        } else if (!userProfile.requirementSubmitted) {
+            showGate("Requirements Incomplete", "You must submit your medical background form first.", "Submit Requirements", () => window.location.href='requirements.html');
+        } else {
+            hideGate();
+            updateUI();
+            setTimeout(() => revalidateProfile(userEmail), 30000);
+        }
+    }
+
+    async function revalidateProfile(email) {
+        try {
+            const snap = await db.collection(QUIZ_PROFILE).doc(email).get();
+            if (snap.exists) {
+                userProfile = snap.data();
+                localStorage.setItem(`profileCache_${email}`, JSON.stringify(userProfile));
+                if (userProfile.status !== 'approved' || !userProfile.requirementSubmitted) location.reload();
+            }
+        } catch(e) {}
+    }
+
+    function showGate(title, msg, btnText, action) {
+        document.getElementById('gate-title').textContent = title;
+        document.getElementById('gate-message').textContent = msg;
+        const btn = document.getElementById('gate-action-btn');
+        btn.textContent = btnText;
+        btn.style.display = 'inline-block';
+        btn.onclick = action;
+        document.getElementById('auth-gate').style.display = 'flex';
+    }
+    function hideGate() { document.getElementById('auth-gate').style.display = 'none'; }
+    window.handleGateAction = () => {};
+
+    function updateUI() {
+        document.getElementById('display-name').textContent = userProfile.name || userEmail;
+    }
+
+    // ================= GLOBE TRANSLATOR =================
+    function toggleLangDropdown() {
+        document.getElementById('lang-menu').classList.toggle('show');
+    }
+
+    window.onclick = function(e) {
+        if (!e.target.matches('.globe-btn') && !e.target.matches('.globe-btn *')) {
+            const menu = document.getElementById('lang-menu');
+            if (menu && menu.classList.contains('show')) menu.classList.remove('show');
+        }
+    };
+
+    function selectLanguage(lang) {
+        localStorage.setItem('preferredLang', lang);
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${lang}; domain=${domain}; path=/`;
+        document.cookie = `googtrans=/auto/${lang}; domain=.${domain}; path=/`;
+        location.reload();
+    }
+
+    function highlightActiveLang() {
+        const saved = localStorage.getItem('preferredLang') || 'en';
+        document.getElementById('current-lang').textContent = saved.toUpperCase();
+    }
+
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'auto',
+            includedLanguages: 'en,fr,sw,rw',
+            autoDisplay: false
+        }, 'google_translate_element');
+    }
+
+    // ================= DARK MODE =================
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+        document.getElementById('darkIcon').textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
+    }
+    if (localStorage.getItem('darkMode') === 'true') {
+        document.body.classList.add('dark-mode');
+        document.getElementById('darkIcon').textContent = '☀️';
+    }
+
+    // ================= QUIZ DATA =================
+    
+const quizData = [
+    {
+        question: "41. La triade de Beck (hypotension, bruits cardiaques assourdis, turgescence jugulaire) est le signe clinique caractéristique de :",
+        options: [
+            "a) La tamponnade cardiaque aiguë",
+            "b) L'insuffisance cardiaque droite sévère",
+            "c) Le pneumothorax compressif",
+            "d) L'embolie pulmonaire massive"
+        ],
+        answer: 0,
+        explanation: "La tamponnade cardiaque est une urgence vitale résultant de l'accumulation rapide de liquide dans la cavité péricardique..."
+    },
+    {
+        question: "42. La péricardite aiguë se manifeste typiquement sur l'ECG par un :",
+        options: [
+            "a) Sous-décalage du segment ST dans toutes les dérivations",
+            "b) Sus-décalage du segment ST diffus (concave vers le haut) et un sous-décalage de PR",
+            "c) Onde Q pathologique et sus-décalage localisé",
+            "d) Inversion de l'onde T sans sus-décalage"
+        ],
+        answer: 1,
+        explanation: "La péricardite aiguë est une inflammation du péricarde..."
+    },
+    {
+        question: "43. La fibrillation atriale est caractérisée sur l'ECG par :",
+        options: [
+            "a) Des ondes P régulières et des QRS irréguliers",
+            "b) Une absence d'ondes P, remplacées par des oscillations fines avec une réponse ventriculaire irrégulière",
+            "c) Un complexe QRS élargi et régulier",
+            "d) Un intervalle PR allongé et des QRS normaux"
+        ],
+        answer: 1,
+        explanation: "La fibrillation atriale (FA) est l'arythmie soutenue la plus fréquente..."
+    },
+    {
+        question: "44. Lors d'un arrêt cardiaque, le rythme 'non choquable' le plus fréquent est :",
+        options: [
+            "a) La fibrillation ventriculaire (FV)",
+            "b) La tachycardie ventriculaire sans pouls (TVSP)",
+            "c) L'asystolie",
+            "d) La tachycardie ventriculaire polymorphe"
+        ],
+        answer: 2,
+        explanation: "Le rythme 'non choquable' le plus fréquent est l'asystolie..."
+    },
+    {
+        question: "45. La digitaline (digoxine) exerce son effet inotrope positif en :",
+        options: [
+            "a) Bloquant les canaux calciques de type L",
+            "b) Inhibant la pompe Na⁺/K⁺-ATPase, augmentant le calcium intracellulaire",
+            "c) Stimulant les récepteurs β1-adrénergiques",
+            "d) Augmentant la perméabilité potassique des membranes"
+        ],
+        answer: 1,
+        explanation: "La digoxine inhibe la pompe Na⁺/K⁺-ATPase..."
+    },
+    {
+        question: "46. L'amiodarone est un antiarythmique de classe III car elle :",
+        options: [
+            "a) Bloque les canaux sodiques rapides",
+            "b) Bloque les canaux potassiques et prolonge le potentiel d'action",
+            "c) Bloque les canaux calciques",
+            "d) Stimule les récepteurs β1"
+        ],
+        answer: 1,
+        explanation: "L'amiodarone bloque les canaux potassiques..."
+    },
+    {
+        question: "47. Les bêta-bloquants sont indiqués dans l'insuffisance cardiaque car ils :",
+        options: [
+            "a) Augmentent la contractilité myocardique",
+            "b) Réduisent la fréquence cardiaque et inhibent le remodelage ventriculaire délétère",
+            "c) Dilatent les artères coronaires",
+            "d) Bloquent les récepteurs α1"
+        ],
+        answer: 1,
+        explanation: "Les β-bloquants réduisent la fréquence cardiaque..."
+    },
+    {
+        question: "48. Parmi les inhibiteurs calciques suivants, lequel a une action vasodilatatrice périphérique prédominante ?",
+        options: [
+            "a) Vérapamil",
+            "b) Diltiazem",
+            "c) Amlodipine",
+            "d) Nifédipine à libération immédiate"
+        ],
+        answer: 2,
+        explanation: "L'amlodipine est une dihydropyridine..."
+    },
+    {
+        question: "49. L'insuffisance cardiaque à fraction d'éjection préservée (HFpEF) est généralement associée à :",
+        options: [
+            "a) Une dilatation importante du ventricule gauche",
+            "b) Une hypertrophie concentrique du VG, une compliance réduite et une hypertension artérielle",
+            "c) Un infarctus du myocarde étendu",
+            "d) Une valvulopathie mitrale sévère"
+        ],
+        answer: 1,
+        explanation: "La HFpEF est associée à une hypertrophie concentrique..."
+    },
+    {
+        question: "50. Le BNP et le NT-proBNP sont des biomarqueurs utilisés pour :",
+        options: [
+            "a) Diagnostiquer une embolie pulmonaire",
+            "b) Diagnostiquer et évaluer la sévérité de l'insuffisance cardiaque",
+            "c) Dépister l'athérosclérose coronarienne",
+            "d) Évaluer la fonction rénale"
+        ],
+        answer: 1,
+        explanation: "Le BNP est le biomarqueur de référence..."
+    },
+    {
+        question: "51. L'endocardite infectieuse - Le signe clinique le plus spécifique est :",
+        options: [
+            "a) La fièvre et les sueurs nocturnes",
+            "b) Un souffle cardiaque d'apparition récente ou de modification de caractère",
+            "c) Les hémorragies sous-unguéales",
+            "d) La présence de lésions de Janeway"
+        ],
+        answer: 1,
+        explanation: "Un nouveau souffle cardiaque est évocateur..."
+    },
+    {
+        question: "52. Le critère majeur de Jones pour le RAA inclut :",
+        options: [
+            "a) L'hypertension artérielle",
+            "b) La chorée de Sydenham",
+            "c) La péricardite constrictive",
+            "d) La glomérulonéphrite"
+        ],
+        answer: 1,
+        explanation: "La chorée de Sydenham fait partie des critères majeurs de Jones..."
+    },
+    {
+        question: "53. La triade de Virchow N'EN FAIT PAS partie :",
+        options: [
+            "a) La stase veineuse",
+            "b) Les lésions endothéliales",
+            "c) L'hypercoagulabilité",
+            "d) L'hypertension artérielle"
+        ],
+        answer: 3,
+        explanation: "L'hypertension artérielle ne fait pas partie de la triade..."
+    },
+    {
+        question: "54. Lors d'un STEMI, le traitement de reperfusion de référence est :",
+        options: [
+            "a) L'aspirine et la ticlopidine seules",
+            "b) La fibrinolyse intraveineuse",
+            "c) L'angioplastie coronaire percutanée (ICP) primaire",
+            "d) Le pontage aorto-coronarien"
+        ],
+        answer: 2,
+        explanation: "L'ICP primaire est la méthode de choix..."
+    },
+    {
+        question: "55. Un pacemaker est indiqué en première intention dans :",
+        options: [
+            "a) La fibrillation atriale rapide",
+            "b) La tachycardie ventriculaire polymorphe",
+            "c) Le BAV complet symptomatique",
+            "d) La CMHO"
+        ],
+        answer: 2,
+        explanation: "Le BAV complet est une indication de classe I..."
+    },
+    {
+        question: "56. Différence principale entre ICP et Pontage (PAC) :",
+        options: [
+            "a) Le PAC est moins invasif que l'ICP",
+            "b) L'ICP est réservée aux troncs communs",
+            "c) Le PAC est recommandé pour les lésions plurivaisseaux complexes chez le diabétique",
+            "d) Aucune différence"
+        ],
+        answer: 2,
+        explanation: "Le PAC est recommandé pour les lésions plurivaisseaux complexes..."
+    },
+    {
+        question: "57. Le LDL-cholestérol est appelé 'mauvais cholestérol' car il :",
+        options: [
+            "a) Est toxique pour les neurones",
+            "b) Favorise le dépôt athéromateux dans les artères",
+            "c) Est éliminé par le rein",
+            "d) N'a pas de rôle"
+        ],
+        answer: 1,
+        explanation: "Le LDL transporte le cholestérol vers les artères..."
+    },
+    {
+        question: "58. Le choc cardiogénique - Le traitement pharmacologique repose sur :",
+        options: [
+            "a) La noradrénaline et la dobutamine",
+            "b) Les diurétiques en bolus",
+            "c) Les bêta-bloquants à haute dose",
+            "d) Les inhibiteurs calciques"
+        ],
+        answer: 0,
+        explanation: "La noradrénaline et la dobutamine sont les inotropes/vasopresseurs..."
+    },
+    {
+        question: "59. La myocardite aiguë se présente sur l'ECG par :",
+        options: [
+            "a) Un sus-décalage localisé avec onde Q",
+            "b) Des troubles diffus de la repolarisation avec élévation de troponine",
+            "c) Une onde P ample et pointue",
+            "d) Un QT court"
+        ],
+        answer: 1,
+        explanation: "Des troubles diffus de la repolarisation sont fréquents..."
+    },
+    {
+        question: "60. Le syndrome de Marfan prédispose à :",
+        options: [
+            "a) L'HTAP primitive",
+            "b) La dilatation de l'aorte ascendante et dissection aortique",
+            "c) La sténose mitrale",
+            "d) L'infarctus précoce"
+        ],
+        answer: 1,
+        explanation: "La dissection aortique est la complication majeure..."
+    }
+];
+
+    // ================= QUIZ LOGIC =================
+    let currentQ = 0;
+    let userAnswers = {};
+    let timerInterval;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    function checkSavedProgress() {
+        const savedQ = localStorage.getItem('baho_quiz_current_q');
+        if (savedQ && parseInt(savedQ) > 0) {
+            document.getElementById('resume-modal').style.display = 'flex';
+        } else {
+            startFresh();
+        }
+    }
+
+    function startFresh() {
+        localStorage.removeItem('baho_quiz_current_q');
+        localStorage.removeItem('baho_quiz_answers');
+        currentQ = 0;
+        userAnswers = {};
+        document.getElementById('resume-modal').style.display = 'none';
+        initQuizUI();
+    }
+
+    function resumeQuiz() {
+        currentQ = parseInt(localStorage.getItem('baho_quiz_current_q')) || 0;
+        const saved = localStorage.getItem('baho_quiz_answers');
+        if (saved) userAnswers = JSON.parse(saved);
+        
+        document.getElementById('resume-modal').style.display = 'none';
+        initQuizUI();
+    }
+
+    function initQuizUI() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("sidebar-quiz-info").style.display = "block";
+        
+        renderQuestions();
+        renderSidebarNavigator();
+        showQuestion(currentQ);
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block" id="q-block-${i}">
+                    <div style="font-weight:700; margin-bottom:20px; font-size: 1.15rem;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label ${userAnswers[i] == idx ? 'selected' : ''}" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" 
+                                   onchange="selectOption(${i}, ${idx})"
+                                   ${userAnswers[i] == idx ? 'checked' : ''}>
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function renderSidebarNavigator() {
+        const nav = document.getElementById('q-navigator');
+        nav.innerHTML = '';
+        quizData.forEach((_, i) => {
+            const isAnswered = userAnswers[i] !== undefined ? 'answered' : '';
+            nav.innerHTML += `<div class="q-dot ${isAnswered}" id="dot-${i}" onclick="jumpTo(${i})">${i+1}</div>`;
+        });
+    }
+
+    function selectOption(qIndex, optIndex) {
+        userAnswers[qIndex] = optIndex;
+        localStorage.setItem('baho_quiz_answers', JSON.stringify(userAnswers));
+
+        const labels = document.querySelectorAll(`#q-block-${qIndex} .opt-label`);
+        labels.forEach((lbl, idx) => {
+            if (idx === optIndex) {
+                lbl.classList.add('selected');
+            } else {
+                lbl.classList.remove('selected');
+            }
+        });
+
+        const dot = document.getElementById(`dot-${qIndex}`);
+        if (dot) dot.classList.add('answered');
+
+        if (qIndex < quizData.length - 1 && !isReviewing) {
+            setTimeout(() => {
+                if (currentQ === qIndex) {
+                    changeQuestion(1);
+                }
+            }, 350);
+        }
+    }
+
+    function showQuestion(index) {
+        document.querySelectorAll('.q-block').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.q-dot').forEach(el => el.classList.remove('active'));
+        
+        const targetQ = document.getElementById(`q-block-${index}`);
+        const targetDot = document.getElementById(`dot-${index}`);
+        
+        if (targetQ) targetQ.classList.add('active');
+        if (targetDot) targetDot.classList.add('active');
+        
+        document.getElementById('prev-btn').disabled = (index === 0);
+        
+        if (index === quizData.length - 1) {
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('submit-btn').style.display = 'inline-block';
+        } else {
+            document.getElementById('next-btn').style.display = 'inline-block';
+            document.getElementById('submit-btn').style.display = 'none';
+        }
+        
+        localStorage.setItem('baho_quiz_current_q', index);
+    }
+
+    function changeQuestion(step) {
+        const newIndex = currentQ + step;
+        if (newIndex >= 0 && newIndex < quizData.length) {
+            currentQ = newIndex;
+            showQuestion(currentQ);
+        }
+    }
+
+    function jumpTo(index) {
+        currentQ = index;
+        showQuestion(currentQ);
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { 
+                clearInterval(timerInterval); 
+                submitQuiz(); 
+            }
+        }, 1000);
+    }
+
+    function handleFormSubmit(e) {
+        if (e) e.preventDefault();
+        submitQuiz();
+        return false;
+    }
+
+    function submitQuiz() {
+        clearInterval(timerInterval);
+        let score = 0;
+        
+        quizData.forEach((q, i) => { 
+            if (userAnswers[i] == q.answer) score++; 
+        });
+        
+        const percent = Math.round((score / quizData.length) * 100);
+
+        // Hide quiz UI & Show result screen FIRST
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("sidebar-quiz-info").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `Wabonye ${score} kuri ${quizData.length}`;
+        document.getElementById("result-status").textContent = percent >= 70 ? "Urakora neza! 🏆" : "Ongera ugerageze!";
+        
+        // Certificate Button
+        document.getElementById("cert-btn").style.display = percent >= 70 ? "block" : "none";
+
+        localStorage.removeItem('baho_quiz_current_q');
+        localStorage.removeItem('baho_quiz_answers');
+
+        // Safe Firebase Save
+        try {
+            const user = auth.currentUser;
+            if (user && db) {
+                db.collection("quiz_results").add({
+                    uid: user.uid,
+                    email: user.email,
+                    score: score,
+                    total: quizData.length,
+                    percent: percent,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                }).catch(err => console.log("Firebase error:", err));
+            }
+        } catch(err) {
+            console.log("Firebase save skipped:", err);
+        }
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("sidebar-quiz-info").style.display = "block";
+        
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        document.getElementById('quiz-btn-group').style.display = 'none';
+
+        quizData.forEach((q, i) => {
+            const selected = userAnswers[i];
+            
+            const block = document.getElementById(`q-block-${i}`);
+            if (block) block.classList.add('active');
+            const exp = document.getElementById(`exp-${i}`);
+            if (exp) exp.style.display = "block";
+
+            const correctOptionLabel = document.getElementById(`label-${i}-${q.answer}`);
+            if (correctOptionLabel) correctOptionLabel.classList.add('correct');
+
+            if (selected !== undefined && selected != q.answer) {
+                const wrongOptionLabel = document.getElementById(`label-${i}-${selected}`);
+                if (wrongOptionLabel) wrongOptionLabel.classList.add('wrong');
+            }
+
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearAndRestart() {
+        localStorage.removeItem('baho_quiz_current_q');
+        localStorage.removeItem('baho_quiz_answers');
+        location.reload();
+    }
+
+    // Initialize
+    window.addEventListener('load', () => {
+        highlightActiveLang();
+        verifyUser();
+    });
+</script>
+
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
