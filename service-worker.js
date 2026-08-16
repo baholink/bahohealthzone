@@ -1,5 +1,5 @@
 // =========================================================================
-// SERVICE WORKER - Baho Health Zone (v1.2.1 - August 2026)
+// SERVICE WORKER - Baho Health Zone (v1.2.2 - August 2026)
 // =========================================================================
 // Features:
 // - Static assets pre-caching (pages, icons, manifest)
@@ -12,7 +12,7 @@
 // - Background sync placeholder for offline actions
 // - Cache cleanup on activate
 
-const CACHE_NAME = 'baho-app-v1.2.1';
+const CACHE_NAME = 'baho-app-v1.2.2';
 const OFFLINE_PAGE = '/offline.html';
 
 // =========================================================================
