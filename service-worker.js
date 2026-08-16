@@ -12,7 +12,7 @@
 // - Background sync placeholder for offline actions
 // - Cache cleanup on activate
 
-const CACHE_NAME = 'baho-app-v1.2.2';
+const CACHE_NAME = 'baho-app-v1.2.3';
 const OFFLINE_PAGE = '/offline.html';
 
 // =========================================================================
