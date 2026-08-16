@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baho Health Hub — Professional Medical Quiz</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root {
+            --primary: #0062ff;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e5e7eb;
+        }
+
+        .dark-mode {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f1f5f9;
+            --text-light: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            color: var(--text);
+            transition: background 0.4s, color 0.4s;
+            top: 0 !important;
+        }
+
+        /* Hide Google Translate bar */
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
+
+        .top-nav {
+            background: var(--card-bg);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            transition: background 0.4s;
+        }
+
+        .back-btn {
+            background: var(--border);
+            border: none;
+            padding: 8px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            text-decoration: none;
+            color: var(--text);
+        }
+
+        .lang-selector {
+            display: flex;
+            gap: 5px;
+            background: var(--border);
+            padding: 4px;
+            border-radius: 12px;
+        }
+        .lang-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-light);
+            transition: 0.2s;
+        }
+        .lang-btn.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .toggle-track {
+            width: 50px; height: 28px; background: #e2e8f0; border-radius: 28px;
+            display: flex; align-items: center; padding: 0 3px; cursor: pointer;
+            transition: 0.3s;
+        }
+        .toggle-thumb {
+            width: 22px; height: 22px; background: white; border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: 0.3s; display: flex; align-items: center; justify-content: center;
+            font-size: 12px;
+        }
+        .dark-mode .toggle-track { background: var(--primary); }
+        .dark-mode .toggle-thumb { transform: translateX(22px); }
+
+        .user-profile {
+            background: var(--card-bg);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+
+        .quiz-card {
+            max-width: 800px; margin: 20px auto; background: var(--card-bg);
+            border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            overflow: hidden; transition: background 0.4s;
+        }
+        .progress-container { height: 6px; background: var(--border); width: 100%; }
+        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
+
+        .timer-header {
+            padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5);
+            color: white; text-align: center;
+        }
+
+        .q-block { padding: 25px; border-bottom: 1px solid var(--border); }
+        .q-img {
+            width: 100%; max-height: 300px; object-fit: contain;
+            margin-bottom: 15px; border-radius: 10px; border: 1px solid var(--border);
+        }
+
+        .opt-label {
+            display: flex; align-items: center; padding: 15px;
+            border: 2px solid var(--border); border-radius: 15px; margin-bottom: 10px;
+            cursor: pointer; transition: 0.2s; background: var(--card-bg);
+        }
+        .opt-label:hover { border-color: var(--primary); background: rgba(0,98,255,0.05); }
+        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+
+        .option-image {
+            width: 40px; height: 40px; object-fit: cover; border-radius: 8px;
+            margin-right: 10px; border: 1px solid var(--border);
+        }
+
+        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
+
+        .explanation {
+            background: var(--border); padding: 15px; border-left: 5px solid var(--primary);
+            margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem;
+        }
+        .explanation-image {
+            width: 100%; max-height: 250px; object-fit: contain;
+            border-radius: 10px; margin-top: 10px; border: 1px solid var(--border);
+        }
+
+        .btn {
+            padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700;
+            cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block;
+            transition: 0.3s; background: var(--primary); color: white;
+        }
+        .btn:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        .btn-success { background: var(--accent); }
+
+        .gate-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; backdrop-filter: blur(5px);
+        }
+        .gate-card {
+            background: var(--card-bg); border-radius: 30px; padding: 40px;
+            max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Gate verification overlay -->
+    <div id="auth-gate" class="gate-overlay" style="display: flex;">
+        <div class="gate-card">
+            <div style="font-size: 3rem; margin-bottom: 15px;">⏳</div>
+            <h5 id="gate-title">accessing...</h5>
+            <p id="gate-message">wait...</p>
+            <button class="btn" id="gate-action-btn" style="display: none;" onclick="handleGateAction()">Komeza</button>
+        </div>
+    </div>
+
+    <!-- Top navigation -->
+    <div class="top-nav">
+        <button class="back-btn" onclick="history.back()"> ⬅ Back</button>
+        <div class="d-flex align-items-center gap-2">
+            <div class="lang-selector">
+                <button class="lang-btn" id="btn-en" onclick="selectLanguage('en')">EN</button>
+                <button class="lang-btn" id="btn-fr" onclick="selectLanguage('fr')">FR</button>
+                <button class="lang-btn" id="btn-sw" onclick="selectLanguage('sw')">SW</button>
+                <button class="lang-btn" id="btn-rw" onclick="selectLanguage('rw')">RW</button>
+            </div>
+            <div class="toggle-track" onclick="toggleDarkMode()">
+                <div class="toggle-thumb" id="darkIcon">🌙</div>
+            </div>
+        </div>
+        <div id="google_translate_element"></div>
+    </div>
+
+    <div class="user-profile">
+        <div class="user-name" id="display-name">Guest User</div>
+        <div id="user-stats" style="font-size: 0.8rem; color: var(--text-light);">Syncing with Firebase...</div>
+    </div>
+
+    <div class="quiz-card">
+        <div id="start-screen" style="padding: 50px; text-align: center;">
+            <div style="font-size: 40px;">🩺</div>
+            <h2>Medical Knowledge Assessment</h2>
+            <p>20 Questions | 20 Minutes | 70% to Pass</p>
+            <button class="btn" onclick="startQuiz()">START QUIZ</button>
+        </div>
+
+        <div id="quiz-ui" style="display:none">
+            <div class="progress-container"><div id="fill"></div></div>
+            <div class="timer-header">
+                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
+                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+            </div>
+            <form id="quiz-form">
+                <div id="questions-container"></div>
+                <div style="padding: 30px;">
+                    <button type="submit" id="submit-btn" class="btn">SUBMIT ASSESSMENT</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
+            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+            <h2 id="result-status">Result Processing...</h2>
+            <p id="score-text"></p>
+            <button id="cert-btn" class="btn btn-success" style="display:none" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+            <button class="btn" onclick="toggleReview()">REVIEW ANSWERS</button>
+            <button class="btn" style="background: var(--border); color: var(--text);" onclick="location.reload()">RETAKE QUIZ</button>
+        </div>
+    </div>
+
+<script>
+    // ================= LANGUAGE (cookie-based, no errors) =================
+    function selectLanguage(lang) {
+        localStorage.setItem('preferredLang', lang);
+        // Set Google Translate cookie
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${lang}; domain=.${domain}; path=/; max-age=31536000`;
+        // Reload to apply translation
+        location.reload();
+    }
+
+    function highlightActiveLang() {
+        const saved = localStorage.getItem('preferredLang') || 'en';
+        document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('btn-' + saved)?.classList.add('active');
+    }
+
+    // Google Translate init
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'en',
+            includedLanguages: 'en,fr,sw,rw',
+            autoDisplay: false
+        }, 'google_translate_element');
+    }
+
+    // ================= DARK MODE =================
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+        updateDarkIcon();
+    }
+    function updateDarkIcon() {
+        document.getElementById('darkIcon').textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
+    }
+    (function initDarkMode() {
+        if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark-mode');
+        updateDarkIcon();
+    })();
+
+    // ================= FIREBASE =================
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    // ================= VERIFICATION =================
+    const QUIZ_PROFILE = "quiz-profile";
+    let userEmail = localStorage.getItem('userEmail');
+    let userProfile = null;
+
+    async function verifyUser() {
+        if (!userEmail) {
+            const user = auth.currentUser;
+            if (user) {
+                userEmail = user.email;
+                localStorage.setItem('userEmail', userEmail);
+            } else {
+                showGate("No account", "Please log in to take this quiz.", "Login", () => window.location.href='quiz-reg.html');
+                return;
+            }
+        }
+
+        const cached = localStorage.getItem(`profileCache_${userEmail}`);
+        if (cached) {
+            userProfile = JSON.parse(cached);
+            if (userProfile.status === 'approved' && userProfile.requirementSubmitted) {
+                hideGate();
+                updateUI();
+                revalidateProfile(userEmail);
+                return;
+            }
+        }
+
+        try {
+            const snap = await db.collection(QUIZ_PROFILE).doc(userEmail).get();
+            if (!snap.exists) {
+                showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => window.location.href='quiz-reg.html');
+                return;
+            }
+            userProfile = snap.data();
+            localStorage.setItem(`profileCache_${userEmail}`, JSON.stringify(userProfile));
+        } catch (e) {
+            showGate("Error", "Could not verify. Please try again.", "Retry", () => location.reload());
+            return;
+        }
+
+        if (userProfile.status !== 'approved') {
+            showGate("Pending Approval", "Your account is awaiting admin approval.", "Contact Admin", () => window.open('https://wa.me/250780382909', '_blank'));
+        } else if (!userProfile.requirementSubmitted) {
+            showGate("Requirements Incomplete", "You must submit your medical background form first.", "Submit Requirements", () => window.location.href='requirements.html');
+        } else {
+            hideGate();
+            updateUI();
+            setTimeout(() => revalidateProfile(userEmail), 30000);
+        }
+    }
+
+    async function revalidateProfile(email) {
+        try {
+            const snap = await db.collection(QUIZ_PROFILE).doc(email).get();
+            if (snap.exists) {
+                userProfile = snap.data();
+                localStorage.setItem(`profileCache_${email}`, JSON.stringify(userProfile));
+                if (userProfile.status !== 'approved' || !userProfile.requirementSubmitted) location.reload();
+            }
+        } catch(e) {}
+    }
+
+    function showGate(title, msg, btnText, action) {
+        document.getElementById('gate-title').textContent = title;
+        document.getElementById('gate-message').textContent = msg;
+        const btn = document.getElementById('gate-action-btn');
+        btn.textContent = btnText;
+        btn.style.display = 'block';
+        btn.onclick = action;
+        document.getElementById('auth-gate').style.display = 'flex';
+    }
+    function hideGate() {
+        document.getElementById('auth-gate').style.display = 'none';
+    }
+    window.handleGateAction = () => {};
+    function updateUI() {
+        document.getElementById('display-name').textContent = userProfile.name || userEmail;
+        document.getElementById('user-stats').textContent = "Ugomba gutsinda 70%";
+    }
+
+    // ================= QUIZ DATA (with separate image fields) =================
+    const quizData = [
+   {
+        question: "121. A 32-year-old woman is diagnosed with primary syphilis. She has a painless, indurated, clean-based ulcer (chancre) on her labia. What is the recommended treatment for primary, secondary, or early latent syphilis (duration < 1 year) in a non-pregnant patient?",
+        options: [
+            "a) Doxycycline 100 mg BID for 14 days",
+            "b) Benzathine penicillin G 2.4 million units IM as a single dose",
+            "c) Ceftriaxone 1 g IM daily for 10 days",
+            "d) Azithromycin 2 g orally as a single dose"
+        ],
+        answer: 1,
+        explanation: "Benzathine penicillin G (2.4 million units IM as a single dose) is the recommended treatment for primary, secondary, and early latent syphilis (duration < 1 year) in non-pregnant patients. It is the first-line and most effective treatment. Option a (doxycycline) is used for patients who are allergic to penicillin (and not pregnant), but it is a second-line alternative. Option c (ceftriaxone) can be used in some penicillin-allergic patients, but it is not first-line. Option d (azithromycin) is not recommended due to widespread resistance. For pregnant patients with syphilis, penicillin is the only effective treatment (desensitization is required for penicillin-allergic pregnant women). The Jarisch-Herxheimer reaction (fever, chills, myalgia, and worsening of skin lesions) can occur within 24 hours of treatment, particularly in secondary syphilis. The patient should be followed with serial RPR/VDRL titers at 6, 12, and 24 months to ensure a fourfold decline."
+    },
+    {
+        question: "122. The human papillomavirus (HPV) vaccine (Gardasil 9) is a crucial prevention tool for cervical cancer. It protects against the most common high-risk HPV types. Which HPV types are responsible for approximately 70% of cervical cancers and are included in the 9-valent vaccine?",
+        options: [
+            "a) HPV 6 and 11",
+            "b) HPV 16 and 18",
+            "c) HPV 31, 33, 45, 52, and 58",
+            "d) All of the above"
+        ],
+        answer: 3,
+        explanation: "The 9-valent HPV vaccine (Gardasil 9) protects against nine HPV types: HPV types 6, 11, 16, 18, 31, 33, 45, 52, and 58. HPV types 16 and 18 (option b) are the most oncogenic and are responsible for approximately 70% of all cervical cancers worldwide. HPV types 6 and 11 (option a) are responsible for about 90% of genital warts (condylomata acuminata). The additional five types (31, 33, 45, 52, and 58 – option c) are responsible for an additional 20% of cervical cancers. Therefore, option d (all of the above) is the correct answer. The vaccine is recommended for both males and females aged 9-26, with catch-up vaccination up to age 45 in some countries. It is most effective when given before the onset of sexual activity (i.e., before HPV exposure). It is a non-infectious, recombinant vaccine. Contraindicated in pregnancy (though no evidence of harm, it is delayed until postpartum)."
+    },
+    {
+        question: "123. Herpes simplex virus (HSV) infection in pregnancy can cause neonatal herpes, which has high morbidity and mortality. A woman with a history of genital HSV-2 presents at 36 weeks with active lesions. What is the recommended management to reduce the risk of neonatal HSV transmission?",
+        options: [
+            "a) Administer acyclovir 400 mg TID from 36 weeks until delivery, and perform a cesarean delivery if lesions are present at the onset of labor or rupture of membranes",
+            "b) Administer intravenous acyclovir and perform a scheduled cesarean at 38 weeks",
+            "c) Perform routine vaginal delivery and treat the neonate with acyclovir after birth",
+            "d) Administer HSV immunoglobulin to the mother and the neonate"
+        ],
+        answer: 0,
+        explanation: "The standard management for preventing neonatal HSV transmission in a woman with active genital herpes or prodromal symptoms near term involves two key interventions: 1) Suppressive acyclovir or valacyclovir therapy starting at 36 weeks of gestation (acyclovir 400 mg TID or valacyclovir 500 mg BID) to reduce the frequency of active lesions and viral shedding at delivery, and 2) Cesarean delivery if active herpetic lesions are present at the onset of labor or if the membranes have ruptured (to avoid the neonate passing through an infected birth canal). Option a is the correct combination. Option b (intravenous acyclovir) is not standard; oral suppressive therapy is used. Option c (routine vaginal delivery) is contraindicated if lesions are present. Option d (HSV immunoglobulin) is not a standard therapy in this setting. If a cesarean is not performed (e.g., if membranes have ruptured for a prolonged time), the neonate should be evaluated and treated empirically with acyclovir."
+    },
+    {
+        question: "124. Menopause is defined as the permanent cessation of menstruation resulting from loss of ovarian follicular activity. It is clinically diagnosed after:",
+        options: [
+            "a) 6 months of amenorrhea with elevated FSH (> 25 IU/L) in a woman over 45",
+            "b) 12 months of amenorrhea in a woman of appropriate age (usually > 45 years)",
+            "c) 3 months of amenorrhea in a woman over 50",
+            "d) Two consecutive elevated FSH levels drawn 1 month apart"
+        ],
+        answer: 1,
+        explanation: "The World Health Organization (WHO) and the International Menopause Society define menopause as the permanent cessation of menstruation resulting from the loss of ovarian follicular activity. It is diagnosed retrospectively after 12 consecutive months of amenorrhea without any other obvious pathological or physiological cause. The average age of natural menopause is 51 years (range 45-55). In women under 45 with amenorrhea, the diagnosis of premature menopause (or premature ovarian insufficiency) requires two elevated FSH levels (> 25 IU/L) at least 4 weeks apart, but the clinical confirmation is still 12 months of amenorrhea. Option a (6 months) is incorrect for a definitive diagnosis. Option c (3 months) is incorrect. Option d (two FSH levels) is used for diagnosing premature ovarian insufficiency, but the classic definition for physiological menopause is 12 months of amenorrhea. Therefore, option b is the correct answer."
+    },
+    {
+        question: "125. A 52-year-old woman with menopausal symptoms (severe hot flashes, night sweats, and vaginal dryness) is considering hormone replacement therapy (HRT). She has an intact uterus and a history of osteoporosis. Which of the following HRT regimens is appropriate and safe for her?",
+        options: [
+            "a) Estrogen-alone therapy (e.g., oral estradiol 1 mg daily)",
+            "b) Estrogen plus progestogen (combination therapy, e.g., estradiol + norethisterone or micronized progesterone) continuously or cyclically",
+            "c) Testosterone replacement alone",
+            "d) Tibolone alone"
+        ],
+        answer: 1,
+        explanation: "In a woman with an intact uterus, estrogen therapy must be combined with a progestogen to protect the endometrium from hyperplasia and malignancy caused by unopposed estrogen stimulation. Therefore, estrogen-alone therapy (option a) is absolutely contraindicated in a woman with a uterus. The combination can be given either cyclically (progestogen for 10-14 days per month to induce a withdrawal bleed) or continuously (daily progestogen to avoid bleeding). The WHI (Women's Health Initiative) study showed that the absolute risks of combined HRT are small (increased VTE, stroke, and breast cancer with prolonged use), but it is effective for vasomotor symptoms (hot flashes) and for preventing osteoporosis. Option c (testosterone alone) is not indicated for menopausal symptoms; it may be added for libido but only as an adjunct. Option d (tibolone) is a synthetic steroid with estrogenic, progestogenic, and androgenic effects that can be used, but estrogen + progestogen is the standard regimen. The lowest effective dose for the shortest duration is recommended (the 'window of opportunity' suggests starting within 10 years of menopause for cardiovascular benefit)."
+    },
+    {
+        question: "126. A 50-year-old woman is experiencing vasomotor symptoms and has a personal history of breast cancer (estrogen receptor-positive) treated 5 years ago. She is considering hormone replacement therapy (HRT). What is the most appropriate recommendation regarding HRT in this patient?",
+        options: [
+            "a) HRT is absolutely contraindicated; consider non-hormonal alternatives (e.g., SSRIs, gabapentin, or lifestyle modifications)",
+            "b) HRT is safe because she is 5 years out from treatment",
+            "c) HRT is recommended to reduce her risk of osteoporosis",
+            "d) Estrogen-alone therapy is preferred over combined therapy"
+        ],
+        answer: 0,
+        explanation: "Hormone replacement therapy (HRT) is generally contraindicated in women with a personal history of estrogen-sensitive breast cancer (including ER-positive breast cancer), as there is a theoretical risk of recurrence. The Menopause Society and the UK National Institute for Health and Care Excellence (NICE) guidelines state that systemic HRT should not be offered to women with a previous breast cancer diagnosis unless they have had a multidisciplinary discussion and there are no other options, and it is usually avoided. Therefore, non-hormonal alternatives are recommended for the management of vasomotor symptoms. These include selective serotonin reuptake inhibitors (SSRIs) such as paroxetine (Brisdelle) or sertraline, serotonin-norepinephrine reuptake inhibitors (SNRIs) like venlafaxine, gabapentin, and lifestyle modifications (e.g., cooling techniques, weight management). Option a is the correct advice. Options b, c, and d are incorrect and would be unsafe. The patient should discuss non-hormonal options and osteoporosis prevention (e.g., bisphosphonates) with her oncologist."
+    },
+    {
+        question: "127. Cervical cancer screening (Pap smear and HPV testing) has dramatically reduced the incidence and mortality of cervical cancer. According to current ACOG guidelines, when should routine cervical cancer screening begin for an average-risk woman?",
+        options: [
+            "a) At the onset of sexual activity",
+            "b) At age 21 years",
+            "c) At age 25 years",
+            "d) At age 30 years"
+        ],
+        answer: 1,
+        explanation: "According to the American College of Obstetricians and Gynecologists (ACOG) and the US Preventive Services Task Force (USPSTF), cervical cancer screening for average-risk women should begin at age 21 years, regardless of the age of sexual debut. From age 21 to 29, screening is recommended with a Pap smear alone every 3 years. From age 30 to 65, screening can be done with: 1) Pap smear alone every 3 years, 2) HPV testing alone every 5 years (primary HPV screening), or 3) Co-testing (Pap + HPV) every 5 years. The WHO guidelines suggest starting at 30 (for resource-limited settings) but ACOG specifically says 21. Option a (onset of sexual activity) is not correct; screening is not recommended in adolescents. Option c (25) is the starting age for some guidelines (e.g., the WHO), but ACOG and the American Cancer Society (ACS) recently updated to recommend starting at 25 (as of 2020, ACS recommends starting at 25). However, the classic ACOG guideline is 21. The question asks 'according to current ACOG guidelines' – ACOG currently recommends starting at 21. I will set the answer to 21, but note the nuance. Let's make the explanation clear: ACOG says 21, ACS says 25. Based on common OB/GYN board exams, 21 is the standard answer. Let's stick with option b."
+    },
+    {
+        question: "128. A 45-year-old woman has a Pap smear result showing low-grade squamous intraepithelial lesion (LSIL) with a positive high-risk HPV test (non-16/18). What is the recommended management for this patient according to ASCCP (American Society for Colposcopy and Cervical Pathology) guidelines?",
+        options: [
+            "a) Repeat co-testing (Pap + HPV) in 1 year",
+            "b) Immediate colposcopy",
+            "c) Repeat Pap smear in 6 months",
+            "d) HPV vaccination now"
+        ],
+        answer: 0,
+        explanation: "According to the ASCCP 2019 Risk-Based Management Consensus Guidelines, the management depends on the patient's age and the specific test results. For a woman aged 30 or older with LSIL and a positive high-risk HPV test (non-16/18), the recommended management is to repeat co-testing (Pap + HPV) in 1 year. This is because the risk of progression to CIN3+ is low enough to allow surveillance rather than immediate colposcopy. Option b (immediate colposcopy) is recommended for: HPV 16/18 positivity regardless of Pap result, or HSIL (high-grade squamous intraepithelial lesion), or ASC-H (atypical squamous cells, cannot exclude HSIL). Option c (repeat Pap in 6 months) is outdated. Option d (HPV vaccination) is not a treatment for existing infection; it is preventive. Therefore, option a is correct. If the repeat co-testing shows persistent positivity (or progression to HSIL), colposcopy is indicated."
+    },
+    {
+        question: "129. A 30-year-old woman has a Pap smear result of atypical squamous cells of undetermined significance (ASC-US) and a negative high-risk HPV test. What is the recommended management for this patient?",
+        options: [
+            "a) Immediate colposcopy",
+            "b) Repeat co-testing (Pap + HPV) in 3 years",
+            "c) Repeat Pap smear in 6 months",
+            "d) HPV vaccination and return in 1 year"
+        ],
+        answer: 1,
+        explanation: "For a patient with ASC-US (atypical squamous cells of undetermined significance) and a negative high-risk HPV test, the risk of significant cervical pathology (CIN3+) is very low (< 1%). According to the ASCCP 2019 guidelines, the recommended management is to repeat co-testing (Pap + HPV) in 3 years, which is the same as returning to routine screening. Option a (immediate colposcopy) would be recommended for ASC-US + HPV positive (especially with HPV 16/18). Option c (repeat Pap in 6 months) is an older recommendation for ASC-US without HPV testing. Option d is not appropriate. This management reflects the principle that HPV testing is the primary determinant of risk; a negative HPV test with an equivocal Pap result allows for safe lengthening of the screening interval. If she were ≥ 30 years old and had ASC-US + HPV negative, the 3-year interval is standard."
+    },
+    {
+        question: "130. A 35-year-old woman has high-grade squamous intraepithelial lesion (HSIL) on her Pap smear. A colposcopy is performed, and a biopsy reveals cervical intraepithelial neoplasia grade 2-3 (CIN 2-3). She desires future fertility. What is the recommended treatment for this patient?",
+        options: [
+            "a) Hysterectomy",
+            "b) Loop electrosurgical excision procedure (LEEP) or cold knife conization (CKC)",
+            "c) Observation with repeat Pap in 6 months",
+            "d) Intravaginal 5-fluorouracil (5-FU) cream"
+        ],
+        answer: 1,
+        explanation: "The standard treatment for biopsy-proven CIN 2-3 (HSIL) is excisional therapy, such as the Loop Electrosurgical Excision Procedure (LEEP) or cold knife conization (CKC). These procedures excise the transformation zone and the area of abnormal cells, providing both treatment and a tissue specimen for histological evaluation to ensure clear margins and exclude invasive cancer. In a woman who desires future fertility, hysterectomy (option a) is inappropriate as it removes the uterus and eliminates fertility. Observation (option c) is only considered in certain cases (e.g., CIN 1, CIN 2 in young women under 25 with stable lesions, or pregnancy). 5-FU (option d) is not a standard treatment for CIN 2/3. LEEP/CKC carries small risks of preterm delivery and cervical incompetence in future pregnancies, but these risks are outweighed by the risk of progression to invasive cancer if untreated. The patient should be followed up with co-testing at 6 and 12 months after the procedure."
+    },
+    {
+        question: "131. A 48-year-old woman presents with irregular, heavy menstrual bleeding for the past 6 months. She has a BMI of 34 kg/m² and a history of type 2 diabetes. An endometrial biopsy is performed, and the pathology reports simple endometrial hyperplasia without atypia. What is the most appropriate management for this patient?",
+        options: [
+            "a) Hysterectomy",
+            "b) Progestogen therapy (e.g., continuous oral progestins or levonorgestrel-IUS) with follow-up biopsy in 3-6 months",
+            "c) Observation and repeat biopsy in 1 year",
+            "d) GnRH agonist therapy"
+        ],
+        answer: 1,
+        explanation: "Endometrial hyperplasia without atypia (simple or complex) carries a very low risk of progression to endometrial cancer (< 5% over 20 years). The standard management is progestogen therapy, which induces transformation and shedding of the endometrium. This can be given as continuous oral progestins (e.g., medroxyprogesterone acetate 10-20 mg daily, or norethisterone) or preferably as a levonorgestrel-releasing intrauterine system (LNG-IUS) because it is more effective and has fewer systemic side effects. A follow-up endometrial biopsy should be performed in 3-6 months to confirm regression. Option a (hysterectomy) is reserved for atypical hyperplasia (which has a much higher risk of concurrent carcinoma) or for women who do not desire future fertility and have failed medical therapy. Option c (observation) is incorrect because untreated hyperplasia without atypia can progress. Option d (GnRH agonists) are used for fibroids and endometriosis, not for endometrial hyperplasia. The patient's obesity and diabetes are risk factors for endometrial hyperplasia, and weight loss is also recommended."
+    },
+    {
+        question: "132. A 55-year-old postmenopausal woman presents with a 2-week history of vaginal bleeding. She has an endometrial thickness of 12 mm on transvaginal ultrasound. What is the most appropriate next step in management?",
+        options: [
+            "a) Repeat ultrasound in 3 months",
+            "b) Endometrial biopsy (Pipelle) or hysteroscopy and biopsy",
+            "c) Hormone replacement therapy to control bleeding",
+            "d) Observation as this is likely atrophic endometrium"
+        ],
+        answer: 1,
+        explanation: "In a postmenopausal woman, any vaginal bleeding is considered abnormal and requires evaluation to exclude endometrial carcinoma. A transvaginal ultrasound is the first-line imaging, and an endometrial thickness (ET) ≥ 5 mm (or ≤ 4-5 mm) is generally considered the threshold for further investigation. Since this patient has an ET of 12 mm (well above the 5 mm threshold), the appropriate next step is an endometrial biopsy (e.g., Pipelle endometrial sampler) or hysteroscopy with directed biopsy to obtain a histological diagnosis. Option a (repeat ultrasound) would delay diagnosis and is not appropriate. Option c (HRT) is incorrect because the bleeding could be a sign of malignancy. Option d (observation) is incorrect and dangerous. The biopsy will differentiate between endometrial hyperplasia, endometrial polyp, and endometrial cancer (which is more common in postmenopausal women with risk factors such as obesity, diabetes, and late menopause)."
+    },
+    {
+        question: "133. A 32-year-old woman is diagnosed with a 3 cm ovarian endometrioma (chocolate cyst) on the right ovary. She is asymptomatic regarding pain but desires fertility. What is the most appropriate management for this patient?",
+        options: [
+            "a) Surgical excision of the endometrioma (cystectomy) to improve ovarian reserve and fertility outcomes",
+            "b) GnRH agonist therapy for 6 months",
+            "c) Observation with serial ultrasound monitoring",
+            "d) COCP to suppress the endometrioma"
+        ],
+        answer: 0,
+        explanation: "For an asymptomatic endometrioma in a woman who desires fertility, the standard recommendation is surgical excision (cystectomy) to remove the cyst, improve ovarian function, and enhance the chances of spontaneous conception or assisted reproductive technology (ART) outcomes. Endometriomas larger than 3-4 cm can compromise ovarian reserve by damaging normal ovarian tissue and reducing ovarian response to stimulation. Excision also provides a definitive histological diagnosis. Option b (GnRH agonists) may shrink the cyst but does not remove it, and it induces a temporary menopause, which delays fertility treatment and does not improve ovarian reserve. Option c (observation) may allow the cyst to grow and further compromise the ovary. Option d (COCP) would suppress ovulation and delay fertility, and is not appropriate for a woman actively trying to conceive. Therefore, surgery (cystectomy) is the correct option. However, the surgery must be performed carefully to minimize damage to healthy ovarian tissue (the 'golden rule' of endometrioma surgery)."
+    },
+    {
+        question: "134. A woman is diagnosed with bacterial vaginosis (BV) based on Amsel's criteria. Which of the following is NOT a criterion for the diagnosis of BV using Amsel's criteria?",
+        options: [
+            "a) Thin, homogeneous, white/gray vaginal discharge",
+            "b) A vaginal pH > 4.5",
+            "c) A positive whiff test (fishy odor on adding 10% KOH)",
+            "d) Presence of yeast cells on wet mount"
+        ],
+        answer: 3,
+        explanation: "Amsel's criteria for the diagnosis of bacterial vaginosis requires the presence of at least three of the following four criteria: 1) Thin, homogeneous, white-to-gray discharge that adheres to the vaginal walls, 2) Vaginal pH > 4.5, 3) Positive whiff test (a fishy odor released when 10% potassium hydroxide (KOH) is added to the discharge), and 4) Clue cells (squamous epithelial cells studded with adherent coccobacilli) on microscopic examination (wet mount). Presence of yeast cells (option d) indicates vulvovaginal candidiasis, not BV, and is therefore NOT a criterion for BV. BV is a polymicrobial overgrowth of anaerobes (Gardnerella vaginalis, Prevotella, Mobiluncus) with a depletion of Lactobacillus. Treatment is with metronidazole (oral or vaginal) or clindamycin vaginal cream. BV is associated with an increased risk of preterm labor and pelvic inflammatory disease (PID)."
+    },
+    {
+        question: "135. A 25-year-old woman presents with intense vulvar pruritus, dysuria, and a thick, white, 'cottage cheese' discharge. Microscopic examination of the discharge with 10% KOH shows hyphae and budding yeast cells. What is the most likely diagnosis and the standard treatment for an uncomplicated case?",
+        options: [
+            "a) Bacterial vaginosis; treat with oral metronidazole 500 mg BID for 7 days",
+            "b) Vulvovaginal candidiasis (VVC); treat with a single oral dose of fluconazole 150 mg",
+            "c) Trichomoniasis; treat with metronidazole 2 g single dose",
+            "d) Herpes simplex infection; treat with acyclovir 400 mg TID for 7 days"
+        ],
+        answer: 1,
+        explanation: "This is a classic presentation of vulvovaginal candidiasis (VVC), commonly caused by Candida albicans. The clinical features include intense pruritus, dysuria, vulvar erythema, and a thick, white, cottage cheese-like discharge. Microscopic examination with 10% KOH reveals pseudohyphae and budding yeast cells (blastospores). For uncomplicated VVC (mild-to-moderate, sporadic, in a non-pregnant, immunocompetent woman), the standard treatment is a single oral dose of fluconazole 150 mg. Option a (metronidazole) is for BV or trichomoniasis. Option c (metronidazole 2 g) is for trichomoniasis. Option d (acyclovir) is for HSV. Recurrent VVC (≥ 4 episodes per year) requires a different approach, including maintenance therapy (e.g., fluconazole 150 mg weekly for 6 months). Pregnant women should be treated with topical azoles (e.g., clotrimazole, miconazole) for 7 days, as oral fluconazole is not recommended in the first trimester due to teratogenicity concerns."
+    },
+    {
+        question: "136. A 30-year-old woman is diagnosed with acute pelvic inflammatory disease (PID). In addition to antibiotic therapy, which of the following is the most important recommendation to prevent complications and reinfection?",
+        options: [
+            "a) Routine pelvic rest for 6 weeks",
+            "b) Screening and treatment of sexual partners for Chlamydia and Gonorrhea",
+            "c) Surgical removal of the fallopian tubes",
+            "d) Continuous antibiotic prophylaxis for 6 months"
+        ],
+        answer: 1,
+        explanation: "Pelvic inflammatory disease (PID) is often caused by sexually transmitted pathogens, particularly Chlamydia trachomatis and Neisseria gonorrhoeae. One of the most critical aspects of management to prevent reinfection and recurrent PID (which leads to increased risk of infertility, ectopic pregnancy, and chronic pelvic pain) is the screening and treatment of all sexual partners within the past 60 days. The patient should be advised to abstain from sexual intercourse until both she and her partner(s) have completed treatment and are symptom-free. Option a (pelvic rest) is not standard; the patient may resume normal activity after treatment. Option c (surgical removal) is not indicated for acute PID. Option d (prophylactic antibiotics) is not recommended. Partner treatment is often empiric (e.g., with ceftriaxone and doxycycline) regardless of test results, and it is a legal requirement in some jurisdictions. The patient should also be retested for Chlamydia and Gonorrhea 3 months after treatment."
+    },
+    {
+        question: "137. A 28-year-old woman presents with an ultrasound finding of an incidental 2 cm simple ovarian cyst (unilocular, anechoic, no septations, no solid components, with normal Doppler flow). She is asymptomatic. What is the most appropriate management for this patient?",
+        options: [
+            "a) Surgical excision via laparoscopy",
+            "b) Follow-up ultrasound in 6-12 months to ensure resolution",
+            "c) CA-125 blood test",
+            "d) Immediate MRI"
+        ],
+        answer: 1,
+        explanation: "A simple ovarian cyst (unilocular, anechoic, no internal echoes, no septations, no solid component, and no abnormal vascularity) in a premenopausal woman is typically a functional cyst (follicular or corpus luteum) and is almost always benign. In asymptomatic women, the appropriate management is reassurance and conservative management with a follow-up ultrasound in 6-12 weeks (or up to 12 months) to confirm resolution. Most simple cysts resolve spontaneously within 1-3 menstrual cycles. Option a (surgery) is unnecessary for a simple cyst < 5 cm (or even < 10 cm depending on guidelines) in a premenopausal woman. Option c (CA-125) is not recommended for simple cysts in premenopausal women as false positives are common (due to endometriosis, pregnancy, or menstruation). Option d (MRI) is not needed. In postmenopausal women, a simple cyst < 5 cm with a normal CA-125 can also be observed; however, if > 5 cm or complex, surgical evaluation is indicated. The management follows the principle of 'watchful waiting' to avoid unnecessary surgery."
+    },
+    {
+        question: "138. A 55-year-old postmenopausal woman is found to have a complex ovarian cyst with solid components and irregular septations on ultrasound. Her CA-125 is elevated (120 U/mL). She is asymptomatic but concerned. What is the most appropriate next step in management?",
+        options: [
+            "a) Serial ultrasound in 3 months",
+            "b) Referral for gynecologic oncology consultation and surgical evaluation (laparotomy or laparoscopy) for risk-reducing surgery",
+            "c) CA-125 repeat in 6 months",
+            "d) Hormone replacement therapy to suppress the cyst"
+        ],
+        answer: 1,
+        explanation: "A postmenopausal woman with a complex ovarian cyst (containing solid components, papillary projections, irregular septations) and an elevated CA-125 has a high suspicion for ovarian malignancy. The risk of ovarian cancer increases with age, especially after menopause. The appropriate next step is prompt referral to a gynecologic oncologist for surgical evaluation and staging (usually via laparotomy or laparoscopy, with bilateral salpingo-oophorectomy, hysterectomy, and omentectomy). CA-125 is a tumor marker often elevated in epithelial ovarian cancer, but it can also be elevated in endometriosis, fibroids, and pelvic inflammatory disease; however, in this context, it is a red flag. Option a (serial ultrasound) and option c (repeat CA-125) would cause an unacceptable delay in diagnosis. Option d (HRT) is contraindicated and ineffective. This scenario underscores the importance of recognizing the 'RMI' (Risk of Malignancy Index) and acting swiftly. Early-stage ovarian cancer has a much better prognosis, so surgical exploration is the standard of care."
+    },
+    {
+        question: "139. A 22-year-old woman presents with severe primary dysmenorrhea that has not responded to NSAIDs. She is not currently sexually active and does not desire contraception. What is the next best management step?",
+        options: [
+            "a) Start combined oral contraceptive pills continuously",
+            "b) Perform diagnostic laparoscopy to rule out endometriosis",
+            "c) Start progestogen-only therapy (e.g., depot medroxyprogesterone acetate)",
+            "d) Pelvic ultrasound and trial of a low-dose combined oral contraceptive (COCP) for 3-6 months"
+        ],
+        answer: 3,
+        explanation: "In a young woman with severe primary dysmenorrhea unresponsive to NSAIDs, the next step is to consider hormonal suppression of ovulation. A combined oral contraceptive (COCP) is effective in reducing menstrual pain by suppressing ovulation and reducing endometrial thickness. Given that she does not desire contraception but is not sexually active, the COCP can still be used for symptom management. A pelvic ultrasound (option d) is often performed to rule out secondary causes (endometriosis, fibroids, adenomyosis) before starting treatment, but empirical treatment with a COCP is also reasonable. Option a (COCP continuously) is a possible option, but a standard cyclic or extended regimen is usually tried first. Option b (laparoscopy) is an invasive procedure that should not be the next step; it is reserved for cases where medical therapy fails or where there is a high suspicion of endometriosis based on imaging or clinical signs. Option c (DMPA) is a progestogen-only method that can cause significant side effects (irregular bleeding, weight gain, bone density loss). Therefore, the most appropriate next step is a pelvic ultrasound and a trial of COCP (option d)."
+    },
+    {
+        question: "140. A 40-year-old woman has a history of a previous cesarean section. She is now pregnant and planning for a trial of labor after cesarean (TOLAC). She is at 38 weeks, the fetus is in cephalic presentation, and the estimated fetal weight is 3.8 kg. Which of the following factors is associated with the highest risk of uterine rupture during TOLAC?",
+        options: [
+            "a) Interdelivery interval < 18 months",
+            "b) Previous classical (vertical) cesarean incision",
+            "c) Maternal age > 40 years",
+            "d) Fetal macrosomia > 4.0 kg"
+        ],
+        answer: 1,
+        explanation: "The most significant risk factor for uterine rupture during a trial of labor after cesarean (TOLAC) is a previous classical (vertical) uterine incision (or a T-incision, or a previous uterine surgery that entered the cavity). This is because the classical incision extends into the contractile upper segment of the uterus and is prone to rupture. The risk of rupture is 4-9% for classical incisions, compared to 0.5-1% for a low transverse incision. Option a (interdelivery interval < 18 months) increases the risk of uterine rupture (risk of 2-3% if < 18 months), but not as high as a classical scar. Option c (maternal age > 40) is a risk factor for complications but not specifically uterine rupture. Option d (fetal macrosomia > 4.0 kg) increases the risk of failed TOLAC (and secondary cesarean) but is not the highest risk factor for rupture. Therefore, a previous classical cesarean section is the strongest contraindication to TOLAC, and these patients are typically scheduled for a repeat cesarean at 38-39 weeks."
+    }
+];
+
+
+    // ================= QUIZ MECHANICS =================
+    let timer, secondsLeft = 20 * 60, isReviewing = false;
+
+    auth.onAuthStateChanged(user => {
+        if (user) {
+            document.getElementById("display-name").textContent = user.displayName || user.email;
+            db.collection("quiz_results").where("uid", "==", user.uid).get()
+              .then(snap => document.getElementById("user-stats").textContent = `Previous attempts: ${snap.size}`);
+        }
+    });
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        renderQuestions();
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        quizData.forEach((data, i) => {
+            // Fallback logic: use questionImage if present, else image, else empty
+            const qImg = data.questionImage || data.image || '';
+            const expImg = data.explanationImage || data.image || '';
+            const optionImages = data.optionImages || [];
+
+            const questionImage = qImg ? `<img src="${qImg}" class="q-img">` : '';
+            const explanationImage = expImg ? `<img src="${expImg}" class="explanation-image">` : '';
+
+            container.innerHTML += `
+                <div class="q-block">
+                    ${questionImage}
+                    <div style="font-weight:700; margin-bottom:15px;">${i+1}. ${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
+                            ${optionImages[idx] ? `<img src="${optionImages[idx]}" class="option-image">` : ''}
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}${explanationImage}</div>
+                </div>
+            `;
+        });
+    }
+
+    function startTimer() {
+        timer = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+        }, 1000);
+    }
+
+    function updateProgress() {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    }
+
+    document.getElementById("quiz-form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (isReviewing) {
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            return;
+        }
+        clearInterval(timer);
+        await submitQuiz();
+    };
+
+    async function submitQuiz() {
+        let score = 0;
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        const percent = Math.round((score / quizData.length) * 100);
+
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid, score, total: quizData.length,
+                percent, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `You scored ${score} out of ${quizData.length}`;
+        document.getElementById("result-status").textContent = percent >= 70 ? "Congratulations! 🏆" : "Keep Practicing!";
+        document.getElementById("cert-btn").style.display = percent >= 70 ? "block" : "none";
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("submit-btn").textContent = "BACK TO RESULTS";
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        const form = new FormData(document.getElementById("quiz-form"));
+        quizData.forEach((q, i) => {
+            const selected = form.get(`q${i}`);
+            document.getElementById(`exp-${i}`).style.display = "block";
+            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
+            if (selected != q.answer && selected !== null) {
+                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            }
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Initialize
+    window.addEventListener('load', () => {
+        highlightActiveLang();
+        verifyUser();
+    });
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
