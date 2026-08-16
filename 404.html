@@ -17,11 +17,8 @@
             --primary: #0062ff;
             --primary-dark: #004ecc;
             --light-bg: #f8f9fc;
-            --dark-bg: #0f172a;
             --card-light: #ffffff;
-            --card-dark: #1e293b;
             --text-light: #1e293b;
-            --text-dark: #e2e8f0;
             --muted: #64748b;
         }
 
@@ -33,7 +30,6 @@
             margin: 0;
             display: flex;
             flex-direction: column;
-            transition: background 0.4s, color 0.4s;
         }
 
         .top-bar {
@@ -119,7 +115,6 @@
         .feature-card:hover {
             transform: translateY(-5px);
             box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-            border-color: var(--primary);
         }
         .feature-card i {
             font-size: 2rem;
@@ -189,7 +184,6 @@
         }
         .social-icons a:hover { color: var(--primary); }
 
-        /* Language switcher */
         .lang-switcher {
             display: flex;
             gap: 5px;
@@ -223,7 +217,6 @@
 </head>
 <body>
 
-    <!-- Top Bar -->
     <nav class="top-bar">
         <div class="d-flex align-items-center gap-3">
             <img src="/icons/icon-192.png" alt="Baho Health Zone Logo" width="42" onerror="this.src='https://cdn-icons-png.flaticon.com/512/809/809957.png'">
@@ -235,7 +228,6 @@
         </div>
     </nav>
 
-    <!-- 404 Content -->
     <section class="error-hero">
         <i class="fas fa-heart-broken error-icon"></i>
         
@@ -251,7 +243,6 @@
             Return to Home <i class="fas fa-home ms-2"></i>
         </a>
 
-        <!-- Quick Access Tools (Public) -->
         <div class="feature-grid">
             <a href="/faq.html" class="feature-card">
                 <i class="fas fa-question-circle"></i>
@@ -285,7 +276,6 @@
             </a>
         </div>
 
-        <!-- Latest from Baho (dynamic) -->
         <div class="latest-section">
             <h5 class="fw-bold mb-3"><i class="fas fa-clock me-2"></i>Latest from Baho</h5>
             <div id="latestArticles">
@@ -294,7 +284,6 @@
         </div>
     </section>
 
-    <!-- Footer -->
     <footer class="footer">
         <div class="social-icons mb-3">
             <a href="https://twitter.com/bahohealthzone" target="_blank"><i class="fab fa-x-twitter"></i></a>
@@ -306,7 +295,7 @@
         <p class="small mb-0">© 2026 Baho Health Zone – Kigali, Rwanda</p>
     </footer>
 
-    <!-- Firebase for latest articles -->
+    <!-- Firebase (with duplicate-app check) -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
@@ -327,29 +316,29 @@
             });
         }
 
-        // Load saved language
-        window.addEventListener('load', () => {
-            const saved = localStorage.getItem('baho_lang') || 'en';
-            switchLanguage(saved);
-            fetchLatestArticles();
-        });
+        // ---------- Firebase Initialization (safe) ----------
+        function initFirebase() {
+            const firebaseConfig = {
+                apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+                authDomain: "bahohealthzone-6b910.firebaseapp.com",
+                projectId: "bahohealthzone-6b910",
+                storageBucket: "bahohealthzone-6b910.appspot.com",
+                messagingSenderId: "932152774042",
+                appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+            };
 
-        // ---------- Firebase Config ----------
-        const firebaseConfig = {
-            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-            authDomain: "bahohealthzone-6b910.firebaseapp.com",
-            projectId: "bahohealthzone-6b910",
-            storageBucket: "bahohealthzone-6b910.appspot.com",
-            messagingSenderId: "932152774042",
-            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
-        };
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.firestore();
+            // Check if Firebase is already initialized (avoid duplicate app error)
+            if (!firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+            }
+            return firebase.firestore();
+        }
 
         // ---------- Fetch Latest 3 Health Articles ----------
         async function fetchLatestArticles() {
             const container = document.getElementById('latestArticles');
             try {
+                const db = initFirebase();
                 const snap = await db.collection('health_education')
                     .orderBy('createdAt', 'desc')
                     .limit(3)
@@ -366,7 +355,7 @@
                     const title = data.title || 'Health Article';
                     const desc = data.description || '';
                     const img = data.image || 'https://via.placeholder.com/60';
-                    const link = `/article.html?id=${doc.id}`; // Adjust if needed
+                    const link = `/article.html?id=${doc.id}`;
 
                     const card = document.createElement('a');
                     card.className = 'latest-card';
@@ -385,6 +374,13 @@
                 container.innerHTML = '<p class="text-muted small">Unable to load articles. Please try again later.</p>';
             }
         }
+
+        // ---------- On Page Load ----------
+        window.addEventListener('load', () => {
+            const saved = localStorage.getItem('baho_lang') || 'en';
+            switchLanguage(saved);
+            fetchLatestArticles();
+        });
     </script>
 </body>
 </html>
