@@ -7,7 +7,6 @@
     
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Montserrat:wght@400;700;800&display=swap');
@@ -32,7 +31,6 @@
             font-size: 8rem; opacity: 0.03; font-weight: 900; pointer-events: none; color: var(--navy);
         }
         
-        /* Your App Icon in folder icons/icon-192.png */
         .app-icon { width: 80px; height: 80px; margin-bottom: 5px; object-fit: contain; }
 
         .header-title { font-weight: 800; letter-spacing: 5px; color: var(--navy); font-size: 1.4rem; margin: 0; }
@@ -51,7 +49,6 @@
         .desc-text { font-size: 1.1rem; color: #334155; width: 85%; margin: 15px auto; line-height: 1.5; font-weight: 400; }
         .grade-box { font-weight: 800; color: var(--navy); font-size: 1.6rem; margin-top: 5px; background: #f8fafc; padding: 5px 20px; border-radius: 8px; }
 
-        /* Footer Section */
         .footer-row { width: 100%; display: flex; justify-content: space-between; align-items: flex-end; margin-top: 20px; }
         
         .qr-area { text-align: left; }
@@ -62,7 +59,6 @@
         .signature-img { height: 45px; margin-bottom: -5px; filter: contrast(1.5); }
         .sig-line { border-top: 2px solid var(--navy); width: 220px; padding-top: 5px; font-weight: 800; font-size: 0.75rem; color: var(--navy); }
 
-        /* Control Buttons */
         .controls { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; gap: 12px; }
         .btn { padding: 12px 25px; border: none; border-radius: 50px; cursor: pointer; font-weight: bold; font-size: 0.9rem; box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: 0.2s; text-decoration: none; }
         .btn-home { background: white; color: var(--navy); }
@@ -131,43 +127,62 @@
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
-    const auth = firebase.auth();
 
-    auth.onAuthStateChanged(async (user) => {
-        if (user) {
-            // 1. Set Name
-            document.getElementById("user-display-name").textContent = user.displayName || user.email.split('@')[0].toUpperCase();
+    // Get user email from localStorage (set by quiz-profile login)
+    const userEmail = localStorage.getItem('userEmail');
 
-            // 2. Set Current Date
+    async function loadCertificate() {
+        if (!userEmail) {
+            // Redirect to login if not logged in
+            window.location.href = 'quiz-reg.html';
+            return;
+        }
+
+        try {
+            // 1. Fetch user profile from quiz-profile collection
+            const profileSnap = await db.collection("quiz-profile").doc(userEmail).get();
+            if (!profileSnap.exists) {
+                alert("User profile not found. Please log in again.");
+                window.location.href = 'quiz-reg.html';
+                return;
+            }
+            const profile = profileSnap.data();
+
+            // 2. Set candidate name
+            const displayName = profile.name || userEmail.split('@')[0].toUpperCase();
+            document.getElementById("user-display-name").textContent = displayName;
+
+            // 3. Set current date
             const today = new Date();
             const dateStr = today.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
             document.getElementById("issue-date").textContent = dateStr;
 
-            // 3. Generate QR Code (Verification)
-            const verifyLink = `https://baho-app-123.web.app/verify?id=${user.uid}`;
+            // 4. Generate QR Code (verification link uses email)
+            const verifyLink = `https://baho-app-123.web.app/verify?email=${encodeURIComponent(userEmail)}`;
             document.getElementById("qr-code-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(verifyLink)}`;
 
-            // 4. Fetch the latest score from Firestore
-            try {
-                const snapshot = await db.collection("quiz_results")
-                    .where("uid", "==", user.uid)
-                    .get();
-                
-                if (!snapshot.empty) {
-                    const results = snapshot.docs.map(doc => doc.data());
-                    // Sort locally to get the most recent one
-                    results.sort((a, b) => b.timestamp - a.timestamp);
-                    const latestResult = results[0];
-                    document.getElementById("final-grade").textContent = `Final Grade: ${latestResult.percent}%`;
-                }
-            } catch (err) {
-                console.error("Firestore Error:", err);
+            // 5. Fetch latest quiz result for this user from Firestore
+            // We query by 'email' field. If your quiz results only store 'uid', update them to include email as well.
+            const resultsQuery = await db.collection("quiz_results")
+                .where("email", "==", userEmail)
+                .orderBy("timestamp", "desc")
+                .limit(1)
+                .get();
+
+            if (!resultsQuery.empty) {
+                const latestResult = resultsQuery.docs[0].data();
+                document.getElementById("final-grade").textContent = `Final Grade: ${latestResult.percent}%`;
+            } else {
+                // Fallback: try querying by uid? Not available without auth, so just show generic
                 document.getElementById("final-grade").textContent = "Status: Certified";
             }
-        } else {
-            window.location.href = "index.html";
+        } catch (err) {
+            console.error("Error loading certificate:", err);
+            document.getElementById("final-grade").textContent = "Status: Certified";
         }
-    });
+    }
+
+    loadCertificate();
 </script>
 </body>
 </html>
