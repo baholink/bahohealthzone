@@ -1,46 +1,62 @@
-// Service Worker - FIXED (v2.0.0)
-const CACHE_NAME = 'baho-app-v2.0.0';
+// Service Worker - PERMANENT FIX (v3.0.0)
+const CACHE_NAME = 'baho-app-v3.0.0';
 const OFFLINE_PAGE = '/offline.html';
 
 const STATIC_ASSETS = [
   '/',
   '/index.html',
-  '/quiz-center.html',
-  '/health-hub.html',
-  '/faq.html',
+  '/dashboard.html',
+  '/profile.html',
+  '/donate.html',
+  '/contact.html',
+  '/aboutus.html',
+  '/terms.html',
+  '/privacy.html',
+  '/notifications.html',
   '/feed.html',
   '/community.html',
-  '/business-record.html',
-  '/baho-finance-index.html',
-  '/404.html',
+  '/education-hub.html',
+  '/health-hub.html',
+  '/jobs.html',
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/offline.html'
 ];
 
-// 1. INSTALL: Bika static assets ukoresheje redirect: 'follow'
+// Re-construct response kugira ngo ukureho '.redirected' flag yangwa na Chrome
+async function sanitizeResponse(response) {
+  if (!response || !response.redirected) return response;
+  
+  const body = await response.blob();
+  return new Response(body, {
+    status: 200,
+    statusText: 'OK',
+    headers: response.headers
+  });
+}
+
+// 1. INSTALL PHASE
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      const cachePromises = STATIC_ASSETS.map(async (url) => {
+      for (const url of STATIC_ASSETS) {
         try {
-          // Koresha redirect 'follow' kugira ngo hatabaho ikosa rya redirect
-          const req = new Request(url, { redirect: 'follow' });
-          const response = await fetch(req);
-          if (response.ok) {
-            await cache.put(url, response);
+          const res = await fetch(url, { redirect: 'follow' });
+          if (res.ok) {
+            const cleanRes = await sanitizeResponse(res);
+            await cache.put(url, cleanRes);
           }
         } catch (err) {
-          console.warn(`[SW] Wyanze gucasha asset: ${url}`, err);
+          console.warn(`[SW] Skip cache for ${url}`);
         }
-      });
-      await Promise.allSettled(cachePromises);
-    }).then(() => self.skipWaiting())
+      }
+    })
   );
 });
 
-// 2. ACTIVATE: Siba cache zombi zikondo
+// 2. ACTIVATE PHASE (Siba za cache zose za kera)
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -51,66 +67,45 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. FETCH: Yakira requests hanyuma uzibike mu bubiko
+// 3. FETCH PHASE
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
 
-  // Firebase na Google External APIs zica ku ruhande (No Caching)
+  // Regana na external Firebase/Google requests
   if (
     url.hostname.includes('firebase') ||
     url.hostname.includes('google') ||
     url.hostname.includes('gstatic') ||
     url.hostname.includes('cdnjs.cloudflare.com')
   ) {
-    event.respondWith(fetch(event.request));
     return;
   }
 
-  // Navigation requests (Paji za HTML)
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          // Bika gusa niba ifite status 200 kandi itari redirected response
-          if (response.ok && !response.redirected) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() =>
-          caches.match(event.request).then((cached) => cached || caches.match(OFFLINE_PAGE))
-        )
-    );
-    return;
-  }
-
-  // Izindi static assets (Images, CSS, JS)
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) {
-        // Re-validate mu nyuma (Stale-While-Revalidate)
-        fetch(event.request)
-          .then((response) => {
-            if (response.ok && !response.redirected) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-            }
-          })
-          .catch(() => {});
-        return cached;
-      }
+    (async () => {
+      // Step A: Reba niba iri muri Cache
+      const cached = await caches.match(event.request);
+      if (cached) return cached;
 
-      return fetch(event.request)
-        .then((response) => {
-          if (response.ok && !response.redirected) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match(OFFLINE_PAGE));
-    })
+      // Step B: Shaka kuri Network
+      try {
+        const response = await fetch(event.request, { redirect: 'follow' });
+        
+        // Niba Cloudflare yaduhaye Redirect, tuyihinduremwo 200 Clean Response
+        const cleanResponse = await sanitizeResponse(response);
+
+        if (cleanResponse.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(event.request, cleanResponse.clone());
+        }
+
+        return cleanResponse;
+      } catch (err) {
+        // Step C: Fallback kuri Offline Page niba nta internet
+        const offlineMatch = await caches.match(event.request);
+        return offlineMatch || (await caches.match(OFFLINE_PAGE));
+      }
+    })()
   );
 });
