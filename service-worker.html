@@ -2,7 +2,6 @@
 const CACHE_NAME = 'baho-app-v2.0.0';
 const OFFLINE_PAGE = '/offline.html';
 
-// Only cache real existing pages (remove quiz pages)
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -40,14 +39,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET') return;
 
-  // Firebase/Google → always network
   if (url.hostname.includes('firebase') || url.hostname.includes('google') ||
       url.hostname.includes('gstatic') || url.hostname.includes('cdnjs.cloudflare.com')) {
     event.respondWith(fetch(event.request));
     return;
   }
 
-  // Pages → network first, fallback cache
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request).then((response) => {
@@ -61,7 +58,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Assets → cache first, background refresh
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) {
