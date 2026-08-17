@@ -1,122 +1,385 @@
 <!DOCTYPE html>
-<html lang="rw">
+<html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Baho Health Hub — Professional Medical Quiz</title>
     
+    <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 
     <style>
-        :root { --primary: #0062ff; --accent: #10b981; --danger: #ef4444; --bg: #f3f4f6; }
-        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; color: #1e293b; }
-        .top-nav { background: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
-        .back-btn { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; }
-        
-        .custom-translate { display: flex; gap: 5px; }
-        .lang-btn { padding: 5px 8px; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; font-size: 11px; background: white; font-weight: bold; }
+        :root {
+            --primary: #0062ff;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e5e7eb;
+            --sidebar-width: 280px;
+        }
+
+        .dark-mode {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f1f5f9;
+            --text-light: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            color: var(--text);
+            transition: background 0.4s, color 0.4s;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            top: 0 !important;
+        }
+
+        /* Hide Google Translate elements */
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
         #google_translate_element { display: none; }
 
-        .user-profile { background: white; padding: 20px; text-align: center; border-bottom: 1px solid #e5e7eb; }
-        .role-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 800; margin-top: 8px; text-transform: uppercase; }
-        .role-free { background: #e2e8f0; color: #475569; }
-        .role-pro { background: #fef3c7; color: #92400e; border: 1px solid #fbbf24; }
-        .role-admin { background: #dcfce7; color: #166534; border: 1px solid #22c55e; }
+        /* SIDEBAR PANEL */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--card-bg);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+        
+        .sidebar .back-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text);
+            text-align: center;
+            margin-bottom: 20px;
+            text-decoration: none;
+            display: inline-block;
+        }
 
-        .quiz-card { max-width: 800px; margin: 20px auto; background: white; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
-        .progress-container { height: 6px; background: #e2e8f0; width: 100%; }
-        #fill { height: 100%; width: 0%; background: var(--accent); transition: 0.4s; }
-        .timer-header { padding: 20px; background: linear-gradient(135deg, var(--primary), #4f46e5); color: white; text-align: center; }
+        .user-profile {
+            text-align: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 15px;
+        }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+
+        .question-navigator {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .q-dot {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            transition: 0.2s;
+        }
+        .q-dot.answered { background: var(--accent); color: white; border-color: var(--accent); }
+        .q-dot.active { border: 2px solid var(--primary); transform: scale(1.08); font-size: 14px; }
+
+        /* MAIN LAYOUT */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* TOP NAV WITH GLOBE TRANSLATOR */
+        .top-nav {
+            background: var(--card-bg);
+            padding: 12px 30px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            gap: 15px;
+        }
+
+        /* Globe Language Dropdown */
+        .lang-dropdown-wrapper {
+            position: relative;
+        }
+        .globe-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+        }
+        .lang-menu {
+            position: absolute;
+            right: 0;
+            top: 45px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            display: none;
+            flex-direction: column;
+            width: 160px;
+            overflow: hidden;
+            z-index: 200;
+        }
+        .lang-menu.show { display: flex; }
+        .lang-menu button {
+            background: transparent;
+            border: none;
+            padding: 10px 15px;
+            text-align: left;
+            color: var(--text);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .lang-menu button:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .toggle-track {
+            width: 48px; height: 26px; background: #e2e8f0; border-radius: 28px;
+            display: flex; align-items: center; padding: 0 3px; cursor: pointer;
+            transition: 0.3s;
+        }
+        .toggle-thumb {
+            width: 20px; height: 20px; background: white; border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: 0.3s; display: flex; align-items: center; justify-content: center;
+            font-size: 11px;
+        }
+        .dark-mode .toggle-track { background: var(--primary); }
+        .dark-mode .toggle-thumb { transform: translateX(22px); }
+
+        /* QUIZ CARD & QUESTIONS */
+        .quiz-card {
+            max-width: 800px; margin: 25px auto; background: var(--card-bg);
+            border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            width: 92%; overflow: hidden;
+        }
+
+        .timer-header {
+            padding: 15px; background: linear-gradient(135deg, var(--primary), #4f46e5);
+            color: white; text-align: center;
+        }
+
+        .q-block { padding: 30px; display: none; }
+        .q-block.active { display: block; animation: fadeIn 0.3s ease-in-out; }
         
-        .q-block { padding: 25px; border-bottom: 1px solid #f1f5f9; }
-        .opt-label { display: flex; align-items: center; padding: 15px; border: 2px solid #f1f5f9; border-radius: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
-        .opt-label:hover { border-color: var(--primary); background: #f0f7ff; }
-        .opt-label input { margin-right: 15px; transform: scale(1.2); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .opt-label {
+            display: flex; align-items: center; padding: 15px;
+            border: 2px solid var(--border); border-radius: 15px; margin-bottom: 12px;
+            cursor: pointer; transition: 0.2s; background: var(--card-bg);
+            font-size: 1rem; color: var(--text);
+        }
+        .opt-label:hover { border-color: var(--primary); background: rgba(0,98,255,0.04); }
+        .opt-label.selected {
+            border-color: var(--primary);
+            background: rgba(0, 98, 255, 0.08);
+            font-weight: 600;
+        }
+        .opt-label input { margin-right: 12px; transform: scale(1.2); }
+
+        /* REVIEW STYLING */
+        .review-mode .opt-label.correct { background: #dcfce7 !important; border-color: #22c55e !important; color: #166534; font-weight: bold; }
+        .review-mode .opt-label.wrong { background: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b; }
         
-        .review-mode .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
-        .review-mode .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; }
-        .explanation { background: #f8fafc; padding: 15px; border-left: 5px solid var(--primary); margin-top: 10px; border-radius: 10px; display: none; font-size: 0.9rem; }
-        
-        .btn { padding: 15px 30px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; max-width: 250px; margin: 10px auto; display: block; text-align: center; text-decoration: none; }
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-locked { background: #94a3b8; color: white; cursor: not-allowed; }
+        .explanation {
+            background: var(--bg); padding: 15px; border-left: 5px solid var(--primary);
+            margin-top: 15px; border-radius: 10px; display: none; font-size: 0.9rem;
+            color: var(--text); line-height: 1.5;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 30px;
+            border-top: 1px solid var(--border);
+            background: var(--bg);
+        }
+
+        .btn {
+            padding: 12px 25px; border: none; border-radius: 12px; font-weight: 700;
+            cursor: pointer; transition: 0.3s; background: var(--primary); color: white;
+            font-size: 0.95rem; display: inline-block;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
+        .btn-success { background: var(--accent); }
+        .btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
+
+        /* GATE OVERLAY & MODALS */
+        .overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; backdrop-filter: blur(5px);
+        }
+        .gate-card, .modal-card {
+            background: var(--card-bg); border-radius: 25px; padding: 35px;
+            max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            color: var(--text);
+        }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; overflow: auto; height: auto; }
+            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+            .quiz-card { margin: 15px auto; }
+        }
     </style>
 </head>
 <body>
 
-    <div class="top-nav">
+    <!-- Auth Verification Gate -->
+    <div id="auth-gate" class="overlay" style="display: flex;">
+        <div class="gate-card">
+            <div style="font-size: 3rem; margin-bottom: 15px;">⏳</div>
+            <h3 id="gate-title">access...</h3>
+            <p id="gate-message">wait...</p>
+            <button class="btn" id="gate-action-btn" style="display: none; margin-top: 15px;" onclick="handleGateAction()">Komeza</button>
+        </div>
+    </div>
+
+    <!-- Sidebar Panel -->
+    <aside class="sidebar">
         <button class="back-btn" onclick="history.back()">⬅ Back</button>
-        <div class="custom-translate">
-            <button class="lang-btn" onclick="changeLang('en')">EN</button>
-            <button class="lang-btn" onclick="changeLang('fr')">FR</button>
-            <button class="lang-btn" onclick="changeLang('sw')">SW</button>
-            <button class="lang-btn" onclick="changeLang('rw')">RW</button>
-        </div>
-        <div id="google_translate_element"></div>
-    </div>
-
-    <div class="user-profile">
-        <div class="user-name" id="display-name">Loading...</div>
-        <div id="user-role-ui"></div>
-        <div id="attempts-info" style="font-size: 0.8rem; color: #64748b; margin-top: 5px;"></div>
-    </div>
-
-    <div class="quiz-card">
-        <div id="start-screen" style="padding: 50px; text-align: center;">
-            <div style="font-size: 40px;">🩺</div>
-            <h2 id="quiz-title-display">Medical Knowledge Assessment</h2>
-            <p>20 Questions | 20 Minutes | 70% to Pass</p>
-            <div id="access-warning"></div>
-            <button id="start-btn" class="btn btn-primary" onclick="startQuiz()" style="display:none">START QUIZ</button>
+        
+        <div class="user-profile">
+            <div class="user-name" id="display-name">Guest User</div>
+            <div id="user-stats" style="font-size: 0.8rem; color: var(--text-light); margin-top: 5px;">Minimum: 70%</div>
         </div>
 
-        <div id="quiz-ui" style="display:none">
-            <div class="progress-container"><div id="fill"></div></div>
-            <div class="timer-header">
-                <div style="font-size: 0.7rem; text-transform: uppercase; opacity: 0.8;">Time Remaining</div>
-                <h2 id="timer-display" style="margin: 5px 0;">20:00</h2>
+        <div id="sidebar-quiz-info" style="display: none;">
+            <div style="font-size: 0.85rem; font-weight: bold; margin-bottom: 8px;">Progress:</div>
+            <div class="question-navigator" id="q-navigator"></div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Nav -->
+        <header class="top-nav">
+            <!-- Globe Language Menu -->
+            <div class="lang-dropdown-wrapper">
+                <button class="globe-btn" onclick="toggleLangDropdown()">🌐 <span id="current-lang">EN</span></button>
+                <div class="lang-menu" id="lang-menu">
+                    <button onclick="selectLanguage('en')">🇬🇧 English</button>
+                    <button onclick="selectLanguage('fr')">🇫🇷 Français</button>
+                    <button onclick="selectLanguage('sw')">🇸🇼 Kiswahili</button>
+                    <button onclick="selectLanguage('rw')">🇷🇼 Kinyarwanda</button>
+                </div>
+            </div>
+
+            <!-- Dark Mode Toggle -->
+            <div class="toggle-track" onclick="toggleDarkMode()">
+                <div class="toggle-thumb" id="darkIcon">🌙</div>
             </div>
             
-            <form id="quiz-form">
-                <div id="questions-container"></div>
-                <div style="padding: 30px;">
-                    <button type="submit" id="submit-btn" class="btn btn-primary">SUBMIT ASSESSMENT</button>
-                </div>
-            </form>
-        </div>
+            <div id="google_translate_element"></div>
+        </header>
 
-        <div id="result-screen" style="display:none; padding: 50px; text-align: center;">
-            <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
-            <h2 id="result-status">Result Processing...</h2>
-            <p id="score-text"></p>
+        <!-- Quiz Container -->
+        <div class="quiz-card">
             
-            <button class="btn btn-primary" onclick="toggleReview()">REVIEW ANSWERS</button>
-            <button id="retake-btn-ui" class="btn" style="background:#e5e7eb" onclick="location.reload()">RETAKE QUIZ</button>
+            <!-- Start Screen -->
+            <div id="start-screen" style="padding: 50px 30px; text-align: center;">
+                <div style="font-size: 45px; margin-bottom: 15px;">🩺</div>
+                <h2>Medical Knowledge Assessment</h2>
+                <p style="color: var(--text-light); margin-bottom: 25px;">20 Questions | 20 Minutes | 70% to Pass</p>
+                <button class="btn" onclick="checkSavedProgress()" style="width: 100%; max-width: 280px;">START QUIZ</button>
+            </div>
+
+            <!-- Quiz Main UI -->
+            <div id="quiz-ui" style="display:none">
+                <div class="timer-header">
+                    <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85;">Time Left</div>
+                    <h2 id="timer-display" style="margin: 5px 0 0 0;">20:00</h2>
+                </div>
+                
+                <form id="quiz-form" onsubmit="return handleFormSubmit(event)">
+                    <div id="questions-container"></div>
+                    
+                    <div class="btn-group" id="quiz-btn-group">
+                        <button type="button" id="prev-btn" class="btn btn-outline" onclick="changeQuestion(-1)">⬅ Previous</button>
+                        <button type="button" id="next-btn" class="btn" onclick="changeQuestion(1)">Next ➡</button>
+                        <button type="submit" id="submit-btn" class="btn btn-success" style="display: none;">SUBMIT 🚀</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Result Screen -->
+            <div id="result-screen" style="display:none; padding: 45px 25px; text-align: center;">
+                <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+                <h2 id="result-status">Gutegereza...</h2>
+                <p id="score-text" style="color: var(--text-light); margin-bottom: 25px;"></p>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px; max-width: 280px; margin: 0 auto;">
+                    <button id="cert-btn" class="btn btn-success" style="display:none;" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+                    <button class="btn" onclick="toggleReview()">🔍 REVIEW ANSWERS</button>
+                    <button class="btn btn-outline" onclick="clearAndRestart()">🔄 RETAKE QUIZ</button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Resume Progress Modal -->
+    <div id="resume-modal" class="overlay" style="display: none;">
+        <div class="modal-card">
+            <h3>Urakaza neza!</h3>
+            <p style="color: var(--text-light); margin-bottom: 25px;">Wari wageze hagati mu kizamini. Urakomeza aho wari ugeze cyangwa utangire bushya?</p>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn btn-outline" onclick="startFresh()">Start Over</button>
+                <button class="btn" onclick="resumeQuiz()">Resume ➡</button>
+            </div>
         </div>
     </div>
 
 <script>
-    // 1. CONFIGURATION - Hano niho uhindura kuri buri quiz
-    const QUIZ_ID = "cardio_001"; // ID idasangiwe n'indi quiz
-    const quizData = [
-        { 
-            question:"1. Pendant la systole (contraction) des ventricules :", 
-            options:["a) Les quatre valvules se ferment","b) Les quatre valvules s’ouvrent","c) Les valvules auriculo-ventriculaires se ferment et les valvules semi-lunaires s’ouvrent","d) Les valvules auriculo-ventriculaires s’ouvrent et les valvules semi-lunaires se ferment"], 
-            answer:2,
-            explanation:"Pendant la systole, les ventricules éjectent le sang. Les valvules auriculo-ventriculaires se ferment et les valvules semi-lunaires s’ouvrent."
-        },
-        { 
-            question:"2. Le stimulateur cardiaque normal est :", 
-            options:["a) Le nœud SA","b) Le nœud AV","c) Le faisceau de His","d) Les ventricules"], 
-            answer:0,
-            explanation:"Le nœud sino-auriculaire (SA) est le pacemaker physiologique."
-        }
-        // ... (Ongeramo izindi hano)
-    ];
-
-    // 2. FIREBASE INIT
+    // ================= FIREBASE SETUP =================
     const firebaseConfig = {
         apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
         authDomain: "bahohealthzone-6b910.firebaseapp.com",
@@ -125,162 +388,553 @@
         messagingSenderId: "932152774042",
         appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
     };
-
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
     const auth = firebase.auth();
 
-    let userRole = "user"; // default
-    let quizAttempts = 0;
-    let timer;
-    let secondsLeft = 20 * 60;
-    let isReviewing = false;
+    const QUIZ_PROFILE = "quiz-profile";
+    let userEmail = localStorage.getItem('userEmail');
+    let userProfile = null;
 
-    // 3. USER ACCESS & ROLE LOGIC
-    auth.onAuthStateChanged(async (user) => {
-        if (user) {
-            document.getElementById("display-name").textContent = user.displayName || user.email;
-            
-            // Reba profile muri Firestore
-            let userDoc = await db.collection("users").doc(user.uid).get();
-            
-            if (!userDoc.exists) {
-                // Niba ari mushya, mukorere profile
-                await db.collection("users").doc(user.uid).set({
-                    email: user.email,
-                    role: "user", // Default role
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
-                userRole = "user";
+    // ================= VERIFICATION GATE =================
+    async function verifyUser() {
+        if (!userEmail) {
+            const user = auth.currentUser;
+            if (user) {
+                userEmail = user.email;
+                localStorage.setItem('userEmail', userEmail);
             } else {
-                userRole = userDoc.data().role || "user";
+                showGate("No account", "Please log in to take this quiz.", "Login", () => window.location.href='quiz-reg.html');
+                return;
             }
-
-            // Reba niba yarigeze akora IYI QUIZ (QUIZ_ID)
-            const quizStats = await db.collection("user_quiz_stats")
-                .doc(`${user.uid}_${QUIZ_ID}`).get();
-            
-            quizAttempts = quizStats.exists ? quizStats.data().count : 0;
-
-            renderUserUI();
-        } else {
-            document.getElementById("display-name").textContent = "Guest";
-            document.getElementById("access-warning").innerHTML = "<p style='color:red'>Please login to start.</p>";
         }
-    });
 
-    function renderUserUI() {
-        const badge = document.getElementById("user-role-ui");
-        const startBtn = document.getElementById("start-btn");
-        const warning = document.getElementById("access-warning");
-        const attemptsUI = document.getElementById("attempts-info");
-
-        // Role UI
-        badge.innerHTML = `<span class="role-badge role-${userRole}">${userRole}</span>`;
-        attemptsUI.innerHTML = `Attempts on this quiz: <b>${quizAttempts}</b>`;
-
-        // Logic ya Pro vs Free
-        if (userRole === "pro" || userRole === "admin") {
-            startBtn.style.display = "block";
-            warning.innerHTML = "<p style='color:green'>✓ Unlimited Access Granted</p>";
-        } else {
-            if (quizAttempts >= 1) {
-                startBtn.style.display = "none";
-                warning.innerHTML = `<div style="padding:15px; background:#fee2e2; border-radius:10px; color:#b91c1c; margin:10px 0;">
-                    <b>Access Denied:</b> You have already used your 1 free attempt.<br>
-                    <a href="pricing.html" style="color:blue">Upgrade to PRO for unlimited retakes!</a>
-                </div>`;
-                document.getElementById("retake-btn-ui").style.display = "none";
-            } else {
-                startBtn.style.display = "block";
-                warning.innerHTML = "<p>Free Plan: 1 Attempt allowed.</p>";
+        const cached = localStorage.getItem(`profileCache_${userEmail}`);
+        if (cached) {
+            userProfile = JSON.parse(cached);
+            if (userProfile.status === 'approved' && userProfile.requirementSubmitted) {
+                hideGate();
+                updateUI();
+                revalidateProfile(userEmail);
+                return;
             }
+        }
+
+        try {
+            const snap = await db.collection(QUIZ_PROFILE).doc(userEmail).get();
+            if (!snap.exists) {
+                showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => window.location.href='quiz-reg.html');
+                return;
+            }
+            userProfile = snap.data();
+            localStorage.setItem(`profileCache_${userEmail}`, JSON.stringify(userProfile));
+        } catch (e) {
+            showGate("Error", "Could not verify account.", "Retry", () => location.reload());
+            return;
+        }
+
+        if (userProfile.status !== 'approved') {
+            showGate("Pending Approval", "Your account is awaiting admin approval.", "Contact Admin", () => window.open('https://wa.me/250780382909', '_blank'));
+        } else if (!userProfile.requirementSubmitted) {
+            showGate("Requirements Incomplete", "You must submit your medical background form first.", "Submit Requirements", () => window.location.href='requirements.html');
+        } else {
+            hideGate();
+            updateUI();
+            setTimeout(() => revalidateProfile(userEmail), 30000);
         }
     }
 
-    // 4. QUIZ ENGINE
-    function startQuiz() {
+    async function revalidateProfile(email) {
+        try {
+            const snap = await db.collection(QUIZ_PROFILE).doc(email).get();
+            if (snap.exists) {
+                userProfile = snap.data();
+                localStorage.setItem(`profileCache_${email}`, JSON.stringify(userProfile));
+                if (userProfile.status !== 'approved' || !userProfile.requirementSubmitted) location.reload();
+            }
+        } catch(e) {}
+    }
+
+    function showGate(title, msg, btnText, action) {
+        document.getElementById('gate-title').textContent = title;
+        document.getElementById('gate-message').textContent = msg;
+        const btn = document.getElementById('gate-action-btn');
+        btn.textContent = btnText;
+        btn.style.display = 'inline-block';
+        btn.onclick = action;
+        document.getElementById('auth-gate').style.display = 'flex';
+    }
+    function hideGate() { document.getElementById('auth-gate').style.display = 'none'; }
+    window.handleGateAction = () => {};
+
+    function updateUI() {
+        document.getElementById('display-name').textContent = userProfile.name || userEmail;
+    }
+
+    // ================= GLOBE TRANSLATOR =================
+    function toggleLangDropdown() {
+        document.getElementById('lang-menu').classList.toggle('show');
+    }
+
+    window.onclick = function(e) {
+        if (!e.target.matches('.globe-btn') && !e.target.matches('.globe-btn *')) {
+            const menu = document.getElementById('lang-menu');
+            if (menu && menu.classList.contains('show')) menu.classList.remove('show');
+        }
+    };
+
+    function selectLanguage(lang) {
+        localStorage.setItem('preferredLang', lang);
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${lang}; domain=${domain}; path=/`;
+        document.cookie = `googtrans=/auto/${lang}; domain=.${domain}; path=/`;
+        location.reload();
+    }
+
+    function highlightActiveLang() {
+        const saved = localStorage.getItem('preferredLang') || 'en';
+        document.getElementById('current-lang').textContent = saved.toUpperCase();
+    }
+
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'auto',
+            includedLanguages: 'en,fr,sw,rw',
+            autoDisplay: false
+        }, 'google_translate_element');
+    }
+
+    // ================= DARK MODE =================
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+        document.getElementById('darkIcon').textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
+    }
+    if (localStorage.getItem('darkMode') === 'true') {
+        document.body.classList.add('dark-mode');
+        document.getElementById('darkIcon').textContent = '☀️';
+    }
+
+    // ================= QUIZ DATA =================
+    
+ const quizData = [
+    {
+        question: "21. The neonatal period is defined as the first how many days of life, during which the highest risk of mortality and morbidity occurs?",
+        options: [
+            "a) 7 days",
+            "b) 14 days",
+            "c) 28 days",
+            "d) 90 days"
+        ],
+        answer: 2,
+        explanation: "The neonatal period is defined by the World Health Organization (WHO) as the first 28 days of life (or up to 4 weeks). This is the most vulnerable period for a newborn, with the highest risk of death, infections, and complications such as birth asphyxia, prematurity, and congenital anomalies. The first 24 hours are particularly critical. After 28 days, the infant enters the infancy period (up to 1 year). Option a (7 days) is the 'early neonatal period,' which is a subcategory, but the full neonatal period is 28 days. Option b (14 days) is not standard. Option d (90 days) is the end of the infancy period. Therefore, option c is the correct definition."
+    },
+    {
+        question: "22. A newborn is born at term with a heart rate of 60 bpm, weak cry, and poor muscle tone. The initial steps of resuscitation (warming, drying, positioning, stimulation) have been completed. What is the NEXT step in the Neonatal Resuscitation Program (NRP) algorithm?",
+        options: [
+            "a) Start chest compressions at a ratio of 3:1",
+            "b) Administer intravenous epinephrine (0.01 mg/kg)",
+            "c) Initiate positive pressure ventilation (PPV) with a self-inflating bag and mask at 40-60 breaths per minute",
+            "d) Perform endotracheal intubation"
+        ],
+        answer: 2,
+        explanation: "According to the NRP algorithm, after the initial steps, if the heart rate is < 100 bpm, the next step is to initiate positive pressure ventilation (PPV). In this case, the heart rate is 60 bpm (< 100 bpm), so PPV is indicated. The ventilations should be delivered at a rate of 40-60 breaths per minute, using room air (21% O2) for term infants (or 30% for preterm). Chest compressions (option a) are only initiated if the heart rate remains < 60 bpm after 30 seconds of effective PPV. Epinephrine (option b) is given only if the heart rate remains < 60 bpm despite 30 seconds of PPV and chest compressions. Intubation (option d) is not the immediate next step; it is considered if PPV is ineffective or if the infant requires prolonged ventilation. Therefore, option c is the correct sequential step."
+    },
+    {
+        question: "23. What is the normal range for a newborn's resting heart rate (HR) and respiratory rate (RR) at term?",
+        options: [
+            "a) HR: 80-100 bpm, RR: 20-30 breaths/min",
+            "b) HR: 110-160 bpm, RR: 30-60 breaths/min",
+            "c) HR: 160-200 bpm, RR: 40-60 breaths/min",
+            "d) HR: 90-120 bpm, RR: 10-20 breaths/min"
+        ],
+        answer: 1,
+        explanation: "The normal vital signs for a term newborn are: Heart rate (HR): 110-160 beats per minute (bpm) while awake or sleeping (though it can range from 100-180 bpm in the first few hours). Respiratory rate (RR): 30-60 breaths per minute (though it can be up to 80 breaths/min in the first hour). Option b correctly captures these ranges. Option a (HR 80-100) is too low (bradycardia). Option c (HR 160-200) is tachycardic. Option d (RR 10-20) is too slow (apnea or bradypnea). Blood pressure in newborns is typically 70-90/40-50 mmHg. Monitoring these vital signs is essential for detecting early signs of distress, sepsis, or metabolic abnormalities. A HR < 100 bpm is a key indicator for initiating resuscitation."
+    },
+    {
+        question: "24. The Ballard score (or New Ballard Score) is a clinical tool used to assess which parameter in a newborn?",
+        options: [
+            "a) APGAR score",
+            "b) Gestational age (by assessing physical and neuromuscular maturity) in preterm infants",
+            "c) Nutritional status",
+            "d) Risk of sepsis"
+        ],
+        answer: 1,
+        explanation: "The Ballard score (New Ballard Score) is a clinical assessment tool used to estimate gestational age in newborns, particularly for preterm infants. It evaluates two components: 1) Physical maturity (6 items: skin texture, lanugo, plantar creases, breast bud, ear form, and genitalia) and 2) Neuromuscular maturity (6 items: posture, square window, arm recoil, popliteal angle, scarf sign, heel-to-ear). Each item is scored, and the total score correlates with gestational age (e.g., a score of 30 corresponds to 30 weeks). It is most useful between 20 and 42 weeks of gestation. Option a (APGAR) is a separate assessment of the infant's condition at 1 and 5 minutes. Option c (nutritional status) is not assessed by Ballard. Option d (sepsis) is a clinical diagnosis. Therefore, option b is the correct use of the Ballard score."
+    },
+    {
+        question: "25. A 2-day-old term newborn develops jaundice. The total serum bilirubin is 280 µmol/L (16.4 mg/dL). The baby is otherwise well, feeding well, and the stools are yellow. The Coombs test is negative. According to the Bhutani nomogram (for term infants with no risk factors), what is the most appropriate management?",
+        options: [
+            "a) Immediate exchange transfusion",
+            "b) Intensive phototherapy (double or triple light)",
+            "c) Stop breastfeeding and switch to formula",
+            "d) Reassurance and repeat bilirubin in 24 hours"
+        ],
+        answer: 1,
+        explanation: "The Bhutani nomogram (2004) is used to assess the risk of severe hyperbilirubinemia in term and late preterm infants. It plots total serum bilirubin (TSB) against age in hours, with three risk zones (low, intermediate, and high). For a term baby at 48 hours of age, a TSB of 280 µmol/L (16.4 mg/dL) falls in the high-risk zone, which is above the phototherapy threshold (typically > 15-18 mg/dL depending on risk factors). The appropriate treatment is intensive phototherapy (double or triple light, using blue light wavelengths 460-490 nm) to reduce bilirubin levels. Immediate exchange transfusion (option a) is only indicated if the TSB is at a level that puts the infant at risk of kernicterus (usually > 340 µmol/L or 20 mg/dL in term infants, or much lower in preterm). Option c (stopping breastfeeding) is not recommended; breastfeeding should continue with supplementary formula if needed to promote hydration and stooling. Option d (reassurance) is incorrect; this level requires intervention. Therefore, option b is the correct management."
+    },
+    {
+        question: "26. What is the primary mechanism of action of phototherapy in treating neonatal jaundice?",
+        options: [
+            "a) It increases the excretion of bilirubin through the kidneys",
+            "b) It converts unconjugated (indirect) bilirubin into water-soluble photoisomers (lumirubin) that can be excreted in bile and urine without conjugation",
+            "c) It enhances liver conjugation of bilirubin",
+            "d) It reduces the production of bilirubin by hemolysis"
+        ],
+        answer: 1,
+        explanation: "Phototherapy uses blue or white light (wavelength 460-490 nm) to treat unconjugated hyperbilirubinemia. The light penetrates the skin and causes a photochemical reaction: it converts the lipid-soluble, unconjugated bilirubin (which cannot be excreted easily) into water-soluble isomers (mainly lumirubin) that can be excreted in bile and urine without the need for hepatic conjugation (glucuronidation). This reduces the serum bilirubin level and prevents kernicterus. Option a (renal excretion) is a minor pathway. Option c (liver conjugation) is not directly enhanced by light. Option d (reduction of production) is not the mechanism; phototherapy does not stop hemolysis. Therefore, option b is the correct mechanism."
+    },
+    {
+        question: "27. A term newborn has a blood glucose level of 1.8 mmol/L (32 mg/dL) at 2 hours of life. The baby is asymptomatic. What is the most appropriate management for asymptomatic hypoglycemia in a term newborn?",
+        options: [
+            "a) Immediate intravenous glucose bolus (10% dextrose 2 mL/kg)",
+            "b) Continue breastfeeding or formula feeding, and recheck glucose in 30-60 minutes; if still low, consider IV glucose",
+            "c) Administer oral glucose gel (40% dextrose) 200 mg/kg, and feed immediately",
+            "d) Admit to NICU and start continuous IV glucose infusion"
+        ],
+        answer: 2,
+        explanation: "Hypoglycemia in newborns is defined as blood glucose < 2.6 mmol/L (47 mg/dL) in the first 72 hours of life, though some guidelines use < 2.2 mmol/L (40 mg/dL) for asymptomatic term infants. For an asymptomatic term infant with a glucose of 1.8 mmol/L (32 mg/dL), the current AAP and Pediatric Endocrine Society guidelines recommend: 1) Oral glucose gel (40% dextrose) 200 mg/kg (1 mL/kg) applied to the buccal mucosa, followed immediately by breastfeeding or formula feeding. 2) Recheck blood glucose in 30-60 minutes. If the glucose rises above 2.6 mmol/L, continue feeding. If it remains low, consider IV glucose. Option a (IV bolus) is indicated for symptomatic hypoglycemia (jitteriness, seizures, apnea) or if oral therapy fails. Option b (feeding alone) may be insufficient for severe hypoglycemia. Option d (NICU admission) is reserved for persistent or severe hypoglycemia. Therefore, option c is the most appropriate initial management."
+    },
+    {
+        question: "28. A preterm infant born at 28 weeks of gestation develops respiratory distress soon after birth, with grunting, retractions, and oxygen desaturation. A chest radiograph shows a diffuse ground-glass appearance with air bronchograms. What is the most likely diagnosis and the definitive treatment?",
+        options: [
+            "a) Transient tachypnea of the newborn (TTN); supportive care with CPAP",
+            "b) Neonatal respiratory distress syndrome (RDS) due to surfactant deficiency; administer exogenous surfactant (intratracheal) and respiratory support",
+            "c) Meconium aspiration syndrome (MAS); endotracheal suction and antibiotics",
+            "d) Congenital pneumonia; start intravenous antibiotics"
+        ],
+        answer: 1,
+        explanation: "This is a classic presentation of neonatal respiratory distress syndrome (RDS), previously known as hyaline membrane disease. It is caused by a deficiency of pulmonary surfactant, a substance that reduces surface tension and prevents alveolar collapse. RDS is most common in preterm infants, especially < 32 weeks, and the risk increases with decreasing gestational age. The characteristic chest X-ray findings are a diffuse ground-glass appearance (due to atelectasis), air bronchograms (air-filled bronchi outlined against the opaque lung), and under-expanded lungs. The definitive treatment is: 1) Exogenous surfactant (e.g., poractant alfa, beractant) administered via an endotracheal tube, and 2) Respiratory support (CPAP or mechanical ventilation). Option a (TTN) occurs more commonly in late preterm and term infants, especially after cesarean section, and resolves within 24-48 hours. Option c (MAS) has a history of meconium-stained fluid and patchy opacities on X-ray. Option d (pneumonia) may have similar signs but requires antibiotics; however, the classic ground-glass appearance with air bronchograms strongly points to RDS. Therefore, option b is correct."
+    },
+    {
+        question: "29. A late preterm infant (35 weeks) born by cesarean section develops tachypnea (RR 80/min), mild grunting, and cyanosis within the first hour of life. A chest X-ray shows prominent perihilar markings, hyperinflation, and small pleural effusions (often bilateral). What is the most likely diagnosis and its typical course?",
+        options: [
+            "a) Transient tachypnea of the newborn (TTN); resolves spontaneously within 24-72 hours with supportive care (oxygen and sometimes CPAP)",
+            "b) Respiratory distress syndrome (RDS); requires surfactant therapy",
+            "c) Meconium aspiration syndrome; requires endotracheal suction",
+            "d) Pneumothorax; requires chest tube insertion"
+        ],
+        answer: 0,
+        explanation: "Transient tachypnea of the newborn (TTN), also called 'wet lung' syndrome, is a common cause of respiratory distress in late preterm and term infants, particularly those born by cesarean section (due to delayed clearance of fetal lung fluid). The condition is characterized by tachypnea (> 60 breaths/min), mild grunting, and sometimes cyanosis. The classic chest X-ray findings include: prominent perihilar markings (due to fluid accumulation), mild hyperinflation, flattened diaphragms, and small pleural effusions. TTN is a self-limiting condition that typically resolves within 24-72 hours with supportive care (oxygen, CPAP if needed). Option b (RDS) is more common in premature infants and shows ground-glass appearance, not prominent perihilar markings. Option c (MAS) requires a history of meconium staining. Option d (pneumothorax) would show a hyperlucent area with no lung markings. Therefore, option a is the correct diagnosis."
+    },
+    {
+        question: "30. A term infant is born through meconium-stained amniotic fluid but is vigorous (strong cry, heart rate > 100 bpm, good muscle tone). According to the latest NRP guidelines, what is the correct management of the airway?",
+        options: [
+            "a) Perform intubation and tracheal suctioning immediately",
+            "b) Do not perform routine intubation; proceed with the initial steps (warm, dry, stimulate) and begin PPV only if the infant becomes apneic or has a heart rate < 100 bpm",
+            "c) Suction the mouth and nose while the head is on the perineum (intrapartum suctioning)",
+            "d) Administer surfactant prophylactically"
+        ],
+        answer: 1,
+        explanation: "The current NRP (Neonatal Resuscitation Program) 2020 guidelines recommend that routine intubation and tracheal suctioning should NOT be performed for infants born through meconium-stained amniotic fluid who are VIGOROUS (defined as strong respiratory effort, heart rate > 100 bpm, and good muscle tone). There is no evidence of benefit, and the procedure may cause harm (iatrogenic trauma, bradycardia). Instead, the initial steps of resuscitation (warming, drying, positioning, and stimulation) should be performed, and PPV should be initiated only if the baby becomes apneic or has a heart rate < 100 bpm. Option a (routine intubation) is outdated. Option c (intrapartum suctioning) has been shown to be ineffective. Option d (surfactant) is not indicated for meconium aspiration unless the infant develops RDS. Therefore, option b is the correct management."
+    },
+    {
+        question: "31. A 5-day-old neonate presents with fever (38.5°C), lethargy, poor feeding, and a bulging fontanelle. Sepsis is suspected. Which of the following is the most important and urgent diagnostic test to perform in this infant?",
+        options: [
+            "a) Complete blood count (CBC) with differential",
+            "b) Blood culture",
+            "c) Lumbar puncture (CSF analysis and culture)",
+            "d) Urine culture"
+        ],
+        answer: 2,
+        explanation: "In a neonate with suspected sepsis and signs of central nervous system involvement (bulging fontanelle, lethargy, fever), meningitis must be ruled out urgently. The gold standard for diagnosing neonatal meningitis is a lumbar puncture to obtain cerebrospinal fluid (CSF) for cell count, glucose, protein, and culture. The presence of a bulging fontanelle is a strong indicator of increased intracranial pressure and possible meningitis. Blood culture (option b) is also essential, but a lumbar puncture is more urgent because meningitis can have devastating neurological consequences if treated late. CBC (option a) is supportive but not diagnostic. Urine culture (option d) is important for urinary tract infections but is not the priority in this case. In neonates, the lumbar puncture should be performed before starting antibiotics (if possible) to avoid false-negative cultures. Therefore, option c is the most appropriate and urgent test."
+    },
+    {
+        question: "32. A 7-day-old term infant presents with poor feeding, jaundice, petechial rash, and hepatosplenomegaly. The mother had a fever in the third trimester and was treated for a urinary tract infection. The infant is suspected of having congenital infection. Which of the following is the most likely causative organism for this presentation (classic TORCH presentation with jaundice, hepatosplenomegaly, and petechiae)?",
+        options: [
+            "a) Toxoplasma gondii",
+            "b) Rubella virus",
+            "c) Cytomegalovirus (CMV)",
+            "d) Herpes simplex virus (HSV)"
+        ],
+        answer: 2,
+        explanation: "This presentation – jaundice, hepatosplenomegaly, petechiae (or purpura), and microcephaly – is a classic description of congenital cytomegalovirus (CMV) infection, which is the most common congenital infection worldwide. CMV causes a 'blueberry muffin' rash (petechial or purpuric lesions), sensorineural hearing loss, and chorioretinitis. Option a (Toxoplasmosis) also causes hepatosplenomegaly and jaundice, but typically presents with chorioretinitis and intracranial calcifications (periventricular calcifications). Option b (Rubella) is associated with cataracts, congenital heart defects, and deafness, but petechiae are less prominent. Option d (HSV) usually presents with skin vesicles, encephalitis, or disseminated disease in the first 1-2 weeks of life. Since the mother's fever suggests an acquired infection in late pregnancy, CMV is a common cause of such acquired congenital infections. Congenital CMV is diagnosed by PCR of urine or saliva collected within the first 2-3 weeks of life. Therefore, option c is the most likely diagnosis."
+    },
+    {
+        question: "33. Which of the following neonates is at the HIGHEST risk of developing intraventricular hemorrhage (IVH)?",
+        options: [
+            "a) A term infant born by elective cesarean section",
+            "b) A 25-week preterm infant with respiratory distress syndrome requiring mechanical ventilation",
+            "c) A 38-week infant with meconium aspiration",
+            "d) A 34-week infant with transient tachypnea"
+        ],
+        answer: 1,
+        explanation: "Intraventricular hemorrhage (IVH) is a serious complication that primarily affects preterm infants, especially those born at < 32 weeks of gestation and with very low birth weight (< 1500 g). The risk is highest in the most premature infants (e.g., 24-28 weeks). The germinal matrix, a fragile vascularized region near the ventricles, is present in the developing brain and is susceptible to hemorrhage due to fluctuations in cerebral blood flow, especially in the setting of respiratory distress syndrome, mechanical ventilation, hypoxia, and hypercapnia. Option a (term infant) has a very low risk of IVH. Option c and d (late preterm and term) also have a low risk. Therefore, the 25-week preterm infant (option b) is at the highest risk. IVH is graded I-IV, with grade III-IV causing hydrocephalus and severe neurodevelopmental impairment. Prevention includes avoiding rapid volume expansion, maintaining stable blood pressure, and using antenatal corticosteroids."
+    },
+    {
+        question: "34. A 2-day-old preterm infant (30 weeks, 1200 g) develops abdominal distension, bilious vomiting, and bloody stools. Abdominal X-ray shows pneumatosis intestinalis (gas in the bowel wall) and portal venous gas. What is the most likely diagnosis, and what is the appropriate initial management?",
+        options: [
+            "a) Necrotizing enterocolitis (NEC); immediate cessation of enteral feeds, nasogastric decompression, broad-spectrum antibiotics, and supportive care (IV fluids, respiratory support)",
+            "b) Malrotation with volvulus; immediate laparotomy",
+            "c) Meconium plug syndrome; contrast enema",
+            "d) Hirschsprung's disease; rectal biopsy"
+        ],
+        answer: 0,
+        explanation: "Necrotizing enterocolitis (NEC) is a life-threatening gastrointestinal emergency predominantly affecting preterm infants. The classic clinical presentation includes: 1) Abdominal distension, 2) Bilious vomiting, 3) Bloody stools, 4) Systemic signs (apnea, bradycardia, lethargy, temperature instability). The pathognomonic finding on abdominal X-ray is pneumatosis intestinalis (intramural gas) and portal venous gas (gas in the portal system). The standard management for NEC is: 1) Immediate cessation of enteral feeds, 2) Nasogastric decompression (to prevent further distension), 3) Broad-spectrum intravenous antibiotics (to cover gram-negative and anaerobic organisms), 4) Supportive care (IV fluids, respiratory support if needed, monitoring for perforation). Surgery (e.g., peritoneal drainage or laparotomy) is reserved for cases of intestinal perforation or worsening despite medical therapy. Option b (malrotation with volvulus) typically presents with bilious vomiting and an acute surgical abdomen, but pneumatosis is not characteristic. Option c (meconium plug) is a functional obstruction in term infants. Option d (Hirschsprung) presents with chronic constipation and failure to pass meconium. Therefore, option a is the correct diagnosis and management."
+    },
+    {
+        question: "35. A newborn is born with a brachial plexus injury (Erb's palsy) after a difficult shoulder dystocia. The infant's left arm is held in the classic 'waiter's tip' position: adducted, internally rotated, elbow extended, pronated forearm, and flexed wrist. Which nerve roots are most commonly affected in Erb's palsy?",
+        options: [
+            "a) C5-C6",
+            "b) C7-C8",
+            "c) C5-C7",
+            "d) C8-T1"
+        ],
+        answer: 0,
+        explanation: "Erb's palsy (upper brachial plexus injury) is the most common type of obstetric brachial plexus injury. It affects the C5 and C6 nerve roots (and sometimes C7). The classic 'waiter's tip' position is caused by paralysis of the deltoid, biceps, and brachioradialis muscles, leading to the arm being adducted, internally rotated, and extended at the elbow, with the forearm pronated and wrist flexed. Damage to C5-C6 results in weakness of shoulder abduction, external rotation, and elbow flexion. Option a (C5-C6) is the correct answer. Klumpke's palsy (option d, C8-T1) affects the lower roots and causes wrist flexion and hand weakness (a 'claw hand'). Option b (C7-C8) and c (C5-C7) are not the classic pattern. Most Erb's palsies resolve spontaneously with physiotherapy within 6-12 months; however, if there is no improvement by 3 months, surgical exploration may be considered."
+    },
+    {
+        question: "36. A newborn is born with a skull fracture and a subperiosteal hemorrhage that is limited by the suture lines. It was not present at birth but developed over the first few hours of life. This collection does not cross the suture lines. What is the correct name for this condition, and what is the typical management?",
+        options: [
+            "a) Caput succedaneum; resolves within 24-48 hours",
+            "b) Cephalohematoma; resolves spontaneously over weeks to months, and does not require intervention unless there is significant hyperbilirubinemia or infection",
+            "c) Subgaleal hemorrhage; requires immediate surgical decompression",
+            "d) Skull fracture with epidural hematoma; needs neurosurgical consultation"
+        ],
+        answer: 1,
+        explanation: "A cephalohematoma is a collection of blood between the skull and the periosteum (subperiosteal). It is caused by rupture of blood vessels due to birth trauma (e.g., vacuum extraction or forceps delivery). Its key feature is that it does NOT cross suture lines because the periosteum is firmly attached at the sutures. It usually appears a few hours after birth and may enlarge over the first 1-2 days. The management is generally conservative: reassurance, observation, and monitoring for hyperbilirubinemia (as the breakdown of red blood cells increases bilirubin). It typically resolves spontaneously over 2-3 weeks to months as the blood is reabsorbed. Option a (caput succedaneum) is a diffuse, boggy edema of the scalp that crosses suture lines and resolves within 24-48 hours. Option c (subgaleal hemorrhage) is bleeding in the potential space between the periosteum and the scalp, which can cross suture lines and cause significant volume loss; it requires medical attention. Option d (epidural hematoma) is an intracranial hemorrhage requiring neurosurgical intervention. Therefore, option b is the correct diagnosis and management."
+    },
+    {
+        question: "37. A 4-week-old infant is brought to the clinic with persistent jaundice, pale stools, and dark urine. The total bilirubin is 280 µmol/L, and the conjugated (direct) bilirubin is 120 µmol/L (conjugated fraction > 20% of total). What is the most important diagnosis to consider, and what is the immediate management?",
+        options: [
+            "a) Breast milk jaundice; reassure and continue breastfeeding",
+            "b) Biliary atresia; urgent referral to a pediatric gastroenterologist or hepatologist for further evaluation (hepatobiliary scintigraphy, liver biopsy) and possible Kasai procedure (portoenterostomy) before 60 days of age",
+            "c) Physiological jaundice; no intervention",
+            "d) G6PD deficiency; discontinue offending drugs"
+        ],
+        answer: 1,
+        explanation: "This infant has conjugated hyperbilirubinemia (direct bilirubin > 20% of total) with pale stools and dark urine – a classic presentation of biliary atresia (BA). Biliary atresia is a progressive obliteration of the extrahepatic bile ducts, leading to cholestasis, liver fibrosis, and biliary cirrhosis if not treated early. The presence of pale stools (acholic) is a key red flag. The management is an emergency: the infant must be referred to a pediatric hepatologist or pediatric surgeon for a diagnostic workup, including an abdominal ultrasound (to look for a small or absent gallbladder), hepatobiliary scintigraphy (HIDA scan) to assess bile flow, and liver biopsy. The definitive treatment is the Kasai portoenterostomy, which must be performed before 60 days of age (ideally before 45 days) to restore bile drainage and prevent irreversible liver damage. Option a (breast milk jaundice) causes unconjugated hyperbilirubinemia, not conjugated. Option c (physiological jaundice) is unconjugated and appears in the first few days. Option d (G6PD) causes hemolytic unconjugated jaundice. Therefore, option b is the correct diagnosis and management."
+    },
+    {
+        question: "38. A newborn is diagnosed with congenital hypothyroidism (CH) through the newborn screening test (heel prick). What is the primary purpose of early diagnosis and treatment of CH, and what is the treatment?",
+        options: [
+            "a) To prevent intellectual disability and growth failure; treatment with lifelong oral levothyroxine (L-T4) supplementation",
+            "b) To prevent hypoglycemia; treatment with oral glucose",
+            "c) To prevent respiratory distress; treatment with surfactant",
+            "d) To prevent hypocalcemia; treatment with calcium gluconate"
+        ],
+        answer: 0,
+        explanation: "Congenital hypothyroidism (CH) is one of the most common causes of preventable intellectual disability worldwide. Newborn screening (blood spot testing for TSH and sometimes T4) is performed between 24-72 hours of life to detect CH early. If left untreated, CH leads to severe neurodevelopmental delay, growth failure, and myxedema. The treatment is lifelong oral levothyroxine (L-T4) supplementation, started as soon as the diagnosis is confirmed (usually before 2 weeks of age). The initial dose is 10-15 µg/kg/day. Option a is the correct purpose and treatment. Option b (hypoglycemia) is not the primary concern in CH. Option c (surfactant) is for RDS. Option d (calcium) is for hypocalcemia (which can occur in DiGeorge syndrome or hypoparathyroidism). Therefore, option a is correct."
+    },
+    {
+        question: "39. A term infant born to an HIV-positive mother is being cared for in the neonatal unit. Which of the following is the most important intervention to reduce the risk of mother-to-child transmission of HIV in the newborn period?",
+        options: [
+            "a) Perform a cesarean section for all HIV-positive mothers",
+            "b) Administer zidovudine (AZT) prophylaxis to the newborn for the first 4-6 weeks of life, regardless of the mode of delivery",
+            "c) Avoid breastfeeding entirely and use formula feeding",
+            "d) Both b and c are correct"
+        ],
+        answer: 3,
+        explanation: "The prevention of mother-to-child transmission (PMTCT) of HIV involves a multi-pronged approach. In the newborn period, the two most critical interventions are: 1) Antiretroviral prophylaxis for the neonate – zidovudine (AZT) is given orally for the first 4-6 weeks of life to reduce the risk of postnatal infection, especially if the mother did not receive adequate ART or if the infant was exposed during labor. 2) Avoiding breastfeeding – HIV is transmitted through breast milk, so in settings where safe, affordable formula feeding is available, exclusive formula feeding is recommended to eliminate postnatal transmission. Option a (cesarean delivery) is indicated only if the mother has a high viral load (> 1000 copies/mL) or unknown viral load, but it is not the most important neonatal intervention. Option b (AZT prophylaxis) is crucial. Option c (avoiding breastfeeding) is also crucial. Therefore, the combination of both b and c (option d) is the correct answer. In resource-limited settings where formula feeding is not feasible, exclusive breastfeeding with maternal ART is recommended, but the infant still receives prophylaxis."
+    },
+    {
+        question: "40. A 3-day-old neonate is noted to have a heart murmur, cyanosis, and respiratory distress. The oxygen saturation is 85% in the right hand and 80% in the foot (pre-ductal and post-ductal saturations differ by > 10%). Which of the following congenital heart defects is most likely to present with this pattern of differential cyanosis?",
+        options: [
+            "a) Transposition of the great arteries (TGA)",
+            "b) Tetralogy of Fallot (TOF)",
+            "c) Hypoplastic left heart syndrome (HLHS)",
+            "d) Persistent ductus arteriosus (PDA) with pulmonary hypertension (Eisenmenger's syndrome)"
+        ],
+        answer: 3,
+        explanation: "Differential cyanosis is characterized by cyanosis and lower oxygen saturation in the lower extremities compared to the upper extremities (right upper extremity has the highest saturation due to pre-ductal circulation). This occurs in conditions where there is right-to-left shunting through a ductus arteriosus after the left subclavian artery, causing deoxygenated blood to enter the descending aorta. The classic cause is persistent ductus arteriosus (PDA) with pulmonary hypertension, leading to Eisenmenger's syndrome, where the shunt reverses from left-to-right to right-to-left. In this scenario, the pre-ductal oxygen saturation (right hand) is higher than the post-ductal saturation (foot). Option a (TGA) presents with severe cyanosis but usually without differential cyanosis (saturations are uniformly low). Option b (TOF) presents with cyanosis that worsens with crying (tet spells), but not typically differential. Option c (HLHS) presents with severe cyanosis and shock, but saturations are uniformly low. Therefore, option d is the most likely diagnosis for differential cyanosis. Pulse oximetry screening for critical congenital heart disease (CCHD) uses the difference in pre- and post-ductal saturations as a key screening criterion."
+    }
+]; 
+
+    // ================= QUIZ LOGIC =================
+    let currentQ = 0;
+    let userAnswers = {};
+    let timerInterval;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    function checkSavedProgress() {
+        const savedQ = localStorage.getItem('baho_quiz_current_q');
+        if (savedQ && parseInt(savedQ) > 0) {
+            document.getElementById('resume-modal').style.display = 'flex';
+        } else {
+            startFresh();
+        }
+    }
+
+    function startFresh() {
+        localStorage.removeItem('baho_quiz_current_q');
+        localStorage.removeItem('baho_quiz_answers');
+        currentQ = 0;
+        userAnswers = {};
+        document.getElementById('resume-modal').style.display = 'none';
+        initQuizUI();
+    }
+
+    function resumeQuiz() {
+        currentQ = parseInt(localStorage.getItem('baho_quiz_current_q')) || 0;
+        const saved = localStorage.getItem('baho_quiz_answers');
+        if (saved) userAnswers = JSON.parse(saved);
+        
+        document.getElementById('resume-modal').style.display = 'none';
+        initQuizUI();
+    }
+
+    function initQuizUI() {
         document.getElementById("start-screen").style.display = "none";
         document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("sidebar-quiz-info").style.display = "block";
+        
         renderQuestions();
+        renderSidebarNavigator();
+        showQuestion(currentQ);
         startTimer();
     }
 
     function renderQuestions() {
         const container = document.getElementById("questions-container");
-        container.innerHTML = quizData.map((data, i) => `
-            <div class="q-block">
-                <div style="font-weight:700; margin-bottom:15px;">${data.question}</div>
-                ${data.options.map((opt, idx) => `
-                    <label class="opt-label" id="label-${i}-${idx}">
-                        <input type="radio" name="q${i}" value="${idx}" required onchange="updateProgress()">
-                        <span>${opt}</span>
-                    </label>
-                `).join('')}
-                <div class="explanation" id="exp-${i}">💡 <b>Explication:</b> ${data.explanation}</div>
-            </div>
-        `).join('');
+        container.innerHTML = "";
+        
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block" id="q-block-${i}">
+                    <div style="font-weight:700; margin-bottom:20px; font-size: 1.15rem;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label ${userAnswers[i] == idx ? 'selected' : ''}" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" 
+                                   onchange="selectOption(${i}, ${idx})"
+                                   ${userAnswers[i] == idx ? 'checked' : ''}>
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function renderSidebarNavigator() {
+        const nav = document.getElementById('q-navigator');
+        nav.innerHTML = '';
+        quizData.forEach((_, i) => {
+            const isAnswered = userAnswers[i] !== undefined ? 'answered' : '';
+            nav.innerHTML += `<div class="q-dot ${isAnswered}" id="dot-${i}" onclick="jumpTo(${i})">${i+1}</div>`;
+        });
+    }
+
+    function selectOption(qIndex, optIndex) {
+        userAnswers[qIndex] = optIndex;
+        localStorage.setItem('baho_quiz_answers', JSON.stringify(userAnswers));
+
+        const labels = document.querySelectorAll(`#q-block-${qIndex} .opt-label`);
+        labels.forEach((lbl, idx) => {
+            if (idx === optIndex) {
+                lbl.classList.add('selected');
+            } else {
+                lbl.classList.remove('selected');
+            }
+        });
+
+        const dot = document.getElementById(`dot-${qIndex}`);
+        if (dot) dot.classList.add('answered');
+
+        if (qIndex < quizData.length - 1 && !isReviewing) {
+            setTimeout(() => {
+                if (currentQ === qIndex) {
+                    changeQuestion(1);
+                }
+            }, 350);
+        }
+    }
+
+    function showQuestion(index) {
+        document.querySelectorAll('.q-block').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.q-dot').forEach(el => el.classList.remove('active'));
+        
+        const targetQ = document.getElementById(`q-block-${index}`);
+        const targetDot = document.getElementById(`dot-${index}`);
+        
+        if (targetQ) targetQ.classList.add('active');
+        if (targetDot) targetDot.classList.add('active');
+        
+        document.getElementById('prev-btn').disabled = (index === 0);
+        
+        if (index === quizData.length - 1) {
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('submit-btn').style.display = 'inline-block';
+        } else {
+            document.getElementById('next-btn').style.display = 'inline-block';
+            document.getElementById('submit-btn').style.display = 'none';
+        }
+        
+        localStorage.setItem('baho_quiz_current_q', index);
+    }
+
+    function changeQuestion(step) {
+        const newIndex = currentQ + step;
+        if (newIndex >= 0 && newIndex < quizData.length) {
+            currentQ = newIndex;
+            showQuestion(currentQ);
+        }
+    }
+
+    function jumpTo(index) {
+        currentQ = index;
+        showQuestion(currentQ);
     }
 
     function startTimer() {
-        timer = setInterval(() => {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
             let m = Math.floor(secondsLeft / 60);
             let s = secondsLeft % 60;
             document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
-            if (secondsLeft-- <= 0) { clearInterval(timer); submitQuiz(); }
+            if (secondsLeft-- <= 0) { 
+                clearInterval(timerInterval); 
+                submitQuiz(); 
+            }
         }, 1000);
     }
 
-    function updateProgress() {
-        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
-        document.getElementById("fill").style.width = (answered / quizData.length * 100) + "%";
+    function handleFormSubmit(e) {
+        if (e) e.preventDefault();
+        submitQuiz();
+        return false;
     }
 
-    document.getElementById("quiz-form").onsubmit = async (e) => {
-        e.preventDefault();
-        if (isReviewing) { location.reload(); return; }
-        clearInterval(timer);
-        await submitQuiz();
-    };
-
-    async function submitQuiz() {
-        const user = auth.currentUser;
-        if (!user) return;
-
+    function submitQuiz() {
+        clearInterval(timerInterval);
         let score = 0;
-        const form = new FormData(document.getElementById("quiz-form"));
-        quizData.forEach((q, i) => { if (form.get(`q${i}`) == q.answer) score++; });
+        
+        quizData.forEach((q, i) => { 
+            if (userAnswers[i] == q.answer) score++; 
+        });
+        
         const percent = Math.round((score / quizData.length) * 100);
 
-        // A. Bika Result
-        await db.collection("quiz_results").add({
-            uid: user.uid,
-            email: user.email,
-            quizId: QUIZ_ID,
-            score: score,
-            percent: percent,
-            timestamp: firebase.firestore.FieldValue.serverTimestamp()
-        });
-
-        // B. Update Attempt Counter specifically for this Quiz
-        const statsRef = db.collection("user_quiz_stats").doc(`${user.uid}_${QUIZ_ID}`);
-        await statsRef.set({
-            uid: user.uid,
-            quizId: QUIZ_ID,
-            count: firebase.firestore.FieldValue.increment(1),
-            lastAttempt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-
-        // C. Show Results
+        // Hide quiz UI & Show result screen FIRST
         document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("sidebar-quiz-info").style.display = "none";
         document.getElementById("result-screen").style.display = "block";
         document.getElementById("final-percent").textContent = percent + "%";
-        document.getElementById("score-text").textContent = `Scored ${score} / ${quizData.length}`;
+        document.getElementById("score-text").textContent = `Wabonye ${score} kuri ${quizData.length}`;
+        document.getElementById("result-status").textContent = percent >= 70 ? "Urakora neza! 🏆" : "Ongera ugerageze!";
         
-        if (percent >= 70) {
-            document.getElementById("result-status").textContent = "Passed! 🏆";
-        } else {
-            document.getElementById("result-status").textContent = "Try Again Later!";
+        // Certificate Button
+        document.getElementById("cert-btn").style.display = percent >= 70 ? "block" : "none";
+
+        localStorage.removeItem('baho_quiz_current_q');
+        localStorage.removeItem('baho_quiz_answers');
+
+        // Safe Firebase Save
+        try {
+            const user = auth.currentUser;
+            if (user && db) {
+                db.collection("quiz_results").add({
+                    uid: user.uid,
+                    email: user.email,
+                    score: score,
+                    total: quizData.length,
+                    percent: percent,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                }).catch(err => console.log("Firebase error:", err));
+            }
+        } catch(err) {
+            console.log("Firebase save skipped:", err);
         }
     }
 
@@ -288,33 +942,46 @@
         isReviewing = true;
         document.getElementById("result-screen").style.display = "none";
         document.getElementById("quiz-ui").style.display = "block";
-        document.getElementById("submit-btn").textContent = "CLOSE & FINISH";
-        document.querySelector('.quiz-card').classList.add('review-mode');
+        document.getElementById("sidebar-quiz-info").style.display = "block";
         
-        const form = new FormData(document.getElementById("quiz-form"));
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        document.getElementById('quiz-btn-group').style.display = 'none';
+
         quizData.forEach((q, i) => {
-            const selected = form.get(`q${i}`);
-            document.getElementById(`exp-${i}`).style.display = "block";
-            document.getElementById(`label-${i}-${q.answer}`).classList.add('correct');
-            if (selected != q.answer && selected !== null) {
-                document.getElementById(`label-${i}-${selected}`).classList.add('wrong');
+            const selected = userAnswers[i];
+            
+            const block = document.getElementById(`q-block-${i}`);
+            if (block) block.classList.add('active');
+            const exp = document.getElementById(`exp-${i}`);
+            if (exp) exp.style.display = "block";
+
+            const correctOptionLabel = document.getElementById(`label-${i}-${q.answer}`);
+            if (correctOptionLabel) correctOptionLabel.classList.add('correct');
+
+            if (selected !== undefined && selected != q.answer) {
+                const wrongOptionLabel = document.getElementById(`label-${i}-${selected}`);
+                if (wrongOptionLabel) wrongOptionLabel.classList.add('wrong');
             }
+
             document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
         });
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // TRANSLATOR LOGIC
-    function googleTranslateElementInit() {
-        new google.translate.TranslateElement({pageLanguage: 'fr'}, 'google_translate_element');
+    function clearAndRestart() {
+        localStorage.removeItem('baho_quiz_current_q');
+        localStorage.removeItem('baho_quiz_answers');
+        location.reload();
     }
-    function changeLang(lang) {
-        const select = document.querySelector('.goog-te-combo');
-        if (select) {
-            select.value = lang;
-            select.dispatchEvent(new Event('change'));
-        }
-    }
+
+    // Initialize
+    window.addEventListener('load', () => {
+        highlightActiveLang();
+        verifyUser();
+    });
 </script>
+
 <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
 </html>
