@@ -1,111 +1,77 @@
-// Service Worker - PERMANENT FIX (v3.0.0)
-const CACHE_NAME = 'baho-app-v3.0.0';
-const OFFLINE_PAGE = '/offline.html';
+// Service Worker - UNIVERSAL QUIZ FIX (v5.0.0)
+const CACHE_NAME = 'baho-app-v5.0.0';
+const OFFLINE_PAGE = '/404.html';
 
-const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/dashboard.html',
-  '/profile.html',
-  '/donate.html',
-  '/contact.html',
-  '/aboutus.html',
-  '/terms.html',
-  '/privacy.html',
-  '/notifications.html',
-  '/feed.html',
-  '/community.html',
-  '/education-hub.html',
-  '/health-hub.html',
-  '/jobs.html',
-  '/manifest.json',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/offline.html'
-];
-
-// Re-construct response kugira ngo ukureho '.redirected' flag yangwa na Chrome
-async function sanitizeResponse(response) {
-  if (!response || !response.redirected) return response;
-  
-  const body = await response.blob();
-  return new Response(body, {
-    status: 200,
-    statusText: 'OK',
-    headers: response.headers
-  });
-}
-
-// 1. INSTALL PHASE
+// 1. INSTALL: Subiza amasiya kuri Network no kurenga kuri SW kera
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      for (const url of STATIC_ASSETS) {
-        try {
-          const res = await fetch(url, { redirect: 'follow' });
-          if (res.ok) {
-            const cleanRes = await sanitizeResponse(res);
-            await cache.put(url, cleanRes);
-          }
-        } catch (err) {
-          console.warn(`[SW] Skip cache for ${url}`);
-        }
-      }
-    })
-  );
 });
 
-// 2. ACTIVATE PHASE (Siba za cache zose za kera)
+// 2. ACTIVATE: Siba cache zose za kera zahoramo za redirected responses
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
+      Promise.all(keys.map((key) => caches.delete(key)))
     ).then(() => self.clients.claim())
   );
 });
 
-// 3. FETCH PHASE
+// Helper: Ikora Clean Response ikura ho redirected flag kuri Quiz zose
+async function fetchAndSanitize(request) {
+  try {
+    const response = await fetch(request, { redirect: 'follow' });
+    
+    // Niba Cloudflare yakoze redirect (nka /quiz/quiz8.html -> /quiz/quiz8)
+    if (response.redirected) {
+      const body = await response.blob();
+      return new Response(body, {
+        status: 200,
+        statusText: 'OK',
+        headers: response.headers
+      });
+    }
+    
+    return response;
+  } catch (err) {
+    const cached = await caches.match(request);
+    return cached || (await caches.match(OFFLINE_PAGE));
+  }
+}
+
+// 3. FETCH INTERCEPTOR (Izakora kuri Quiz zose n'izindi paji)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
   const url = new URL(event.request.url);
 
-  // Regana na external Firebase/Google requests
+  // Regana na Firebase / Google / CDNs External Requests
   if (
     url.hostname.includes('firebase') ||
     url.hostname.includes('google') ||
     url.hostname.includes('gstatic') ||
-    url.hostname.includes('cdnjs.cloudflare.com')
+    url.hostname.includes('cdnjs')
   ) {
     return;
   }
 
   event.respondWith(
     (async () => {
-      // Step A: Reba niba iri muri Cache
-      const cached = await caches.match(event.request);
-      if (cached) return cached;
-
-      // Step B: Shaka kuri Network
-      try {
-        const response = await fetch(event.request, { redirect: 'follow' });
-        
-        // Niba Cloudflare yaduhaye Redirect, tuyihinduremwo 200 Clean Response
-        const cleanResponse = await sanitizeResponse(response);
-
-        if (cleanResponse.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          cache.put(event.request, cleanResponse.clone());
-        }
-
-        return cleanResponse;
-      } catch (err) {
-        // Step C: Fallback kuri Offline Page niba nta internet
-        const offlineMatch = await caches.match(event.request);
-        return offlineMatch || (await caches.match(OFFLINE_PAGE));
+      // Reba niba iri muri Cache
+      const cachedResponse = await caches.match(event.request);
+      if (cachedResponse) {
+        return cachedResponse;
       }
+
+      // Shaka kuri Network nshya ubanze uyisukure ikosa rya redirect
+      const cleanResponse = await fetchAndSanitize(event.request);
+
+      // Bika mu bubiko niba yaje neza (200 OK)
+      if (cleanResponse && cleanResponse.status === 200) {
+        const cache = await caches.open(CACHE_NAME);
+        cache.put(event.request, cleanResponse.clone());
+      }
+
+      return cleanResponse;
     })()
   );
 });
