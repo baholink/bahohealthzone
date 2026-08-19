@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho-HealthZone | Professional Medical Quiz</title>
+
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; img-src * data: blob:; font-src 'self' https://cdnjs.cloudflare.com data:; connect-src *;">
+   
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <meta name="theme-color" content="#0062ff">
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root {
+            --primary: #0062ff;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e5e7eb;
+            --sidebar-width: 280px;
+        }
+
+        .dark-mode {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f1f5f9;
+            --text-light: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            color: var(--text);
+            transition: background 0.4s, color 0.4s;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            top: 0 !important;
+        }
+
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--card-bg);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+        
+        .sidebar .back-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text);
+            text-align: center;
+            margin-bottom: 20px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .user-profile {
+            text-align: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 15px;
+        }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+
+        .question-navigator {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .q-dot {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            transition: 0.2s;
+            position: relative;
+        }
+        /* Answered (default) */
+        .q-dot.answered { background: var(--accent); color: white; border-color: var(--accent); }
+        /* Correct after review */
+        .q-dot.correct { background: #16a34a; color: white; border-color: #16a34a; }
+        /* Wrong after review */
+        .q-dot.wrong { background: #dc2626; color: white; border-color: #dc2626; }
+        /* Unanswered */
+        .q-dot.unanswered { background: #e2e8f0; color: #64748b; border-color: #cbd5e1; }
+        .q-dot.active { border: 2px solid var(--primary); transform: scale(1.08); font-size: 14px; }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .top-nav {
+            background: var(--card-bg);
+            padding: 12px 30px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            gap: 15px;
+        }
+
+        .lang-dropdown-wrapper { position: relative; }
+        .globe-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+        }
+        .lang-menu {
+            position: absolute;
+            right: 0;
+            top: 45px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            display: none;
+            flex-direction: column;
+            width: 160px;
+            overflow: hidden;
+            z-index: 200;
+        }
+        .lang-menu.show { display: flex; }
+        .lang-menu button {
+            background: transparent;
+            border: none;
+            padding: 10px 15px;
+            text-align: left;
+            color: var(--text);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .lang-menu button:hover { background: var(--primary); color: white; }
+
+        .toggle-track {
+            width: 48px; height: 26px; background: #e2e8f0; border-radius: 28px;
+            display: flex; align-items: center; padding: 0 3px; cursor: pointer;
+            transition: 0.3s;
+        }
+        .toggle-thumb {
+            width: 20px; height: 20px; background: white; border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: 0.3s; display: flex; align-items: center; justify-content: center;
+            font-size: 11px;
+        }
+        .dark-mode .toggle-track { background: var(--primary); }
+        .dark-mode .toggle-thumb { transform: translateX(22px); }
+
+        .quiz-card {
+            max-width: 800px; margin: 25px auto; background: var(--card-bg);
+            border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            width: 92%; overflow: hidden;
+        }
+
+        .timer-header {
+            padding: 15px; background: linear-gradient(135deg, var(--primary), #4f46e5);
+            color: white; text-align: center;
+        }
+
+        .q-block { padding: 30px; display: none; }
+        .q-block.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .opt-label {
+            display: flex; align-items: center; padding: 15px;
+            border: 2px solid var(--border); border-radius: 15px; margin-bottom: 12px;
+            cursor: pointer; transition: 0.2s; background: var(--card-bg);
+            font-size: 1rem; color: var(--text);
+        }
+        .opt-label:hover { border-color: var(--primary); background: rgba(0,98,255,0.04); }
+        .opt-label.selected {
+            border-color: var(--primary);
+            background: rgba(0, 98, 255, 0.08);
+            font-weight: 600;
+        }
+        .opt-label input { margin-right: 12px; transform: scale(1.2); }
+
+        .review-mode .opt-label.correct { background: #dcfce7 !important; border-color: #22c55e !important; color: #166534; font-weight: bold; }
+        .review-mode .opt-label.wrong { background: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b; }
+        
+        .explanation {
+            background: var(--bg); padding: 15px; border-left: 5px solid var(--primary);
+            margin-top: 15px; border-radius: 10px; display: none; font-size: 0.9rem;
+            color: var(--text); line-height: 1.5;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 30px;
+            border-top: 1px solid var(--border);
+            background: var(--bg);
+        }
+
+        .btn {
+            padding: 12px 25px; border: none; border-radius: 12px; font-weight: 700;
+            cursor: pointer; transition: 0.3s; background: var(--primary); color: white;
+            font-size: 0.95rem; display: inline-block;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
+        .btn-success { background: var(--accent); }
+        .btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
+
+        .overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; backdrop-filter: blur(5px);
+        }
+        .gate-card, .modal-card {
+            background: var(--card-bg); border-radius: 25px; padding: 35px;
+            max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            color: var(--text);
+        }
+
+        .spin-logo {
+            width: 80px; height: 80px; margin: 0 auto 20px;
+            border-radius: 50%; background: transparent;
+            display: flex; align-items: center; justify-content: center;
+            animation: spin 1.5s linear infinite;
+        }
+        .spin-logo img { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; overflow: auto; height: auto; }
+            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+            .quiz-card { margin: 15px auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Auth Verification Gate -->
+    <div id="auth-gate" class="overlay" style="display: flex;">
+        <div class="gate-card">
+            <div class="spin-logo">
+                <img src="/icons/icon-192.png" alt="Baho" style="width:70px;height:70px;border-radius:50%;object-fit:cover;">
+            </div>
+            <h3 id="gate-title">Checking access...</h3>
+            <p id="gate-message">Please wait a moment...</p>
+            <button class="btn" id="gate-action-btn" style="display: none; margin-top: 15px;" onclick="handleGateAction()">Continue</button>
+        </div>
+    </div>
+
+    <!-- Sidebar Panel -->
+    <aside class="sidebar">
+        <button class="back-btn" onclick="history.back()">⬅ Back</button>
+        
+        <div class="user-profile">
+            <div class="user-name" id="display-name">Guest User</div>
+            <div id="user-stats" style="font-size: 0.8rem; color: var(--text-light); margin-top: 5px;">Minimum: 70%</div>
+        </div>
+
+        <div id="sidebar-quiz-info" style="display: none;">
+            <div style="font-size: 0.85rem; font-weight: bold; margin-bottom: 8px;">Progress:</div>
+            <div class="question-navigator" id="q-navigator"></div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="top-nav">
+            <div class="lang-dropdown-wrapper">
+                <button class="globe-btn" onclick="toggleLangDropdown()">🌐 <span id="current-lang">EN</span></button>
+                <div class="lang-menu" id="lang-menu">
+                    <button onclick="selectLanguage('en')">🇬🇧 English</button>
+                    <button onclick="selectLanguage('fr')">🇫🇷 Français</button>
+                    <button onclick="selectLanguage('sw')">🇸🇼 Kiswahili</button>
+                    <button onclick="selectLanguage('rw')">🇷🇼 Kinyarwanda</button>
+                </div>
+            </div>
+
+            <div class="toggle-track" onclick="toggleDarkMode()">
+                <div class="toggle-thumb" id="darkIcon">🌙</div>
+            </div>
+            
+            <div id="google_translate_element"></div>
+        </header>
+
+        <div class="quiz-card">
+            <div id="start-screen" style="padding: 50px 30px; text-align: center;">
+                <div style="font-size: 45px; margin-bottom: 15px;">🩺</div>
+                <h2>Medical Knowledge Assessment</h2>
+                <p style="color: var(--text-light); margin-bottom: 25px;">20 Questions | 20 Minutes | 70% to Pass</p>
+                <button class="btn" onclick="checkSavedProgress()" style="width: 100%; max-width: 280px;">START QUIZ</button>
+            </div>
+
+            <div id="quiz-ui" style="display:none">
+                <div class="timer-header">
+                    <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85;">Time Left</div>
+                    <h2 id="timer-display" style="margin: 5px 0 0 0;">20:00</h2>
+                </div>
+                
+                <form id="quiz-form">
+                    <div id="questions-container"></div>
+                    
+                    <div class="btn-group" id="quiz-btn-group">
+                        <button type="button" id="prev-btn" class="btn btn-outline" onclick="changeQuestion(-1)">⬅ Previous</button>
+                        <button type="button" id="next-btn" class="btn" onclick="changeQuestion(1)">Next ➡</button>
+                        <button type="submit" id="submit-btn" class="btn btn-success" style="display: none;">SUBMIT 🚀</button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="result-screen" style="display:none; padding: 45px 25px; text-align: center;">
+                <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+                <h2 id="result-status">Gutegereza...</h2>
+                <p id="score-text" style="color: var(--text-light); margin-bottom: 25px;"></p>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px; max-width: 280px; margin: 0 auto;">
+                    <button id="cert-btn" class="btn btn-success" style="display:none;" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+                    <button class="btn" onclick="toggleReview()">🔍 REVIEW ANSWERS</button>
+                    <button class="btn btn-outline" onclick="clearAndRestart()">🔄 RETAKE QUIZ</button>
+                    <button id="next-quiz-btn" class="btn btn-primary" style="display:none;" onclick="goToNextQuiz()">Next Quiz ➡</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="resume-modal" class="overlay" style="display: none;">
+        <div class="modal-card">
+            <h3>Urakaza neza!</h3>
+            <p style="color: var(--text-light); margin-bottom: 25px;">Wari wageze hagati mu kizamini. Urakomeza aho wari ugeze cyangwa utangire bushya?</p>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn btn-outline" onclick="startFresh()">Start Over</button>
+                <button class="btn" onclick="resumeQuiz()">Resume ➡</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= FIREBASE SETUP =================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        const QUIZ_PROFILE = "quiz-profile";
+        let userEmail = localStorage.getItem('userEmail');
+        let userProfile = null;
+
+        // ================= VERIFICATION GATE =================
+        async function verifyUser() {
+            document.getElementById('gate-title').textContent = 'Checking access...';
+            document.getElementById('gate-message').textContent = 'Please wait a moment...';
+            document.getElementById('gate-action-btn').style.display = 'none';
+
+            if (!userEmail) {
+                const user = auth.currentUser;
+                if (user) {
+                    userEmail = user.email;
+                    localStorage.setItem('userEmail', userEmail);
+                } else {
+                    showGate("No account", "Please log in to take this quiz.", "Login", () => window.location.href='quiz-reg.html');
+                    return;
+                }
+            }
+
+            const cached = localStorage.getItem(`profileCache_${userEmail}`);
+            if (cached) {
+                userProfile = JSON.parse(cached);
+                if (userProfile.status === 'approved' && userProfile.requirementSubmitted) {
+                    hideGate();
+                    updateUI();
+                    revalidateProfile(userEmail);
+                    return;
+                }
+            }
+
+            try {
+                const snap = await db.collection(QUIZ_PROFILE).doc(userEmail).get();
+                if (!snap.exists) {
+                    showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => window.location.href='quiz-reg.html');
+                    return;
+                }
+                userProfile = snap.data();
+                localStorage.setItem(`profileCache_${userEmail}`, JSON.stringify(userProfile));
+            } catch (e) {
+                showGate("Error", "Could not verify account.", "Retry", () => location.reload());
+                return;
+            }
+
+            if (userProfile.status !== 'approved') {
+                showGate("Pending Approval", "Your account is awaiting admin approval.", "Contact Admin", () => window.open('https://wa.me/250780382909', '_blank'));
+            } else if (!userProfile.requirementSubmitted) {
+                showGate("Requirements Incomplete", "You must submit your medical background form first.", "Submit Requirements", () => window.location.href='requirements.html');
+            } else {
+                hideGate();
+                updateUI();
+                setTimeout(() => revalidateProfile(userEmail), 30000);
+            }
+        }
+
+        async function revalidateProfile(email) {
+            try {
+                const snap = await db.collection(QUIZ_PROFILE).doc(email).get();
+                if (snap.exists) {
+                    userProfile = snap.data();
+                    localStorage.setItem(`profileCache_${email}`, JSON.stringify(userProfile));
+                    if (userProfile.status !== 'approved' || !userProfile.requirementSubmitted) location.reload();
+                }
+            } catch(e) {}
+        }
+
+        function showGate(title, msg, btnText, action) {
+            document.getElementById('gate-title').textContent = title;
+            document.getElementById('gate-message').textContent = msg;
+            const btn = document.getElementById('gate-action-btn');
+            btn.textContent = btnText;
+            btn.style.display = 'inline-block';
+            btn.onclick = action;
+            document.getElementById('auth-gate').style.display = 'flex';
+        }
+        function hideGate() { document.getElementById('auth-gate').style.display = 'none'; }
+        window.handleGateAction = () => {};
+
+        function updateUI() {
+            document.getElementById('display-name').textContent = userProfile.name || userEmail;
+        }
+
+        // ================= GLOBE TRANSLATOR =================
+        function toggleLangDropdown() {
+            document.getElementById('lang-menu').classList.toggle('show');
+        }
+        window.onclick = function(e) {
+            if (!e.target.matches('.globe-btn') && !e.target.matches('.globe-btn *')) {
+                const menu = document.getElementById('lang-menu');
+                if (menu && menu.classList.contains('show')) menu.classList.remove('show');
+            }
+        };
+        function selectLanguage(lang) {
+            localStorage.setItem('preferredLang', lang);
+            const domain = window.location.hostname;
+            document.cookie = `googtrans=/auto/${lang}; domain=${domain}; path=/`;
+            document.cookie = `googtrans=/auto/${lang}; domain=.${domain}; path=/`;
+            location.reload();
+        }
+        function highlightActiveLang() {
+            const saved = localStorage.getItem('preferredLang') || 'en';
+            document.getElementById('current-lang').textContent = saved.toUpperCase();
+        }
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({
+                pageLanguage: 'auto',
+                includedLanguages: 'en,fr,sw,rw',
+                autoDisplay: false
+            }, 'google_translate_element');
+        }
+
+        // ================= DARK MODE =================
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+            document.getElementById('darkIcon').textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
+        }
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.body.classList.add('dark-mode');
+            document.getElementById('darkIcon').textContent = '☀️';
+        }
+
+        // ================= QUIZ DATA (SAMPLE) =================
+       const quizData = [
+  {
+    question: "1. A primigravida in the early part of the first stage of labour will experience pain most intensely in which area?",
+    options: [
+      "a) Around the pelvic girdle",
+      "b) Around the pelvic girdle and in the upper arms",
+      "c) Around the pelvic girdle and at the perineum",
+      "d) At the perineum"
+    ],
+    answer: 0,
+    explanation: "During the first stage of labour (cervical dilation), pain is primarily visceral and referred to the pelvic girdle (lower back, sacrum, and suprapubic region). Perineal pain becomes more intense during the second stage as the presenting part descends."
+  },
+  {
+    question: "2. Which finding would the nurse most likely expect when assessing a pregnant client with placental abruption?",
+    options: [
+      "a) Excessive vaginal bleeding",
+      "b) Rigid, boardlike abdomen",
+      "c) Titanic uterine contractions",
+      "d) Premature rupture of membranes"
+    ],
+    answer: 1,
+    explanation: "Placental abruption (premature separation of the placenta) often presents with a rigid, boardlike (or 'wooden') abdomen due to concealed bleeding and uterine hypertonicity. Vaginal bleeding may be minimal or absent if bleeding is concealed. Contractions are frequent and tetanic, but the boardlike abdomen is a key clinical sign."
+  },
+  {
+    question: "3. At 30 hours postpartum, the nurse expects the client to be in which phase of psychological adaptation?",
+    options: [
+      "a) Taking in",
+      "b) Letting go",
+      "c) Taking hold",
+      "d) Resolution"
+    ],
+    answer: 2,
+    explanation: "Rubin's phases of postpartum adaptation: 'Taking in' (first 24-48 hours) – passive and dependent; 'Taking hold' (days 2-4) – the mother becomes more independent and eager to learn infant care, which fits the 30-hour mark. 'Letting go' occurs later (weeks to months) as she redefines her role."
+  },
+  {
+    question: "4. To relieve nipple soreness after 3 days of breastfeeding, the nurse should suggest:",
+    options: [
+      "a) Apply warm compresses to her nipples just before feedings",
+      "b) Lubricate her nipples with expressed milk before feeding",
+      "c) Dry her nipples with a soft towel after feedings",
+      "d) Apply soap directly to her nipples, and then rinse"
+    ],
+    answer: 1,
+    explanation: "Expressed breast milk (colostrum/mature milk) contains antibacterial and healing properties. Applying it to the nipples before and after feeding helps soothe and protect them. Warm compresses before feeding may help with milk let-down but do not directly relieve soreness. Soap should be avoided as it dries and cracks the skin."
+  },
+  {
+    question: "5. A female patient taking a progestin-only oral contraceptive (minipill) has an increased risk for:",
+    options: [
+      "a) Endometriosis",
+      "b) Female hypogonadism",
+      "c) Premenstrual syndrome",
+      "d) Tubal or ectopic pregnancy"
+    ],
+    answer: 3,
+    explanation: "Progestin-only pills thicken cervical mucus and alter tubal motility. If conception occurs, there is a higher risk of ectopic (tubal) pregnancy because the fertilized ovum may not be transported properly through the fallopian tube. Endometriosis, hypogonadism, and PMS are not directly increased."
+  },
+  {
+    question: "6. During oxytocin (Pitocin) administration, the nurse must monitor fluid intake and output closely because:",
+    options: [
+      "a) Oxytocin causes water intoxication",
+      "b) Oxytocin causes excessive thirst",
+      "c) Oxytocin is toxic to the kidneys",
+      "d) Oxytocin has a diuretic effect"
+    ],
+    answer: 0,
+    explanation: "Oxytocin has an antidiuretic hormone (ADH)-like effect, leading to water retention and decreased urine output. If given with large amounts of IV fluids, it can cause water intoxication, leading to hyponatremia and seizures. This is why strict I&O monitoring is critical."
+  },
+  {
+    question: "7. Which sound stimulus elicits the best response from a neonate?",
+    options: [
+      "a) High-pitched speech with tonal variations",
+      "b) Low-pitched speech with the sameness of tone",
+      "c) Cooing sounds rather than words",
+      "d) Repeated stimulation with loud sounds"
+    ],
+    answer: 0,
+    explanation: "Neonates are most responsive to high-pitched, exaggerated speech with tonal variations (often called 'motherese' or baby talk). This stimulates their auditory system and promotes bonding. Low-pitched monotone, cooing alone, and loud sounds are less effective or overstimulating."
+  },
+  {
+    question: "8. A common source of radiant heat loss in a neonate is:",
+    options: [
+      "a) Low room humidity",
+      "b) Cold weight scale",
+      "c) Cool incubator walls",
+      "d) Cool room temperature"
+    ],
+    answer: 2,
+    explanation: "Radiant heat loss occurs when heat from the neonate's body radiates to cooler surrounding objects not in direct contact, such as the walls of an incubator or a cold bassinet. Low humidity causes evaporative loss, cold weight scale causes conductive loss, and cool room temperature causes convective loss."
+  },
+  {
+    question: "9. After administering bethanechol for urine retention, the nurse monitors for which adverse effect?",
+    options: [
+      "a) Decreased peristalsis",
+      "b) Increased heart rate",
+      "c) Dry mucous membranes",
+      "d) Nausea and vomiting"
+    ],
+    answer: 3,
+    explanation: "Bethanechol is a cholinergic (parasympathomimetic) agent. It stimulates the GI tract, which can cause nausea, vomiting, abdominal cramping, and diarrhea. It also causes bradycardia (decreased heart rate), increased peristalsis, and increased secretions, not dry mucous membranes."
+  },
+  {
+    question: "10. A client in active labour with twins, cervix 5 cm dilated, has contractions every 7–8 minutes over 30 minutes. The nurse's most appropriate action is:",
+    options: [
+      "a) Note the fetal heart rate patterns",
+      "b) Notify the physician immediately",
+      "c) Administer oxygen at 6 liters by mask",
+      "d) Have the client pant-blow during the contractions"
+    ],
+    answer: 0,
+    explanation: "Contractions every 7–8 minutes in active labour with twins are infrequent and suboptimal for progress. However, the nurse's first action is to assess fetal heart rate patterns for both twins to ensure fetal well-being. Notifying the physician is important but should follow assessment. Oxygen and pant-blow are not indicated initially."
+  },
+  {
+    question: "11. The nurse should suspect a postpartum hemorrhage if the blood loss exceeds:",
+    options: [
+      "a) 200 mL",
+      "b) 500 mL",
+      "c) 1000 mL",
+      "d) 1500 mL"
+    ],
+    answer: 1,
+    explanation: "Postpartum hemorrhage is traditionally defined as blood loss exceeding 500 mL after a vaginal delivery or 1000 mL after a cesarean section. However, any amount that causes hemodynamic instability is clinically significant. 500 mL is the standard threshold for abnormal bleeding."
+  },
+  {
+    question: "12. What is the priority nursing action immediately after the delivery of the placenta?",
+    options: [
+      "a) Assess the fundus for firmness",
+      "b) Administer oxytocin",
+      "c) Check the perineum for lacerations",
+      "d) Assess the neonate's Apgar score"
+    ],
+    answer: 0,
+    explanation: "Immediately after placental delivery, the nurse must assess the uterine fundus for firmness (contractility) to prevent postpartum hemorrhage. While oxytocin is often given, physical assessment of tone is the priority. Perineal checks and Apgar scoring are important but secondary to maternal hemostasis."
+  },
+  {
+    question: "13. A patient in the second stage of labour should be instructed to push:",
+    options: [
+      "a) During the peak of the contraction",
+      "b) At the beginning of the contraction",
+      "c) Between contractions",
+      "d) Only when she feels the urge"
+    ],
+    answer: 0,
+    explanation: "Pushing is most effective during the peak of a uterine contraction when the uterine force is at its maximum. This coordinated effort helps propel the fetus through the birth canal and conserves maternal energy."
+  },
+  {
+    question: "14. The nurse can best determine that the neonatal airway is clear and the infant is breathing adequately by:",
+    options: [
+      "a) Observing the chest rise symmetrically",
+      "b) Listening for a cry",
+      "c) Checking the pulse oximetry",
+      "d) Assessing the color of the lips"
+    ],
+    answer: 0,
+    explanation: "Symmetrical chest rise is the most reliable clinical indicator of adequate lung expansion and airway patency. A cry may be present but could be obstructed, and pulse oximetry is a backup measure. Color is a late sign of distress."
+  },
+  {
+    question: "15. The primary reason for placing a neonate under a radiant warmer immediately after delivery is to:",
+    options: [
+      "a) Promote bonding with the mother",
+      "b) Reduce the risk of heat loss",
+      "c) Facilitate easier observation",
+      "d) Allow for easier resuscitation"
+    ],
+    answer: 1,
+    explanation: "Neonates are at high risk for cold stress due to their large surface area, thin subcutaneous fat, and immature thermoregulation. A radiant warmer provides external heat to prevent hypothermia, which can lead to respiratory distress and hypoglycemia."
+  },
+  {
+    question: "16. Which assessment finding indicates that a postpartum client is experiencing uterine atony?",
+    options: [
+      "a) A firm, well-contracted fundus at the umbilicus",
+      "b) A boggy, soft uterus displaced to the right",
+      "c) A uterus that is midline and below the umbilicus",
+      "d) A uterus that is hard and palpable above the umbilicus"
+    ],
+    answer: 1,
+    explanation: "Uterine atony is characterized by a boggy, soft, and poorly contracted uterus. It is often displaced to the right (due to a full bladder) or located above the umbilicus. This is a classic sign of hemorrhage risk and requires immediate intervention (fundal massage and oxytocics)."
+  },
+  {
+    question: "17. A pregnant client at 30 weeks presents with a painless, bright red vaginal bleed. The nurse should suspect:",
+    options: [
+      "a) Placental abruption",
+      "b) Placenta previa",
+      "c) Uterine rupture",
+      "d) Cervical insufficiency"
+    ],
+    answer: 1,
+    explanation: "Painless, bright red vaginal bleeding in the second or third trimester is the hallmark of placenta previa (placenta covering the cervix). Abruption presents with pain and a rigid abdomen. Uterine rupture is associated with previous scars and acute pain."
+  },
+  {
+    question: "18. The nurse teaches a postpartum client that she should avoid using tampons for at least:",
+    options: [
+      "a) 1 week",
+      "b) 2 weeks",
+      "c) 4 weeks",
+      "d) 6 weeks"
+    ],
+    answer: 3,
+    explanation: "Tampons should be avoided for at least 4 to 6 weeks postpartum (until the postpartum checkup). The cervix remains open, and the uterine lining is healing. Introducing tampons too early can introduce bacteria and increase the risk of infection."
+  },
+  {
+    question: "19. The normal range of neonatal respiratory rate is:",
+    options: [
+      "a) 12–20 breaths per minute",
+      "b) 20–30 breaths per minute",
+      "c) 30–60 breaths per minute",
+      "d) 60–80 breaths per minute"
+    ],
+    answer: 2,
+    explanation: "A normal neonate breathes at a rate of 30 to 60 breaths per minute. Rates below 30 may indicate apnea or depression, while rates above 60 may indicate respiratory distress, infection, or cardiac issues."
+  },
+  {
+    question: "20. A breastfeeding mother reports that her milk has not 'come in' yet at 48 hours postpartum. The nurse's best response is:",
+    options: [
+      "a) \"You should supplement with formula immediately.\"",
+      "b) \"Colostrum is sufficient for now, and your milk will likely come in within the next 24–48 hours.\"",
+      "c) \"You should stop breastfeeding until the milk comes in.\"",
+      "d) \"This is abnormal; you need to see a doctor.\""
+    ],
+    answer: 1,
+    explanation: "Colostrum is the first milk, and it is perfectly sufficient for a healthy neonate for the first few days. Transitional milk typically comes in between day 2 and day 5. The nurse should reassure the mother and encourage frequent breastfeeding to stimulate milk production."
+  }
+];
+
+        // ================= QUIZ LOGIC =================
+        let currentQ = 0;
+        let userAnswers = {};
+        let timerInterval;
+        let secondsLeft = 20 * 60;
+        let isReviewing = false;
+
+        function checkSavedProgress() {
+            const savedQ = localStorage.getItem('baho_quiz_current_q');
+            if (savedQ && parseInt(savedQ) > 0) {
+                document.getElementById('resume-modal').style.display = 'flex';
+            } else {
+                startFresh();
+            }
+        }
+
+        function startFresh() {
+            localStorage.removeItem('baho_quiz_current_q');
+            localStorage.removeItem('baho_quiz_answers');
+            currentQ = 0;
+            userAnswers = {};
+            document.getElementById('resume-modal').style.display = 'none';
+            initQuizUI();
+        }
+
+        function resumeQuiz() {
+            currentQ = parseInt(localStorage.getItem('baho_quiz_current_q')) || 0;
+            const saved = localStorage.getItem('baho_quiz_answers');
+            if (saved) userAnswers = JSON.parse(saved);
+            document.getElementById('resume-modal').style.display = 'none';
+            initQuizUI();
+        }
+
+        function initQuizUI() {
+            document.getElementById("start-screen").style.display = "none";
+            document.getElementById("quiz-ui").style.display = "block";
+            document.getElementById("sidebar-quiz-info").style.display = "block";
+            renderQuestions();
+            renderSidebarNavigator();
+            showQuestion(currentQ);
+            startTimer();
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById("questions-container");
+            container.innerHTML = "";
+            quizData.forEach((data, i) => {
+                container.innerHTML += `
+                    <div class="q-block" id="q-block-${i}">
+                        <div style="font-weight:700; margin-bottom:20px; font-size: 1.15rem;">${data.question}</div>
+                        ${data.options.map((opt, idx) => `
+                            <label class="opt-label ${userAnswers[i] == idx ? 'selected' : ''}" id="label-${i}-${idx}">
+                                <input type="radio" name="q${i}" value="${idx}" 
+                                       onchange="selectOption(${i}, ${idx})"
+                                       ${userAnswers[i] == idx ? 'checked' : ''}>
+                                <span>${opt}</span>
+                            </label>
+                        `).join('')}
+                        <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function renderSidebarNavigator() {
+            const nav = document.getElementById('q-navigator');
+            nav.innerHTML = '';
+            quizData.forEach((_, i) => {
+                let dotClass = 'q-dot ';
+                if (isReviewing) {
+                    if (userAnswers[i] === undefined) {
+                        dotClass += 'unanswered';
+                    } else if (userAnswers[i] == quizData[i].answer) {
+                        dotClass += 'correct';
+                    } else {
+                        dotClass += 'wrong';
+                    }
+                } else {
+                    dotClass += (userAnswers[i] !== undefined) ? 'answered' : '';
+                }
+                nav.innerHTML += `<div class="${dotClass}" id="dot-${i}" onclick="jumpTo(${i})">${i+1}</div>`;
+            });
+        }
+
+        function selectOption(qIndex, optIndex) {
+            userAnswers[qIndex] = optIndex;
+            localStorage.setItem('baho_quiz_answers', JSON.stringify(userAnswers));
+
+            const labels = document.querySelectorAll(`#q-block-${qIndex} .opt-label`);
+            labels.forEach((lbl, idx) => {
+                if (idx === optIndex) lbl.classList.add('selected');
+                else lbl.classList.remove('selected');
+            });
+
+            const dot = document.getElementById(`dot-${qIndex}`);
+            if (dot) dot.classList.add('answered');
+
+            if (qIndex < quizData.length - 1 && !isReviewing) {
+                setTimeout(() => {
+                    if (currentQ === qIndex) changeQuestion(1);
+                }, 350);
+            }
+        }
+
+        function showQuestion(index) {
+            document.querySelectorAll('.q-block').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.q-dot').forEach(el => el.classList.remove('active'));
+            const targetQ = document.getElementById(`q-block-${index}`);
+            const targetDot = document.getElementById(`dot-${index}`);
+            if (targetQ) targetQ.classList.add('active');
+            if (targetDot) targetDot.classList.add('active');
+            document.getElementById('prev-btn').disabled = (index === 0);
+            if (index === quizData.length - 1) {
+                document.getElementById('next-btn').style.display = 'none';
+                document.getElementById('submit-btn').style.display = 'inline-block';
+            } else {
+                document.getElementById('next-btn').style.display = 'inline-block';
+                document.getElementById('submit-btn').style.display = 'none';
+            }
+            localStorage.setItem('baho_quiz_current_q', index);
+        }
+
+        function changeQuestion(step) {
+            const newIndex = currentQ + step;
+            if (newIndex >= 0 && newIndex < quizData.length) {
+                currentQ = newIndex;
+                showQuestion(currentQ);
+            }
+        }
+
+        function jumpTo(index) {
+            currentQ = index;
+            showQuestion(currentQ);
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                let m = Math.floor(secondsLeft / 60);
+                let s = secondsLeft % 60;
+                document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+                if (secondsLeft-- <= 0) { clearInterval(timerInterval); submitQuiz(); }
+            }, 1000);
+        }
+
+        document.getElementById("quiz-form").onsubmit = function(e) {
+            e.preventDefault();
+            submitQuiz();
+        };
+
+        async function submitQuiz() {
+            clearInterval(timerInterval);
+            let score = 0;
+            quizData.forEach((q, i) => { if (userAnswers[i] == q.answer) score++; });
+            const percent = Math.round((score / quizData.length) * 100);
+
+            const user = auth.currentUser;
+            if (user) {
+                db.collection("quiz_results").add({
+                    uid: user.uid,
+                    email: user.email,
+                    score,
+                    total: quizData.length,
+                    percent,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            }
+
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("sidebar-quiz-info").style.display = "none";
+            document.getElementById("result-screen").style.display = "block";
+            document.getElementById("final-percent").textContent = percent + "%";
+            document.getElementById("score-text").textContent = `Wabonye ${score} kuri ${quizData.length}`;
+            document.getElementById("result-status").textContent = percent >= 70 ? "Urakora neza! 🏆" : "Ongera ugerageze!";
+            document.getElementById("cert-btn").style.display = percent >= 70 ? "block" : "none";
+
+            const nextQuizAvailable = detectNextQuiz();
+            if (nextQuizAvailable) {
+                document.getElementById('next-quiz-btn').style.display = 'block';
+                setTimeout(() => goToNextQuiz(), 5000);
+            } else {
+                document.getElementById('next-quiz-btn').style.display = 'none';
+            }
+
+            localStorage.removeItem('baho_quiz_current_q');
+            localStorage.removeItem('baho_quiz_answers');
+        }
+
+        function detectNextQuiz() {
+            const path = window.location.pathname;
+            const match = path.match(/quiz(\d+)\.html$/i);
+            return match ? true : false;
+        }
+
+        function goToNextQuiz() {
+            const path = window.location.pathname;
+            const match = path.match(/quiz(\d+)\.html$/i);
+            if (match) {
+                const nextNum = parseInt(match[1]) + 1;
+                const nextPath = path.replace(/quiz\d+\.html$/i, `quiz${nextNum}.html`);
+                window.location.href = nextPath;
+            }
+        }
+
+        function toggleReview() {
+            isReviewing = true;
+            document.getElementById("result-screen").style.display = "none";
+            document.getElementById("quiz-ui").style.display = "block";
+            document.getElementById("sidebar-quiz-info").style.display = "block";
+            document.querySelector('.quiz-card').classList.add('review-mode');
+            document.getElementById('quiz-btn-group').style.display = 'none';
+
+            quizData.forEach((q, i) => {
+                const selected = userAnswers[i];
+                const block = document.getElementById(`q-block-${i}`);
+                block.classList.add('active');
+                document.getElementById(`exp-${i}`).style.display = "block";
+                const correctOptionLabel = document.getElementById(`label-${i}-${q.answer}`);
+                if (correctOptionLabel) correctOptionLabel.classList.add('correct');
+                if (selected !== undefined && selected != q.answer) {
+                    const wrongOptionLabel = document.getElementById(`label-${i}-${selected}`);
+                    if (wrongOptionLabel) wrongOptionLabel.classList.add('wrong');
+                }
+                document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+            });
+
+            renderSidebarNavigator(); // Update dots with correct/wrong/unanswered
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function clearAndRestart() {
+            localStorage.removeItem('baho_quiz_current_q');
+            localStorage.removeItem('baho_quiz_answers');
+            location.reload();
+        }
+
+        window.addEventListener('load', () => {
+            highlightActiveLang();
+            verifyUser();
+        });
+    </script>
+    <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
