@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho-HealthZone | Professional Medical Quiz</title>
+
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; img-src * data: blob:; font-src 'self' https://cdnjs.cloudflare.com data:; connect-src *;">
+
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <meta name="theme-color" content="#0062ff">
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+    <style>
+        :root {
+            --primary: #0062ff;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e5e7eb;
+            --sidebar-width: 280px;
+        }
+
+        .dark-mode {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f1f5f9;
+            --text-light: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            color: var(--text);
+            transition: background 0.4s, color 0.4s;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            top: 0 !important;
+        }
+
+        .goog-te-banner-frame.skiptranslate { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none; }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--card-bg);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+        
+        .sidebar .back-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text);
+            text-align: center;
+            margin-bottom: 20px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .user-profile {
+            text-align: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 15px;
+        }
+        .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
+
+        .question-navigator {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .q-dot {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            transition: 0.2s;
+        }
+        .q-dot.answered { background: var(--accent); color: white; border-color: var(--accent); }
+        .q-dot.active { border: 2px solid var(--primary); transform: scale(1.08); font-size: 14px; }
+        .q-dot.correct { background: #22c55e !important; color: white !important; }
+        .q-dot.wrong { background: #ef4444 !important; color: white !important; }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .top-nav {
+            background: var(--card-bg);
+            padding: 12px 30px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            gap: 15px;
+        }
+
+        .lang-dropdown-wrapper { position: relative; }
+        .globe-btn {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+        }
+        .lang-menu {
+            position: absolute;
+            right: 0;
+            top: 45px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            display: none;
+            flex-direction: column;
+            width: 160px;
+            overflow: hidden;
+            z-index: 200;
+        }
+        .lang-menu.show { display: flex; }
+        .lang-menu button {
+            background: transparent;
+            border: none;
+            padding: 10px 15px;
+            text-align: left;
+            color: var(--text);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .lang-menu button:hover { background: var(--primary); color: white; }
+
+        .toggle-track {
+            width: 48px; height: 26px; background: #e2e8f0; border-radius: 28px;
+            display: flex; align-items: center; padding: 0 3px; cursor: pointer;
+            transition: 0.3s;
+        }
+        .toggle-thumb {
+            width: 20px; height: 20px; background: white; border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: 0.3s; display: flex; align-items: center; justify-content: center;
+            font-size: 11px;
+        }
+        .dark-mode .toggle-track { background: var(--primary); }
+        .dark-mode .toggle-thumb { transform: translateX(22px); }
+
+        .quiz-card {
+            max-width: 800px; margin: 25px auto; background: var(--card-bg);
+            border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            width: 92%; overflow: hidden;
+        }
+
+        .timer-header {
+            padding: 15px; background: linear-gradient(135deg, var(--primary), #4f46e5);
+            color: white; text-align: center;
+        }
+
+        .q-block { padding: 30px; display: none; }
+        .q-block.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .opt-label {
+            display: flex; align-items: center; padding: 15px;
+            border: 2px solid var(--border); border-radius: 15px; margin-bottom: 12px;
+            cursor: pointer; transition: 0.2s; background: var(--card-bg);
+            font-size: 1rem; color: var(--text);
+        }
+        .opt-label:hover { border-color: var(--primary); background: rgba(0,98,255,0.04); }
+        .opt-label.selected {
+            border-color: var(--primary);
+            background: rgba(0, 98, 255, 0.08);
+            font-weight: 600;
+        }
+        .opt-label input { margin-right: 12px; transform: scale(1.2); }
+
+        .review-mode .opt-label.correct { background: #dcfce7 !important; border-color: #22c55e !important; color: #166534; font-weight: bold; }
+        .review-mode .opt-label.wrong { background: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b; }
+        
+        .explanation {
+            background: var(--bg); padding: 15px; border-left: 5px solid var(--primary);
+            margin-top: 15px; border-radius: 10px; display: none; font-size: 0.9rem;
+            color: var(--text); line-height: 1.5;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 30px;
+            border-top: 1px solid var(--border);
+            background: var(--bg);
+        }
+
+        .btn {
+            padding: 12px 25px; border: none; border-radius: 12px; font-weight: 700;
+            cursor: pointer; transition: 0.3s; background: var(--primary); color: white;
+            font-size: 0.95rem; display: inline-block;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
+        .btn-success { background: var(--accent); }
+        .btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
+
+        .overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; backdrop-filter: blur(5px);
+        }
+        .gate-card, .modal-card {
+            background: var(--card-bg); border-radius: 25px; padding: 35px;
+            max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            color: var(--text);
+        }
+
+        .spin-logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: spin 1.5s linear infinite;
+        }
+        .spin-logo img {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; overflow: auto; height: auto; }
+            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+            .quiz-card { margin: 15px auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Auth Verification Gate -->
+    <div id="auth-gate" class="overlay" style="display: flex;">
+        <div class="gate-card">
+            <div class="spin-logo">
+                <img src="/icons/icon-192.png" alt="Baho" style="width:70px;height:70px;border-radius:50%;object-fit:cover;">
+            </div>
+            <h3 id="gate-title">Checking access...</h3>
+            <p id="gate-message">Please wait a moment...</p>
+            <button class="btn" id="gate-action-btn" style="display: none; margin-top: 15px;" onclick="handleGateAction()">Continue</button>
+        </div>
+    </div>
+
+    <!-- Sidebar Panel -->
+    <aside class="sidebar">
+        <button class="back-btn" onclick="history.back()">⬅ Back</button>
+        
+        <div class="user-profile">
+            <div class="user-name" id="display-name">Guest User</div>
+            <div id="user-stats" style="font-size: 0.8rem; color: var(--text-light); margin-top: 5px;">Minimum: 70%</div>
+        </div>
+
+        <div id="sidebar-quiz-info" style="display: none;">
+            <div style="font-size: 0.85rem; font-weight: bold; margin-bottom: 8px;">Progress:</div>
+            <div class="question-navigator" id="q-navigator"></div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="top-nav">
+            <div class="lang-dropdown-wrapper">
+                <button class="globe-btn" onclick="toggleLangDropdown()">🌐 <span id="current-lang">EN</span></button>
+                <div class="lang-menu" id="lang-menu">
+                    <button onclick="selectLanguage('en')">🇬🇧 English</button>
+                    <button onclick="selectLanguage('fr')">🇫🇷 Français</button>
+                    <button onclick="selectLanguage('sw')">🇸🇼 Kiswahili</button>
+                    <button onclick="selectLanguage('rw')">🇷🇼 Kinyarwanda</button>
+                </div>
+            </div>
+
+            <div class="toggle-track" onclick="toggleDarkMode()">
+                <div class="toggle-thumb" id="darkIcon">🌙</div>
+            </div>
+            
+            <div id="google_translate_element"></div>
+        </header>
+
+        <div class="quiz-card">
+            <div id="start-screen" style="padding: 50px 30px; text-align: center;">
+                <div style="font-size: 45px; margin-bottom: 15px;">🩺</div>
+                <h2>Medical Knowledge Assessment</h2>
+                <p style="color: var(--text-light); margin-bottom: 25px;">20 Questions | 20 Minutes | 70% to Pass</p>
+                <button class="btn" onclick="checkSavedProgress()" style="width: 100%; max-width: 280px;">START QUIZ</button>
+            </div>
+
+            <div id="quiz-ui" style="display:none">
+                <div class="timer-header">
+                    <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85;">Time Left</div>
+                    <h2 id="timer-display" style="margin: 5px 0 0 0;">20:00</h2>
+                </div>
+                
+                <form id="quiz-form">
+                    <div id="questions-container"></div>
+                    
+                    <div class="btn-group" id="quiz-btn-group">
+                        <button type="button" id="prev-btn" class="btn btn-outline" onclick="changeQuestion(-1)">⬅ Previous</button>
+                        <button type="button" id="next-btn" class="btn" onclick="changeQuestion(1)">Next ➡</button>
+                        <button type="submit" id="submit-btn" class="btn btn-success" style="display: none;">SUBMIT 🚀</button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="result-screen" style="display:none; padding: 45px 25px; text-align: center;">
+                <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
+                <h2 id="result-status">Gutegereza...</h2>
+                <p id="score-text" style="color: var(--text-light); margin-bottom: 25px;"></p>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px; max-width: 280px; margin: 0 auto;">
+                    <button id="cert-btn" class="btn btn-success" style="display:none;" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
+                    <button class="btn" onclick="toggleReview()">🔍 REVIEW ANSWERS</button>
+                    <button class="btn btn-outline" onclick="clearAndRestart()">🔄 RETAKE QUIZ</button>
+                    <button id="next-quiz-btn" class="btn btn-primary" style="display:none;" onclick="goToNextQuiz()">Next Quiz ➡</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="resume-modal" class="overlay" style="display: none;">
+        <div class="modal-card">
+            <h3>Urakaza neza!</h3>
+            <p style="color: var(--text-light); margin-bottom: 25px;">Wari wageze hagati mu kizamini. Urakomeza aho wari ugeze cyangwa utangire bushya?</p>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn btn-outline" onclick="startFresh()">Start Over</button>
+                <button class="btn" onclick="resumeQuiz()">Resume ➡</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // ================= FIREBASE SETUP =================
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+
+    const QUIZ_PROFILE = "quiz-profile";
+    let userEmail = localStorage.getItem('userEmail');
+    let userProfile = null;
+
+    // ================= VERIFICATION GATE =================
+    async function verifyUser() {
+        document.getElementById('gate-title').textContent = 'Checking access...';
+        document.getElementById('gate-message').textContent = 'Please wait a moment...';
+        document.getElementById('gate-action-btn').style.display = 'none';
+
+        if (!userEmail) {
+            const user = auth.currentUser;
+            if (user) {
+                userEmail = user.email;
+                localStorage.setItem('userEmail', userEmail);
+            } else {
+                showGate("No account", "Please log in to take this quiz.", "Login", () => window.location.href='quiz-reg.html');
+                return;
+            }
+        }
+
+        const cached = localStorage.getItem(`profileCache_${userEmail}`);
+        if (cached) {
+            userProfile = JSON.parse(cached);
+            if (userProfile.status === 'approved' && userProfile.requirementSubmitted) {
+                hideGate();
+                updateUI();
+                revalidateProfile(userEmail);
+                return;
+            }
+        }
+
+        try {
+            const snap = await db.collection(QUIZ_PROFILE).doc(userEmail).get();
+            if (!snap.exists) {
+                showGate("Account not found", "Your profile does not exist. Please register.", "Register", () => window.location.href='quiz-reg.html');
+                return;
+            }
+            userProfile = snap.data();
+            localStorage.setItem(`profileCache_${userEmail}`, JSON.stringify(userProfile));
+        } catch (e) {
+            showGate("Error", "Could not verify account.", "Retry", () => location.reload());
+            return;
+        }
+
+        if (userProfile.status !== 'approved') {
+            showGate("Pending Approval", "Your account is awaiting admin approval.", "Contact Admin", () => window.open('https://wa.me/250780382909', '_blank'));
+        } else if (!userProfile.requirementSubmitted) {
+            showGate("Requirements Incomplete", "You must submit your medical background form first.", "Submit Requirements", () => window.location.href='requirements.html');
+        } else {
+            hideGate();
+            updateUI();
+            setTimeout(() => revalidateProfile(userEmail), 30000);
+        }
+    }
+
+    async function revalidateProfile(email) {
+        try {
+            const snap = await db.collection(QUIZ_PROFILE).doc(email).get();
+            if (snap.exists) {
+                userProfile = snap.data();
+                localStorage.setItem(`profileCache_${email}`, JSON.stringify(userProfile));
+                if (userProfile.status !== 'approved' || !userProfile.requirementSubmitted) location.reload();
+            }
+        } catch(e) {}
+    }
+
+    function showGate(title, msg, btnText, action) {
+        document.getElementById('gate-title').textContent = title;
+        document.getElementById('gate-message').textContent = msg;
+        const btn = document.getElementById('gate-action-btn');
+        btn.textContent = btnText;
+        btn.style.display = 'inline-block';
+        btn.onclick = action;
+        document.getElementById('auth-gate').style.display = 'flex';
+    }
+    function hideGate() { document.getElementById('auth-gate').style.display = 'none'; }
+    window.handleGateAction = () => {};
+
+    function updateUI() {
+        document.getElementById('display-name').textContent = userProfile.name || userEmail;
+    }
+
+    // ================= GLOBE TRANSLATOR =================
+    function toggleLangDropdown() {
+        document.getElementById('lang-menu').classList.toggle('show');
+    }
+
+    window.onclick = function(e) {
+        if (!e.target.matches('.globe-btn') && !e.target.matches('.globe-btn *')) {
+            const menu = document.getElementById('lang-menu');
+            if (menu && menu.classList.contains('show')) menu.classList.remove('show');
+        }
+    };
+
+    function selectLanguage(lang) {
+        localStorage.setItem('preferredLang', lang);
+        const domain = window.location.hostname;
+        document.cookie = `googtrans=/auto/${lang}; domain=${domain}; path=/`;
+        document.cookie = `googtrans=/auto/${lang}; domain=.${domain}; path=/`;
+        location.reload();
+    }
+
+    function highlightActiveLang() {
+        const saved = localStorage.getItem('preferredLang') || 'en';
+        document.getElementById('current-lang').textContent = saved.toUpperCase();
+    }
+
+    function googleTranslateElementInit() {
+        new google.translate.TranslateElement({
+            pageLanguage: 'auto',
+            includedLanguages: 'en,fr,sw,rw',
+            autoDisplay: false
+        }, 'google_translate_element');
+    }
+
+    // ================= DARK MODE =================
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+        document.getElementById('darkIcon').textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
+    }
+    if (localStorage.getItem('darkMode') === 'true') {
+        document.body.classList.add('dark-mode');
+        document.getElementById('darkIcon').textContent = '☀️';
+    }
+
+    // ================= QUIZ DATA =================
+const quizData = [
+  {
+    question: "1. The nurse is assessing the pelvis of a pregnant patient. Which pelvic shape is most favorable for a vaginal delivery?",
+    options: [
+      "a) Android (male-like)",
+      "b) Anthropoid",
+      "c) Gynecoid",
+      "d) Platypelloid (flat)"
+    ],
+    answer: 2,
+    explanation: "The gynecoid pelvis is the most favorable for vaginal delivery. It has a round or oval-shaped inlet, adequate pelvic capacity, and a straight or slightly curved sacrum. Android and platypelloid pelvises are associated with dystocia and malpresentations. Anthropoid is also favorable but may be associated with occiput posterior positions."
+  },
+  {
+    question: "2. Which diameter of the pelvic inlet is the most important for determining fetal descent?",
+    options: [
+      "a) Transverse diameter",
+      "b) Obstetric conjugate (anteroposterior)",
+      "c) Diagonal conjugate",
+      "d) Intertuberous diameter"
+    ],
+    answer: 1,
+    explanation: "The obstetric conjugate is the shortest anteroposterior diameter of the pelvic inlet, extending from the sacral promontory to the upper inner edge of the symphysis pubis. It is the most critical measurement because it determines whether the fetal head can engage. The diagonal conjugate is measured clinically and is ~1.5–2 cm longer."
+  },
+  {
+    question: "3. During the first stage of labour, the fetal head engages in the pelvic inlet. Which fetal position is most favorable for engagement?",
+    options: [
+      "a) Occiput posterior",
+      "b) Occiput anterior (OA)",
+      "c) Occiput transverse (OT)",
+      "d) Brow presentation"
+    ],
+    answer: 1,
+    explanation: "The occiput anterior (OA) position is the most favorable for engagement and delivery. In OA, the fetal occiput faces the maternal symphysis pubis, allowing the smallest anteroposterior diameter (suboccipitobregmatic, 9.5 cm) to present. Occiput posterior and brow presentations have larger diameters and are associated with prolonged labour."
+  },
+  {
+    question: "4. The nurse is teaching a patient about the cardinal movements of labour. Which movement occurs first?",
+    options: [
+      "a) Descent",
+      "b) Flexion",
+      "c) Engagement",
+      "d) Internal rotation"
+    ],
+    answer: 2,
+    explanation: "The cardinal movements of labour (in order) are: engagement, descent, flexion, internal rotation, extension, external rotation (restitution), and expulsion. Engagement occurs when the biparietal diameter of the fetal head passes through the pelvic inlet. Descent occurs simultaneously with flexion and continues throughout labour."
+  },
+  {
+    question: "5. During the second stage of labour, the fetal head is observed to rotate from the occiput transverse position to the occiput anterior position. This movement is known as:",
+    options: [
+      "a) Extension",
+      "b) Internal rotation",
+      "c) External rotation (restitution)",
+      "d) Flexion"
+    ],
+    answer: 1,
+    explanation: "Internal rotation is the cardinal movement in which the fetal head rotates within the maternal pelvis to align the occiput anteriorly under the symphysis pubis. This occurs as the head descends and is driven by the shape of the pelvis. It is essential for the head to pass through the pelvic outlet."
+  },
+  {
+    question: "6. After delivery of the fetal head, the head rotates back to its natural position (either left or right) to allow the shoulders to align with the pelvic outlet. This movement is called:",
+    options: [
+      "a) Extension",
+      "b) Internal rotation",
+      "c) External rotation (restitution)",
+      "d) Expulsion"
+    ],
+    answer: 2,
+    explanation: "External rotation, also known as restitution, occurs after the head is delivered. The head rotates back to its natural position (usually left or right) to align the shoulders with the maternal pelvic outlet. This allows the anterior shoulder to deliver under the symphysis pubis, followed by the posterior shoulder."
+  },
+  {
+    question: "7. A patient is in the second stage of labour with the fetal head at +2 station. The fetal heart rate (FHR) tracing shows early decelerations that mirror the contractions. The nurse should interpret this as:",
+    options: [
+      "a) A reassuring sign of head compression, requiring no immediate intervention",
+      "b) A sign of uteroplacental insufficiency requiring oxygen",
+      "c) A sign of cord compression requiring repositioning",
+      "d) A non-reassuring pattern requiring immediate cesarean section"
+    ],
+    answer: 0,
+    explanation: "Early decelerations are a normal, reassuring pattern in the second stage of labour. They are caused by head compression (vagal stimulation) and mirror the contraction. They do not indicate fetal distress and require no intervention other than continued monitoring. Late decelerations indicate uteroplacental insufficiency, and variable decelerations indicate cord compression."
+  },
+  {
+    question: "8. The nurse is assessing the fetal heart rate (FHR) tracing. The baseline heart rate is 145 bpm. There are two accelerations of 15 bpm above baseline, each lasting 20 seconds, within a 20-minute period. The nurse interprets this as:",
+    options: [
+      "a) A reactive (reassuring) tracing",
+      "b) A non-reactive (non-reassuring) tracing",
+      "c) A sinusoidal pattern",
+      "d) A variable deceleration pattern"
+    ],
+    answer: 0,
+    explanation: "A reactive NST (or reactive tracing) is defined by at least two accelerations of ≥ 15 bpm above baseline, lasting ≥ 15 seconds, within a 20-minute window. This indicates a healthy, well-oxygenated fetus with an intact autonomic nervous system. A non-reactive tracing requires further evaluation."
+  },
+  {
+    question: "9. A patient's FHR tracing shows a sinusoidal pattern (a smooth, undulating wavy baseline). The nurse should suspect:",
+    options: [
+      "a) Fetal well-being",
+      "b) Severe fetal anemia or hypoxia",
+      "c) Normal fetal sleep state",
+      "d) Cord compression"
+    ],
+    answer: 1,
+    explanation: "A sinusoidal pattern is a smooth, wavy baseline with no accelerations or decelerations. It is highly suggestive of severe fetal anemia (e.g., Rh isoimmunization, fetomaternal hemorrhage) or severe hypoxia. It requires immediate evaluation and may necessitate emergency delivery. It is a non-reassuring and ominous pattern."
+  },
+  {
+    question: "10. The nurse is interpreting an FHR tracing. The baseline is 130 bpm, with moderate variability. There are variable decelerations that drop 50 bpm below baseline and return to baseline rapidly. The nurse's first action is to:",
+    options: [
+      "a) Administer oxygen at 10 L/min via face mask",
+      "b) Reposition the patient to the left lateral side",
+      "c) Discontinue the oxytocin infusion",
+      "d) Notify the provider immediately"
+    ],
+    answer: 1,
+    explanation: "Variable decelerations are caused by umbilical cord compression. The first and most effective action is to change the maternal position (e.g., to the left lateral side, knee-chest, or Trendelenburg) to relieve cord compression. If the deceleration persists, oxygen, IV fluids, and discontinuation of oxytocin may be considered."
+  },
+  {
+    question: "11. A patient's FHR tracing shows late decelerations (a drop in FHR that begins after the peak of the contraction and returns to baseline after the contraction ends). The nurse should interpret this as:",
+    options: [
+      "a) A normal response to contractions",
+      "b) An indication of uteroplacental insufficiency (reduced oxygen transfer)",
+      "c) A sign of fetal head compression",
+      "d) A result of maternal hypotension"
+    ],
+    answer: 1,
+    explanation: "Late decelerations are a sign of uteroplacental insufficiency. They occur when oxygen transfer to the fetus is compromised during the contraction, leading to myocardial depression. This is a non-reassuring pattern that requires immediate intervention (repositioning, oxygen, IV fluids, and possible delivery)."
+  },
+  {
+    question: "12. Which of the following is a normal baseline fetal heart rate (FHR)?",
+    options: [
+      "a) 90 bpm",
+      "b) 110 bpm",
+      "c) 175 bpm",
+      "d) 185 bpm"
+    ],
+    answer: 1,
+    explanation: "A normal baseline FHR is between 110 and 160 bpm. Rates below 110 (bradycardia) or above 160 (tachycardia) may indicate fetal distress or maternal conditions requiring evaluation. A rate of 110 bpm is within the normal range, but the nurse should assess for variability and decelerations."
+  },
+  {
+    question: "13. The nurse is assessing a patient in active labour. The fetus is in a left occiput anterior (LOA) position. The nurse should palpate the fetal back on which side of the maternal abdomen?",
+    options: [
+      "a) Right side",
+      "b) Left side",
+      "c) Midline",
+      "d) Suprapubic area"
+    ],
+    answer: 1,
+    explanation: "In LOA (left occiput anterior), the fetal occiput is in the left anterior quadrant of the maternal pelvis. The fetal back is located on the left side of the maternal abdomen, and the small parts (limbs) are on the right side. This is the most common and favorable fetal position."
+  },
+  {
+    question: "14. A patient is at 39 weeks gestation with a fetus in a breech presentation. The nurse should prepare for which delivery route?",
+    options: [
+      "a) Vaginal delivery if the breech is complete with flexed legs",
+      "b) Vaginal delivery if the breech is footling with extended legs",
+      "c) Cesarean section if the breech is frank with extended legs",
+      "d) Cesarean section for all breech presentations"
+    ],
+    answer: 0,
+    explanation: "A complete breech (hips and knees flexed) may be eligible for vaginal delivery under strict criteria (adequate pelvis, experienced provider). Footling breech is a contraindication to vaginal delivery due to risk of cord prolapse and head entrapment. Frank breech may also be considered for vaginal delivery, but C-section is often preferred."
+  },
+  {
+    question: "15. The nurse is performing Leopold's maneuvers on a pregnant patient. Which maneuver is used to determine the fetal presenting part?",
+    options: [
+      "a) First maneuver (fundal grip)",
+      "b) Second maneuver (umbilical grip)",
+      "c) Third maneuver (Pawlik's grip)",
+      "d) Fourth maneuver (pelvic grip)"
+    ],
+    answer: 2,
+    explanation: "The third maneuver (Pawlik's grip) is used to determine the fetal presenting part. The nurse uses the thumb and fingers to grasp the lower pole of the uterus and determine whether the presenting part is the head (hard, round, ballotable) or breech (soft, irregular). The fourth maneuver assesses descent and engagement."
+  },
+  {
+    question: "16. A patient in labour is found to have a fetal position of right occiput posterior (ROP). The nurse should anticipate that the patient may experience:",
+    options: [
+      "a) Rapid progression of labour",
+      "b) Severe, persistent back pain during contractions",
+      "c) Early decelerations only",
+      "d) A normal labour course with no additional pain"
+    ],
+    answer: 1,
+    explanation: "Occiput posterior positions (ROP or LOP) often cause severe, persistent back pain during labour because the fetal occiput presses against the maternal sacrum. Labour is often prolonged, and the patient may require more pain relief. The nurse can recommend positions like hands-and-knees to encourage rotation to anterior."
+  },
+  {
+    question: "17. The nurse is assessing the fetal station during a vaginal exam. The fetal head is felt 2 cm below the ischial spines. The nurse should document the station as:",
+    options: [
+      "a) -2",
+      "b) 0",
+      "c) +2",
+      "d) +3"
+    ],
+    answer: 2,
+    explanation: "Station refers to the relationship of the fetal presenting part to the ischial spines. The ischial spines are designated as 0 station. Above the spines is negative (e.g., -2), and below the spines is positive (e.g., +2). A station of +2 means the head is 2 cm below the spines, indicating descent into the pelvis."
+  },
+  {
+    question: "18. Which of the following is true about the pelvic outlet?",
+    options: [
+      "a) The pelvic outlet is smaller than the pelvic inlet",
+      "b) The pelvic outlet is measured by the anteroposterior diameter and the transverse diameter (intertuberous)",
+      "c) The pelvic outlet is the most critical measurement for engagement",
+      "d) The pelvic outlet is always round"
+    ],
+    answer: 1,
+    explanation: "The pelvic outlet is bounded by the pubic arch, ischial tuberosities, and sacrococcygeal joint. It is smaller than the pelvic inlet and is measured by the anteroposterior diameter and the intertuberous (transverse) diameter. The transverse diameter is the most important for delivery. The obstetric conjugate is the most critical measurement for engagement."
+  },
+  {
+    question: "19. A patient with a fetus in a face presentation is in active labour. The nurse should prepare for:",
+    options: [
+      "a) A normal vaginal delivery",
+      "b) A cesarean section if the chin is posterior, or a vaginal delivery if the chin is anterior",
+      "c) An immediate cesarean section in all cases",
+      "d) An external cephalic version (ECV)"
+    ],
+    answer: 1,
+    explanation: "In a face presentation, the presenting part is the mentum (chin). If the chin is anterior (mentum anterior), vaginal delivery is possible because the neck can flex. If the chin is posterior (mentum posterior), the head is fully extended, and the neck cannot flex enough to pass under the symphysis pubis, requiring a cesarean section."
+  },
+  {
+    question: "20. The nurse is monitoring a patient in the active phase of labour. The patient's cervix is 6 cm dilated, 90% effaced, and the fetus is at -1 station. The uterine contraction pattern is every 3 minutes, lasting 45 seconds, with moderate intensity. The nurse should:",
+    options: [
+      "a) Continue routine monitoring and support",
+      "b) Prepare for a cesarean section due to poor progress",
+      "c) Administer oxytocin to augment contractions",
+      "d) Encourage the patient to push with contractions"
+    ],
+    answer: 0,
+    explanation: "The patient is in the active phase of labour (cervix 6 cm dilated). The contraction pattern (every 3 minutes, lasting 45 seconds) is adequate. Progress is acceptable. The nurse should continue routine monitoring, provide emotional support, and reassess cervical dilation and station in 1–2 hours. Oxytocin augmentation is not indicated at this point. Pushing is not encouraged until full dilation."
+  }
+];
+    // ================= QUIZ LOGIC =================
+    let currentQ = 0;
+    let userAnswers = {};
+    let timerInterval;
+    let secondsLeft = 20 * 60;
+    let isReviewing = false;
+
+    function checkSavedProgress() {
+        const savedQ = localStorage.getItem('baho_quiz_current_q');
+        if (savedQ && parseInt(savedQ) > 0) {
+            document.getElementById('resume-modal').style.display = 'flex';
+        } else {
+            startFresh();
+        }
+    }
+
+    function startFresh() {
+        localStorage.removeItem('baho_quiz_current_q');
+        localStorage.removeItem('baho_quiz_answers');
+        currentQ = 0;
+        userAnswers = {};
+        document.getElementById('resume-modal').style.display = 'none';
+        initQuizUI();
+    }
+
+    function resumeQuiz() {
+        currentQ = parseInt(localStorage.getItem('baho_quiz_current_q')) || 0;
+        const saved = localStorage.getItem('baho_quiz_answers');
+        if (saved) userAnswers = JSON.parse(saved);
+        
+        document.getElementById('resume-modal').style.display = 'none';
+        initQuizUI();
+    }
+
+    function initQuizUI() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("sidebar-quiz-info").style.display = "block";
+        
+        renderQuestions();
+        renderSidebarNavigator();
+        showQuestion(currentQ);
+        startTimer();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+        
+        quizData.forEach((data, i) => {
+            container.innerHTML += `
+                <div class="q-block" id="q-block-${i}">
+                    <div style="font-weight:700; margin-bottom:20px; font-size: 1.15rem;">${data.question}</div>
+                    ${data.options.map((opt, idx) => `
+                        <label class="opt-label ${userAnswers[i] == idx ? 'selected' : ''}" id="label-${i}-${idx}">
+                            <input type="radio" name="q${i}" value="${idx}" 
+                                   onchange="selectOption(${i}, ${idx})"
+                                   ${userAnswers[i] == idx ? 'checked' : ''}>
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                    <div class="explanation" id="exp-${i}">💡 <b>Explanation:</b> ${data.explanation}</div>
+                </div>
+            `;
+        });
+    }
+
+    function renderSidebarNavigator() {
+        const nav = document.getElementById('q-navigator');
+        nav.innerHTML = '';
+        quizData.forEach((_, i) => {
+            const isAnswered = userAnswers[i] !== undefined ? 'answered' : '';
+            nav.innerHTML += `<div class="q-dot ${isAnswered}" id="dot-${i}" onclick="jumpTo(${i})">${i+1}</div>`;
+        });
+    }
+
+    function selectOption(qIndex, optIndex) {
+        userAnswers[qIndex] = optIndex;
+        localStorage.setItem('baho_quiz_answers', JSON.stringify(userAnswers));
+
+        const labels = document.querySelectorAll(`#q-block-${qIndex} .opt-label`);
+        labels.forEach((lbl, idx) => {
+            if (idx === optIndex) {
+                lbl.classList.add('selected');
+            } else {
+                lbl.classList.remove('selected');
+            }
+        });
+
+        const dot = document.getElementById(`dot-${qIndex}`);
+        if (dot) dot.classList.add('answered');
+
+        if (qIndex < quizData.length - 1 && !isReviewing) {
+            setTimeout(() => {
+                if (currentQ === qIndex) {
+                    changeQuestion(1);
+                }
+            }, 350);
+        }
+    }
+
+    function showQuestion(index) {
+        document.querySelectorAll('.q-block').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.q-dot').forEach(el => el.classList.remove('active'));
+        
+        const targetQ = document.getElementById(`q-block-${index}`);
+        const targetDot = document.getElementById(`dot-${index}`);
+        
+        if (targetQ) targetQ.classList.add('active');
+        if (targetDot) targetDot.classList.add('active');
+        
+        document.getElementById('prev-btn').disabled = (index === 0);
+        
+        if (index === quizData.length - 1) {
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('submit-btn').style.display = 'inline-block';
+        } else {
+            document.getElementById('next-btn').style.display = 'inline-block';
+            document.getElementById('submit-btn').style.display = 'none';
+        }
+        
+        localStorage.setItem('baho_quiz_current_q', index);
+    }
+
+    function changeQuestion(step) {
+        const newIndex = currentQ + step;
+        if (newIndex >= 0 && newIndex < quizData.length) {
+            currentQ = newIndex;
+            showQuestion(currentQ);
+        }
+    }
+
+    function jumpTo(index) {
+        currentQ = index;
+        showQuestion(currentQ);
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            let m = Math.floor(secondsLeft / 60);
+            let s = secondsLeft % 60;
+            document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+            if (secondsLeft-- <= 0) { 
+                clearInterval(timerInterval); 
+                submitQuiz(); 
+            }
+        }, 1000);
+    }
+
+    document.getElementById("quiz-form").onsubmit = function(e) {
+        e.preventDefault();
+        submitQuiz();
+    };
+
+    async function submitQuiz() {
+        clearInterval(timerInterval);
+        let score = 0;
+        
+        quizData.forEach((q, i) => { 
+            if (userAnswers[i] == q.answer) score++; 
+        });
+        
+        const percent = Math.round((score / quizData.length) * 100);
+
+        const user = auth.currentUser;
+        if (user) {
+            db.collection("quiz_results").add({
+                uid: user.uid,
+                email: user.email,
+                score,
+                total: quizData.length,
+                percent,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("sidebar-quiz-info").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-percent").textContent = percent + "%";
+        document.getElementById("score-text").textContent = `Wabonye ${score} kuri ${quizData.length}`;
+        document.getElementById("result-status").textContent = percent >= 70 ? "Urakora neza! 🏆" : "Ongera ugerageze!";
+        
+        document.getElementById("cert-btn").style.display = percent >= 70 ? "block" : "none";
+
+        localStorage.removeItem('baho_quiz_current_q');
+        localStorage.removeItem('baho_quiz_answers');
+    }
+
+    function toggleReview() {
+        isReviewing = true;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("quiz-ui").style.display = "block";
+        document.getElementById("sidebar-quiz-info").style.display = "block";
+        
+        document.querySelector('.quiz-card').classList.add('review-mode');
+        document.getElementById('quiz-btn-group').style.display = 'none';
+
+        quizData.forEach((q, i) => {
+            const selected = userAnswers[i];
+            const block = document.getElementById(`q-block-${i}`);
+            block.classList.add('active');
+            document.getElementById(`exp-${i}`).style.display = "block";
+
+            const correctOptionLabel = document.getElementById(`label-${i}-${q.answer}`);
+            if (correctOptionLabel) correctOptionLabel.classList.add('correct');
+
+            if (selected !== undefined && selected != q.answer) {
+                const wrongOptionLabel = document.getElementById(`label-${i}-${selected}`);
+                if (wrongOptionLabel) wrongOptionLabel.classList.add('wrong');
+            }
+
+            document.getElementsByName(`q${i}`).forEach(inp => inp.disabled = true);
+
+            // Update sidebar dots (green for correct, red for wrong)
+            const dot = document.getElementById(`dot-${i}`);
+            if (dot) {
+                if (selected == q.answer) {
+                    dot.classList.add('correct');
+                } else if (selected !== undefined) {
+                    dot.classList.add('wrong');
+                }
+            }
+        });
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearAndRestart() {
+        localStorage.removeItem('baho_quiz_current_q');
+        localStorage.removeItem('baho_quiz_answers');
+        location.reload();
+    }
+
+    // Initialize
+    window.addEventListener('load', () => {
+        highlightActiveLang();
+        verifyUser();
+    });
+</script>
+
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
