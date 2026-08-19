@@ -5,179 +5,237 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login / Register | Baho</title>
 
-    <!-- ================= UPDATED CSP: allow Tailwind CDN + fonts + Google services ================= -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; img-src * data: blob:; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; connect-src *;">
-
-    <!-- Icons & favicons -->
-    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-    <meta name="theme-color" content="#0062ff">
-
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Bootstrap 5 CSS (reliable on all devices) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#0062ff">
+
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        * { font-family: 'Plus Jakarta Sans', sans-serif; }
-        select { cursor: pointer; }
-        .loading-spinner { border-top-color: transparent; animation: spin 1s linear infinite; }
+        body {
+            background: #f1f5f9;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        }
+        .card-container {
+            max-width: 720px;
+            margin: 2rem auto;
+            background: white;
+            border-radius: 2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            padding: 2rem;
+        }
+        .section-card {
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid #e2e8f0;
+            border-radius: 1rem;
+            padding: 1.25rem;
+            text-align: center;
+        }
+        .section-card:hover {
+            border-color: #93c5fd;
+            transform: translateY(-3px);
+        }
+        .section-card.active {
+            border-color: #1d4ed8;
+            background: #eff6ff;
+            box-shadow: 0 8px 20px rgba(29,78,216,0.12);
+        }
+        .section-card .check-badge {
+            display: none;
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            width: 1.5rem;
+            height: 1.5rem;
+            background: #1d4ed8;
+            color: white;
+            border-radius: 50%;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+        .section-card.active .check-badge {
+            display: flex;
+        }
+        .tag-chip {
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+            border-radius: 50px;
+            padding: 0.4rem 0.8rem;
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #475569;
+        }
+        .tag-chip.selected {
+            background: #1d4ed8;
+            color: white;
+            border-color: #1d4ed8;
+        }
+        .mode-btn.active {
+            background: #1d4ed8 !important;
+            color: white !important;
+        }
+        .field-block.collapsed {
+            display: none;
+        }
+        .loading-spinner {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            width: 1.2rem;
+            height: 1.2rem;
+            animation: spin 1s linear infinite;
+        }
         @keyframes spin { to { transform: rotate(360deg); } }
-        .section-card { cursor: pointer; transition: all .2s; border: 2px solid #e5e7eb; }
-        .section-card:hover { border-color: #93c5fd; transform: translateY(-2px); }
-        .section-card.active { border-color: #1d4ed8; background: #eff6ff; box-shadow: 0 8px 20px rgba(29,78,216,0.12); }
-        .section-card.active .check-badge { display: flex; }
-        .check-badge { display: none; }
-        .field-block { overflow: hidden; max-height: 2000px; transition: max-height .35s ease, opacity .3s ease, margin .3s; opacity: 1; }
-        .field-block.collapsed { max-height: 0; opacity: 0; margin: 0 !important; pointer-events: none; }
-        .tag-chip { cursor: pointer; transition: all .15s; }
-        .tag-chip.selected { background: #1d4ed8; color: white; border-color: #1d4ed8; }
-        .mode-btn { transition: all .2s; }
-        .mode-btn.active { background: #1d4ed8; color: white; box-shadow: 0 6px 16px rgba(29,78,216,0.25); }
-        .profile-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; text-align: left; }
-        .profile-row:last-child { border-bottom: none; }
+        .profile-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.875rem;
+        }
         .profile-label { color: #94a3b8; font-weight: 700; }
         .profile-value { color: #1e293b; font-weight: 700; text-align: right; }
-        .role-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; padding: 5px 12px; border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; }
-
-        /* Additional responsive improvements */
-        @media (max-width: 640px) {
-            .card-container { padding: 1.5rem !important; border-radius: 1.5rem !important; }
-            .grid-cols-2 { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        @media (max-width: 576px) {
+            .card-container { padding: 1.5rem; border-radius: 1.5rem; }
         }
     </style>
 </head>
-<body class="bg-slate-100 min-h-screen p-4 py-8 md:py-12">
+<body class="p-3">
 
-    <div class="max-w-3xl mx-auto bg-white rounded-[2rem] md:rounded-[2.5rem] shadow-2xl p-5 md:p-12 border border-gray-100">
-        <div class="text-center mb-8">
-            <h1 class="text-3xl md:text-4xl font-black text-blue-900 tracking-tighter">Baho <span class="text-yellow-500 italic">Account</span></h1>
-            <p class="text-gray-500 mt-2 font-medium text-sm md:text-base">One account — Health Hub, Driving School, or both</p>
+    <div class="card-container">
+        <div class="text-center mb-4">
+            <h1 class="fw-black text-primary">Baho <span class="text-warning fst-italic">Account</span></h1>
+            <p class="text-muted">One account — Health Hub, Driving School, or both</p>
         </div>
 
-        <!-- ================= MODE TOGGLE: LOGIN (default) vs REGISTER ================= -->
-        <div class="flex bg-slate-100 rounded-2xl p-1.5 mb-8 max-w-sm mx-auto">
-            <button id="modeLoginBtn" onclick="setMode('login')" class="mode-btn active flex-1 py-2.5 rounded-xl font-bold text-sm">Login</button>
-            <button id="modeRegisterBtn" onclick="setMode('register')" class="mode-btn flex-1 py-2.5 rounded-xl font-bold text-sm text-slate-500">Register</button>
+        <!-- Mode Toggle -->
+        <div class="d-flex bg-light rounded-pill p-1 mx-auto mb-4" style="max-width: 360px;">
+            <button id="modeLoginBtn" class="btn mode-btn active flex-fill rounded-pill fw-bold" onclick="setMode('login')">Login</button>
+            <button id="modeRegisterBtn" class="btn mode-btn flex-fill rounded-pill fw-bold text-secondary" onclick="setMode('register')">Register</button>
         </div>
 
-        <!-- ================= LOGIN VIEW (default) ================= -->
-        <div id="loginView" class="max-w-sm mx-auto">
-            <div class="mb-4 inline-flex items-center gap-2 bg-blue-50 text-blue-700 text-xs font-bold px-4 py-2 rounded-full">
-                <i class="fas fa-info-circle"></i> Use the Access Code Admin sent you on WhatsApp/Email
+        <!-- Login View -->
+        <div id="loginView" class="mx-auto" style="max-width: 400px;">
+            <div class="alert alert-primary py-2 small fw-bold">
+                <i class="fas fa-info-circle me-1"></i> Use the Access Code Admin sent you on WhatsApp/Email
             </div>
-            <div class="space-y-3 text-left">
-                <div>
-                    <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Email</label>
-                    <input id="loginEmail" type="email" placeholder="email@gmail.com" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Access Code</label>
-                    <input id="loginCode" type="text" placeholder="e.g. X7K2P9" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition uppercase">
-                </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold text-uppercase small text-secondary">Email</label>
+                <input id="loginEmail" type="email" placeholder="email@gmail.com" class="form-control form-control-lg rounded-4">
             </div>
-            <button onclick="handleLogin()" id="loginBtn" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-black py-4 rounded-2xl shadow-xl transition-all transform hover:scale-[1.02] flex justify-center items-center mt-6">
+            <div class="mb-3">
+                <label class="form-label fw-bold text-uppercase small text-secondary">Access Code</label>
+                <input id="loginCode" type="text" placeholder="e.g. X7K2P9" class="form-control form-control-lg rounded-4 text-uppercase">
+            </div>
+            <button onclick="handleLogin()" id="loginBtn" class="btn btn-primary btn-lg w-100 rounded-4 fw-bold shadow d-flex align-items-center justify-content-center">
                 <span id="loginBtnText">LOGIN</span>
-                <div id="loginLoader" class="hidden h-5 w-5 border-2 border-white rounded-full loading-spinner ml-3"></div>
+                <div id="loginLoader" class="loading-spinner ms-2 d-none"></div>
             </button>
-            <p class="text-center mt-6 text-gray-500 font-medium text-sm">
-                Don't have an account? <span class="text-blue-700 font-black hover:underline cursor-pointer" onclick="setMode('register')">Register here</span>
+            <p class="text-center mt-4 text-muted">
+                Don't have an account? <span class="text-primary fw-bold" style="cursor:pointer" onclick="setMode('register')">Register here</span>
             </p>
         </div>
 
-        <!-- ================= REGISTER VIEW ================= -->
-        <div id="registerView" class="hidden">
-            <div class="text-center mb-8 -mt-2">
-                <div class="inline-flex items-center gap-2 bg-blue-50 text-blue-700 text-xs font-bold px-4 py-2 rounded-full">
-                    <i class="fas fa-info-circle"></i>
-                    No password needed — after Admin approval, you'll get an Access Code via WhatsApp/Email
-                </div>
+        <!-- Register View -->
+        <div id="registerView" class="d-none">
+            <div class="alert alert-primary py-2 small fw-bold text-center">
+                <i class="fas fa-info-circle me-1"></i> No password needed — after Admin approval, you'll get an Access Code via WhatsApp/Email
             </div>
 
-            <!-- SECTION SELECTION -->
-            <h3 class="font-bold text-blue-800 mb-4 flex items-center"><i class="fas fa-layer-group mr-2"></i> Which section do you want?</h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-10">
-                <div class="section-card relative rounded-2xl p-4 md:p-5 text-center" data-section="health">
-                    <div class="check-badge absolute top-2 right-2 h-6 w-6 bg-blue-700 text-white rounded-full items-center justify-center text-xs"><i class="fas fa-check"></i></div>
-                    <i class="fas fa-heart-pulse text-3xl text-red-500 mb-3"></i>
-                    <h4 class="font-bold text-gray-800 text-sm">Health Hub</h4>
-                    <p class="text-[11px] text-gray-400 mt-1">Health education, research, and lessons</p>
-                </div>
-                <div class="section-card relative rounded-2xl p-4 md:p-5 text-center" data-section="driving">
-                    <div class="check-badge absolute top-2 right-2 h-6 w-6 bg-blue-700 text-white rounded-full items-center justify-center text-xs"><i class="fas fa-check"></i></div>
-                    <i class="fas fa-car text-3xl text-blue-600 mb-3"></i>
-                    <h4 class="font-bold text-gray-800 text-sm">Driving School</h4>
-                    <p class="text-[11px] text-gray-400 mt-1">Traffic rules — learn and pass your license</p>
-                </div>
-                <div class="section-card relative rounded-2xl p-4 md:p-5 text-center" data-section="both">
-                    <div class="check-badge absolute top-2 right-2 h-6 w-6 bg-blue-700 text-white rounded-full items-center justify-center text-xs"><i class="fas fa-check"></i></div>
-                    <i class="fas fa-diagram-project text-3xl text-purple-600 mb-3"></i>
-                    <h4 class="font-bold text-gray-800 text-sm">Both</h4>
-                    <p class="text-[11px] text-gray-400 mt-1">Health Hub + Driving School</p>
-                </div>
-                <div class="section-card relative rounded-2xl p-4 md:p-5 text-center" data-section="normal">
-                    <div class="check-badge absolute top-2 right-2 h-6 w-6 bg-blue-700 text-white rounded-full items-center justify-center text-xs"><i class="fas fa-check"></i></div>
-                    <i class="fas fa-user text-3xl text-gray-500 mb-3"></i>
-                    <h4 class="font-bold text-gray-800 text-sm">Regular User</h4>
-                    <p class="text-[11px] text-gray-400 mt-1">Feed, Chat, and general Baho services</p>
-                </div>
-            </div>
-
-            <!-- Live role badge -->
-            <div id="roleBadgeWrap" class="hidden mb-8 text-center">
-                <span id="roleBadge" class="role-badge bg-blue-50 text-blue-700"></span>
-            </div>
-
-            <!-- BASE INFO -->
-            <div class="space-y-4 mb-8">
-                <h3 class="font-bold text-blue-800 flex items-center"><i class="fas fa-user-circle mr-2"></i> Your Information</h3>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Full Name</label>
-                        <input id="regName" type="text" placeholder="Keza Alice" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+            <!-- Section Selection -->
+            <h5 class="fw-bold text-primary mb-3"><i class="fas fa-layer-group me-2"></i>Which section do you want?</h5>
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="section-card position-relative" data-section="health">
+                        <div class="check-badge"><i class="fas fa-check"></i></div>
+                        <i class="fas fa-heart-pulse text-danger fs-3 mb-2"></i>
+                        <h6 class="fw-bold mb-1">Health Hub</h6>
+                        <p class="small text-muted mb-0">Health education, research, and lessons</p>
                     </div>
-                    <div>
-                        <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Email</label>
-                        <input id="regEmail" type="email" placeholder="email@gmail.com" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="section-card position-relative" data-section="driving">
+                        <div class="check-badge"><i class="fas fa-check"></i></div>
+                        <i class="fas fa-car text-primary fs-3 mb-2"></i>
+                        <h6 class="fw-bold mb-1">Driving School</h6>
+                        <p class="small text-muted mb-0">Traffic rules — learn and pass your license</p>
                     </div>
-                    <div>
-                        <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Phone (WhatsApp)</label>
-                        <input id="regPhone" type="tel" placeholder="07XXXXXXXX" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition">
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="section-card position-relative" data-section="both">
+                        <div class="check-badge"><i class="fas fa-check"></i></div>
+                        <i class="fas fa-diagram-project text-purple fs-3 mb-2"></i>
+                        <h6 class="fw-bold mb-1">Both</h6>
+                        <p class="small text-muted mb-0">Health Hub + Driving School</p>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="section-card position-relative" data-section="normal">
+                        <div class="check-badge"><i class="fas fa-check"></i></div>
+                        <i class="fas fa-user text-secondary fs-3 mb-2"></i>
+                        <h6 class="fw-bold mb-1">Regular User</h6>
+                        <p class="small text-muted mb-0">Feed, Chat, and general Baho services</p>
                     </div>
                 </div>
             </div>
 
-            <!-- HEALTH HUB FIELDS -->
-            <div id="healthFields" class="field-block collapsed space-y-4 mb-8">
-                <h3 class="font-bold text-blue-800 flex items-center"><i class="fas fa-heart-pulse mr-2"></i> What interests you on Health Hub?</h3>
-                <p class="text-xs text-gray-400 -mt-2">Choose one or more (optional)</p>
-                <div id="healthTags" class="flex flex-wrap gap-2">
-                    <span class="tag-chip border border-gray-200 rounded-full px-4 py-2 text-xs font-bold text-gray-600" data-tag="General Health">General Health</span>
-                    <span class="tag-chip border border-gray-200 rounded-full px-4 py-2 text-xs font-bold text-gray-600" data-tag="Nutrition Tips">Nutrition Tips</span>
-                    <span class="tag-chip border border-gray-200 rounded-full px-4 py-2 text-xs font-bold text-gray-600" data-tag="Mental Wellness">Mental Wellness</span>
-                    <span class="tag-chip border border-gray-200 rounded-full px-4 py-2 text-xs font-bold text-gray-600" data-tag="Medical Research">Medical Research</span>
+            <!-- Role Badge -->
+            <div id="roleBadgeWrap" class="d-none text-center mb-4">
+                <span id="roleBadge" class="badge rounded-pill px-3 py-2"></span>
+            </div>
+
+            <!-- Base Info -->
+            <h5 class="fw-bold text-primary mb-3"><i class="fas fa-user-circle me-2"></i>Your Information</h5>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold text-uppercase small text-secondary">Full Name</label>
+                    <input id="regName" type="text" placeholder="Keza Alice" class="form-control rounded-4">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold text-uppercase small text-secondary">Email</label>
+                    <input id="regEmail" type="email" placeholder="email@gmail.com" class="form-control rounded-4">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold text-uppercase small text-secondary">Phone (WhatsApp)</label>
+                    <input id="regPhone" type="tel" placeholder="07XXXXXXXX" class="form-control rounded-4">
                 </div>
             </div>
 
-            <!-- DRIVING SCHOOL FIELDS -->
-            <div id="drivingFields" class="field-block collapsed space-y-4 mb-8">
-                <h3 class="font-bold text-blue-800 flex items-center"><i class="fas fa-car mr-2"></i> Amakuru ya Driving School</h3>
-                <div>
-                    <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Uruhare (Role)</label>
-                    <select id="userRole" onchange="updateRoleBadge()" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+            <!-- Health Fields -->
+            <div id="healthFields" class="field-block collapsed mb-4">
+                <h5 class="fw-bold text-primary mb-2"><i class="fas fa-heart-pulse me-2"></i>What interests you on Health Hub?</h5>
+                <p class="small text-muted">Choose one or more (optional)</p>
+                <div id="healthTags" class="d-flex flex-wrap gap-2">
+                    <span class="tag-chip" data-tag="General Health">General Health</span>
+                    <span class="tag-chip" data-tag="Nutrition Tips">Nutrition Tips</span>
+                    <span class="tag-chip" data-tag="Mental Wellness">Mental Wellness</span>
+                    <span class="tag-chip" data-tag="Medical Research">Medical Research</span>
+                </div>
+            </div>
+
+            <!-- Driving Fields -->
+            <div id="drivingFields" class="field-block collapsed mb-4">
+                <h5 class="fw-bold text-primary mb-2"><i class="fas fa-car me-2"></i>Amakuru ya Driving School</h5>
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-secondary">Uruhare (Role)</label>
+                    <select id="userRole" onchange="updateRoleBadge()" class="form-select rounded-4">
                         <option value="student">Nshaka kwiga (Student)</option>
                         <option value="instructor">Ndi Umwigisha (Instructor)</option>
                     </select>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Intara</label>
-                        <select id="province" onchange="updateDistricts()" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-secondary">Intara</label>
+                        <select id="province" onchange="updateDistricts()" class="form-select rounded-4">
                             <option value="">Hitamo Intara</option>
                             <option value="Kigali">Umujyi wa Kigali</option>
                             <option value="Iburasirazuba">Iburasirazuba</option>
@@ -186,22 +244,22 @@
                             <option value="Amajyepfo">Amajyepfo</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Akarere</label>
-                        <select id="district" onchange="updateSectors()" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl outline-none">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-secondary">Akarere</label>
+                        <select id="district" onchange="updateSectors()" class="form-select rounded-4">
                             <option value="">Banza uhitemo Intara</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Umurenge</label>
-                        <select id="sector" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-2xl outline-none">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-secondary">Umurenge</label>
+                        <select id="sector" class="form-select rounded-4">
                             <option value="">Banza uhitemo Akarere</option>
                         </select>
                     </div>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-black text-gray-500 uppercase ml-1 mb-1 tracking-widest">Category wifuza</label>
-                    <select id="licenseCategory" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl outline-none">
+                    <label class="form-label fw-bold small text-secondary">Category wifuza</label>
+                    <select id="licenseCategory" class="form-select rounded-4">
                         <option value="A">Category A (Amagare/Moto)</option>
                         <option value="B">Category B (Imodoka nto)</option>
                         <option value="C">Category C (Izipakira)</option>
@@ -212,19 +270,17 @@
                 </div>
             </div>
 
-            <div class="mt-4">
-                <button onclick="handleSignup()" id="signupBtn" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-black py-4 rounded-2xl shadow-xl transition-all transform hover:scale-[1.02] flex justify-center items-center">
-                    <span id="btnText">CREATE ACCOUNT</span>
-                    <div id="loader" class="hidden h-5 w-5 border-2 border-white rounded-full loading-spinner ml-3"></div>
-                </button>
-
-                <p class="text-center mt-8 text-gray-500 font-medium">
-                    Already have an account? <span class="text-blue-700 font-black hover:underline cursor-pointer" onclick="setMode('login')">Login here</span>
-                </p>
-            </div>
+            <button onclick="handleSignup()" id="signupBtn" class="btn btn-primary btn-lg w-100 rounded-4 fw-bold shadow d-flex align-items-center justify-content-center">
+                <span id="btnText">CREATE ACCOUNT</span>
+                <div id="loader" class="loading-spinner ms-2 d-none"></div>
+            </button>
+            <p class="text-center mt-4 text-muted">
+                Already have an account? <span class="text-primary fw-bold" style="cursor:pointer" onclick="setMode('login')">Login here</span>
+            </p>
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
@@ -250,12 +306,12 @@
 
         window.setMode = function (mode) {
             const isLogin = mode === 'login';
-            document.getElementById('loginView').classList.toggle('hidden', !isLogin);
-            document.getElementById('registerView').classList.toggle('hidden', isLogin);
+            document.getElementById('loginView').classList.toggle('d-none', !isLogin);
+            document.getElementById('registerView').classList.toggle('d-none', isLogin);
             document.getElementById('modeLoginBtn').classList.toggle('active', isLogin);
-            document.getElementById('modeLoginBtn').classList.toggle('text-slate-500', !isLogin);
             document.getElementById('modeRegisterBtn').classList.toggle('active', !isLogin);
-            document.getElementById('modeRegisterBtn').classList.toggle('text-slate-500', isLogin);
+            document.getElementById('modeLoginBtn').classList.toggle('text-secondary', !isLogin);
+            document.getElementById('modeRegisterBtn').classList.toggle('text-secondary', isLogin);
         };
 
         document.querySelectorAll('.section-card').forEach(card => {
@@ -276,19 +332,19 @@
         }
 
         const SECTION_LABELS = { health: 'Health Hub', driving: "Student — Driving School", both: 'Health Hub + Driving School', normal: 'Regular User' };
-        const SECTION_COLORS = { health: 'bg-red-50 text-red-600', driving: 'bg-blue-50 text-blue-700', both: 'bg-purple-50 text-purple-700', normal: 'bg-slate-100 text-slate-600' };
+        const SECTION_COLORS = { health: 'bg-danger-subtle text-danger', driving: 'bg-primary-subtle text-primary', both: 'bg-purple-subtle text-purple', normal: 'bg-secondary-subtle text-secondary' };
         window.updateRoleBadge = function () {
             const wrap = document.getElementById('roleBadgeWrap');
             const badge = document.getElementById('roleBadge');
-            if (!activeSection) { wrap.classList.add('hidden'); return; }
+            if (!activeSection) { wrap.classList.add('d-none'); return; }
             let label = SECTION_LABELS[activeSection];
             if ((activeSection === 'driving' || activeSection === 'both')) {
                 const roleSel = document.getElementById('userRole');
                 if (roleSel && roleSel.value === 'instructor') label = label.replace('Student', 'Instructor');
             }
-            badge.className = `role-badge ${SECTION_COLORS[activeSection]}`;
+            badge.className = `badge rounded-pill px-3 py-2 ${SECTION_COLORS[activeSection]}`;
             badge.innerHTML = `<i class="fas fa-id-badge"></i> Your role: ${label}`;
-            wrap.classList.remove('hidden');
+            wrap.classList.remove('d-none');
         };
 
         document.getElementById('healthTags').addEventListener('click', (e) => {
@@ -411,7 +467,7 @@
             if ((data.healthInterests || []).length) rows.push(['Health Interests', data.healthInterests.join(', ')]);
             rows.push(['Status', data.status === 'approved' ? '✅ Approved' : '⏳ Pending approval']);
 
-            return `<div class="text-left">${rows.map(([label, value]) =>
+            return `<div class="text-start">${rows.map(([label, value]) =>
                 `<div class="profile-row"><span class="profile-label">${esc(label)}</span><span class="profile-value">${esc(value)}</span></div>`
             ).join('')}</div>`;
         }
@@ -424,7 +480,7 @@
             if (!email || !isValidEmail(email)) return Swal.fire('Invalid Email', 'Please enter a valid email address.', 'warning');
             if (!code) return Swal.fire('Required', 'Please enter your Access Code.', 'warning');
 
-            btn.disabled = true; btnText.textContent = 'Checking...'; loader.classList.remove('hidden');
+            btn.disabled = true; btnText.textContent = 'Checking...'; loader.classList.remove('d-none');
             try {
                 const snap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
                 if (!snap.exists()) {
@@ -447,7 +503,7 @@
                     Swal.fire('Error', 'Invalid Access Code. Check WhatsApp for updates.', 'error');
                 }
             } finally {
-                btn.disabled = false; btnText.textContent = 'LOGIN'; loader.classList.add('hidden');
+                btn.disabled = false; btnText.textContent = 'LOGIN'; loader.classList.add('d-none');
             }
         };
 
@@ -477,7 +533,7 @@
 
             btn.disabled = true;
             if (btnText) btnText.innerText = "Please wait...";
-            if (loader) loader.classList.remove('hidden');
+            if (loader) loader.classList.remove('d-none');
 
             const interests = interestsFor(activeSection);
 
@@ -509,7 +565,7 @@
                         });
                         window.location.href = redirectTargetFor(mergedInterests);
                     } else {
-                        await Swal.fire({ title: 'Already Registered!', html: buildProfileSummaryHtml(summaryData) + `<p class="text-xs text-slate-400 mt-3">We're still reviewing your details — you'll get an Access Code soon.</p>`, icon: 'info', confirmButtonText: 'Ok' });
+                        await Swal.fire({ title: 'Already Registered!', html: buildProfileSummaryHtml(summaryData) + `<p class="text-xs text-muted mt-3">We're still reviewing your details — you'll get an Access Code soon.</p>`, icon: 'info', confirmButtonText: 'Ok' });
                         window.location.href = redirectTargetFor(mergedInterests);
                     }
                     return;
@@ -528,7 +584,7 @@
                 await Swal.fire({
                     title: 'Account Created! 🎉',
                     html: buildProfileSummaryHtml(payload) + `
-                        <p class="text-xs text-slate-400 mt-3">Your details are awaiting Admin approval. Tap below to notify Admin on WhatsApp right away.</p>`,
+                        <p class="text-xs text-muted mt-3">Your details are awaiting Admin approval. Tap below to notify Admin on WhatsApp right away.</p>`,
                     icon: 'success',
                     showCancelButton: true,
                     confirmButtonText: '<i class="fab fa-whatsapp"></i> Message Admin',
@@ -546,7 +602,7 @@
             } finally {
                 if (btn) btn.disabled = false;
                 if (btnText) btnText.innerText = "CREATE ACCOUNT";
-                if (loader) loader.classList.add('hidden');
+                if (loader) loader.classList.add('d-none');
             }
         };
     </script>
