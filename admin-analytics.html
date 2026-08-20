@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Health Hub — Admin Analytics</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --bg: #f4f7fc; --card-bg: #ffffff; --shadow: 0 6px 18px rgba(0,0,0,0.06); }
+        body { background: var(--bg); font-family: 'Inter', system-ui, sans-serif; margin: 0; padding-bottom: 40px; }
+        .top-bar { background: white; padding: 14px 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
+        .metric-card { background: var(--card-bg); border-radius: 20px; padding: 25px 20px; box-shadow: var(--shadow); text-align: center; }
+        .metric-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 12px; }
+        .metric-value { font-size: 2rem; font-weight: 800; color: #1e293b; }
+        .metric-label { font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+        .chart-card { background: var(--card-bg); border-radius: 20px; padding: 25px; box-shadow: var(--shadow); margin-bottom: 25px; }
+        .list-group-item { border: none; border-bottom: 1px solid #f1f5f9; }
+        .live-dot { width: 10px; height: 10px; background: #22c55e; border-radius: 50%; display: inline-block; margin-right: 6px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.6); } 70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+    </style>
+</head>
+<body>
+
+    <!-- Top Bar -->
+    <nav class="top-bar">
+        <div class="d-flex align-items-center gap-2">
+            <a href="index.html" class="btn btn-light rounded-circle"><i class="fas fa-arrow-left"></i></a>
+            <h5 class="fw-bold text-primary mb-0">Admin Analytics</h5>
+        </div>
+        <button class="btn btn-outline-danger btn-sm" onclick="logoutAdmin()"><i class="fas fa-power-off me-1"></i>Logout</button>
+    </nav>
+
+    <div class="container py-4">
+        <!-- Access Denied Message -->
+        <div id="accessDenied" class="alert alert-danger d-none">
+            <i class="fas fa-lock me-2"></i> You do not have permission to view this page.
+        </div>
+
+        <!-- Dashboard Content -->
+        <div id="dashboardContent" class="d-none">
+            <!-- Top Metrics -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="metric-card">
+                        <div class="metric-icon bg-primary-subtle text-primary"><i class="fas fa-users"></i></div>
+                        <div class="metric-value" id="totalUsers">0</div>
+                        <div class="metric-label">Total Users</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="metric-card">
+                        <div class="metric-icon bg-success-subtle text-success"><i class="fas fa-check-circle"></i></div>
+                        <div class="metric-value" id="approvedUsers">0</div>
+                        <div class="metric-label">Approved</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="metric-card">
+                        <div class="metric-icon bg-warning-subtle text-warning"><i class="fas fa-hourglass-half"></i></div>
+                        <div class="metric-value" id="pendingUsers">0</div>
+                        <div class="metric-label">Pending</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="metric-card">
+                        <div class="metric-icon bg-info-subtle text-info"><i class="fas fa-user-check"></i></div>
+                        <div class="metric-value" id="verifiedUsers">0</div>
+                        <div class="metric-label">Verified</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Second Row Metrics -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="metric-card">
+                        <div class="metric-icon bg-danger-subtle text-danger"><i class="fas fa-eye"></i></div>
+                        <div class="metric-value" id="uniqueViews">0</div>
+                        <div class="metric-label">Unique Views (Today)</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="metric-card">
+                        <div class="metric-icon bg-secondary-subtle text-secondary"><i class="fas fa-chart-bar"></i></div>
+                        <div class="metric-value" id="totalViews">0</div>
+                        <div class="metric-label">Total Views (Today)</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="metric-card">
+                        <div class="metric-icon bg-primary-subtle text-primary"><i class="fas fa-mouse-pointer"></i></div>
+                        <div class="metric-value" id="linkClicks">0</div>
+                        <div class="metric-label">Link Clicks (Today)</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="metric-card">
+                        <div class="metric-icon bg-success-subtle text-success"><i class="fas fa-clock"></i></div>
+                        <div class="metric-value" id="avgTime">0m</div>
+                        <div class="metric-label">Avg Time / Session</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row g-3 mb-4">
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-chart-line me-2"></i>Daily Active Users (Last 7 Days)</h6>
+                        <canvas id="dauChart" height="200"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-chart-pie me-2"></i>User Status Distribution</h6>
+                        <canvas id="statusChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Pages & Link Clicks -->
+            <div class="row g-3 mb-4">
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-file-alt me-2"></i>Most Visited Pages</h6>
+                        <canvas id="pagesChart" height="220"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-link me-2"></i>Top Clicked Links</h6>
+                        <canvas id="linksChart" height="220"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Users -->
+            <div class="chart-card">
+                <h6 class="fw-bold mb-3"><i class="fas fa-circle me-2 text-success"></i>Live Users Now</h6>
+                <div id="liveUsersList">
+                    <p class="text-muted text-center py-3">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, query, where, orderBy, limit, onSnapshot, getDocs, getDoc, doc, Timestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+        const MEMBERS_COLLECTION = "quiz-profile";
+        const SESSIONS_COLLECTION = "user_sessions";
+        const PAGE_VIEWS_COLLECTION = "page_views";
+        const LINK_CLICKS_COLLECTION = "link_clicks";
+
+        let currentProfile = null;
+        let charts = {};
+
+        // ---------- Auth Check ----------
+        async function checkAdminAccess() {
+            const email = localStorage.getItem("userEmail");
+            if (!email) {
+                showAccessDenied();
+                return false;
+            }
+
+            const profileSnap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
+            if (!profileSnap.exists()) {
+                showAccessDenied();
+                return false;
+            }
+
+            currentProfile = profileSnap.data();
+            const isAdmin = email === ADMIN_EMAIL || currentProfile.role === "admin";
+
+            if (!isAdmin) {
+                showAccessDenied();
+                return false;
+            }
+
+            document.getElementById("dashboardContent").classList.remove("d-none");
+            return true;
+        }
+
+        function showAccessDenied() {
+            document.getElementById("accessDenied").classList.remove("d-none");
+            document.getElementById("dashboardContent").classList.add("d-none");
+        }
+
+        function logoutAdmin() {
+            localStorage.removeItem("userEmail");
+            window.location.href = "index.html";
+        }
+
+        // ---------- Date Helpers ----------
+        function startOfToday() {
+            const d = new Date();
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+        function daysAgo(n) {
+            const d = new Date();
+            d.setDate(d.getDate() - n);
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        // ---------- Fetch Metrics ----------
+        async function loadAllMetrics() {
+            await Promise.all([
+                loadUserStats(),
+                loadViewStats(),
+                loadClickStats(),
+                loadSessionStats(),
+                loadLiveUsers(),
+                loadCharts(),
+            ]);
+        }
+
+        async function loadUserStats() {
+            // Count total users (all docs in quiz-profile)
+            const totalSnap = await getDocs(collection(db, MEMBERS_COLLECTION));
+            const totalUsers = totalSnap.size;
+
+            let approved = 0, pending = 0, verified = 0;
+            totalSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                if (data.status === "approved") approved++;
+                else if (data.status === "pending") pending++;
+                if (data.isVerified || data.status === "approved") verified++;
+            });
+
+            document.getElementById("totalUsers").textContent = totalUsers;
+            document.getElementById("approvedUsers").textContent = approved;
+            document.getElementById("pendingUsers").textContent = pending;
+            document.getElementById("verifiedUsers").textContent = verified;
+
+            // Update status chart
+            updateStatusChart(approved, pending, totalUsers - approved - pending);
+        }
+
+        async function loadViewStats() {
+            const today = startOfToday();
+            const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
+            const viewsSnap = await getDocs(viewsQuery);
+
+            let uniqueSet = new Set();
+            let totalViews = 0;
+            viewsSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                totalViews++;
+                if (data.visitorId) uniqueSet.add(data.visitorId);
+            });
+
+            document.getElementById("uniqueViews").textContent = uniqueSet.size;
+            document.getElementById("totalViews").textContent = totalViews;
+        }
+
+        async function loadClickStats() {
+            const today = startOfToday();
+            const clicksQuery = query(collection(db, LINK_CLICKS_COLLECTION), where("timestamp", ">=", today));
+            const clicksSnap = await getDocs(clicksQuery);
+
+            let totalClicks = 0;
+            const linkCounts = {};
+
+            clicksSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                totalClicks++;
+                const link = data.link || "unknown";
+                linkCounts[link] = (linkCounts[link] || 0) + 1;
+            });
+
+            document.getElementById("linkClicks").textContent = totalClicks;
+            updateLinksChart(linkCounts);
+        }
+
+        async function loadSessionStats() {
+            const today = startOfToday();
+            const sessionsQuery = query(collection(db, SESSIONS_COLLECTION), where("startTime", ">=", today));
+            const sessionsSnap = await getDocs(sessionsQuery);
+
+            let totalDuration = 0;
+            let sessionCount = 0;
+            const dauMap = {};
+
+            sessionsSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                if (data.duration) totalDuration += data.duration;
+                sessionCount++;
+                const day = new Date(data.startTime?.toDate?.()).toLocaleDateString();
+                dauMap[day] = (dauMap[day] || 0) + 1;
+            });
+
+            const avgDuration = sessionCount > 0 ? Math.round(totalDuration / sessionCount) : 0;
+            const minutes = Math.floor(avgDuration / 60);
+            const seconds = avgDuration % 60;
+            document.getElementById("avgTime").textContent = minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+
+            // DAU chart
+            updateDauChart(dauMap);
+        }
+
+        async function loadLiveUsers() {
+            // Live = lastActive within last 5 minutes
+            const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+            const liveQuery = query(collection(db, SESSIONS_COLLECTION), where("lastActive", ">=", fiveMinutesAgo));
+            const liveSnap = await getDocs(liveQuery);
+
+            const listEl = document.getElementById("liveUsersList");
+            if (liveSnap.empty) {
+                listEl.innerHTML = '<p class="text-center text-muted py-3">No live users right now.</p>';
+                return;
+            }
+
+            listEl.innerHTML = '';
+            liveSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                const time = data.lastActive?.toDate?.().toLocaleTimeString() || "just now";
+                const row = document.createElement('div');
+                row.className = 'list-group-item d-flex justify-content-between align-items-center';
+                row.innerHTML = `
+                    <span><span class="live-dot"></span>${data.email || 'Guest'} - ${data.page || 'Home'}</span>
+                    <small class="text-muted">${time}</small>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        // ---------- Charts ----------
+        function updateDauChart(dauMap) {
+            if (charts.dau) charts.dau.destroy();
+            const labels = [];
+            const values = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = daysAgo(i).toLocaleDateString();
+                labels.push(d);
+                values.push(dauMap[d] || 0);
+            }
+            const ctx = document.getElementById("dauChart").getContext("2d");
+            charts.dau = new Chart(ctx, {
+                type: 'bar',
+                data: { labels, datasets: [{ label: 'Active Users', data: values, backgroundColor: '#0062ff', borderRadius: 8 }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function updateStatusChart(approved, pending, other) {
+            if (charts.status) charts.status.destroy();
+            const ctx = document.getElementById("statusChart").getContext("2d");
+            charts.status = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Approved', 'Pending', 'Other'],
+                    datasets: [{
+                        data: [approved, pending, other],
+                        backgroundColor: ['#198754', '#ffc107', '#6c757d'],
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        function updateLinksChart(linkCounts) {
+            if (charts.links) charts.links.destroy();
+            const sorted = Object.entries(linkCounts).sort((a,b) => b[1]-a[1]).slice(0,10);
+            const labels = sorted.map(([link]) => link);
+            const values = sorted.map(([, count]) => count);
+            const ctx = document.getElementById("linksChart").getContext("2d");
+            charts.links = new Chart(ctx, {
+                type: 'bar',
+                data: { labels, datasets: [{ label: 'Clicks', data: values, backgroundColor: '#0062ff', borderRadius: 8 }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function updatePagesChart(pageCounts) {
+            if (charts.pages) charts.pages.destroy();
+            const sorted = Object.entries(pageCounts).sort((a,b) => b[1]-a[1]).slice(0,10);
+            const labels = sorted.map(([page]) => page);
+            const values = sorted.map(([, count]) => count);
+            const ctx = document.getElementById("pagesChart").getContext("2d");
+            charts.pages = new Chart(ctx, {
+                type: 'pie',
+                data: { labels, datasets: [{ data: values, backgroundColor: ['#0062ff','#198754','#ffc107','#dc3545','#6c757d','#0dcaf0','#fd7e14','#6610f2'] }] },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        async function loadCharts() {
+            const today = startOfToday();
+            // Pages chart
+            const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
+            const viewsSnap = await getDocs(viewsQuery);
+            const pageCounts = {};
+            viewsSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                const page = data.page || "unknown";
+                pageCounts[page] = (pageCounts[page] || 0) + 1;
+            });
+            updatePagesChart(pageCounts);
+        }
+
+        // ---------- Init ----------
+        window.addEventListener('load', async () => {
+            const allowed = await checkAdminAccess();
+            if (allowed) {
+                await loadAllMetrics();
+                // Refresh live users every 10s
+                setInterval(loadLiveUsers, 10000);
+            }
+        });
+    </script>
+</body>
+</html>
