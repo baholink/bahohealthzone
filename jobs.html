@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Medical Jobs | Baho Health Hub</title>
+
+    <!-- Favicon & Icons -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230062ff'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z'/></svg>" />
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230062ff'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z'/></svg>" />
+
+    <!-- Bootstrap + FontAwesome + SweetAlert2 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary: #0062ff;
+            --primary-dark: #004acc;
+            --bg: #f8f9fc;
+            --card-bg: white;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --gold: #f39c12;
+            --verified-bg: #e0f2fe;
+            --shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            --radius: 28px;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background: var(--bg);
+            font-family: system-ui, -apple-system, sans-serif;
+            color: var(--text-dark);
+            padding-bottom: 100px;
+            margin: 0;
+        }
+
+        /* ----- HEADER ----- */
+        .header-section {
+            background: white;
+            padding: 20px 20px 12px;
+            border-radius: 0 0 35px 35px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .back-btn {
+            width: 44px;
+            height: 44px;
+            background: rgba(0, 0, 0, 0.06);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.3s;
+            color: var(--text-dark);
+            text-decoration: none;
+            font-size: 18px;
+        }
+        .back-btn:hover {
+            background: rgba(0, 0, 0, 0.12);
+            transform: translateX(-3px);
+        }
+
+        .search-container {
+            background: #f1f5f9;
+            border-radius: 16px;
+            padding: 5px 18px;
+            display: flex;
+            align-items: center;
+            margin-top: 14px;
+        }
+        .search-container input {
+            border: none;
+            background: transparent;
+            padding: 12px;
+            width: 100%;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .type-scroller {
+            display: flex;
+            overflow-x: auto;
+            gap: 8px;
+            padding: 14px 0 4px;
+            scrollbar-width: none;
+        }
+        .type-scroller::-webkit-scrollbar {
+            display: none;
+        }
+        .type-pill {
+            white-space: nowrap;
+            padding: 7px 18px;
+            border-radius: 50px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748b;
+            transition: 0.2s;
+        }
+        .type-pill.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        .type-pill:hover:not(.active) {
+            background: #eef2f6;
+        }
+
+        /* ----- JOB CARD ----- */
+        .job-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 22px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            transition: all 0.3s ease;
+            position: relative;
+            cursor: pointer;
+        }
+        .job-card.is-verified {
+            border: 2px solid var(--verified-bg);
+            background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+        }
+        .job-card:hover {
+            box-shadow: 0 15px 35px rgba(0, 98, 255, 0.12);
+            transform: translateY(-5px);
+        }
+
+        .company-logo {
+            width: 60px;
+            height: 60px;
+            border-radius: 18px;
+            object-fit: cover;
+            background: #f0f2f5;
+        }
+
+        .official-badge {
+            background: var(--primary);
+            color: white;
+            font-size: 9px;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+        }
+        .yours-badge {
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 9px;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-weight: 900;
+        }
+        .archived-badge {
+            background: #e2e8f0;
+            color: #475569;
+            font-size: 9px;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-weight: 900;
+        }
+
+        .tag {
+            font-size: 11px;
+            padding: 6px 14px;
+            border-radius: 12px;
+            background: #f1f5f9;
+            color: #475569;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .admin-actions {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            display: flex;
+            gap: 5px;
+        }
+        .admin-actions .btn {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            border-radius: 30px;
+            padding: 4px 10px;
+            font-size: 13px;
+        }
+
+        /* ----- FLOATING BUTTONS ----- */
+        .float-container {
+            position: fixed;
+            bottom: 30px;
+            right: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 1000;
+        }
+        .btn-float {
+            width: 60px;
+            height: 60px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            border: none;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            transition: 0.3s;
+            text-decoration: none;
+            font-size: 10px;
+            text-align: center;
+            line-height: 1.1;
+            font-weight: 800;
+            flex-direction: column;
+        }
+        .btn-float:hover {
+            transform: scale(1.05);
+            color: white;
+        }
+        .btn-post {
+            background: var(--primary);
+            font-size: 22px;
+        }
+        .btn-apply-partner {
+            background: #10b981;
+        }
+        .btn-archive {
+            background: #8b5cf6;
+        }
+
+        /* ----- GATE OVERLAY ----- */
+        .gate-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 900;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(2px);
+            padding: 20px;
+        }
+        .gate-overlay.show {
+            display: flex;
+        }
+        .gate-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 30px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.25);
+        }
+
+        .page-section.locked-section {
+            filter: blur(4px) grayscale(60%);
+            pointer-events: none;
+            user-select: none;
+        }
+
+        /* ----- TRACKING BANNER ----- */
+        .tracking-banner {
+            background: #0b1a2e;
+            color: #b0c4de;
+            border-radius: 16px;
+            padding: 12px 18px;
+            margin: 16px 0 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            font-size: 12px;
+            gap: 8px;
+        }
+        .tracking-banner .badge-track {
+            background: #1a3355;
+            padding: 4px 12px;
+            border-radius: 30px;
+            color: #7aa9ff;
+        }
+
+        /* ----- PROFILE SNIPPET ----- */
+        .profile-snippet {
+            background: white;
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .profile-snippet .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+        }
+        .profile-snippet .info {
+            flex: 1;
+        }
+        .profile-snippet .info .name {
+            font-weight: 700;
+        }
+        .profile-snippet .info .detail {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* responsiveness */
+        @media (max-width: 576px) {
+            .job-card {
+                padding: 16px;
+            }
+            .header-section {
+                padding: 16px 14px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================ -->
+    <!-- HEADER -->
+    <!-- ============================================================ -->
+    <div class="header-section">
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="education-hub.html" class="back-btn">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            <h5 class="mb-0 fw-bold"><i class="fas fa-heartbeat text-primary me-1"></i>Medical Jobs</h5>
+            <div class="bg-light rounded-circle p-2" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;">
+                <i class="fas fa-briefcase text-muted"></i>
+            </div>
+        </div>
+
+        <!-- Search -->
+        <div class="search-container">
+            <i class="fas fa-search text-muted me-2"></i>
+            <input type="text" id="job-search" placeholder="Search title, hospital, location..." />
+        </div>
+
+        <!-- Type filters -->
+        <div class="type-scroller" id="type-scroller">
+            <div class="type-pill active" data-type="All" onclick="setType('All', this)">All</div>
+            <div class="type-pill" data-type="Saved" onclick="setType('Saved', this)">Saved ⭐</div>
+            <div class="type-pill" data-type="Full-time" onclick="setType('Full-time', this)">Full-time</div>
+            <div class="type-pill" data-type="Part-time" onclick="setType('Part-time', this)">Part-time</div>
+            <div class="type-pill" data-type="Internship" onclick="setType('Internship', this)">Internship</div>
+            <div class="type-pill" data-type="Volunteer" onclick="setType('Volunteer', this)">Volunteer</div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TRACKING BANNER (visible when unlocked) -->
+    <!-- ============================================================ -->
+    <div class="container mt-3" id="trackingBannerContainer">
+        <div class="tracking-banner" id="trackingBanner">
+            <span><i class="fas fa-chart-line me-2"></i> <span id="trackViewCount">0</span> views today</span>
+            <span><i class="fas fa-user-circle me-1"></i> <span id="trackUserStatus">Guest</span></span>
+            <span class="badge-track"><i class="fas fa-clock me-1"></i> <span id="trackLastActive">Just now</span></span>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MAIN CONTENT -->
+    <!-- ============================================================ -->
+    <div class="container mt-2 page-section" id="page-content">
+
+        <!-- Profile snippet (visible when approved) -->
+        <div id="profileSnippetContainer"></div>
+
+        <!-- Jobs list -->
+        <div id="jobs-list" class="animate__animated animate__fadeIn"></div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- GATE OVERLAY (locked) -->
+    <!-- ============================================================ -->
+    <div class="gate-overlay" id="gate-overlay">
+        <div class="gate-card">
+            <i class="fas fa-lock fa-2x text-primary mb-3"></i>
+            <h5 class="fw-bold mb-2" id="gate-title">Members Only</h5>
+            <p class="text-muted small mb-4" id="gate-text">Healthcare Jobs need an approved Baho Health Hub account.</p>
+            <button class="btn btn-primary w-100 rounded-pill fw-bold mb-2" id="gate-primary-btn">Login / Register</button>
+            <a href="education-hub.html" class="text-muted small text-decoration-none">← Back to Education Hub</a>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- FLOATING BUTTONS -->
+    <!-- ============================================================ -->
+    <div class="float-container">
+        <div id="verification-button-container"></div>
+        <div id="archive-button-container"></div>
+        <div id="post-button-container"></div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SCRIPTS -->
+    <!-- ============================================================ -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, query, orderBy, doc, deleteDoc, updateDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // ================================================================
+        // CONFIG
+        // ================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const MEMBERS_COLLECTION = "quiz-profile";
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+        const WHATSAPP_ADMIN = "250780382909";
+
+        // ================================================================
+        // STATE
+        // ================================================================
+        let memberProfile = null;
+        let isFirebaseAdmin = false;
+        let allJobs = [];
+        let currentType = 'All';
+        let viewCount = 0;
+        let lastActive = new Date();
+
+        const savedEmail = localStorage.getItem('userEmail');
+        const STORAGE_SAVED = 'baho_jobs_saved';
+        const STORAGE_VIEWS = 'baho_jobs_views';
+
+        function getReadLater() { return JSON.parse(localStorage.getItem(STORAGE_SAVED) || '[]'); }
+
+        function setReadLater(list) { localStorage.setItem(STORAGE_SAVED, JSON.stringify(list)); }
+
+        function getViewCount() {
+            const today = new Date().toDateString();
+            const stored = JSON.parse(localStorage.getItem(STORAGE_VIEWS) || '{"date":"","count":0}');
+            if (stored.date !== today) {
+                stored.date = today;
+                stored.count = 0;
+                localStorage.setItem(STORAGE_VIEWS, JSON.stringify(stored));
+            }
+            return stored.count;
+        }
+
+        function incrementViewCount() {
+            const today = new Date().toDateString();
+            const stored = JSON.parse(localStorage.getItem(STORAGE_VIEWS) || '{"date":"","count":0}');
+            if (stored.date !== today) {
+                stored.date = today;
+                stored.count = 1;
+            } else {
+                stored.count += 1;
+            }
+            localStorage.setItem(STORAGE_VIEWS, JSON.stringify(stored));
+            return stored.count;
+        }
+
+        // ================================================================
+        // ACCESS STATE
+        // ================================================================
+        function getAccessState() {
+            if (!memberProfile) return 'guest';
+            if (memberProfile.status !== 'approved') return 'pending';
+            if (!memberProfile.requirementSubmitted || !memberProfile.donationCompleted) return 'incomplete';
+            return 'unlocked';
+        }
+
+        function isApprovedPartner() {
+            return !!(memberProfile && memberProfile.status === 'approved' && memberProfile.role === 'partner');
+        }
+
+        // ================================================================
+        // GATE
+        // ================================================================
+        function applyGate() {
+            const state = getAccessState();
+            const overlay = document.getElementById('gate-overlay');
+            const content = document.getElementById('page-content');
+            const title = document.getElementById('gate-title');
+            const text = document.getElementById('gate-text');
+            const btn = document.getElementById('gate-primary-btn');
+            const waText = encodeURIComponent(
+                `Mwaramutse Admin, ndashaka gutanga requirement form yanjye. Email yanjye ni ${savedEmail || ''}`);
+
+            if (state === 'unlocked') {
+                overlay.classList.remove('show');
+                content.classList.remove('locked-section');
+                document.getElementById('trackingBannerContainer').style.display = 'block';
+                loadJobs();
+                renderActionButtons();
+                renderProfileSnippet();
+                updateTrackingUI();
+                return;
+            }
+
+            content.classList.add('locked-section');
+            overlay.classList.add('show');
+            document.getElementById('trackingBannerContainer').style.display = 'none';
+
+            if (state === 'guest') {
+                title.innerText = 'Members Only';
+                text.innerText = 'Healthcare Jobs need an approved Baho Health Hub account.';
+                btn.innerText = 'Login / Register';
+                btn.onclick = () => window.location.href = 'quiz-reg.html';
+            } else if (state === 'pending') {
+                title.innerText = 'Pending Approval';
+                text.innerText = 'Your account is awaiting Admin approval.';
+                btn.innerText = 'Contact Admin on WhatsApp';
+                btn.onclick = () => window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${waText}`, '_blank');
+            } else {
+                title.innerText = 'Almost There';
+                text.innerText = "You're approved! Submit the requirement form and complete your donation to unlock.";
+                btn.innerText = 'Submit Requirement';
+                btn.onclick = () => window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${waText}`, '_blank');
+            }
+        }
+
+        // ================================================================
+        // PROFILE SNIPPET
+        // ================================================================
+        function renderProfileSnippet() {
+            const container = document.getElementById('profileSnippetContainer');
+            if (!memberProfile || getAccessState() !== 'unlocked') {
+                container.innerHTML = '';
+                return;
+            }
+            const name = memberProfile.fullName || memberProfile.email || 'User';
+            const role = memberProfile.role || 'Member';
+            const approved = memberProfile.status === 'approved';
+            container.innerHTML = `
+                <div class="profile-snippet animate__animated animate__fadeInUp">
+                    <div class="avatar">${name.charAt(0).toUpperCase()}</div>
+                    <div class="info">
+                        <div class="name">${name} ${approved ? '<span class="official-badge ms-1">✓ APPROVED</span>' : ''}</div>
+                        <div class="detail"><i class="fas fa-briefcase me-1"></i>${role} · ${memberProfile.hospital || 'Baho Health Hub'}</div>
+                    </div>
+                    <a href="publish-profile.html?email=${encodeURIComponent(savedEmail)}" class="btn btn-outline-primary btn-sm rounded-pill">
+                        <i class="fas fa-user-edit"></i> Profile
+                    </a>
+                    <a href="related-jobs.html?email=${encodeURIComponent(savedEmail)}" class="btn btn-outline-secondary btn-sm rounded-pill">
+                        <i class="fas fa-diagram-project"></i> Related
+                    </a>
+                </div>
+            `;
+        }
+
+        // ================================================================
+        // TRACKING UI
+        // ================================================================
+        function updateTrackingUI() {
+            const count = getViewCount();
+            document.getElementById('trackViewCount').textContent = count || 0;
+            const state = getAccessState();
+            const statusText = state === 'unlocked' ? (memberProfile?.fullName || 'Member') : 'Guest';
+            document.getElementById('trackUserStatus').textContent = statusText;
+            document.getElementById('trackLastActive').textContent = new Date().toLocaleTimeString([], { hour: '2-digit',
+                minute: '2-digit' });
+        }
+
+        // increment on page load
+        setTimeout(() => {
+            if (getAccessState() === 'unlocked') {
+                incrementViewCount();
+                updateTrackingUI();
+            }
+        }, 500);
+
+        // update every 30s
+        setInterval(() => {
+            if (getAccessState() === 'unlocked') {
+                updateTrackingUI();
+            }
+        }, 30000);
+
+        // ================================================================
+        // ACTION BUTTONS
+        // ================================================================
+        function renderActionButtons() {
+            const postContainer = document.getElementById('post-button-container');
+            const verifyContainer = document.getElementById('verification-button-container');
+            const archiveContainer = document.getElementById('archive-button-container');
+
+            verifyContainer.innerHTML = '';
+            archiveContainer.innerHTML = '';
+
+            // Archive button: show archived jobs
+            archiveContainer.innerHTML = `
+                <button class="btn-float btn-archive" onclick="toggleArchiveMode()" title="Archive">
+                    <i class="fas fa-archive fa-lg"></i>
+                </button>
+            `;
+
+            if (isFirebaseAdmin || isApprovedPartner()) {
+                postContainer.innerHTML =
+                    `<button class="btn-float btn-post" onclick="location.href='post-job.html'"><i class="fas fa-plus"></i></button>`;
+            } else {
+                postContainer.innerHTML = '';
+                verifyContainer.innerHTML =
+                    `<a href="apply-partner.html" class="btn-float btn-apply-partner"><i class="fas fa-check-circle fa-lg mb-1"></i>BECOME A PARTNER</a>`;
+            }
+        }
+
+        // Archive toggle (show archived jobs)
+        let showArchived = false;
+        window.toggleArchiveMode = function() {
+            showArchived = !showArchived;
+            Swal.fire({
+                icon: 'info',
+                title: showArchived ? '📦 Showing Archived Jobs' : '📋 Showing Active Jobs',
+                text: showArchived ? 'Archived jobs are displayed with a badge.' : 'Only active jobs are shown.',
+                timer: 2000,
+                showConfirmButton: false,
+                toast: true,
+                position: 'top'
+            });
+            renderJobs();
+        };
+
+        // ================================================================
+        // LOAD JOBS from Firestore
+        // ================================================================
+        function loadJobs() {
+            const q = query(collection(db, "jobs"), orderBy("createdAt", "desc"));
+            onSnapshot(q, (snapshot) => {
+                allJobs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderJobs();
+            });
+        }
+
+        // ================================================================
+        // RENDER JOBS
+        // ================================================================
+        function renderJobs() {
+            const container = document.getElementById('jobs-list');
+            const search = (document.getElementById('job-search').value || '').toLowerCase();
+            const readLater = getReadLater();
+
+            let filtered = allJobs.filter(j => {
+                // if archived mode off, hide archived jobs
+                if (!showArchived && j.archived === true) return false;
+                // search
+                const match = (j.title || '').toLowerCase().includes(search) ||
+                    (j.hospitalName || '').toLowerCase().includes(search) ||
+                    (j.location || '').toLowerCase().includes(search);
+                return match;
+            });
+
+            // type filter
+            if (currentType === 'Saved') {
+                filtered = filtered.filter(j => readLater.includes(j.id));
+            } else if (currentType !== 'All') {
+                filtered = filtered.filter(j => j.type === currentType);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML =
+                    `<div class="text-center py-5 text-muted"><i class="fas fa-briefcase fa-3x mb-3"></i><p>No jobs found.</p></div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(job => {
+                const jobId = job.id;
+                const isVerified = job.isVerified === true;
+                const isMine = savedEmail && job.jobOwnerEmail === savedEmail;
+                const isSaved = readLater.includes(jobId);
+                const isArchived = job.archived === true;
+                const canEdit = isFirebaseAdmin || isMine;
+
+                return `
+                    <div class="job-card ${isVerified ? 'is-verified' : ''}" onclick="location.href='job-details.html?id=${jobId}'">
+                        <div class="admin-actions">
+                            <button class="btn btn-sm btn-light" onclick="event.stopPropagation(); toggleSave('${jobId}')">
+                                <i class="${isSaved ? 'fas' : 'far'} fa-bookmark ${isSaved ? 'text-warning' : ''}"></i>
+                            </button>
+                            ${canEdit ? `
+                            <button class="btn btn-sm btn-light text-primary" onclick="event.stopPropagation(); location.href='post-job.html?edit=${jobId}'"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-light text-danger" onclick="event.stopPropagation(); deleteJob('${jobId}')"><i class="fas fa-trash"></i></button>
+                            ${isArchived ? `<button class="btn btn-sm btn-light text-success" onclick="event.stopPropagation(); unarchiveJob('${jobId}')"><i class="fas fa-undo"></i></button>` : `<button class="btn btn-sm btn-light text-warning" onclick="event.stopPropagation(); archiveJob('${jobId}')"><i class="fas fa-archive"></i></button>`}
+                            ` : ''}
+                        </div>
+                        <div class="d-flex align-items-center mb-3">
+                            <img src="${job.imageUrl || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(job.hospitalName || 'Baho') + '&background=0062ff&color=fff'}" class="company-logo me-3" />
+                            <div>
+                                <div class="fw-bold text-dark h6 mb-0">
+                                    ${job.title}
+                                    ${isVerified ? '<span class="official-badge ms-1">OFFICIAL</span>' : ''}
+                                    ${isMine ? '<span class="yours-badge ms-1">YOURS</span>' : ''}
+                                    ${isArchived ? '<span class="archived-badge ms-1">ARCHIVED</span>' : ''}
+                                </div>
+                                <div class="small text-primary fw-bold">${job.hospitalName}</div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 flex-wrap mb-3">
+                            <span class="tag"><i class="fas fa-map-marker-alt text-danger me-1"></i>${job.location || 'Rwanda'}</span>
+                            <span class="tag"><i class="fas fa-clock text-primary me-1"></i>${job.type || 'Full-time'}</span>
+                            <span class="tag"><i class="fas fa-money-bill-wave text-success me-1"></i>${job.salary || 'Negotiable'}</span>
+                            ${job.deadline ? `<span class="tag"><i class="fas fa-calendar-alt text-danger me-1"></i>${job.deadline}</span>` : ''}
+                        </div>
+                        <p class="small text-muted mb-0" style="max-height: 60px; overflow:hidden;">${(job.description || '').substring(0, 120) || 'No description'}...</p>
+                    </div>`;
+            }).join('');
+        }
+
+        // ================================================================
+        // JOB ACTIONS (save, delete, archive, unarchive)
+        // ================================================================
+        window.toggleSave = (id) => {
+            let list = getReadLater();
+            if (list.includes(id)) list = list.filter(x => x !== id);
+            else list.push(id);
+            setReadLater(list);
+            renderJobs();
+        };
+
+        window.deleteJob = async (id) => {
+            const result = await Swal.fire({
+                title: 'Delete Job?',
+                text: "This action cannot be undone!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33'
+            });
+            if (result.isConfirmed) {
+                try {
+                    await deleteDoc(doc(db, "jobs", id));
+                    Swal.fire("Deleted!", "Job has been removed.", "success");
+                } catch (e) {
+                    Swal.fire("Error", e.message, "error");
+                }
+            }
+        };
+
+        window.archiveJob = async (id) => {
+            try {
+                await updateDoc(doc(db, "jobs", id), { archived: true });
+                Swal.fire("Archived", "Job moved to archive.", "success");
+            } catch (e) {
+                Swal.fire("Error", e.message, "error");
+            }
+        };
+
+        window.unarchiveJob = async (id) => {
+            try {
+                await updateDoc(doc(db, "jobs", id), { archived: false });
+                Swal.fire("Unarchived", "Job restored from archive.", "success");
+            } catch (e) {
+                Swal.fire("Error", e.message, "error");
+            }
+        };
+
+        // ================================================================
+        // TYPE FILTER
+        // ================================================================
+        window.setType = (type, el) => {
+            currentType = type;
+            document.querySelectorAll('.type-pill').forEach(p => p.classList.remove('active'));
+            el.classList.add('active');
+            renderJobs();
+        };
+
+        // ================================================================
+        // SEARCH
+        // ================================================================
+        document.getElementById('job-search').oninput = renderJobs;
+
+        // ================================================================
+        // AUTH & PROFILE LISTENER
+        // ================================================================
+        if (savedEmail) {
+            onSnapshot(doc(db, MEMBERS_COLLECTION, savedEmail), (snap) => {
+                memberProfile = snap.exists() ? snap.data() : null;
+                applyGate();
+            });
+        } else {
+            applyGate();
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            isFirebaseAdmin = !!(user && user.email === ADMIN_EMAIL);
+            if (getAccessState() === 'unlocked') {
+                renderActionButtons();
+                renderProfileSnippet();
+            }
+        });
+
+        // ================================================================
+        // BOOT: render initial
+        // ================================================================
+        setTimeout(() => {
+            if (getAccessState() === 'unlocked') {
+                renderActionButtons();
+                renderProfileSnippet();
+                updateTrackingUI();
+            }
+        }, 600);
+
+        console.log('🏥 Medical Jobs page loaded. Role:', savedEmail || 'guest');
+    </script>
+</body>
+</html>
