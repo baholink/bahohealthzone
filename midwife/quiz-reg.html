@@ -1,0 +1,760 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login / Register | Baho</title>
+
+    <!-- Bootstrap 5 CSS (reliable on all devices) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#0062ff">
+
+    <style>
+        :root {
+            --primary: #1d4ed8;
+            --purple: #7c3aed;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #eef2ff 0%, #f1f5f9 55%);
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            min-height: 100vh;
+        }
+
+        .text-purple { color: var(--purple) !important; }
+        .bg-purple-subtle { background: #f3e8ff !important; }
+
+        .card-container {
+            max-width: 720px;
+            margin: 2rem auto;
+            background: white;
+            border-radius: 2rem;
+            box-shadow: 0 25px 60px rgba(29,78,216,0.1), 0 2px 8px rgba(0,0,0,0.04);
+            padding: 2.25rem;
+            border: 1px solid #eef2ff;
+        }
+
+        /* ---- Brand header ---- */
+        .brand-logo {
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 10px 25px rgba(29,78,216,0.25);
+            border: 3px solid #ffffff;
+            outline: 3px solid #eff6ff;
+            animation: logoPop 0.55s cubic-bezier(.34,1.56,.64,1);
+        }
+        @keyframes logoPop {
+            from { opacity: 0; transform: scale(0.6) translateY(-14px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .brand-title {
+            letter-spacing: -0.02em;
+        }
+
+        /* ---- Mode toggle pill ---- */
+        .mode-btn {
+            transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .mode-btn.active {
+            background: var(--primary) !important;
+            color: white !important;
+            box-shadow: 0 6px 14px rgba(29,78,216,0.28);
+        }
+
+        /* ---- View panels (fade/slide in whenever un-hidden) ---- */
+        #loginView:not(.d-none), #registerView:not(.d-none) {
+            animation: viewFadeIn 0.35s ease;
+        }
+        @keyframes viewFadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ---- Access code field with show/hide ---- */
+        .access-code-group { position: relative; }
+        .access-code-group .form-control {
+            border-top-right-radius: 0 !important;
+            border-bottom-right-radius: 0 !important;
+            border-right: none;
+        }
+        .access-code-group .btn-toggle-eye {
+            border: 1px solid #ced4da;
+            border-left: none;
+            background: white;
+            border-top-right-radius: 1rem;
+            border-bottom-right-radius: 1rem;
+            color: #64748b;
+            padding: 0 1rem;
+        }
+        .access-code-group .btn-toggle-eye:hover { background: #f8fafc; color: var(--primary); }
+        .access-code-group .form-control:focus { box-shadow: none; border-color: #93c5fd; }
+        .access-code-group:focus-within .btn-toggle-eye { border-color: #93c5fd; }
+
+        .form-control, .form-select { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+
+        /* ---- Section cards ---- */
+        .section-card {
+            cursor: pointer;
+            transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            border: 2px solid #e2e8f0;
+            border-radius: 1.1rem;
+            padding: 1.25rem;
+            text-align: center;
+            position: relative;
+        }
+        .section-card:hover {
+            border-color: #93c5fd;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(29,78,216,0.08);
+        }
+        .section-card.active {
+            border-color: #1d4ed8;
+            background: #eff6ff;
+            box-shadow: 0 8px 20px rgba(29,78,216,0.16);
+            animation: cardPop 0.3s ease;
+        }
+        @keyframes cardPop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .section-card .icon-wrap {
+            width: 46px; height: 46px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 10px; font-size: 1.15rem;
+        }
+        .section-card .check-badge {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            width: 1.5rem;
+            height: 1.5rem;
+            background: #1d4ed8;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            opacity: 0;
+            transform: scale(0.4);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .section-card.active .check-badge {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* ---- Role badge ---- */
+        #roleBadgeWrap:not(.d-none) {
+            animation: badgeIn 0.3s ease;
+        }
+        @keyframes badgeIn {
+            from { opacity: 0; transform: scale(0.85) translateY(-6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* ---- Tag chips ---- */
+        .tag-chip {
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+            border-radius: 50px;
+            padding: 0.4rem 0.8rem;
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #475569;
+            transition: all 0.2s ease;
+        }
+        .tag-chip:hover { border-color: #93c5fd; }
+        .tag-chip.selected {
+            background: #1d4ed8;
+            color: white;
+            border-color: #1d4ed8;
+            transform: scale(1.04);
+        }
+
+        /* ---- Buttons ---- */
+        .btn-primary {
+            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px rgba(29,78,216,0.28);
+            filter: brightness(1.03);
+        }
+        .btn-primary:active:not(:disabled) { transform: translateY(0); }
+
+        .loading-spinner {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            width: 1.2rem;
+            height: 1.2rem;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ---- Expandable field blocks (smooth slide instead of instant hide) ---- */
+        .field-block {
+            overflow: hidden;
+            max-height: 1200px;
+            opacity: 1;
+            transition: max-height 0.4s ease, opacity 0.3s ease 0.05s, margin 0.4s ease;
+        }
+        .field-block.collapsed {
+            max-height: 0;
+            opacity: 0;
+            margin-bottom: 0 !important;
+            pointer-events: none;
+            transition: max-height 0.35s ease, opacity 0.2s ease, margin 0.35s ease;
+        }
+
+        .profile-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.875rem;
+        }
+        .profile-label { color: #94a3b8; font-weight: 700; }
+        .profile-value { color: #1e293b; font-weight: 700; text-align: right; }
+
+        @media (max-width: 576px) {
+            .card-container { padding: 1.5rem; border-radius: 1.5rem; }
+            .brand-logo { width: 68px; height: 68px; }
+        }
+    </style>
+</head>
+<body class="p-3">
+
+    <div class="card-container">
+        <div class="text-center mb-4">
+            <img src="icons/icon-192.png" alt="Baho" class="brand-logo mb-3">
+            <h1 class="fw-black text-primary brand-title">Baho <span class="text-warning fst-italic">Account</span></h1>
+            <p class="text-muted">One account — Health Hub, Driving School, or both</p>
+        </div>
+
+        <!-- Mode Toggle -->
+        <div class="d-flex bg-light rounded-pill p-1 mx-auto mb-4" style="max-width: 360px;">
+            <button id="modeLoginBtn" class="btn mode-btn active flex-fill rounded-pill fw-bold" onclick="setMode('login')">Login</button>
+            <button id="modeRegisterBtn" class="btn mode-btn flex-fill rounded-pill fw-bold text-secondary" onclick="setMode('register')">Register</button>
+        </div>
+
+        <!-- Login View -->
+        <div id="loginView" class="mx-auto" style="max-width: 400px;">
+            <div class="alert alert-primary py-2 small fw-bold">
+                <i class="fas fa-info-circle me-1"></i> Use the Access Code Admin sent you on WhatsApp/Email
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold text-uppercase small text-secondary">Email</label>
+                <input id="loginEmail" type="email" placeholder="email@gmail.com" class="form-control form-control-lg rounded-4">
+            </div>
+            <div class="mb-2">
+                <label class="form-label fw-bold text-uppercase small text-secondary">Access Code</label>
+                <div class="input-group input-group-lg access-code-group">
+                    <input id="loginCode" type="password" placeholder="Enter your access code" autocomplete="off" class="form-control rounded-start-4">
+                    <button type="button" class="btn btn-toggle-eye" onclick="toggleCodeVisibility()" tabindex="-1" aria-label="Show or hide access code">
+                        <i id="codeEyeIcon" class="fas fa-eye"></i>
+                    </button>
+                </div>
+                <div class="form-text">Uppercase and lowercase letters matter — type it exactly as received.</div>
+            </div>
+            <button onclick="handleLogin()" id="loginBtn" class="btn btn-primary btn-lg w-100 rounded-4 fw-bold shadow d-flex align-items-center justify-content-center mt-3">
+                <span id="loginBtnText">LOGIN</span>
+                <div id="loginLoader" class="loading-spinner ms-2 d-none"></div>
+            </button>
+            <p class="text-center mt-4 text-muted">
+                Don't have an account? <span class="text-primary fw-bold" style="cursor:pointer" onclick="setMode('register')">Register here</span>
+            </p>
+        </div>
+
+        <!-- Register View -->
+        <div id="registerView" class="d-none">
+            <div class="alert alert-primary py-2 small fw-bold text-center">
+                <i class="fas fa-info-circle me-1"></i> No password needed — after Admin approval, you'll get an Access Code via WhatsApp/Email
+            </div>
+
+            <!-- Section Selection -->
+            <h5 class="fw-bold text-primary mb-3"><i class="fas fa-layer-group me-2"></i>Which section do you want?</h5>
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="section-card" data-section="health">
+                        <div class="check-badge"><i class="fas fa-check"></i></div>
+                        <div class="icon-wrap bg-danger-subtle text-danger"><i class="fas fa-heart-pulse"></i></div>
+                        <h6 class="fw-bold mb-1">Health Hub</h6>
+                        <p class="small text-muted mb-0">Health education, research, and lessons</p>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="section-card" data-section="driving">
+                        <div class="check-badge"><i class="fas fa-check"></i></div>
+                        <div class="icon-wrap bg-primary-subtle text-primary"><i class="fas fa-car"></i></div>
+                        <h6 class="fw-bold mb-1">Driving School</h6>
+                        <p class="small text-muted mb-0">Traffic rules — learn and pass your license</p>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="section-card" data-section="both">
+                        <div class="check-badge"><i class="fas fa-check"></i></div>
+                        <div class="icon-wrap bg-purple-subtle text-purple"><i class="fas fa-diagram-project"></i></div>
+                        <h6 class="fw-bold mb-1">Both</h6>
+                        <p class="small text-muted mb-0">Health Hub + Driving School</p>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="section-card" data-section="normal">
+                        <div class="check-badge"><i class="fas fa-check"></i></div>
+                        <div class="icon-wrap bg-secondary-subtle text-secondary"><i class="fas fa-user"></i></div>
+                        <h6 class="fw-bold mb-1">Regular User</h6>
+                        <p class="small text-muted mb-0">Feed, Chat, and general Baho services</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Role Badge -->
+            <div id="roleBadgeWrap" class="d-none text-center mb-4">
+                <span id="roleBadge" class="badge rounded-pill px-3 py-2"></span>
+            </div>
+
+            <!-- Base Info -->
+            <h5 class="fw-bold text-primary mb-3"><i class="fas fa-user-circle me-2"></i>Your Information</h5>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold text-uppercase small text-secondary">Full Name</label>
+                    <input id="regName" type="text" placeholder="Keza Alice" class="form-control rounded-4">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold text-uppercase small text-secondary">Email</label>
+                    <input id="regEmail" type="email" placeholder="email@gmail.com" class="form-control rounded-4">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold text-uppercase small text-secondary">Phone (WhatsApp)</label>
+                    <input id="regPhone" type="tel" placeholder="07XXXXXXXX" class="form-control rounded-4">
+                </div>
+            </div>
+
+            <!-- Health Fields -->
+            <div id="healthFields" class="field-block collapsed mb-4">
+                <h5 class="fw-bold text-primary mb-2"><i class="fas fa-heart-pulse me-2"></i>What interests you on Health Hub?</h5>
+                <p class="small text-muted">Choose one or more (optional)</p>
+                <div id="healthTags" class="d-flex flex-wrap gap-2">
+                    <span class="tag-chip" data-tag="General Health">General Health</span>
+                    <span class="tag-chip" data-tag="Nutrition Tips">Nutrition Tips</span>
+                    <span class="tag-chip" data-tag="Mental Wellness">Mental Wellness</span>
+                    <span class="tag-chip" data-tag="Medical Research">Medical Research</span>
+                </div>
+            </div>
+
+            <!-- Driving Fields -->
+            <div id="drivingFields" class="field-block collapsed mb-4">
+                <h5 class="fw-bold text-primary mb-2"><i class="fas fa-car me-2"></i>Amakuru ya Driving School</h5>
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-secondary">Uruhare (Role)</label>
+                    <select id="userRole" onchange="updateRoleBadge()" class="form-select rounded-4">
+                        <option value="student">Nshaka kwiga (Student)</option>
+                        <option value="instructor">Ndi Umwigisha (Instructor)</option>
+                    </select>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-secondary">Intara</label>
+                        <select id="province" onchange="updateDistricts()" class="form-select rounded-4">
+                            <option value="">Hitamo Intara</option>
+                            <option value="Kigali">Umujyi wa Kigali</option>
+                            <option value="Iburasirazuba">Iburasirazuba</option>
+                            <option value="Uburengerazuba">Uburengerazuba</option>
+                            <option value="Amajyaruguru">Amajyaruguru</option>
+                            <option value="Amajyepfo">Amajyepfo</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-secondary">Akarere</label>
+                        <select id="district" onchange="updateSectors()" class="form-select rounded-4">
+                            <option value="">Banza uhitemo Intara</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold small text-secondary">Umurenge</label>
+                        <select id="sector" class="form-select rounded-4">
+                            <option value="">Banza uhitemo Akarere</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label fw-bold small text-secondary">Category wifuza</label>
+                    <select id="licenseCategory" class="form-select rounded-4">
+                        <option value="A">Category A (Amagare/Moto)</option>
+                        <option value="B">Category B (Imodoka nto)</option>
+                        <option value="C">Category C (Izipakira)</option>
+                        <option value="D">Category D (Izitwara abantu)</option>
+                        <option value="E">Category E (Remorque)</option>
+                        <option value="F">Category F (Ibinyabiziga bidasanzwe)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="handleSignup()" id="signupBtn" class="btn btn-primary btn-lg w-100 rounded-4 fw-bold shadow d-flex align-items-center justify-content-center">
+                <span id="btnText">CREATE ACCOUNT</span>
+                <div id="loader" class="loading-spinner ms-2 d-none"></div>
+            </button>
+            <p class="text-center mt-4 text-muted">
+                Already have an account? <span class="text-primary fw-bold" style="cursor:pointer" onclick="setMode('login')">Login here</span>
+            </p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ================= ACCESS CODE SHOW/HIDE =================
+        window.toggleCodeVisibility = function () {
+            const input = document.getElementById('loginCode');
+            const icon = document.getElementById('codeEyeIcon');
+            const willShow = input.type === 'password';
+            input.type = willShow ? 'text' : 'password';
+            icon.classList.toggle('fa-eye', !willShow);
+            icon.classList.toggle('fa-eye-slash', willShow);
+        };
+    </script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            databaseURL: "https://bahohealthzone-6b910-default-rtdb.firebaseio.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:2a51a0379b882f71ffbe23",
+            measurementId: "G-95WW26FVDK"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const MEMBERS_COLLECTION = "quiz-profile";
+        const ADMIN_WHATSAPP = "250780382909";
+
+        let activeSection = null;
+        const selectedHealthTags = new Set();
+
+        window.setMode = function (mode) {
+            const isLogin = mode === 'login';
+            document.getElementById('loginView').classList.toggle('d-none', !isLogin);
+            document.getElementById('registerView').classList.toggle('d-none', isLogin);
+            document.getElementById('modeLoginBtn').classList.toggle('active', isLogin);
+            document.getElementById('modeRegisterBtn').classList.toggle('active', !isLogin);
+            document.getElementById('modeLoginBtn').classList.toggle('text-secondary', !isLogin);
+            document.getElementById('modeRegisterBtn').classList.toggle('text-secondary', isLogin);
+        };
+
+        document.querySelectorAll('.section-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.section-card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                activeSection = card.dataset.section;
+                applySectionVisibility();
+                updateRoleBadge();
+            });
+        });
+
+        function applySectionVisibility() {
+            const showHealth = activeSection === 'health' || activeSection === 'both';
+            const showDriving = activeSection === 'driving' || activeSection === 'both';
+            document.getElementById('healthFields').classList.toggle('collapsed', !showHealth);
+            document.getElementById('drivingFields').classList.toggle('collapsed', !showDriving);
+        }
+
+        const SECTION_LABELS = { health: 'Health Hub', driving: "Student — Driving School", both: 'Health Hub + Driving School', normal: 'Regular User' };
+        const SECTION_COLORS = { health: 'bg-danger-subtle text-danger', driving: 'bg-primary-subtle text-primary', both: 'bg-purple-subtle text-purple', normal: 'bg-secondary-subtle text-secondary' };
+        window.updateRoleBadge = function () {
+            const wrap = document.getElementById('roleBadgeWrap');
+            const badge = document.getElementById('roleBadge');
+            if (!activeSection) { wrap.classList.add('d-none'); return; }
+            let label = SECTION_LABELS[activeSection];
+            if ((activeSection === 'driving' || activeSection === 'both')) {
+                const roleSel = document.getElementById('userRole');
+                if (roleSel && roleSel.value === 'instructor') label = label.replace('Student', 'Instructor');
+            }
+            badge.className = `badge rounded-pill px-3 py-2 ${SECTION_COLORS[activeSection]}`;
+            badge.innerHTML = `<i class="fas fa-id-badge"></i> Your role: ${label}`;
+            wrap.classList.remove('d-none');
+        };
+
+        document.getElementById('healthTags').addEventListener('click', (e) => {
+            const chip = e.target.closest('.tag-chip');
+            if (!chip) return;
+            const tag = chip.dataset.tag;
+            if (selectedHealthTags.has(tag)) { selectedHealthTags.delete(tag); chip.classList.remove('selected'); }
+            else { selectedHealthTags.add(tag); chip.classList.add('selected'); }
+        });
+
+        const locationData = {
+            "Kigali": {
+                "Nyarugenge": ["Nyarugenge", "Muhima", "Nyamirambo", "Mageragere", "Kanyinya", "Kigali", "Kimisagara", "Nyakabanda", "Rwezamenyo"],
+                "Gasabo": ["Kacyiru", "Kimironko", "Remera", "Gisozi", "Jabana", "Bumbogo", "Gatsata", "Jali", "Kinyinya", "Ndera", "Nduba", "Rusororo", "Rutunga"],
+                "Kicukiro": ["Kanombe", "Kicukiro", "Gahanga", "Gatenga", "Nyarugunga", "Gikondo", "Kagarama", "Masaka", "Niboye"]
+            },
+            "Iburasirazuba": {
+                "Bugesera": ["Nyamata", "Mayange", "Rilima", "Gashora", "Juru", "Kamabuye", "Mareba", "Musenyi", "Mwogo", "Ngeruka", "Ntarama", "Shyara", "Nyarugenge"],
+                "Gatsibo": ["Kabarore", "Kiramuruzi", "Ngarama", "Gasange", "Gatsibo", "Gitoki", "Kageyo", "Mimuri", "Nyagihanga", "Remera", "Rugarama", "Rwimbogo"],
+                "Kayonza": ["Mukarange", "Gahini", "Kabare", "Kabarondo", "Gahanga", "Murama", "Murundi", "Mwiri", "Ndego", "Nyamirama", "Rukara", "Ruramira"],
+                "Kirehe": ["Kirehe", "Gatore", "Gahara", "Gatamala", "Kigarama", "Kigina", "Mahama", "Mpanga", "Musaza", "Mushikiri", "Nasho", "Nyamugari", "Nyarubuye"],
+                "Ngoma": ["Kibungo", "Remera", "Zaza", "Gashanda", "Jarama", "Karembo", "Kazo", "Mugesera", "Murama", "Mutenderi", "Rukira", "Rukumberi", "Sake"],
+                "Nyagatare": ["Nyagatare", "Karangazi", "Mimuri", "Katabagemu", "Kiyombe", "Karama", "Matimba", "Mukama", "Musheri", "Rwempasha", "Rukomo", "Tabagwe"],
+                "Rwamagana": ["Kigabiro", "Muhazi", "Musha", "Fumbwe", "Gahengeri", "Gishari", "Karenge", "Munyaga", "Munyiginya", "Mwulire", "Nyakariro", "Nzige", "Rubona"]
+            },
+            "Uburengerazuba": {
+                "Karongi": ["Rubengera", "Bwishyura", "Gishyita", "Gishari", "Gisovu", "Mubuga", "Murambi", "Murundi", "Mutuntu", "Rugabano", "Ruganda", "Rwankuba", "Twumba"],
+                "Ngororero": ["Ngororero", "Hindiro", "Mataba", "Bwira", "Gatumba", "Kabaya", "Kageyo", "Muhanda", "Muhororo", "Ndaro", "Nyange", "Sovu"],
+                "Nyabihu": ["Mukamira", "Bigogwe", "Jenda", "Jomba", "Kabatwa", "Kintobo", "Karago", "Muringa", "Rambura", "Rugera", "Rurembo", "Shyira"],
+                "Nyamasheke": ["Kanjongo", "Kagano", "Mahembe", "Bushekeri", "Bushenge", "Cyato", "Gihombo", "Kirimbi", "Macuba", "Nyabitekeri", "Rangiro", "Ruharambuga", "Shangi"],
+                "Rubavu": ["Gisenyi", "Rubavu", "Kanzenze", "Cyanzarwe", "Bugeshi", "Busasamana", "Kanama", "Nyakiriba", "Nyamyumba", "Nyakiliba", "Mudende", "Rugerero"],
+                "Rusizi": ["Kamembe", "Gihundwe", "Giheke", "Butare", "Bugarama", "Bweyeye", "Gikundamvura", "Muruuru", "Nkanka", "Nkombo", "Nkungu", "Nyakabuye", "Nyakarenzo", "Nzahaha", "Rwimbogo"],
+                "Rutsiro": ["Gihango", "Kivumu", "Mushubati", "Boneza", "Kigeyo", "Musasa", "Mushonyi", "Mukura", "Nyabirasi", "Ruhango", "Rusebeya"]
+            },
+            "Amajyaruguru": {
+                "Burera": ["Cyeru", "Gahunga", "Rugarama", "Bungwe", "Gatebe", "Gatumba", "Kinyababa", "Kivuye", "Nemba", "Rwerere", "Rusarabuye", "Rugendabari"],
+                "Gakenke": ["Gakenke", "Nemba", "Rushashi", "Busengo", "Coko", "Cyabingo", "Gashaki", "Janja", "Kamubuga", "Karambo", "Kivuruga", "Mataba", "Minazi", "Mugunga", "Muhondo", "Muyongwe", "Muzo", "Ruli"],
+                "Gicumbi": ["Byumba", "Kaniga", "Manyagiro", "Bukure", "Bwisige", "Cyumba", "Giti", "Kageyo", "Kavumu", "Kibirizi", "Kageyo", "Mukarange", "Muko", "Mutete", "Nyamiyaga", "Nyankenke", "Rubaya", "Rukomo", "Rushaki", "Rutare", "Ruvune", "Shangasha"],
+                "Musanze": ["Muhoza", "Kinigi", "Shingiro", "Busogo", "Cuve", "Gacaca", "Gashaki", "Gataraga", "Kimonyi", "Muko", "Nkotsi", "Nyange", "Remera", "Rwaza"],
+                "Rulindo": ["Bushoki", "Kinihira", "Shyorongi", "Base", "Burega", "Cyinzuzi", "Cyungo", "Itaba", "Kbuye", "Masau", "Murambi", "Ngoma", "Ntarabana", "Rukozo", "Rusiga", "Tumba"]
+            },
+            "Amajyepfo": {
+                "Gisagara": ["Ndora", "Musha", "Kansi", "Gikonko", "Gishubi", "Kigembe", "Mamba", "Muganza", "Mugombwa", "Mukindo", "Nyanza", "Save"],
+                "Huye": ["Ngoma", "Mbazi", "Mukura", "Tumba", "Gishamvu", "Huye", "Karama", "Kigoma", "Kinazi", "Maraba", "Rusatira", "Rwaniro", "Simbi"],
+                "Kamonyi": ["Gacurabwenge", "Runda", "Rukoma", "Kayenzi", "Kayumbu", "Mugina", "Musambira", "Ngamba", "Nyamiyaga", "Nyarubaka"],
+                "Muhanga": ["Nyamabuye", "Shyogwe", "Muhanga", "Cyeza", "Kibangu", "Kiyumba", "Mushishiro", "Nyabinoni", "Nyarusange", "Rongi", "Rugendabari", "Kabacuzi"],
+                "Nyamagabe": ["Gasaka", "Cyanika", "Kitabi", "Buruhukiro", "Gatare", "Kaduha", "Kamegeli", "Kibirizi", "Kibumbwe", "Mbazi", "Mugano", "Musange", "Musebeya", "Mushubi", "Nkomane", "Tare", "Uwinkingi"],
+                "Nyanza": ["Busasamana", "Mukingo", "Muyira", "Busoro", "Cyabakamyi", "Kibirizi", "Kigoma", "Ntare", "Nyagisozi", "Rwabicuma"],
+                "Nyaruguru": ["Kibeho", "Munini", "Ngoma", "Cyahinda", "Busanze", "Mata", "Muganza", "Nyabimata", "Ngera", "Ruheru", "Ruramba", "Rusenge"],
+                "Ruhango": ["Ruhango", "Kinihira", "Bweramana", "Byimana", "Kabagali", "Kinazi", "Mbuye", "Mwendo", "Ntongwe"]
+            }
+        };
+
+        window.updateDistricts = () => {
+            const province = document.getElementById('province').value;
+            const districtSelect = document.getElementById('district');
+            const sectorSelect = document.getElementById('sector');
+            districtSelect.innerHTML = '<option value="">Hitamo Akarere</option>';
+            sectorSelect.innerHTML = '<option value="">Banza uhitemo Akarere</option>';
+            if (province && locationData[province]) {
+                Object.keys(locationData[province]).forEach(dist => {
+                    const opt = document.createElement('option');
+                    opt.value = dist; opt.innerHTML = dist;
+                    districtSelect.appendChild(opt);
+                });
+            }
+        };
+
+        window.updateSectors = () => {
+            const province = document.getElementById('province').value;
+            const district = document.getElementById('district').value;
+            const sectorSelect = document.getElementById('sector');
+            sectorSelect.innerHTML = '<option value="">Hitamo Umurenge</option>';
+            if (province && district && locationData[province][district]) {
+                locationData[province][district].forEach(sect => {
+                    const opt = document.createElement('option');
+                    opt.value = sect; opt.innerHTML = sect;
+                    sectorSelect.appendChild(opt);
+                });
+            }
+        };
+
+        function isValidEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+        function esc(str) { const d = document.createElement('div'); d.textContent = str == null ? '' : String(str); return d.innerHTML; }
+
+        function interestsFor(section) {
+            if (section === 'both') return ['health', 'driving'];
+            if (section === 'health') return ['health'];
+            if (section === 'driving') return ['driving'];
+            return [];
+        }
+
+        function redirectTargetFor(interests) {
+            if (interests && interests.length === 1 && interests[0] === 'driving') return 'baho_driving_index.html';
+            return 'index.html';
+        }
+
+        function sectionLabelFromInterests(interests) {
+            const has = (k) => (interests || []).includes(k);
+            if (has('health') && has('driving')) return 'Health Hub + Driving School';
+            if (has('health')) return 'Health Hub';
+            if (has('driving')) return 'Driving School';
+            return 'Regular User';
+        }
+
+        function buildProfileSummaryHtml(data) {
+            const rows = [];
+            rows.push(['Name', data.name || '—']);
+            rows.push(['Email', data.email || '—']);
+            if (data.phone) rows.push(['Phone', data.phone]);
+            rows.push(['Section', sectionLabelFromInterests(data.interests)]);
+            if ((data.interests || []).includes('driving')) {
+                rows.push(['Role', data.role === 'instructor' ? 'Instructor' : 'Student']);
+                if (data.category) rows.push(['Category', data.category]);
+                if (data.location && typeof data.location === 'object') {
+                    const loc = [data.location.sector, data.location.district, data.location.province].filter(Boolean).join(', ');
+                    if (loc) rows.push(['Location', loc]);
+                }
+            }
+            if ((data.healthInterests || []).length) rows.push(['Health Interests', data.healthInterests.join(', ')]);
+            rows.push(['Status', data.status === 'approved' ? '✅ Approved' : '⏳ Pending approval']);
+
+            return `<div class="text-start">${rows.map(([label, value]) =>
+                `<div class="profile-row"><span class="profile-label">${esc(label)}</span><span class="profile-value">${esc(value)}</span></div>`
+            ).join('')}</div>`;
+        }
+
+        window.handleLogin = async function () {
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const code = document.getElementById('loginCode').value.trim();
+            const btn = document.getElementById('loginBtn'), btnText = document.getElementById('loginBtnText'), loader = document.getElementById('loginLoader');
+
+            if (!email || !isValidEmail(email)) return Swal.fire('Invalid Email', 'Please enter a valid email address.', 'warning');
+            if (!code) return Swal.fire('Required', 'Please enter your Access Code.', 'warning');
+
+            btn.disabled = true; btnText.textContent = 'Checking...'; loader.classList.remove('d-none');
+            try {
+                const snap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
+                if (!snap.exists()) {
+                    const r = await Swal.fire({ title: 'No Account Found', text: "We couldn't find an account with that email. Would you like to register?", icon: 'info', showCancelButton: true, confirmButtonText: 'Register' });
+                    if (r.isConfirmed) setMode('register');
+                    return;
+                }
+                const data = snap.data();
+                if (data.status === 'approved' && data.accessCode === code) {
+                    localStorage.setItem('userEmail', email);
+                    await Swal.fire({
+                        title: `Welcome back, ${data.name || ''}! 👋`,
+                        html: buildProfileSummaryHtml({ email, ...data }),
+                        icon: 'success', confirmButtonText: 'Continue', confirmButtonColor: '#1d4ed8'
+                    });
+                    window.location.href = redirectTargetFor(data.interests);
+                } else if (data.status !== 'approved') {
+                    Swal.fire('Still Pending', 'Your account has not been approved yet. Please wait for Admin, or message them on WhatsApp.', 'info');
+                } else {
+                    Swal.fire('Error', 'Invalid Access Code. Check WhatsApp for updates.', 'error');
+                }
+            } finally {
+                btn.disabled = false; btnText.textContent = 'LOGIN'; loader.classList.add('d-none');
+            }
+        };
+
+        window.handleSignup = async () => {
+            const btn = document.getElementById('signupBtn');
+            const btnText = document.getElementById('btnText');
+            const loader = document.getElementById('loader');
+
+            if (!activeSection) return Swal.fire('Error', 'Please choose a section before continuing.', 'warning');
+
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim().toLowerCase();
+            const phone = document.getElementById('regPhone').value.trim();
+            if (!name || !email || !phone) return Swal.fire('Error', 'Please fill in your Name, Email, and Phone.', 'warning');
+            if (!isValidEmail(email)) return Swal.fire('Error', 'Please enter a valid email address.', 'warning');
+
+            const wantsDriving = activeSection === 'driving' || activeSection === 'both';
+            let role, prov, dist, sect, cat;
+            if (wantsDriving) {
+                role = document.getElementById('userRole').value;
+                prov = document.getElementById('province').value;
+                dist = document.getElementById('district').value;
+                sect = document.getElementById('sector').value;
+                cat = document.getElementById('licenseCategory').value;
+                if (!prov || !dist || !sect) return Swal.fire('Error', 'Please fill in Intara, Akarere, and Umurenge for Driving School.', 'warning');
+            }
+
+            btn.disabled = true;
+            if (btnText) btnText.innerText = "Please wait...";
+            if (loader) loader.classList.remove('d-none');
+
+            const interests = interestsFor(activeSection);
+
+            try {
+                const profileRef = doc(db, MEMBERS_COLLECTION, email);
+                const existing = await getDoc(profileRef);
+
+                if (existing.exists()) {
+                    const data = existing.data();
+                    const already = new Set(data.interests || []);
+                    const newOnes = interests.filter(i => !already.has(i));
+
+                    const updatePayload = { name, phone };
+                    if (interests.length) updatePayload.interests = arrayUnion(...interests);
+                    if (wantsDriving) { updatePayload.role = role || 'student'; updatePayload.category = cat || 'B'; updatePayload.location = { province: prov, district: dist, sector: sect }; }
+                    if (selectedHealthTags.size) updatePayload.healthInterests = arrayUnion(...Array.from(selectedHealthTags));
+
+                    await updateDoc(profileRef, updatePayload);
+
+                    const mergedInterests = Array.from(new Set([...(data.interests || []), ...interests]));
+                    const summaryData = { ...data, ...updatePayload, email, interests: mergedInterests, healthInterests: Array.from(new Set([...(data.healthInterests || []), ...Array.from(selectedHealthTags)])) };
+
+                    if (data.status === 'approved') {
+                        localStorage.setItem('userEmail', email);
+                        await Swal.fire({
+                            title: newOnes.length ? 'Updated! ✅' : 'You already have an account!',
+                            html: buildProfileSummaryHtml(summaryData),
+                            icon: 'success', confirmButtonText: 'Continue', confirmButtonColor: '#1d4ed8'
+                        });
+                        window.location.href = redirectTargetFor(mergedInterests);
+                    } else {
+                        await Swal.fire({ title: 'Already Registered!', html: buildProfileSummaryHtml(summaryData) + `<p class="text-xs text-muted mt-3">We're still reviewing your details — you'll get an Access Code soon.</p>`, icon: 'info', confirmButtonText: 'Ok' });
+                        window.location.href = redirectTargetFor(mergedInterests);
+                    }
+                    return;
+                }
+
+                const payload = { name, email, phone, interests, status: 'pending', createdAt: serverTimestamp() };
+                if (wantsDriving) { payload.role = role || 'student'; payload.category = cat || 'B'; payload.location = { province: prov, district: dist, sector: sect }; }
+                if (selectedHealthTags.size) payload.healthInterests = Array.from(selectedHealthTags);
+
+                await setDoc(profileRef, payload);
+                localStorage.setItem('userEmail', email);
+
+                const sectionLabel = sectionLabelFromInterests(interests);
+                const waMsg = encodeURIComponent(`Hello Admin, I just registered on Baho (${sectionLabel}).\nName: ${name}\nEmail: ${email}\nPhone: ${phone}\nI'd like to request my Access Code.`);
+
+                await Swal.fire({
+                    title: 'Account Created! 🎉',
+                    html: buildProfileSummaryHtml(payload) + `
+                        <p class="text-xs text-muted mt-3">Your details are awaiting Admin approval. Tap below to notify Admin on WhatsApp right away.</p>`,
+                    icon: 'success',
+                    showCancelButton: true,
+                    confirmButtonText: '<i class="fab fa-whatsapp"></i> Message Admin',
+                    confirmButtonColor: '#22c55e',
+                    cancelButtonText: "Okay, I'll wait",
+                    allowOutsideClick: false
+                }).then((result) => {
+                    if (result.isConfirmed) window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${waMsg}`, '_blank');
+                    window.location.href = wantsDriving ? 'baho_driving_index.html' : 'index.html';
+                });
+
+            } catch (error) {
+                console.error("Signup Error:", error);
+                Swal.fire('Something Went Wrong', "Couldn't register right now: " + error.message, 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.innerText = "CREATE ACCOUNT";
+                if (loader) loader.classList.add('d-none');
+            }
+        };
+    </script>
+</body>
+</html>
