@@ -329,6 +329,438 @@
 
         // Additional functions (approve, block, delete, manage, partners, etc.) — paste from previous code.
         // To save space, they are not repeated here but are required for full functionality.
+        function formatLocation(loc) {
+    if (!loc || typeof loc !== 'object') return '—';
+    return [loc.sector, loc.district, loc.province].filter(Boolean).join(', ') || '—';
+}
+
+// ---------- APPROVE MEMBER ----------
+window.approveMember = async (email) => {
+    const m = allMembers.find(x => x.email === email) || {};
+    const { value: code } = await Swal.fire({
+        title: 'Approve Member',
+        text: 'Confirm or edit the access code before sending it.',
+        input: 'text',
+        inputValue: m.accessCode || genCode(),
+        inputLabel: 'Access Code (editable — type your own if you prefer)',
+        showCancelButton: true,
+        confirmButtonText: 'Approve',
+        inputValidator: (v) => !v.trim() && 'Code cannot be empty'
+    });
+    if (!code) return;
+    const expiresAt = new Date(Date.now() + ACCESS_DURATION_DAYS * 86400000).toISOString();
+    await updateDoc(doc(db, "quiz-profile", email), {
+        status: "approved",
+        accessCode: code.trim(),
+        approvedAt: new Date().toISOString(),
+        expiresAt
+    });
+    const r = await Swal.fire({
+        title: 'Approved!',
+        html: `Code: <span class="code-badge">${esc(code.trim())}</span>`,
+        icon: 'success',
+        showDenyButton: true,
+        showCancelButton: true,
+        confirmButtonText: 'WhatsApp',
+        denyButtonText: 'Email',
+        cancelButtonText: 'Close'
+    });
+    if (r.isConfirmed) window.open(waLink(email, code.trim()), '_blank');
+    else if (r.isDenied) window.open(emailLink(email, code.trim()), '_blank');
+};
+
+// ---------- REGENERATE ACCESS CODE ----------
+window.regenerateCode = async (email) => {
+    const m = allMembers.find(x => x.email === email) || {};
+    const { value: code } = await Swal.fire({
+        title: 'Set Access Code',
+        text: 'A fresh code is suggested — edit it to set your own instead.',
+        input: 'text',
+        inputValue: genCode(),
+        inputLabel: 'Access Code (editable)',
+        showCancelButton: true,
+        confirmButtonText: 'Save',
+        inputValidator: (v) => !v.trim() && 'Code cannot be empty'
+    });
+    if (!code) return;
+    const expiresAt = new Date(Date.now() + ACCESS_DURATION_DAYS * 86400000).toISOString();
+    await updateDoc(doc(db, "quiz-profile", email), { accessCode: code.trim(), expiresAt });
+    const r = await Swal.fire({
+        title: 'Code Updated',
+        html: `<span class="code-badge">${esc(code.trim())}</span>`,
+        icon: 'success',
+        showDenyButton: true,
+        showCancelButton: true,
+        confirmButtonText: 'WhatsApp',
+        denyButtonText: 'Email',
+        cancelButtonText: 'Close'
+    });
+    if (r.isConfirmed) window.open(waLink(email, code.trim()), '_blank');
+    else if (r.isDenied) window.open(emailLink(email, code.trim()), '_blank');
+};
+
+// ---------- BLOCK MEMBER ----------
+window.blockMember = async (email) => {
+    const c = await Swal.fire({
+        title: 'Block this user?',
+        text: 'Their access will be revoked immediately.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Block'
+    });
+    if (c.isConfirmed) {
+        await updateDoc(doc(db, "quiz-profile", email), { status: "blocked", accessCode: "" });
+    }
+};
+
+// ---------- DELETE MEMBER ----------
+window.deleteMember = async (email) => {
+    const c = await Swal.fire({
+        title: 'Delete this user?',
+        text: 'Cannot be undone.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545'
+    });
+    if (c.isConfirmed) await deleteDoc(doc(db, "quiz-profile", email));
+};
+
+// ---------- TOGGLE FLAG (Req./Donation) ----------
+window.toggleFlag = async (email, field, value) => {
+    await updateDoc(doc(db, "quiz-profile", email), { [field]: value });
+};
+
+// ---------- SHARE WA / EMAIL ----------
+window.shareWA = (email, code) => window.open(waLink(email, code), '_blank');
+window.shareEmailBtn = (email, code) => window.open(emailLink(email, code), '_blank');
+
+// ---------- MANAGE MEMBER (FULL CONTROL) ----------
+window.manageMember = async (email) => {
+    const m = allMembers.find(x => x.email === email);
+    if (!m) return;
+    const loc = m.location && typeof m.location === 'object' ? m.location : {};
+
+    const { value } = await Swal.fire({
+        title: `Manage — ${m.name || m.email}`,
+        width: 560,
+        html: `
+          <div class="text-start">
+            <div class="mm-section-title">Identity</div>
+            <input id="mm-name" class="form-control form-control-sm mb-2" placeholder="Full Name" value="${esc(m.name || '')}">
+            <input id="mm-phone" class="form-control form-control-sm mb-2" placeholder="Phone" value="${esc(m.phone || '')}">
+
+            <div class="mm-section-title">Interests / Sections</div>
+            <div class="d-flex gap-3 mb-2">
+              <label class="mm-check-row mb-0"><input type="checkbox" id="mm-int-health" ${hasInterest(m, 'health') ? 'checked' : ''}> Health Hub</label>
+              <label class="mm-check-row mb-0"><input type="checkbox" id="mm-int-driving" ${hasInterest(m, 'driving') ? 'checked' : ''}> Driving School</label>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-6">
+                <div class="mm-section-title" style="margin-top:0;">Status</div>
+                <select id="mm-status" class="form-select form-select-sm">
+                  <option value="pending" ${m.status === 'pending' || !m.status ? 'selected' : ''}>Pending</option>
+                  <option value="approved" ${m.status === 'approved' ? 'selected' : ''}>Approved</option>
+                  <option value="blocked" ${m.status === 'blocked' ? 'selected' : ''}>Blocked</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <div class="mm-section-title" style="margin-top:0;">Role</div>
+                <select id="mm-role" class="form-select form-select-sm">
+                  <option value="student" ${m.role !== 'partner' ? 'selected' : ''}>Student</option>
+                  <option value="partner" ${m.role === 'partner' ? 'selected' : ''}>Partner</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mm-section-title">Access Code</div>
+            <div class="input-group input-group-sm mb-2">
+              <input id="mm-code" class="form-control" value="${esc(m.accessCode || '')}" placeholder="Type any code you like">
+              <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('mm-code').value = window.__genCodeForModal()">Generate</button>
+            </div>
+
+            <div class="d-flex gap-3 mb-1">
+              <label class="mm-check-row mb-0"><input type="checkbox" id="mm-req" ${m.requirementSubmitted ? 'checked' : ''}> Requirement Submitted</label>
+              <label class="mm-check-row mb-0"><input type="checkbox" id="mm-don" ${m.donationCompleted ? 'checked' : ''}> Donation Completed</label>
+            </div>
+
+            <div id="mm-driving-fields" class="${hasInterest(m, 'driving') ? '' : 'd-none'} border-top pt-2 mt-1">
+              <div class="mm-section-title" style="margin-top:0;">Driving Details</div>
+              <select id="mm-drole" class="form-select form-select-sm mb-2">
+                <option value="student" ${m.role !== 'instructor' ? 'selected' : ''}>Student</option>
+                <option value="instructor" ${m.role === 'instructor' ? 'selected' : ''}>Instructor</option>
+              </select>
+              <input id="mm-category" class="form-control form-control-sm mb-2" placeholder="License Category (e.g. B, D)" value="${esc(m.category || '')}">
+              <div class="row g-2">
+                <div class="col-4"><input id="mm-district" class="form-control form-control-sm" placeholder="District" value="${esc(loc.district || '')}"></div>
+                <div class="col-4"><input id="mm-province" class="form-control form-control-sm" placeholder="Province" value="${esc(loc.province || '')}"></div>
+                <div class="col-4"><input id="mm-sector" class="form-control form-control-sm" placeholder="Sector" value="${esc(loc.sector || '')}"></div>
+              </div>
+            </div>
+          </div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Save All Changes',
+        didOpen: () => {
+            document.getElementById('mm-int-driving').addEventListener('change', (e) => {
+                document.getElementById('mm-driving-fields').classList.toggle('d-none', !e.target.checked);
+            });
+        },
+        preConfirm: () => {
+            const interests = [];
+            if (document.getElementById('mm-int-health').checked) interests.push('health');
+            if (document.getElementById('mm-int-driving').checked) interests.push('driving');
+            return {
+                name: document.getElementById('mm-name').value.trim(),
+                phone: document.getElementById('mm-phone').value.trim(),
+                interests,
+                status: document.getElementById('mm-status').value,
+                role: document.getElementById('mm-role').value,
+                accessCode: document.getElementById('mm-code').value.trim(),
+                requirementSubmitted: document.getElementById('mm-req').checked,
+                donationCompleted: document.getElementById('mm-don').checked,
+                drivingRole: document.getElementById('mm-drole') ? document.getElementById('mm-drole').value : undefined,
+                category: document.getElementById('mm-category') ? document.getElementById('mm-category').value.trim() : undefined,
+                district: document.getElementById('mm-district') ? document.getElementById('mm-district').value.trim() : undefined,
+                province: document.getElementById('mm-province') ? document.getElementById('mm-province').value.trim() : undefined,
+                sector: document.getElementById('mm-sector') ? document.getElementById('mm-sector').value.trim() : undefined,
+            };
+        }
+    });
+    if (!value) return;
+
+    const updates = {
+        name: value.name, phone: value.phone, interests: value.interests,
+        status: value.status, role: value.role, accessCode: value.accessCode,
+        requirementSubmitted: value.requirementSubmitted, donationCompleted: value.donationCompleted,
+    };
+    if (value.interests.includes('driving')) {
+        updates.category = value.category || '';
+        updates.location = { district: value.district || '', province: value.province || '', sector: value.sector || '' };
+        if (value.role !== 'partner') updates.role = value.drivingRole || 'student';
+    }
+    if (value.status === 'approved' && !m.approvedAt) updates.approvedAt = new Date().toISOString();
+    if (value.status === 'approved' && !m.expiresAt) updates.expiresAt = new Date(Date.now() + ACCESS_DURATION_DAYS * 86400000).toISOString();
+
+    await updateDoc(doc(db, "quiz-profile", email), updates);
+
+    if (value.status === 'approved' && m.status !== 'approved') {
+        const r = await Swal.fire({
+            title: 'Saved — Newly Approved',
+            html: `Code: <span class="code-badge">${esc(value.accessCode)}</span>`,
+            icon: 'success',
+            showDenyButton: true,
+            showCancelButton: true,
+            confirmButtonText: 'WhatsApp',
+            denyButtonText: 'Email',
+            cancelButtonText: 'Close'
+        });
+        if (r.isConfirmed) window.open(waLink(email, value.accessCode), '_blank');
+        else if (r.isDenied) window.open(emailLink(email, value.accessCode), '_blank');
+    } else {
+        Swal.fire({ icon: 'success', title: 'Saved', timer: 1100, showConfirmButton: false });
+    }
+};
+
+// ---------- EDIT HUB LISTING (Partner) ----------
+window.editHubListing = async (email) => {
+    const m = allMembers.find(x => x.email === email);
+    if (!m) return;
+    const { value } = await Swal.fire({
+        title: `Edit Hub Listing — ${m.name || email}`,
+        html: `
+            <input id="hl-name" class="swal2-input" placeholder="Business/Service Name" value="${m.hubServiceName || ''}">
+            <select id="hl-category" class="swal2-input">
+                <option value="hospital" ${m.hubCategory === 'hospital' ? 'selected' : ''}>Hospital</option>
+                <option value="doctor" ${m.hubCategory === 'doctor' ? 'selected' : ''}>Doctor</option>
+                <option value="pharmacy" ${m.hubCategory === 'pharmacy' ? 'selected' : ''}>Pharmacy</option>
+                <option value="gym" ${m.hubCategory === 'gym' ? 'selected' : ''}>Gym</option>
+                <option value="shop" ${m.hubCategory === 'shop' ? 'selected' : ''}>Shop</option>
+                <option value="clinic" ${m.hubCategory === 'clinic' ? 'selected' : ''}>Clinic</option>
+            </select>
+            <input id="hl-photo" class="swal2-input" placeholder="Photo/Logo URL" value="${m.hubPhoto || ''}">
+            <textarea id="hl-bio" class="swal2-textarea" placeholder="Bio / Specialty">${m.hubBio || ''}</textarea>
+            <input id="hl-price" type="number" class="swal2-input" placeholder="Price (RWF)" value="${m.hubPrice || 0}">
+            <input id="hl-location" class="swal2-input" placeholder="Location" value="${m.hubLocation || ''}">
+            <label class="d-block small text-start mt-2"><input type="checkbox" id="hl-verified" ${m.isVerified ? 'checked' : ''}> Verified Badge</label>`,
+        confirmButtonText: 'Save', showCancelButton: true,
+        preConfirm: () => ({
+            hubServiceName: document.getElementById('hl-name').value.trim(),
+            hubCategory: document.getElementById('hl-category').value,
+            hubPhoto: document.getElementById('hl-photo').value.trim(),
+            hubBio: document.getElementById('hl-bio').value.trim(),
+            hubPrice: parseInt(document.getElementById('hl-price').value) || 0,
+            hubLocation: document.getElementById('hl-location').value.trim(),
+            isVerified: document.getElementById('hl-verified').checked
+        })
+    });
+    if (value) await updateDoc(doc(db, "quiz-profile", email), value);
+};
+
+// ---------- PARTNERS ----------
+window.renderPartners = () => {
+    const container = document.getElementById('partners-list');
+    const pending = allPartnerApps.filter(a => a.status === 'pending');
+    container.innerHTML = pending.map(a => `
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+                <div class="d-flex justify-content-between">
+                    <h6 class="fw-bold mb-1">${a.fullName}</h6>
+                    <span class="status-badge badge-pending">${a.appType}</span>
+                </div>
+                <p class="small mb-1"><b>Category:</b> ${a.category} | <b>License:</b> ${a.licenseNo}</p>
+                <p class="small mb-1"><b>Email:</b> ${a.email} | <b>Phone:</b> ${a.phone}</p>
+                <p class="small mb-1"><b>Address:</b> ${a.address}</p>
+                <p class="small text-muted mb-2">${a.description || 'No bio provided.'}</p>
+                ${a.licenseFileUrl ? `<a href="${a.licenseFileUrl}" target="_blank" class="small text-primary d-block mb-2"><i class="fas fa-file me-1"></i>View License/ID</a>` : ''}
+                <div class="d-flex gap-2">
+                    <button class="btn btn-success btn-sm flex-fill fw-bold" onclick="approvePartner('${a.id}','${a.email}','${a.fullName.replace(/'/g, "\\'")}')">Approve & Create Account</button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="rejectPartner('${a.id}')">Reject</button>
+                </div>
+            </div>
+        </div>`).join('') || `<p class="text-muted small">No pending applications.</p>`;
+};
+
+window.approvePartner = async (appId, email, name) => {
+    const code = genCode();
+    const expiresAt = new Date(Date.now() + ACCESS_DURATION_DAYS * 86400000).toISOString();
+    const app = allPartnerApps.find(a => a.id === appId) || {};
+    await setDoc(doc(db, "quiz-profile", email), {
+        name, email, status: "approved", accessCode: code, role: "partner",
+        interests: ["health"],
+        requirementSubmitted: true, donationCompleted: true,
+        hubServiceName: app.fullName || name,
+        hubCategory: (app.category || 'doctor').toLowerCase(),
+        hubLocation: app.address || '',
+        hubBio: app.description || '',
+        hubStatus: 'Available',
+        isVerified: true,
+        accountStatus: 'registered', shortId: genShortId(),
+        approvedAt: new Date().toISOString(), expiresAt, createdAt: new Date().toISOString()
+    }, { merge: true });
+    await updateDoc(doc(db, "partner_applications", appId), { status: "approved" });
+
+    const r = await Swal.fire({ title: 'Partner Approved!', html: `Login code: <span class="code-badge">${code}</span>`, icon: 'success', showDenyButton: true, showCancelButton: true, confirmButtonText: 'WhatsApp', denyButtonText: 'Email', cancelButtonText: 'Close' });
+    if (r.isConfirmed) window.open(waLink(email, code), '_blank');
+    else if (r.isDenied) window.open(emailLink(email, code), '_blank');
+};
+window.rejectPartner = async (appId) => {
+    const c = await Swal.fire({ title: 'Reject application?', icon: 'warning', showCancelButton: true });
+    if (c.isConfirmed) await updateDoc(doc(db, "partner_applications", appId), { status: "rejected" });
+};
+
+// ---------- QUIZ SHEETS ----------
+window.renderQuizSheets = () => {
+    document.getElementById('quizzes-list').innerHTML = allQuizSheets.map(s => `
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+            <div><strong>${s.title}</strong><br><small class="text-muted text-truncate d-inline-block" style="max-width:400px;">${s.url}</small></div>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteQuizSheet('${s.id}')"><i class="fas fa-trash"></i></button>
+        </div>`).join('') || `<p class="text-muted small">No quiz sheets yet.</p>`;
+};
+window.addQuizSheet = async () => {
+    const { value } = await Swal.fire({
+        title: 'Add Quiz Sheet',
+        html: `<input id="qs-title" class="swal2-input" placeholder="e.g. NURSE LICENSE EXAM 2026">
+               <input id="qs-url" class="swal2-input" placeholder="Published Google Sheet CSV link">`,
+        confirmButtonText: 'Add', showCancelButton: true,
+        preConfirm: () => ({ title: document.getElementById('qs-title').value.trim(), url: document.getElementById('qs-url').value.trim() })
+    });
+    if (value && value.title && value.url) await addDoc(collection(db, "quiz_sheets"), { ...value, createdAt: serverTimestamp() });
+};
+window.deleteQuizSheet = async (id) => { await deleteDoc(doc(db, "quiz_sheets", id)); };
+
+// ---------- JOBS ----------
+window.renderJobs = () => {
+    document.getElementById('jobs-list').innerHTML = allJobs.map(j => `
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3">
+                <div class="d-flex justify-content-between">
+                    <h6 class="fw-bold mb-1">${j.title}</h6>
+                    ${j.isVerified ? '<span class="status-badge badge-approved">Official</span>' : ''}
+                </div>
+                <p class="small text-primary fw-bold mb-1">${j.hospitalName}</p>
+                <p class="small text-muted mb-2">${j.location || ''} • ${j.type || ''} • ${j.salary || ''}</p>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary btn-sm" onclick="openJobModal('${j.id}')"><i class="fas fa-edit"></i></button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="deleteJobItem('${j.id}')"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        </div>`).join('') || `<p class="text-muted small">No jobs posted yet.</p>`;
+};
+window.openJobModal = async (editId) => {
+    const j = editId ? allJobs.find(x => x.id === editId) : {};
+    const { value } = await Swal.fire({
+        title: editId ? 'Edit Job' : 'Post Job',
+        html: `
+            <input id="j-title" class="swal2-input" placeholder="Job Title" value="${j.title || ''}">
+            <input id="j-hospital" class="swal2-input" placeholder="Hospital / Facility Name" value="${j.hospitalName || ''}">
+            <input id="j-location" class="swal2-input" placeholder="Location" value="${j.location || ''}">
+            <select id="j-type" class="swal2-input"><option ${j.type === 'Full-time' ? 'selected' : ''}>Full-time</option><option ${j.type === 'Part-time' ? 'selected' : ''}>Part-time</option><option ${j.type === 'Internship' ? 'selected' : ''}>Internship</option><option ${j.type === 'Volunteer' ? 'selected' : ''}>Volunteer</option></select>
+            <input id="j-salary" class="swal2-input" placeholder="Salary (e.g. Negotiable)" value="${j.salary || ''}">
+            <textarea id="j-desc" class="swal2-textarea" placeholder="Description">${j.description || ''}</textarea>
+            <label class="d-block small text-start"><input type="checkbox" id="j-verified" ${j.isVerified ? 'checked' : ''}> Mark as Official</label>`,
+        confirmButtonText: 'Save', showCancelButton: true,
+        preConfirm: () => ({
+            title: document.getElementById('j-title').value.trim(),
+            hospitalName: document.getElementById('j-hospital').value.trim(),
+            location: document.getElementById('j-location').value.trim(),
+            type: document.getElementById('j-type').value,
+            salary: document.getElementById('j-salary').value.trim(),
+            description: document.getElementById('j-desc').value.trim(),
+            isVerified: document.getElementById('j-verified').checked
+        })
+    });
+    if (!value || !value.title) return;
+    if (editId) await updateDoc(doc(db, "jobs", editId), value);
+    else await addDoc(collection(db, "jobs"), { ...value, jobOwnerEmail: ADMIN_EMAIL, createdAt: serverTimestamp() });
+};
+window.deleteJobItem = async (id) => {
+    const c = await Swal.fire({ title: 'Delete job?', icon: 'warning', showCancelButton: true });
+    if (c.isConfirmed) await deleteDoc(doc(db, "jobs", id));
+};
+
+// ---------- LIBRARY ----------
+window.renderLibrary = () => {
+    document.getElementById('library-list').innerHTML = allLibrary.map(l => `
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3">
+                <h6 class="fw-bold mb-1">${l.title}</h6>
+                <span class="status-badge badge-partner">${l.category || 'General'}</span>
+                <div class="d-flex gap-2 mt-2">
+                    <a href="${l.link}" target="_blank" class="btn btn-outline-secondary btn-sm"><i class="fas fa-eye"></i></a>
+                    <button class="btn btn-outline-danger btn-sm" onclick="deleteLibraryItem('${l.id}')"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        </div>`).join('') || `<p class="text-muted small">No resources yet.</p>`;
+};
+window.openLibraryModal = async () => {
+    const { value } = await Swal.fire({
+        title: 'Add Library Resource',
+        html: `<input id="l-title" class="swal2-input" placeholder="Title">
+               <input id="l-link" class="swal2-input" placeholder="PDF Link">
+               <select id="l-cat" class="swal2-input"><option>Nursing</option><option>Midwifery</option><option>Pharmacy</option><option>Ethics</option><option>Research</option><option>General</option></select>`,
+        confirmButtonText: 'Save', showCancelButton: true,
+        preConfirm: () => ({ title: document.getElementById('l-title').value.trim(), link: document.getElementById('l-link').value.trim(), category: document.getElementById('l-cat').value })
+    });
+    if (value && value.title && value.link) await addDoc(collection(db, "library"), { ...value, authorEmail: ADMIN_EMAIL, likes: [], views: 0, timestamp: Date.now() });
+};
+window.deleteLibraryItem = async (id) => {
+    const c = await Swal.fire({ title: 'Delete resource?', icon: 'warning', showCancelButton: true });
+    if (c.isConfirmed) await deleteDoc(doc(db, "library", id));
+};
+
+// ---------- TRENDING BANNER ----------
+window.saveTrending = async () => {
+    const text = document.getElementById('trendingInput').value.trim();
+    if (!text) return;
+    await setDoc(doc(db, "settings", "trending"), { text, date: new Date() });
+    Swal.fire('Updated', 'Banner is live on feed.html and details.html', 'success');
+};
+(async () => {
+    try {
+        const snap = await getDoc(doc(db, "settings", "trending"));
+        if (snap.exists()) document.getElementById('trendingInput').value = snap.data().text;
+    } catch (e) {}
+})();
     </script>
 </body>
 </html>
