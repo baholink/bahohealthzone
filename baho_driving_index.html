@@ -6,7 +6,7 @@
     <title>Baho Driving School | Iga, Menya, Tsinda</title>
     <link rel="icon" href="icons/icon-192.png" type="image/png">
 
-    <!-- Bootstrap 5 (replaces Tailwind) -->
+    <!-- Bootstrap 5 (reliable & professional) -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -15,7 +15,6 @@
     <style>
         :root { --primary: #0062ff; --primary-dark: #004ecc; --accent: #fd7e14; }
         body { background: #f8fafc; font-family: system-ui, sans-serif; margin: 0; padding-bottom: 90px; }
-        .dark-mode { background: #0f172a; color: #e2e8f0; }
         .hero-gradient { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #2563eb 100%); }
         .card-hover { transition: all 0.3s ease; }
         .card-hover:hover { transform: translateY(-6px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); }
@@ -25,6 +24,9 @@
         .demo-correct { border-color: #10B981 !important; background-color: #ECFDF5 !important; }
         .demo-wrong { border-color: #EF4444 !important; background-color: #FEF2F2 !important; }
         .glass { background: rgba(255,255,255,0.9); backdrop-filter: blur(12px); }
+        .quiz-free-badge { background: #28a745; color: white; font-weight: bold; padding: 4px 12px; border-radius: 50px; font-size: 0.75rem; }
+        .btn-primary-dark { background: var(--primary-dark); color: white; }
+        .btn-primary-dark:hover { background: #003d99; color: white; }
     </style>
 </head>
 <body class="bg-slate-50">
@@ -51,18 +53,23 @@
         </div>
     </nav>
 
-    <!-- Guest Hero -->
+    <!-- Guest Hero (Free Access) -->
     <header id="guestHero" class="hero-gradient text-white py-5 px-4">
         <div class="container">
             <div class="row align-items-center">
                 <div class="col-lg-6 mb-4 mb-lg-0">
-                    <h1 class="display-5 fw-bold">Tsinzira Provisoire <span class="text-warning">ku nshuro ya mbere.</span></h1>
-                    <p class="lead">Wiga amategeko y'umuhanda mu buryo bworoshye.</p>
-                    <a href="modules.html" class="btn btn-warning btn-lg rounded-pill fw-bold">🚀 GERAGEZA KU BUNTU — TANGIRA</a>
-                    <a href="quiz-driving.html" class="btn btn-outline-light btn-lg rounded-pill ms-2">📝 KORA IKIZAMINI</a>
+                    <span class="quiz-free-badge"><i class="fas fa-gift me-1"></i> Quiz Part 1 KU BUNTU</span>
+                    <h1 class="display-5 fw-bold mt-3">Tsinzira Provisoire <span class="text-warning">ku nshuro ya mbere.</span></h1>
+                    <p class="lead">Gerageza Quiz Part 1 ubuntu, noneho wiyandikishe kugira ngo ukomeze.</p>
+                    <a href="#freeQuizSection" class="btn btn-warning btn-lg rounded-pill fw-bold">🚀 TANGIRA QUIZ UBUNTU</a>
+                    <a href="quiz-driving.html" class="btn btn-outline-light btn-lg rounded-pill ms-2">📝 KORA IKIZAMINI CYUZUYE</a>
                 </div>
                 <div class="col-lg-6">
                     <div class="glass p-4 rounded-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="fw-bold">Live Demo Question</span>
+                            <span class="badge bg-success">Free Access</span>
+                        </div>
                         <div id="demoQuestionBox"><div class="skeleton" style="height:120px;"></div></div>
                         <a href="quiz-reg.html" class="btn btn-primary btn-sm w-100 rounded-pill mt-3">Iyandikishe Ubone Ibindi Byinshi →</a>
                     </div>
@@ -70,6 +77,16 @@
             </div>
         </div>
     </header>
+
+    <!-- FREE QUIZ PART 1 (Guest Access) -->
+    <section id="freeQuizSection" class="container py-5">
+        <div class="text-center mb-5">
+            <span class="badge bg-success px-4 py-2 rounded-pill mb-3"><i class="fas fa-gift me-1"></i> FREE — Nta Login isabwa</span>
+            <h2 class="fw-bold display-6">Quiz Part 1 — Ibibazo 10</h2>
+            <p class="text-muted">Gerageza uyu quiz part 1 ubuntu. Nyuma yo kurangiza, uzasabwa kwinjira kugira ngo ukomeze ku bindi.</p>
+        </div>
+        <div id="freeQuizContainer" class="row g-3"></div>
+    </section>
 
     <!-- Member Hero -->
     <header id="memberHero" class="hero-gradient text-white py-5 px-4 hidden-init">
@@ -149,6 +166,14 @@
         const currentUserEmail = localStorage.getItem('userEmail');
         let currentProfile = null;
 
+        // Device type tracking (mobile/desktop/tablet)
+        function getDeviceType() {
+            const ua = navigator.userAgent;
+            if (/tablet|ipad|playbook|silk/i.test(ua)) return 'tablet';
+            if (/mobile|iphone|ipod|android|blackberry|opera mini|iemobile/i.test(ua)) return 'mobile';
+            return 'desktop';
+        }
+
         window.contactAdminWa = function () {
             const msg = encodeURIComponent(`Muraho, ndasaba ko konti yanjye ya Baho Driving School yemezwa.\nEmail: ${currentUserEmail || ''}`);
             window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${msg}`, '_blank');
@@ -157,11 +182,13 @@
         async function initSession() {
             if (!currentUserEmail) {
                 renderGuestUI();
+                loadFreeQuizPart1();
             } else {
                 const snap = await getDoc(doc(db, "quiz-profile", currentUserEmail));
                 if (!snap.exists()) {
                     localStorage.removeItem('userEmail');
                     renderGuestUI();
+                    loadFreeQuizPart1();
                 } else {
                     const data = snap.data();
                     if (data.status === 'approved') {
@@ -198,6 +225,90 @@
             document.getElementById('memberWelcomeName').textContent = `Muraho, ${profile.name || 'Umunyeshuri'}! 👋`;
         }
 
+        // ================= FREE QUIZ PART 1 (Guest) =================
+        async function loadFreeQuizPart1() {
+            const container = document.getElementById('freeQuizContainer');
+            // Pull first 10 questions from driving_quizzes (or use a hardcoded fallback)
+            const q = query(collection(db, "driving_quizzes"), orderBy("createdAt", "desc"), limit(10));
+            const snap = await getDocs(q);
+            let questions = [];
+            if (!snap.empty) {
+                questions = snap.docs.map(d => d.data());
+            } else {
+                // Fallback demo questions if Firestore empty
+                questions = [
+                    { question: "Amabara y'amatara y'umuhanda ni?", options: ["Red, Yellow, Green","Red, Blue, White","Green, Orange, Purple"], correctIndex: 0 },
+                    { question: "Iyo uhuye n'ikimenyetso cya STOP, ugomba?", options: ["Gukomeza","Guhagarara","Kwihuta"], correctIndex: 1 },
+                    { question: "Umuvuduko ntarengwa mu mujyi ni?", options: ["40 km/h","60 km/h","80 km/h"], correctIndex: 1 },
+                    { question: "Iyo ushaka guhindukira, ukoresha?", options: ["Amaboko","Indicators","Horn"], correctIndex: 1 },
+                    { question: "Icyapa cy'umuhondo gisobanura?", options: ["Hagarara","Icyitonderwa","Gukomeza"], correctIndex: 1 },
+                    { question: "Iyo imvura igwa, umuvuduko ugomba?", options: ["Kugabanuka","Kwongerera","Gukomeza"], correctIndex: 0 },
+                    { question: "Uruhushya rwo gutwara moto ni category?", options: ["A","B","C"], correctIndex: 0 },
+                    { question: "Amashanyarazi y'umuhanda asobanura?", options: ["Guhagarara","Kugenda","Gusubira inyuma"], correctIndex: 0 },
+                    { question: "Iyo ushaka kurohama, ureba?", options: ["Mu ndorerwamo","Ku ruhande","Inyuma"], correctIndex: 0 },
+                    { question: "Umupaka w'umuvuduko ku muhanda munini ni?", options: ["60 km/h","80 km/h","100 km/h"], correctIndex: 1 }
+                ];
+            }
+
+            container.innerHTML = questions.map((q, i) => `
+                <div class="col-12">
+                    <div class="card p-3 shadow-sm mb-2">
+                        <h6 class="fw-bold">${i+1}. ${q.question}</h6>
+                        <div class="d-flex flex-column gap-2">
+                            ${q.options.map((opt, idx) => `
+                                <button class="btn btn-light border text-start free-opt" data-qidx="${i}" data-optidx="${idx}">
+                                    ${String.fromCharCode(65+idx)}) ${opt}
+                                </button>`).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.querySelectorAll('.free-opt').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const qIdx = parseInt(e.target.dataset.qidx);
+                    const optIdx = parseInt(e.target.dataset.optidx);
+                    const isCorrect = optIdx === questions[qIdx].correctIndex;
+                    if (isCorrect) {
+                        e.target.classList.add('demo-correct');
+                        e.target.innerHTML += ' ✅';
+                    } else {
+                        e.target.classList.add('demo-wrong');
+                        e.target.innerHTML += ' ❌';
+                        // Show correct
+                        const siblings = e.target.parentElement.children;
+                        siblings[questions[qIdx].correctIndex].classList.add('demo-correct');
+                        siblings[questions[qIdx].correctIndex].innerHTML += ' ✅';
+                    }
+                    // Disable all options for this question
+                    const allBtns = e.target.parentElement.querySelectorAll('button');
+                    allBtns.forEach(b => b.disabled = true);
+                });
+            });
+
+            // Add "Continue" button after quiz
+            container.innerHTML += `
+                <div class="col-12 text-center mt-4">
+                    <button onclick="requestLoginAfterFreeQuiz()" class="btn btn-primary btn-lg rounded-pill fw-bold px-5">
+                        KOMEZA → Login
+                    </button>
+                </div>`;
+        }
+
+        window.requestLoginAfterFreeQuiz = function () {
+            Swal.fire({
+                title: 'Wakoze neza! 🎉',
+                text: 'Quiz Part 1 yarangiye. Kugira ngo ukomeze Quiz Part 2 nibindi, injira cyangwa wiyandikishe.',
+                icon: 'success',
+                showCancelButton: true,
+                confirmButtonText: 'Injira / Iyandikishe',
+                cancelButtonText: 'Subira inyuma'
+            }).then(r => {
+                if (r.isConfirmed) window.location.href = 'quiz-reg.html';
+            });
+        };
+
+        // ================= OTHER EXISTING FUNCTIONS (unchanged but included) =================
         async function loadDemoQuestion() {
             const box = document.getElementById('demoQuestionBox');
             try {
@@ -219,9 +330,7 @@
                     };
                     optsWrap.appendChild(btn);
                 });
-            } catch (e) {
-                box.innerHTML = `<p class="text-muted">Ntibishoboye gushaka ikibazo.</p>`;
-            }
+            } catch (e) { box.innerHTML = `<p class="text-muted">Ntibishoboye gushaka ikibazo.</p>`; }
         }
 
         async function loadRecentQuizzes() {
@@ -231,11 +340,7 @@
             if (snap.empty) { feed.innerHTML = `<p class="text-muted">Nta bibazo bishya biraboneka.</p>`; return; }
             snap.forEach(d => {
                 const data = d.data();
-                feed.innerHTML += `
-                    <div class="col-md-4"><a href="quiz-driving.html" class="card card-hover p-3 text-decoration-none">
-                        <h6 class="fw-bold text-dark">${data.question}</h6>
-                        <small class="text-muted">Quiz ${data.quizSet || '1'}</small>
-                    </a></div>`;
+                feed.innerHTML += `<div class="col-md-4"><a href="quiz-driving.html" class="card card-hover p-3 text-decoration-none"><h6 class="fw-bold text-dark">${data.question}</h6><small class="text-muted">Quiz ${data.quizSet || '1'}</small></a></div>`;
             });
         }
 
@@ -248,10 +353,7 @@
             snap.forEach(d => results.push(d.data()));
             results.forEach(r => {
                 const passed = (r.marks || 0) >= PASS_MARK;
-                listEl.innerHTML += `<div class="d-flex justify-content-between p-2 border rounded mb-2">
-                    <span class="fw-bold">${r.moduleName || 'Ikizamini'}</span>
-                    <span class="${passed ? 'text-success' : 'text-danger'} fw-bold">${Math.round(r.marks || 0)}% ${passed ? '✅' : '🔁'}</span>
-                </div>`;
+                listEl.innerHTML += `<div class="d-flex justify-content-between p-2 border rounded mb-2"><span class="fw-bold">${r.moduleName || 'Ikizamini'}</span><span class="${passed ? 'text-success' : 'text-danger'} fw-bold">${Math.round(r.marks || 0)}% ${passed ? '✅' : '🔁'}</span></div>`;
             });
             updateStats(results);
         }
