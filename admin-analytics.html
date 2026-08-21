@@ -59,6 +59,8 @@
         .table th { font-weight: 700; color: var(--muted); border: none; }
         .table td { vertical-align: middle; border: none; border-bottom: 1px solid #f1f5f9; }
         .btn-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+        .location-map-card { height: 300px; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); }
+        .device-badge { background: #f1f5f9; border-radius: 12px; padding: 8px 12px; display: inline-block; }
     </style>
 </head>
 <body>
@@ -172,6 +174,22 @@
                     <div class="chart-card">
                         <h6 class="fw-bold mb-3"><i class="fas fa-link me-2"></i>Top Clicked Links</h6>
                         <canvas id="linksChart" height="220"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Device & Location Stats -->
+            <div class="row g-3 mb-4">
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-mobile-alt me-2"></i>Device Types</h6>
+                        <canvas id="deviceChart" height="200"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="chart-card">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-globe me-2"></i>Top Locations</h6>
+                        <div id="topLocations" class="text-start"></div>
                     </div>
                 </div>
             </div>
@@ -310,6 +328,8 @@
                 loadLiveUsers(),
                 loadCharts(),
                 loadUserActivity(),
+                loadDeviceStats(),
+                loadLocationStats(),
             ]);
         }
 
@@ -428,7 +448,6 @@
             const tbody = document.getElementById("userActivityBody");
             if (!allMembers.length) return;
 
-            // Build a map of email -> total duration and lastActive from sessions
             const sessionMap = {};
             if (allSessions.length) {
                 allSessions.forEach(s => {
@@ -550,6 +569,43 @@
             });
         }
 
+        async function loadDeviceStats() {
+            const today = startOfToday();
+            const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
+            const viewsSnap = await getDocs(viewsQuery);
+            const deviceCounts = { mobile: 0, desktop: 0, tablet: 0 };
+            viewsSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                const device = data.deviceType || 'desktop';
+                if (deviceCounts[device] !== undefined) deviceCounts[device]++;
+            });
+            if (charts.device) charts.device.destroy();
+            const ctx = document.getElementById("deviceChart").getContext("2d");
+            charts.device = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Mobile', 'Desktop', 'Tablet'],
+                    datasets: [{ data: [deviceCounts.mobile, deviceCounts.desktop, deviceCounts.tablet], backgroundColor: ['#0062ff', '#198754', '#ffc107'] }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        async function loadLocationStats() {
+            const today = startOfToday();
+            const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
+            const viewsSnap = await getDocs(viewsQuery);
+            const locationCounts = {};
+            viewsSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                const loc = data.location?.city || data.location?.country || 'Unknown';
+                locationCounts[loc] = (locationCounts[loc] || 0) + 1;
+            });
+            const sorted = Object.entries(locationCounts).sort((a,b) => b[1]-a[1]).slice(0,5);
+            const container = document.getElementById("topLocations");
+            container.innerHTML = sorted.map(([loc, count]) => `<div class="d-flex justify-content-between py-2"><span>${loc}</span><span class="fw-bold">${count}</span></div>`).join('');
+        }
+
         async function loadCharts() {
             const today = startOfToday();
             const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
@@ -568,7 +624,6 @@
             const allowed = await checkAdminAccess();
             if (allowed) {
                 await loadAllMetrics();
-                // Refresh live users every 10 seconds
                 setInterval(loadLiveUsers, 10000);
             }
         });
