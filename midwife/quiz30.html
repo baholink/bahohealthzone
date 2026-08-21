@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Baho-HealthZone | Professional Medical Quiz</title>
 
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; img-src * data: blob:; font-src 'self' https://cdnjs.cloudflare.com data:; connect-src *;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com https://translate.google.com https://translate.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://translate.google.com https://translate.googleapis.com https://www.google.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://www.gstatic.com https://fonts.gstatic.com; img-src * data: blob:; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; connect-src *; frame-src https://translate.google.com https://translate.googleapis.com;">
 
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
@@ -20,6 +20,7 @@
     <style>
         :root {
             --primary: #0062ff;
+            --primary-dark: #0048c2;
             --accent: #10b981;
             --danger: #ef4444;
             --bg: #f3f4f6;
@@ -28,6 +29,7 @@
             --text-light: #64748b;
             --border: #e5e7eb;
             --sidebar-width: 280px;
+            --radius: 16px;
         }
 
         .dark-mode {
@@ -37,6 +39,8 @@
             --text-light: #94a3b8;
             --border: #334155;
         }
+
+        * { box-sizing: border-box; }
 
         body {
             background: var(--bg);
@@ -60,16 +64,16 @@
             border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
-            padding: 20px;
+            padding: 22px;
             box-sizing: border-box;
             z-index: 10;
         }
-        
+
         .sidebar .back-btn {
             background: var(--bg);
             border: 1px solid var(--border);
             padding: 10px 15px;
-            border-radius: 10px;
+            border-radius: 12px;
             cursor: pointer;
             font-weight: 600;
             color: var(--text);
@@ -77,13 +81,15 @@
             margin-bottom: 20px;
             text-decoration: none;
             display: inline-block;
+            transition: 0.2s;
         }
+        .sidebar .back-btn:hover { border-color: var(--primary); color: var(--primary); }
 
         .user-profile {
             text-align: center;
-            padding-bottom: 15px;
+            padding-bottom: 16px;
             border-bottom: 1px solid var(--border);
-            margin-bottom: 15px;
+            margin-bottom: 16px;
         }
         .user-name { font-weight: 800; color: var(--primary); font-size: 1.1rem; }
 
@@ -101,17 +107,31 @@
             align-items: center;
             justify-content: center;
             background: var(--bg);
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 12px;
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
             border: 1px solid var(--border);
             transition: 0.2s;
         }
+        .q-dot:hover { border-color: var(--primary); transform: translateY(-1px); }
         .q-dot.answered { background: var(--accent); color: white; border-color: var(--accent); }
-        .q-dot.active { border: 2px solid var(--primary); transform: scale(1.08); font-size: 14px; }
+        .q-dot.active { border: 2px solid var(--primary); transform: scale(1.08); font-size: 14px; box-shadow: 0 0 0 3px rgba(0,98,255,0.15); }
         .q-dot.correct { background: #22c55e !important; color: white !important; }
         .q-dot.wrong { background: #ef4444 !important; color: white !important; }
+
+        .sidebar-progress-label {
+            font-size: 0.85rem; font-weight: bold; margin-bottom: 8px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .sidebar-progress-track {
+            width: 100%; height: 6px; background: var(--bg); border-radius: 10px; overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .sidebar-progress-fill {
+            height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent));
+            width: 0%; transition: width 0.3s ease;
+        }
 
         .main-content {
             flex: 1;
@@ -147,18 +167,20 @@
             align-items: center;
             gap: 6px;
             font-size: 0.9rem;
+            transition: 0.2s;
         }
+        .globe-btn:hover { border-color: var(--primary); }
         .lang-menu {
             position: absolute;
             right: 0;
             top: 45px;
             background: var(--card-bg);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 14px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.15);
             display: none;
             flex-direction: column;
-            width: 160px;
+            width: 170px;
             overflow: hidden;
             z-index: 200;
         }
@@ -166,7 +188,7 @@
         .lang-menu button {
             background: transparent;
             border: none;
-            padding: 10px 15px;
+            padding: 11px 15px;
             text-align: left;
             color: var(--text);
             font-weight: 600;
@@ -175,8 +197,11 @@
             display: flex;
             align-items: center;
             gap: 8px;
+            transition: 0.15s;
         }
         .lang-menu button:hover { background: var(--primary); color: white; }
+        .lang-menu button.active-lang { background: rgba(0,98,255,0.08); color: var(--primary); }
+        .lang-menu button.active-lang:hover { background: var(--primary); color: white; }
 
         .toggle-track {
             width: 48px; height: 26px; background: #e2e8f0; border-radius: 28px;
@@ -194,8 +219,9 @@
 
         .quiz-card {
             max-width: 800px; margin: 25px auto; background: var(--card-bg);
-            border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.06);
             width: 92%; overflow: hidden;
+            border: 1px solid var(--border);
         }
 
         .timer-header {
@@ -203,32 +229,45 @@
             color: white; text-align: center;
         }
 
+        .top-progress-track {
+            width: 100%; height: 5px; background: rgba(255,255,255,0.15);
+        }
+        .top-progress-fill {
+            height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease;
+        }
+
         .q-block { padding: 30px; display: none; }
         .q-block.active { display: block; animation: fadeIn 0.3s ease-in-out; }
-        
+
+        .q-progress-tag {
+            display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--primary);
+            background: rgba(0,98,255,0.08); padding: 4px 12px; border-radius: 20px; margin-bottom: 14px;
+        }
+
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
         .opt-label {
-            display: flex; align-items: center; padding: 15px;
-            border: 2px solid var(--border); border-radius: 15px; margin-bottom: 12px;
+            display: flex; align-items: center; padding: 16px;
+            border: 2px solid var(--border); border-radius: var(--radius); margin-bottom: 12px;
             cursor: pointer; transition: 0.2s; background: var(--card-bg);
             font-size: 1rem; color: var(--text);
         }
-        .opt-label:hover { border-color: var(--primary); background: rgba(0,98,255,0.04); }
+        .opt-label:hover { border-color: var(--primary); background: rgba(0,98,255,0.04); transform: translateX(2px); }
         .opt-label.selected {
             border-color: var(--primary);
             background: rgba(0, 98, 255, 0.08);
             font-weight: 600;
+            box-shadow: 0 2px 8px rgba(0,98,255,0.12);
         }
-        .opt-label input { margin-right: 12px; transform: scale(1.2); }
+        .opt-label input { margin-right: 12px; transform: scale(1.25); accent-color: var(--primary); }
 
         .review-mode .opt-label.correct { background: #dcfce7 !important; border-color: #22c55e !important; color: #166534; font-weight: bold; }
         .review-mode .opt-label.wrong { background: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b; }
-        
+
         .explanation {
-            background: var(--bg); padding: 15px; border-left: 5px solid var(--primary);
+            background: var(--bg); padding: 16px; border-left: 5px solid var(--primary);
             margin-top: 15px; border-radius: 10px; display: none; font-size: 0.9rem;
-            color: var(--text); line-height: 1.5;
+            color: var(--text); line-height: 1.6;
         }
 
         .btn-group {
@@ -240,14 +279,15 @@
         }
 
         .btn {
-            padding: 12px 25px; border: none; border-radius: 12px; font-weight: 700;
-            cursor: pointer; transition: 0.3s; background: var(--primary); color: white;
+            padding: 13px 26px; border: none; border-radius: 12px; font-weight: 700;
+            cursor: pointer; transition: 0.2s; background: var(--primary); color: white;
             font-size: 0.95rem; display: inline-block;
         }
         .btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .btn-outline { background: transparent; border: 2px solid var(--border); color: var(--text); }
         .btn-success { background: var(--accent); }
-        .btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
+        .btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.12); }
+        .btn:active:not(:disabled) { transform: translateY(0); }
 
         .overlay {
             position: fixed; inset: 0; background: rgba(0,0,0,0.7);
@@ -286,6 +326,8 @@
             body { flex-direction: column; overflow: auto; height: auto; }
             .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
             .quiz-card { margin: 15px auto; }
+            .q-block { padding: 22px; }
+            .btn-group { padding: 16px 20px; }
         }
     </style>
 </head>
@@ -306,14 +348,18 @@
     <!-- Sidebar Panel -->
     <aside class="sidebar">
         <button class="back-btn" onclick="history.back()">⬅ Back</button>
-        
+
         <div class="user-profile">
             <div class="user-name" id="display-name">Guest User</div>
             <div id="user-stats" style="font-size: 0.8rem; color: var(--text-light); margin-top: 5px;">Minimum: 70%</div>
         </div>
 
         <div id="sidebar-quiz-info" style="display: none;">
-            <div style="font-size: 0.85rem; font-weight: bold; margin-bottom: 8px;">Progress:</div>
+            <div class="sidebar-progress-label">
+                <span>Progress</span>
+                <span id="sidebar-progress-count">0/20</span>
+            </div>
+            <div class="sidebar-progress-track"><div class="sidebar-progress-fill" id="sidebar-progress-fill"></div></div>
             <div class="question-navigator" id="q-navigator"></div>
         </div>
     </aside>
@@ -324,17 +370,17 @@
             <div class="lang-dropdown-wrapper">
                 <button class="globe-btn" onclick="toggleLangDropdown()">🌐 <span id="current-lang">EN</span></button>
                 <div class="lang-menu" id="lang-menu">
-                    <button onclick="selectLanguage('en')">🇬🇧 English</button>
-                    <button onclick="selectLanguage('fr')">🇫🇷 Français</button>
-                    <button onclick="selectLanguage('sw')">🇸🇼 Kiswahili</button>
-                    <button onclick="selectLanguage('rw')">🇷🇼 Kinyarwanda</button>
+                    <button onclick="selectLanguage('en')" data-lang="en">🇬🇧 English</button>
+                    <button onclick="selectLanguage('fr')" data-lang="fr">🇫🇷 Français</button>
+                    <button onclick="selectLanguage('sw')" data-lang="sw">🇸🇼 Kiswahili</button>
+                    <button onclick="selectLanguage('rw')" data-lang="rw">🇷🇼 Kinyarwanda</button>
                 </div>
             </div>
 
             <div class="toggle-track" onclick="toggleDarkMode()">
                 <div class="toggle-thumb" id="darkIcon">🌙</div>
             </div>
-            
+
             <div id="google_translate_element"></div>
         </header>
 
@@ -351,10 +397,11 @@
                     <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85;">Time Left</div>
                     <h2 id="timer-display" style="margin: 5px 0 0 0;">20:00</h2>
                 </div>
-                
+                <div class="top-progress-track"><div class="top-progress-fill" id="top-progress-fill"></div></div>
+
                 <form id="quiz-form">
                     <div id="questions-container"></div>
-                    
+
                     <div class="btn-group" id="quiz-btn-group">
                         <button type="button" id="prev-btn" class="btn btn-outline" onclick="changeQuestion(-1)">⬅ Previous</button>
                         <button type="button" id="next-btn" class="btn" onclick="changeQuestion(1)">Next ➡</button>
@@ -367,7 +414,7 @@
                 <h1 id="final-percent" style="font-size: 4rem; color: var(--primary); margin: 0;">0%</h1>
                 <h2 id="result-status">Gutegereza...</h2>
                 <p id="score-text" style="color: var(--text-light); margin-bottom: 25px;"></p>
-                
+
                 <div style="display: flex; flex-direction: column; gap: 12px; max-width: 280px; margin: 0 auto;">
                     <button id="cert-btn" class="btn btn-success" style="display:none;" onclick="window.location.href='certificate.html'">🎓 CLAIM CERTIFICATE</button>
                     <button class="btn" onclick="toggleReview()">🔍 REVIEW ANSWERS</button>
@@ -488,7 +535,18 @@
         document.getElementById('display-name').textContent = userProfile.name || userEmail;
     }
 
-    // ================= GLOBE TRANSLATOR =================
+    // ================= LANGUAGE / TRANSLATOR =================
+    // Preferred language is persisted in localStorage under 'preferredLang'.
+    // Switching translates the live page instantly through Google Translate's
+    // internal <select class="goog-te-combo">, so there is no page reload
+    // and no delay.
+    const LANG_STORAGE_KEY = 'preferredLang';
+    let translateWidgetReady = false;
+
+    function getCurrentLang() {
+        return localStorage.getItem(LANG_STORAGE_KEY) || 'en';
+    }
+
     function toggleLangDropdown() {
         document.getElementById('lang-menu').classList.toggle('show');
     }
@@ -501,24 +559,87 @@
     };
 
     function selectLanguage(lang) {
-        localStorage.setItem('preferredLang', lang);
-        const domain = window.location.hostname;
-        document.cookie = `googtrans=/auto/${lang}; domain=${domain}; path=/`;
-        document.cookie = `googtrans=/auto/${lang}; domain=.${domain}; path=/`;
-        location.reload();
+        // Erase whatever language was saved before and store the newly chosen one.
+        localStorage.removeItem(LANG_STORAGE_KEY);
+        localStorage.setItem(LANG_STORAGE_KEY, lang);
+
+        document.getElementById('current-lang').textContent = lang.toUpperCase();
+        highlightActiveLang();
+        toggleLangDropdown();
+
+        applyTranslation(lang, true);
     }
 
     function highlightActiveLang() {
-        const saved = localStorage.getItem('preferredLang') || 'en';
+        const saved = getCurrentLang();
         document.getElementById('current-lang').textContent = saved.toUpperCase();
+        document.querySelectorAll('#lang-menu button').forEach(btn => {
+            btn.classList.toggle('active-lang', btn.dataset.lang === saved);
+        });
+    }
+
+    function getTranslateCombo() {
+        return document.querySelector('#google_translate_element select.goog-te-combo');
+    }
+
+    // Applies a language instantly via the hidden Google Translate combo box.
+    // force=true briefly resets to English first, which forces Google to
+    // re-scan and translate any content that was added to the page after the
+    // last translation pass (e.g. quiz questions rendered after Start Quiz).
+    function applyTranslation(lang, force) {
+        const combo = getTranslateCombo();
+        if (!combo) { return; } // widget not ready yet; onTranslateReady() will retry
+
+        if (lang === 'en') {
+            combo.value = 'en';
+            combo.dispatchEvent(new Event('change'));
+            return;
+        }
+
+        if (force) {
+            combo.value = 'en';
+            combo.dispatchEvent(new Event('change'));
+            setTimeout(() => {
+                combo.value = lang;
+                combo.dispatchEvent(new Event('change'));
+            }, 60);
+        } else {
+            combo.value = lang;
+            combo.dispatchEvent(new Event('change'));
+        }
+    }
+
+    // Re-translates any newly rendered content (called after the quiz
+    // questions, results, or review screen are injected into the DOM).
+    function reapplyTranslationIfNeeded() {
+        const lang = getCurrentLang();
+        if (lang !== 'en' && translateWidgetReady) {
+            applyTranslation(lang, true);
+        }
     }
 
     function googleTranslateElementInit() {
         new google.translate.TranslateElement({
-            pageLanguage: 'auto',
+            pageLanguage: 'en',
             includedLanguages: 'en,fr,sw,rw',
             autoDisplay: false
         }, 'google_translate_element');
+
+        waitForTranslateWidget();
+    }
+
+    function waitForTranslateWidget() {
+        const started = Date.now();
+        const poll = setInterval(() => {
+            if (getTranslateCombo()) {
+                clearInterval(poll);
+                translateWidgetReady = true;
+                const saved = getCurrentLang();
+                if (saved !== 'en') applyTranslation(saved, true);
+            } else if (Date.now() - started > 12000) {
+                clearInterval(poll); // give up quietly after 12s
+            }
+        }, 150);
     }
 
     // ================= DARK MODE =================
@@ -784,7 +905,7 @@ const quizData = [
         currentQ = parseInt(localStorage.getItem('baho_quiz_current_q')) || 0;
         const saved = localStorage.getItem('baho_quiz_answers');
         if (saved) userAnswers = JSON.parse(saved);
-        
+
         document.getElementById('resume-modal').style.display = 'none';
         initQuizUI();
     }
@@ -793,24 +914,27 @@ const quizData = [
         document.getElementById("start-screen").style.display = "none";
         document.getElementById("quiz-ui").style.display = "block";
         document.getElementById("sidebar-quiz-info").style.display = "block";
-        
+
         renderQuestions();
         renderSidebarNavigator();
         showQuestion(currentQ);
+        updateProgress();
         startTimer();
+        reapplyTranslationIfNeeded();
     }
 
     function renderQuestions() {
         const container = document.getElementById("questions-container");
         container.innerHTML = "";
-        
+
         quizData.forEach((data, i) => {
             container.innerHTML += `
                 <div class="q-block" id="q-block-${i}">
+                    <span class="q-progress-tag">Question ${i + 1} / ${quizData.length}</span>
                     <div style="font-weight:700; margin-bottom:20px; font-size: 1.15rem;">${data.question}</div>
                     ${data.options.map((opt, idx) => `
                         <label class="opt-label ${userAnswers[i] == idx ? 'selected' : ''}" id="label-${i}-${idx}">
-                            <input type="radio" name="q${i}" value="${idx}" 
+                            <input type="radio" name="q${i}" value="${idx}"
                                    onchange="selectOption(${i}, ${idx})"
                                    ${userAnswers[i] == idx ? 'checked' : ''}>
                             <span>${opt}</span>
@@ -831,6 +955,20 @@ const quizData = [
         });
     }
 
+    function updateProgress() {
+        const answered = Object.keys(userAnswers).length;
+        const total = quizData.length;
+        const pct = Math.round((answered / total) * 100);
+
+        const sidebarFill = document.getElementById('sidebar-progress-fill');
+        const sidebarCount = document.getElementById('sidebar-progress-count');
+        const topFill = document.getElementById('top-progress-fill');
+
+        if (sidebarFill) sidebarFill.style.width = pct + '%';
+        if (sidebarCount) sidebarCount.textContent = `${answered}/${total}`;
+        if (topFill) topFill.style.width = pct + '%';
+    }
+
     function selectOption(qIndex, optIndex) {
         userAnswers[qIndex] = optIndex;
         localStorage.setItem('baho_quiz_answers', JSON.stringify(userAnswers));
@@ -847,27 +985,23 @@ const quizData = [
         const dot = document.getElementById(`dot-${qIndex}`);
         if (dot) dot.classList.add('answered');
 
-        if (qIndex < quizData.length - 1 && !isReviewing) {
-            setTimeout(() => {
-                if (currentQ === qIndex) {
-                    changeQuestion(1);
-                }
-            }, 350);
-        }
+        updateProgress();
+        // Answering a question no longer auto-advances — the learner presses
+        // "Next" (or taps a dot) themselves to move on.
     }
 
     function showQuestion(index) {
         document.querySelectorAll('.q-block').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.q-dot').forEach(el => el.classList.remove('active'));
-        
+
         const targetQ = document.getElementById(`q-block-${index}`);
         const targetDot = document.getElementById(`dot-${index}`);
-        
+
         if (targetQ) targetQ.classList.add('active');
         if (targetDot) targetDot.classList.add('active');
-        
+
         document.getElementById('prev-btn').disabled = (index === 0);
-        
+
         if (index === quizData.length - 1) {
             document.getElementById('next-btn').style.display = 'none';
             document.getElementById('submit-btn').style.display = 'inline-block';
@@ -875,7 +1009,7 @@ const quizData = [
             document.getElementById('next-btn').style.display = 'inline-block';
             document.getElementById('submit-btn').style.display = 'none';
         }
-        
+
         localStorage.setItem('baho_quiz_current_q', index);
     }
 
@@ -898,9 +1032,9 @@ const quizData = [
             let m = Math.floor(secondsLeft / 60);
             let s = secondsLeft % 60;
             document.getElementById("timer-display").textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
-            if (secondsLeft-- <= 0) { 
-                clearInterval(timerInterval); 
-                submitQuiz(); 
+            if (secondsLeft-- <= 0) {
+                clearInterval(timerInterval);
+                submitQuiz();
             }
         }, 1000);
     }
@@ -913,11 +1047,11 @@ const quizData = [
     async function submitQuiz() {
         clearInterval(timerInterval);
         let score = 0;
-        
-        quizData.forEach((q, i) => { 
-            if (userAnswers[i] == q.answer) score++; 
+
+        quizData.forEach((q, i) => {
+            if (userAnswers[i] == q.answer) score++;
         });
-        
+
         const percent = Math.round((score / quizData.length) * 100);
 
         const user = auth.currentUser;
@@ -938,11 +1072,13 @@ const quizData = [
         document.getElementById("final-percent").textContent = percent + "%";
         document.getElementById("score-text").textContent = `Wabonye ${score} kuri ${quizData.length}`;
         document.getElementById("result-status").textContent = percent >= 70 ? "Urakora neza! 🏆" : "Ongera ugerageze!";
-        
+
         document.getElementById("cert-btn").style.display = percent >= 70 ? "block" : "none";
 
         localStorage.removeItem('baho_quiz_current_q');
         localStorage.removeItem('baho_quiz_answers');
+
+        reapplyTranslationIfNeeded();
     }
 
     function toggleReview() {
@@ -950,7 +1086,7 @@ const quizData = [
         document.getElementById("result-screen").style.display = "none";
         document.getElementById("quiz-ui").style.display = "block";
         document.getElementById("sidebar-quiz-info").style.display = "block";
-        
+
         document.querySelector('.quiz-card').classList.add('review-mode');
         document.getElementById('quiz-btn-group').style.display = 'none';
 
@@ -982,6 +1118,7 @@ const quizData = [
         });
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        reapplyTranslationIfNeeded();
     }
 
     function clearAndRestart() {
