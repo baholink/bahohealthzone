@@ -1,15 +1,5 @@
 // =========================================================================
-// BAHO HEALTH HUB - UNIVERSAL ANALYTICS TRACKING (v2.0)
-// =========================================================================
-// Tracks:
-//   - Page views with unique visitor ID
-//   - Link clicks + button clicks
-//   - User sessions (start, lastActive, duration)
-//   - Device type, browser, screen size
-//   - Approximate location via IP (using free API)
-//   - Referrer, page title, scroll depth
-//   - Search queries
-//   - Page performance (load time)
+// BAHO HEALTH HUB - UNIVERSAL ANALYTICS TRACKING (v2.1 Optimized)
 // =========================================================================
 
 (function () {
@@ -22,7 +12,6 @@
     appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
   };
 
-  // Load external scripts
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
@@ -33,19 +22,18 @@
     });
   }
 
-  // Generate unique ID
   function generateId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return 'id-' + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
   }
 
-  // Visitor ID (persistent)
+  // Visitor ID
   if (!localStorage.getItem('visitorId')) {
     localStorage.setItem('visitorId', generateId());
   }
   const visitorId = localStorage.getItem('visitorId');
 
-  // Device / Browser detection
+  // Device Info
   function getDeviceInfo() {
     const ua = navigator.userAgent;
     let deviceType = 'desktop';
@@ -69,7 +57,7 @@
     };
   }
 
-  // Approximate location via IP geolocation API (free, no key required)
+  // IP Location
   async function getLocation() {
     try {
       const res = await fetch('https://ipapi.co/json/');
@@ -92,7 +80,7 @@
     return null;
   }
 
-  // Get page load performance
+  // Performance
   function getPerformance() {
     if (!window.performance || !performance.getEntriesByType) return null;
     const nav = performance.getEntriesByType('navigation')[0];
@@ -105,7 +93,7 @@
     return null;
   }
 
-  // Main tracking
+  // Main Tracking
   async function startTracking() {
     try {
       if (typeof firebase === 'undefined') {
@@ -140,12 +128,12 @@
       // 2. LINK CLICKS
       document.addEventListener('click', function (e) {
         const link = e.target.closest('a');
-        if (link) {
+        if (link && link.href) {
           db.collection('link_clicks').add({
             email,
             visitorId,
             link: link.href,
-            text: link.textContent.trim().substring(0, 100),
+            text: (link.textContent || '').trim().substring(0, 100),
             page: window.location.pathname,
             deviceType: deviceInfo.deviceType,
             location: locationInfo || {},
@@ -154,7 +142,7 @@
         }
       });
 
-      // 3. SESSION TRACKING
+      // 3. SESSION TRACKING (Auto duration & real-time sync)
       const sessionId = 'session-' + generateId();
       const sessionRef = db.collection('user_sessions').doc(sessionId);
       const startTimestamp = Date.now();
@@ -167,25 +155,34 @@
         browser: deviceInfo.browser,
         location: locationInfo || {},
         startTime: new Date(),
-        lastActive: new Date()
+        lastActive: new Date(),
+        duration: 0 // Default zero
       });
 
-      // Update lastActive every 30s
-      const updateInterval = setInterval(() => {
-        sessionRef.update({ lastActive: new Date() }).catch(() => clearInterval(updateInterval));
-      }, 30000);
-
-      // Update duration & endTime on page leave
-      window.addEventListener('beforeunload', () => {
-        clearInterval(updateInterval);
+      const updateSession = () => {
         const duration = Math.round((Date.now() - startTimestamp) / 1000);
         sessionRef.update({
-          duration,
-          endTime: new Date()
+          lastActive: new Date(),
+          duration: duration
         }).catch(() => {});
+      };
+
+      // Update every 20s
+      const updateInterval = setInterval(updateSession, 20000);
+
+      // Handle visibility changes (Mobile minimize / Tab switch)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          updateSession();
+        }
       });
 
-      // 4. SCROLL DEPTH (simplified — track 25%, 50%, 75%, 100%)
+      window.addEventListener('pagehide', () => {
+        clearInterval(updateInterval);
+        updateSession();
+      });
+
+      // 4. SCROLL DEPTH
       let maxScroll = 0;
       window.addEventListener('scroll', () => {
         const scrollTop = window.scrollY || document.documentElement.scrollTop;
@@ -207,7 +204,7 @@
         }
       }, { passive: true });
 
-      // 5. SEARCH QUERIES (if any search input exists)
+      // 5. SEARCH QUERIES
       const searchInputs = document.querySelectorAll('input[type="search"], input[placeholder*="search" i], input[placeholder*="shaka" i], input[placeholder*="recherche" i]');
       searchInputs.forEach(input => {
         input.addEventListener('keyup', debounce(function (e) {
@@ -229,7 +226,6 @@
     }
   }
 
-  // Debounce helper
   function debounce(func, delay) {
     let timer;
     return function (...args) {
@@ -238,7 +234,6 @@
     };
   }
 
-  // Run tracking
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', startTracking);
   } else {
