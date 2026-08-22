@@ -242,8 +242,7 @@
         </div>
     </div>
 
-   <script type="module">
-    // 1. Koresha CDN links niba uri muri plain HTML idafite bundler
+  <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { 
         getFirestore, 
@@ -253,11 +252,7 @@
         getDocs, 
         query, 
         where, 
-        addDoc, 
-        setDoc, 
-        deleteDoc, 
-        updateDoc, 
-        deleteField 
+        limit 
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -272,17 +267,33 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     
-    const MEMBERS_COLLECTION = "quiz-profile";
+    // Collections
+    const ADMIN_COLLECTION = "profiles";         // Ahagenzurirwa Admin
+    const MEMBERS_COLLECTION = "quiz-profile";   // Abakoresha basanzwe
     const SESSIONS_COLLECTION = "user_sessions";
     const PAGE_VIEWS_COLLECTION = "page_views";
     const LINK_CLICKS_COLLECTION = "link_clicks";
 
-    let currentProfile = null;
     let charts = {};
     let allMembers = [];
     let allSessions = [];
 
-    // ---------- Admin Access Check ----------
+    // Helper guhindura date iyo ari yo yose muri JavaScript Date
+    function parseDate(val) {
+        if (!val) return null;
+        if (val.toDate && typeof val.toDate === "function") return val.toDate();
+        const d = new Date(val);
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    function daysAgo(n) {
+        const d = new Date();
+        d.setDate(d.getDate() - n);
+        d.setHours(0, 0, 0, 0);
+        return d;
+    }
+
+    // ---------- 1. Admin Access Check (muri 'profiles') ----------
     async function checkAdminAccess() {
         const email = localStorage.getItem("userEmail");
         if (!email) {
@@ -291,14 +302,21 @@
         }
 
         try {
-            const profileSnap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
+            // Reba muri collection ya 'profiles'
+            const profileSnap = await getDoc(doc(db, ADMIN_COLLECTION, email));
+            
             if (!profileSnap.exists()) {
+                // Fallback: reba niba ari Super Admin
+                if (email === "rupaaime@gmail.com") {
+                    document.getElementById("dashboardContent").classList.remove("d-none");
+                    return true;
+                }
                 showAccessDenied();
                 return false;
             }
 
-            currentProfile = profileSnap.data();
-            const isAdmin = email === "rupaaime@gmail.com" || currentProfile.role === "admin";
+            const data = profileSnap.data();
+            const isAdmin = (data.role === "admin") || (email === "rupaaime@gmail.com");
 
             if (!isAdmin) {
                 showAccessDenied();
@@ -308,7 +326,7 @@
             document.getElementById("dashboardContent").classList.remove("d-none");
             return true;
         } catch (err) {
-            console.error("Access error:", err);
+            console.error("Auth verification error:", err);
             showAccessDenied();
             return false;
         }
@@ -324,183 +342,213 @@
         window.location.href = "index.html";
     };
 
-    // ---------- Date Helpers ----------
-    function startOfToday() {
-        const d = new Date();
-        d.setHours(0, 0, 0, 0);
-        return d;
-    }
-    function daysAgo(n) {
-        const d = new Date();
-        d.setDate(d.getDate() - n);
-        d.setHours(0, 0, 0, 0);
-        return d;
-    }
-
-    // ---------- Load Everything ----------
+    // ---------- 2. Load Metrics & Charts ----------
     async function loadAllMetrics() {
-        // Banza uzane data ya Members na Sessions mbere yo kurema Table y'abakoresha
-        await Promise.all([
-            loadUserStats(),
-            loadSessionStats(),
-            loadViewStats(),
-            loadClickStats(),
-            loadLiveUsers(),
-            loadCharts(),
-            loadDeviceStats(),
-            loadLocationStats()
-        ]);
-
-        // Nyuma y'uko allMembers na allSessions biboneka, nibwo tubigaragaza muri Table
-        loadUserActivity();
-    }
-
-    async function loadUserStats() {
-        const totalSnap = await getDocs(collection(db, MEMBERS_COLLECTION));
-        allMembers = totalSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        const totalUsers = allMembers.length;
-
-        let approved = 0, pending = 0, verified = 0;
-        allMembers.forEach(m => {
-            if (m.status === "approved") approved++;
-            else if (m.status === "pending") pending++;
-            if (m.isVerified || m.status === "approved") verified++;
-        });
-
-        document.getElementById("totalUsers").textContent = totalUsers;
-        document.getElementById("approvedUsers").textContent = approved;
-        document.getElementById("pendingUsers").textContent = pending;
-        document.getElementById("verifiedUsers").textContent = verified;
-
-        updateStatusChart(approved, pending, Math.max(0, totalUsers - approved - pending));
-    }
-
-    async function loadViewStats() {
-        const today = startOfToday();
-        const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
-        const viewsSnap = await getDocs(viewsQuery);
-
-        let uniqueSet = new Set();
-        let totalViews = 0;
-        viewsSnap.forEach(docSnap => {
-            const data = docSnap.data();
-            totalViews++;
-            if (data.visitorId) uniqueSet.add(data.visitorId);
-        });
-
-        document.getElementById("uniqueViews").textContent = uniqueSet.size;
-        document.getElementById("totalViews").textContent = totalViews;
-    }
-
-    async function loadClickStats() {
-        const today = startOfToday();
-        const clicksQuery = query(collection(db, LINK_CLICKS_COLLECTION), where("timestamp", ">=", today));
-        const clicksSnap = await getDocs(clicksQuery);
-
-        let totalClicks = 0;
-        const linkCounts = {};
-
-        clicksSnap.forEach(docSnap => {
-            const data = docSnap.data();
-            totalClicks++;
-            const link = data.link || "unknown";
-            linkCounts[link] = (linkCounts[link] || 0) + 1;
-        });
-
-        document.getElementById("linkClicks").textContent = totalClicks;
-        updateLinksChart(linkCounts);
-    }
-
-    async function loadSessionStats() {
-        const today = startOfToday();
-        const sessionsQuery = query(collection(db, SESSIONS_COLLECTION), where("startTime", ">=", today));
-        const sessionsSnap = await getDocs(sessionsQuery);
-
-        allSessions = sessionsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        let totalDuration = 0;
-        let sessionCount = allSessions.length;
-        const dauMap = {};
-
-        allSessions.forEach(s => {
-            if (s.duration) totalDuration += s.duration;
-            const start = s.startTime?.toDate ? s.startTime.toDate() : new Date(s.startTime);
-            const day = start.toLocaleDateString();
-            dauMap[day] = (dauMap[day] || 0) + 1;
-        });
-
-        const avgDuration = sessionCount > 0 ? Math.round(totalDuration / sessionCount) : 0;
-        const minutes = Math.floor(avgDuration / 60);
-        const seconds = avgDuration % 60;
-        document.getElementById("avgTime").textContent = minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
-
-        updateDauChart(dauMap);
-    }
-
-    async function loadLiveUsers() {
-        const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
-        const liveQuery = query(collection(db, SESSIONS_COLLECTION), where("lastActive", ">=", fiveMinutesAgo));
-        const liveSnap = await getDocs(liveQuery);
-
-        const listEl = document.getElementById("liveUsersList");
-        if (liveSnap.empty) {
-            listEl.innerHTML = '<p class="text-center text-muted py-3">No live users right now.</p>';
-            return;
+        try {
+            await Promise.allSettled([
+                loadUserStats(),
+                loadSessionStats(),
+                loadViewStats(),
+                loadClickStats(),
+                loadLiveUsers(),
+                loadDeviceStats(),
+                loadLocationStats()
+            ]);
+        } catch (e) {
+            console.error("Dashboard loading error:", e);
+        } finally {
+            loadUserActivity();
         }
-
-        listEl.innerHTML = '';
-        liveSnap.forEach(docSnap => {
-            const data = docSnap.data();
-            const lastActive = data.lastActive?.toDate ? data.lastActive.toDate() : new Date(data.lastActive);
-            const time = lastActive.toLocaleTimeString();
-            const row = document.createElement('div');
-            row.className = 'user-list-item';
-            row.innerHTML = `
-                <div class="d-flex align-items-center gap-2">
-                    <div class="user-avatar">${(data.email || 'G')[0].toUpperCase()}</div>
-                    <div>
-                        <div><span class="live-dot"></span>${data.email || 'Guest'}</div>
-                        <small class="text-muted">${data.page || 'Home'}</small>
-                    </div>
-                </div>
-                <small class="text-muted">${time}</small>
-            `;
-            listEl.appendChild(row);
-        });
     }
 
+    // Abakoresha basanzwe bava muri 'quiz-profile'
+    async function loadUserStats() {
+        try {
+            const totalSnap = await getDocs(collection(db, MEMBERS_COLLECTION));
+            allMembers = totalSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            
+            const totalUsers = allMembers.length;
+            let approved = 0, pending = 0, verified = 0;
+
+            allMembers.forEach(m => {
+                const status = (m.status || "").toLowerCase();
+                if (status === "approved") approved++;
+                else if (status === "pending") pending++;
+                if (m.isVerified || status === "approved") verified++;
+            });
+
+            document.getElementById("totalUsers").textContent = totalUsers;
+            document.getElementById("approvedUsers").textContent = approved;
+            document.getElementById("pendingUsers").textContent = pending;
+            document.getElementById("verifiedUsers").textContent = verified;
+
+            updateStatusChart(approved, pending, Math.max(0, totalUsers - approved - pending));
+        } catch (err) {
+            console.error("Error loading quiz-profiles:", err);
+        }
+    }
+
+    // Page views & Most Visited Pages
+    async function loadViewStats() {
+        try {
+            const viewsSnap = await getDocs(collection(db, PAGE_VIEWS_COLLECTION));
+            let uniqueSet = new Set();
+            let totalViews = 0;
+            const pageCounts = {};
+
+            viewsSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                totalViews++;
+                if (data.visitorId) uniqueSet.add(data.visitorId);
+                const page = data.page || data.path || "Home";
+                pageCounts[page] = (pageCounts[page] || 0) + 1;
+            });
+
+            document.getElementById("uniqueViews").textContent = uniqueSet.size;
+            document.getElementById("totalViews").textContent = totalViews;
+
+            updatePagesChart(pageCounts);
+        } catch (err) {
+            console.error("Error loading view stats:", err);
+        }
+    }
+
+    // Top Clicked Links
+    async function loadClickStats() {
+        try {
+            const clicksSnap = await getDocs(collection(db, LINK_CLICKS_COLLECTION));
+            let totalClicks = 0;
+            const linkCounts = {};
+
+            clicksSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                totalClicks++;
+                const link = data.link || data.url || data.target || "Unknown Link";
+                linkCounts[link] = (linkCounts[link] || 0) + 1;
+            });
+
+            document.getElementById("linkClicks").textContent = totalClicks;
+            updateLinksChart(linkCounts);
+        } catch (err) {
+            console.error("Error loading click stats:", err);
+        }
+    }
+
+    // Sessions & DAU (Last 7 Days)
+    async function loadSessionStats() {
+        try {
+            const sevenDaysAgo = daysAgo(7);
+            const sessionsSnap = await getDocs(collection(db, SESSIONS_COLLECTION));
+            
+            allSessions = sessionsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            
+            let totalDuration = 0;
+            let sessionCount = 0;
+            const dauMap = {};
+
+            allSessions.forEach(s => {
+                const start = parseDate(s.startTime || s.createdAt || s.lastActive);
+                if (start && start >= sevenDaysAgo) {
+                    const day = start.toLocaleDateString();
+                    dauMap[day] = (dauMap[day] || 0) + 1;
+                }
+
+                if (s.duration) {
+                    totalDuration += Number(s.duration);
+                    sessionCount++;
+                }
+            });
+
+            const avgDuration = sessionCount > 0 ? Math.round(totalDuration / sessionCount) : 0;
+            const minutes = Math.floor(avgDuration / 60);
+            const seconds = avgDuration % 60;
+            document.getElementById("avgTime").textContent = minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+
+            updateDauChart(dauMap);
+        } catch (err) {
+            console.error("Error loading session stats:", err);
+        }
+    }
+
+    // Live Users Now (Imyirondoro yahindutse mu minota 5 ishize)
+    async function loadLiveUsers() {
+        const listEl = document.getElementById("liveUsersList");
+        try {
+            const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+            const liveSnap = await getDocs(collection(db, SESSIONS_COLLECTION));
+            
+            const activeUsers = [];
+            liveSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                const lastActive = parseDate(data.lastActive || data.updatedAt || data.startTime);
+                if (lastActive && lastActive >= fiveMinutesAgo) {
+                    activeUsers.push({ ...data, lastActiveDate: lastActive });
+                }
+            });
+
+            if (activeUsers.length === 0) {
+                listEl.innerHTML = '<p class="text-center text-muted py-3 m-0">Nta mukoresha uri hejuru aka kanya (No live users).</p>';
+                return;
+            }
+
+            listEl.innerHTML = activeUsers.map(u => {
+                const email = u.email || 'Guest';
+                const initial = email.charAt(0).toUpperCase();
+                const time = u.lastActiveDate.toLocaleTimeString();
+                return `
+                    <div class="user-list-item">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="user-avatar">${initial}</div>
+                            <div>
+                                <div><span class="live-dot"></span>${email}</div>
+                                <small class="text-muted">${u.page || 'Home'}</small>
+                            </div>
+                        </div>
+                        <small class="text-muted">${time}</small>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            console.error("Error loading live users:", err);
+            listEl.innerHTML = '<p class="text-center text-danger py-2 m-0">Habaye ikibazo mu kuzana live users.</p>';
+        }
+    }
+
+    // User Activity Table
     function loadUserActivity() {
         const tbody = document.getElementById("userActivityBody");
-        if (!allMembers.length) {
-            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No users found.</td></tr>';
+        if (!allMembers || allMembers.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Nta banyamuryango babonetse muri quiz-profile.</td></tr>';
             return;
         }
 
         const sessionMap = {};
         allSessions.forEach(s => {
-            const email = s.email || 'guest';
+            const email = s.email || s.userId;
+            if (!email) return;
             if (!sessionMap[email]) {
                 sessionMap[email] = { totalDuration: 0, lastActive: null };
             }
-            if (s.duration) sessionMap[email].totalDuration += s.duration;
-            if (s.lastActive) {
-                const la = s.lastActive?.toDate ? s.lastActive.toDate() : new Date(s.lastActive);
-                if (!sessionMap[email].lastActive || la > sessionMap[email].lastActive) {
-                    sessionMap[email].lastActive = la;
-                }
+            if (s.duration) sessionMap[email].totalDuration += Number(s.duration);
+            const la = parseDate(s.lastActive || s.startTime);
+            if (la && (!sessionMap[email].lastActive || la > sessionMap[email].lastActive)) {
+                sessionMap[email].lastActive = la;
             }
         });
 
         tbody.innerHTML = allMembers.map(m => {
-            const email = m.id || m.email;
+            const email = m.email || m.id || 'N/A';
             const sess = sessionMap[email] || { totalDuration: 0, lastActive: null };
             const lastSeen = sess.lastActive ? sess.lastActive.toLocaleString() : '—';
             const timeSpent = sess.totalDuration > 0 ? `${Math.floor(sess.totalDuration/60)}m ${sess.totalDuration%60}s` : '—';
             const role = m.role || 'member';
             const status = m.status || 'pending';
+            const initial = (m.name || email || 'U')[0].toUpperCase();
+
             return `<tr>
-                <td><div class="d-flex align-items-center gap-2"><div class="user-avatar">${(m.name||'U')[0].toUpperCase()}</div>${m.name||'User'}</div></td>
+                <td><div class="d-flex align-items-center gap-2"><div class="user-avatar">${initial}</div>${m.name || 'User'}</div></td>
                 <td>${email}</td>
-                <td><span class="badge ${status==='approved'?'bg-success':status==='pending'?'bg-warning text-dark':'bg-secondary'}">${status}</span></td>
+                <td><span class="badge ${status === 'approved' ? 'bg-success' : status === 'pending' ? 'bg-warning text-dark' : 'bg-secondary'}">${status}</span></td>
                 <td>${role}</td>
                 <td>${lastSeen}</td>
                 <td>${timeSpent}</td>
@@ -511,29 +559,89 @@
 
     window.viewUserDetails = function(email) {
         const member = allMembers.find(m => m.id === email || m.email === email);
-        const userSessions = allSessions.filter(s => s.email === email);
+        const userSessions = allSessions.filter(s => s.email === email || s.userId === email);
         let html = `<p><strong>Email:</strong> ${email}</p>`;
         if (member) {
-            html += `<p><strong>Name:</strong> ${member.name || '—'}</p>`;
+            html += `<p><strong>Izina:</strong> ${member.name || '—'}</p>`;
             html += `<p><strong>Role:</strong> ${member.role || '—'}</p>`;
             html += `<p><strong>Status:</strong> ${member.status || '—'}</p>`;
         }
         if (userSessions.length) {
-            html += `<hr><h6>Recent Sessions</h6><ul>`;
-            userSessions.slice(0,5).forEach(s => {
-                const start = s.startTime?.toDate ? s.startTime.toDate().toLocaleString() : '—';
+            html += `<hr><h6>Sessions Zaherutse</h6><ul>`;
+            userSessions.slice(0, 5).forEach(s => {
+                const start = parseDate(s.startTime);
+                const startStr = start ? start.toLocaleString() : '—';
                 const dur = s.duration ? `${Math.floor(s.duration/60)}m ${s.duration%60}s` : '—';
-                html += `<li>${start} — ${dur}</li>`;
+                html += `<li>${startStr} — ${dur}</li>`;
             });
             html += `</ul>`;
         } else {
-            html += `<p class="text-muted">No session data.</p>`;
+            html += `<p class="text-muted">Nta makuru ya session ahari.</p>`;
         }
         document.getElementById("userDetailsBody").innerHTML = html;
         new bootstrap.Modal(document.getElementById('userDetailsModal')).show();
     };
 
-    // ---------- Charts ----------
+    // Device Types & Top Locations
+    async function loadDeviceStats() {
+        try {
+            const viewsSnap = await getDocs(collection(db, PAGE_VIEWS_COLLECTION));
+            const deviceCounts = { mobile: 0, desktop: 0, tablet: 0 };
+            
+            viewsSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                const device = (data.deviceType || 'desktop').toLowerCase();
+                if (deviceCounts[device] !== undefined) {
+                    deviceCounts[device]++;
+                } else {
+                    deviceCounts.desktop++;
+                }
+            });
+
+            if (charts.device) charts.device.destroy();
+            const ctx = document.getElementById("deviceChart").getContext("2d");
+            charts.device = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Mobile', 'Desktop', 'Tablet'],
+                    datasets: [{ data: [deviceCounts.mobile, deviceCounts.desktop, deviceCounts.tablet], backgroundColor: ['#0062ff', '#198754', '#ffc107'] }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        } catch (err) {
+            console.error("Device stats error:", err);
+        }
+    }
+
+    async function loadLocationStats() {
+        try {
+            const viewsSnap = await getDocs(collection(db, PAGE_VIEWS_COLLECTION));
+            const locationCounts = {};
+
+            viewsSnap.forEach(docSnap => {
+                const data = docSnap.data();
+                const loc = data.location?.city || data.location?.country || data.city || data.country || 'Unknown';
+                locationCounts[loc] = (locationCounts[loc] || 0) + 1;
+            });
+
+            const sorted = Object.entries(locationCounts).sort((a,b) => b[1] - a[1]).slice(0, 5);
+            const container = document.getElementById("topLocations");
+            if (sorted.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center py-2">Nta makuru ya location arahagera.</p>';
+                return;
+            }
+            container.innerHTML = sorted.map(([loc, count]) => `
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span>${loc}</span>
+                    <span class="fw-bold">${count}</span>
+                </div>
+            `).join('');
+        } catch (err) {
+            console.error("Location stats error:", err);
+        }
+    }
+
+    // ---------- 3. Charts Functions ----------
     function updateDauChart(dauMap) {
         if (charts.dau) charts.dau.destroy();
         const labels = [];
@@ -558,10 +666,7 @@
             type: 'doughnut',
             data: {
                 labels: ['Approved', 'Pending', 'Other'],
-                datasets: [{
-                    data: [approved, pending, other],
-                    backgroundColor: ['#198754', '#ffc107', '#6c757d'],
-                }]
+                datasets: [{ data: [approved, pending, other], backgroundColor: ['#198754', '#ffc107', '#6c757d'] }]
             },
             options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
         });
@@ -569,7 +674,7 @@
 
     function updateLinksChart(linkCounts) {
         if (charts.links) charts.links.destroy();
-        const sorted = Object.entries(linkCounts).sort((a,b) => b[1]-a[1]).slice(0,10);
+        const sorted = Object.entries(linkCounts).sort((a,b) => b[1] - a[1]).slice(0, 10);
         const labels = sorted.map(([link]) => link);
         const values = sorted.map(([, count]) => count);
         const ctx = document.getElementById("linksChart").getContext("2d");
@@ -582,7 +687,7 @@
 
     function updatePagesChart(pageCounts) {
         if (charts.pages) charts.pages.destroy();
-        const sorted = Object.entries(pageCounts).sort((a,b) => b[1]-a[1]).slice(0,10);
+        const sorted = Object.entries(pageCounts).sort((a,b) => b[1] - a[1]).slice(0, 10);
         const labels = sorted.map(([page]) => page);
         const values = sorted.map(([, count]) => count);
         const ctx = document.getElementById("pagesChart").getContext("2d");
@@ -593,62 +698,12 @@
         });
     }
 
-    async function loadDeviceStats() {
-        const today = startOfToday();
-        const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
-        const viewsSnap = await getDocs(viewsQuery);
-        const deviceCounts = { mobile: 0, desktop: 0, tablet: 0 };
-        viewsSnap.forEach(docSnap => {
-            const data = docSnap.data();
-            const device = data.deviceType || 'desktop';
-            if (deviceCounts[device] !== undefined) deviceCounts[device]++;
-        });
-        if (charts.device) charts.device.destroy();
-        const ctx = document.getElementById("deviceChart").getContext("2d");
-        charts.device = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: ['Mobile', 'Desktop', 'Tablet'],
-                datasets: [{ data: [deviceCounts.mobile, deviceCounts.desktop, deviceCounts.tablet], backgroundColor: ['#0062ff', '#198754', '#ffc107'] }]
-            },
-            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
-        });
-    }
-
-    async function loadLocationStats() {
-        const today = startOfToday();
-        const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
-        const viewsSnap = await getDocs(viewsQuery);
-        const locationCounts = {};
-        viewsSnap.forEach(docSnap => {
-            const data = docSnap.data();
-            const loc = data.location?.city || data.location?.country || 'Unknown';
-            locationCounts[loc] = (locationCounts[loc] || 0) + 1;
-        });
-        const sorted = Object.entries(locationCounts).sort((a,b) => b[1]-a[1]).slice(0,5);
-        const container = document.getElementById("topLocations");
-        container.innerHTML = sorted.map(([loc, count]) => `<div class="d-flex justify-content-between py-2 border-bottom"><span>${loc}</span><span class="fw-bold">${count}</span></div>`).join('');
-    }
-
-    async function loadCharts() {
-        const today = startOfToday();
-        const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
-        const viewsSnap = await getDocs(viewsQuery);
-        const pageCounts = {};
-        viewsSnap.forEach(docSnap => {
-            const data = docSnap.data();
-            const page = data.page || "unknown";
-            pageCounts[page] = (pageCounts[page] || 0) + 1;
-        });
-        updatePagesChart(pageCounts);
-    }
-
     // ---------- Init ----------
     window.addEventListener('load', async () => {
         const allowed = await checkAdminAccess();
         if (allowed) {
             await loadAllMetrics();
-            setInterval(loadLiveUsers, 10000);
+            setInterval(loadLiveUsers, 10000); // Buri segonda 10 iravugurura live users
         }
     });
 </script>
