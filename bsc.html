@@ -579,36 +579,50 @@
                 </div>
             </div>
 
-            <!-- 4. COMMUNITY ADMIN REVIEW PANEL -->
-            <div class="tab-pane fade" id="tab-admin">
-                <div class="card-custom">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h4 class="fw-bold mb-0 text-danger">
-                            <i class="fas fa-users-cog me-2"></i>Community Admin Panel
-                        </h4>
-                        <span class="badge bg-danger px-3 py-2 rounded-pill" id="pendingCounter">0 Pending</span>
-                    </div>
-
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Amazina / Email</th>
-                                    <th>Umwuga & Aho akora</th>
-                                    <th>Aho Atuye</th>
-                                    <th>Status</th>
-                                    <th class="text-end">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="adminReviewTable">
-                                <tr>
-                                    <td colspan="5" class="text-center py-3 text-muted">Nta banyamuryango bashya bategereje.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+          <!-- TAB ADMIN CONTENT -->
+<div class="tab-pane fade" id="adminTab">
+    
+    <!-- 1. Iyo Admin atarinjira (Login View) -->
+    <div id="adminLoginFormContainer" class="card shadow-sm p-4 mx-auto" style="max-width: 420px;">
+        <h4 class="fw-bold mb-3 text-center text-primary">Admin Sign In</h4>
+        <form onsubmit="adminLoginHandler(event)">
+            <div class="mb-3">
+                <label class="form-label">Admin Email</label>
+                <input type="email" id="adminLoginEmail" class="form-control" required placeholder="admin@baho.com">
             </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input type="password" id="adminLoginPassword" class="form-control" required placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn btn-primary w-100 rounded-pill">Injira muri Admin</button>
+        </form>
+    </div>
+
+    <!-- 2. Iyo Admin yamaze kwinjira (Dashboard View) -->
+    <div id="adminDashboardContainer" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Ubugenzuzi bw'Abanyamuryango <span id="pendingCounter" class="badge bg-warning text-dark ms-2">0 Pending</span></h5>
+            <button onclick="adminLogoutHandler()" class="btn btn-sm btn-outline-danger rounded-pill"><i class="fas fa-sign-out-alt me-1"></i> Sohoka</button>
+        </div>
+        <div class="table-responsive bg-white rounded shadow-sm p-3">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Umwirondoro</th>
+                        <th>Umwuga & Aho akora</th>
+                        <th>Aho atuye</th>
+                        <th>Status</th>
+                        <th class="text-end">Ibikorwa (Actions)</th>
+                    </tr>
+                </thead>
+                <tbody id="adminReviewTable">
+                    <!-- Byikora hano ku buryo bwa Realtime -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
 
         </div>
     </main>
@@ -696,300 +710,316 @@
         </div>
     </div>
 
-    <!-- Firebase JS Integration -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { 
-            getFirestore, collection, doc, setDoc, getDoc, updateDoc, 
-            onSnapshot, serverTimestamp, query, orderBy, addDoc 
-        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+  <!-- Firebase JS Integration -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { 
+        getAuth, 
+        signInWithEmailAndPassword, 
+        signOut, 
+        onAuthStateChanged 
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { 
+        getFirestore, collection, doc, setDoc, getDoc, updateDoc, 
+        onSnapshot, serverTimestamp, query, orderBy, addDoc 
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-        // Firebase Configuration
-        const firebaseConfig = {
-            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-            authDomain: "bahohealthzone-6b910.firebaseapp.com",
-            projectId: "bahohealthzone-6b910",
-            storageBucket: "bahohealthzone-6b910.appspot.com",
-            messagingSenderId: "932152774042",
-            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    // Firebase Configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const communityCol = collection(db, "baho_social_community");
+    const feedCol = collection(db, "baho_community_feed");
+
+    // --- I18N (Multilingual System) ---
+    const translations = {
+        rw: {
+            hero_title: "Gufatanya mu Buzima, Ubumenyi no Gutabarana",
+            hero_desc: "Ihuriro ry'abakora n'abakunda ubuvuzi rigamije gufashanya, gusangira amakuru, no kubaka ubuzima buzira umuze.",
+            badge_free: "Kwinjira ni Ubuntu",
+            autonomy_title: "Umutungo n'Imiyoborere:",
+            autonomy_desc: "Umutungo n'imikorere by'iri huriro byigenga ku buryo butaziguye kandi ntaho bihuriye n'umutungo wa Baho Health Zone Ltd.",
+            tab_join: "Kwiyandikisha",
+            tab_portal: "Status",
+            tab_feed: "Ibiganiro",
+            tab_admin: "Admin",
+            form_title: "Kuzuza Umwirondoro w'Umunyamuryango",
+            form_subtitle: "Nyuma yo kwiyandikisha, uhita uhabwa link ya WhatsApp Group n'iy'imiyoboro yacu.",
+            lbl_name: "Amazina Yombi",
+            lbl_email: "Email",
+            lbl_phone: "Nimero ya Telefone (WhatsApp)",
+            lbl_nid: "Indangamuntu / Passport ID",
+            lbl_profession: "Icyo Ukora / Umwuga",
+            lbl_workplace: "Aho Ukorera",
+            lbl_country: "Igihugu",
+            lbl_province: "Intara / Umujyi",
+            lbl_district: "Akarere",
+            lbl_sector: "Umurenge",
+            lbl_cell: "Akagari",
+            lbl_village: "Umudugudu",
+            terms_agree: "Nemeye amahame ngenderwaho y'ubufatanye n'imikorere ya Baho Social Community.",
+            btn_submit_reg: "Ohereza Umwirondoro & Fata Link",
+            portal_search_title: "Kureba Imiterere ya Status yawe",
+            btn_check: "Reba Profile",
+            feed_title: "Urubuga rw'Ibitekerezo n'Ubufatanye",
+            feed_subtitle: "Ibiganiro by'abamaze kwemerwa (Accepted Members Only)",
+            btn_post: "Tangaza",
+            modal_success_title: "Wiyandikishije Neza!",
+            modal_success_desc: "Umwirondoro wawe wakiriwe. Kanda munsi winjire muri WhatsApp Group yacu:",
+            btn_join_wa_group: "Injira muri WhatsApp Group",
+            btn_follow_wa_channel: "Kurikira WhatsApp Channel",
+            btn_subscribe_yt: "Kora Subscribe kuri YouTube",
+            btn_contact_admin: "Kwandikira Admin",
+            contact_admin: "Kwandikira Admin"
+        },
+        en: {
+            hero_title: "Collaborating for Health, Knowledge & Solidarity",
+            hero_desc: "A dedicated community of healthcare workers and health advocates supporting each other and transforming wellness.",
+            badge_free: "Free Membership",
+            autonomy_title: "Financial Autonomy:",
+            autonomy_desc: "The assets and funds of this community are strictly independent and not combined with Baho Health Zone Ltd.",
+            tab_join: "Register",
+            tab_portal: "Status",
+            tab_feed: "Community Feed",
+            tab_admin: "Admin",
+            form_title: "Member Registration Form",
+            form_subtitle: "Upon registration, you instantly receive access links to our WhatsApp Group and official channels.",
+            lbl_name: "Full Names",
+            lbl_email: "Email Address",
+            lbl_phone: "Phone Number (WhatsApp)",
+            lbl_nid: "National ID / Passport No.",
+            lbl_profession: "Profession / Specialty",
+            lbl_workplace: "Institution / Workplace",
+            lbl_country: "Country",
+            lbl_province: "Province / City",
+            lbl_district: "District",
+            lbl_sector: "Sector",
+            lbl_cell: "Cell",
+            lbl_village: "Village",
+            terms_agree: "I accept the ethical guidelines and collaborative principles of Baho Social Community.",
+            btn_submit_reg: "Submit Registration & Get Links",
+            portal_search_title: "Check Your Membership Status",
+            btn_check: "Check Profile",
+            feed_title: "Discussion & Collaboration Forum",
+            feed_subtitle: "Open exclusively to Accepted Members",
+            btn_post: "Publish",
+            modal_success_title: "Registration Received!",
+            modal_success_desc: "Your registration was successful. Join our WhatsApp Group and follow our channels:",
+            btn_join_wa_group: "Join WhatsApp Group",
+            btn_follow_wa_channel: "Follow WhatsApp Channel",
+            btn_subscribe_yt: "Subscribe on YouTube",
+            btn_contact_admin: "Contact Admin",
+            contact_admin: "Contact Admin"
+        },
+        fr: {
+            hero_title: "Collaboration pour la Santé, le Savoir et la Solidarité",
+            hero_desc: "Une communauté dédiée aux professionnels de santé et sympathisants pour l'entraide et le bien-être.",
+            badge_free: "Adhésion Gratuite",
+            autonomy_title: "Autonomie Financière:",
+            autonomy_desc: "Les finances et le patrimoine de cette communauté sont strictement indépendants de Baho Health Zone Ltd.",
+            tab_join: "S'inscrire",
+            tab_portal: "Statut",
+            tab_feed: "Forum",
+            tab_admin: "Admin",
+            form_title: "Formulaire d'Enregistrement",
+            form_subtitle: "Dès votre inscription, vous recevrez directement les liens d'accès au groupe WhatsApp et aux chaînes.",
+            lbl_name: "Nom et Prénom",
+            lbl_email: "Adresse Email",
+            lbl_phone: "Numéro de Téléphone (WhatsApp)",
+            lbl_nid: "Numéro de Carte d'Identité / Passeport",
+            lbl_profession: "Profession / Spécialité",
+            lbl_workplace: "Lieu de Travail / Hôpital",
+            lbl_country: "Pays",
+            lbl_province: "Province / Ville",
+            lbl_district: "District",
+            lbl_sector: "Secteur",
+            lbl_cell: "Cellule",
+            lbl_village: "Village",
+            terms_agree: "J'accepte les règles d'éthique et de collaboration de Baho Social Community.",
+            btn_submit_reg: "Soumettre et Obtenir les Liens",
+            portal_search_title: "Vérifier le Statut de Membre",
+            btn_check: "Vérifier",
+            feed_title: "Forum d'Échange et d'Entraide",
+            feed_subtitle: "Réservé exclusivement aux membres Acceptés",
+            btn_post: "Publier",
+            modal_success_title: "Inscription Réussie !",
+            modal_success_desc: "Votre inscription a été acceptée. Rejoignez notre groupe WhatsApp :",
+            btn_join_wa_group: "Rejoindre le Groupe WhatsApp",
+            btn_follow_wa_channel: "Suivre la Chaîne WhatsApp",
+            btn_subscribe_yt: "S'abonner sur YouTube",
+            btn_contact_admin: "Contacter l'Admin",
+            contact_admin: "Contacter l'Admin"
+        }
+    };
+
+    window.setLanguage = (lang) => {
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+        if (event && event.target) event.target.classList.add('active');
+        
+        const dict = translations[lang];
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (dict[key]) el.textContent = dict[key];
+        });
+    };
+
+    // --- 1. HANDLE REGISTRATION ---
+    window.handleRegistration = async (e) => {
+        e.preventDefault();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+
+        const email = document.getElementById('regEmail').value.trim().toLowerCase();
+
+        const memberData = {
+            fullName: document.getElementById('regName').value.trim(),
+            email: email,
+            phone: document.getElementById('regPhone').value.trim(),
+            nationalId: document.getElementById('regNID').value.trim(),
+            profession: document.getElementById('regProfession').value,
+            workplace: document.getElementById('regWorkplace').value.trim(),
+            country: document.getElementById('regCountry').value.trim(),
+            province: document.getElementById('regProvince').value.trim(),
+            district: document.getElementById('regDistrict').value.trim(),
+            sector: document.getElementById('regSector').value.trim(),
+            cell: document.getElementById('regCell').value.trim(),
+            village: document.getElementById('regVillage').value.trim(),
+            communityStatus: "pending", // pending | accepted | rejected
+            approved: false,            // Platform-level verification
+            createdAt: serverTimestamp()
         };
 
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-
-        const communityCol = collection(db, "baho_social_community");
-        const feedCol = collection(db, "baho_community_feed");
-
-        // --- I18N (Multilingual System) ---
-        const translations = {
-            rw: {
-                hero_title: "Gufatanya mu Buzima, Ubumenyi no Gutabarana",
-                hero_desc: "Ihuriro ry'abakora n'abakunda ubuvuzi rigamije gufashanya, gusangira amakuru, no kubaka ubuzima buzira umuze.",
-                badge_free: "Kwinjira ni Ubuntu",
-                autonomy_title: "Umutungo n'Imiyoborere:",
-                autonomy_desc: "Umutungo n'imikorere by'iri huriro byigenga ku buryo butaziguye kandi ntaho bihuriye n'umutungo wa Baho Health Zone Ltd.",
-                tab_join: "Kwiyandikisha",
-                tab_portal: "Status",
-                tab_feed: "Ibiganiro",
-                tab_admin: "Admin",
-                form_title: "Kuzuza Umwirondoro w'Umunyamuryango",
-                form_subtitle: "Nyuma yo kwiyandikisha, uhita uhabwa link ya WhatsApp Group n'iy'imiyoboro yacu.",
-                lbl_name: "Amazina Yombi",
-                lbl_email: "Email",
-                lbl_phone: "Nimero ya Telefone (WhatsApp)",
-                lbl_nid: "Indangamuntu / Passport ID",
-                lbl_profession: "Icyo Ukora / Umwuga",
-                lbl_workplace: "Aho Ukorera",
-                lbl_country: "Igihugu",
-                lbl_province: "Intara / Umujyi",
-                lbl_district: "Akarere",
-                lbl_sector: "Umurenge",
-                lbl_cell: "Akagari",
-                lbl_village: "Umudugudu",
-                terms_agree: "Nemeye amahame ngenderwaho y'ubufatanye n'imikorere ya Baho Social Community.",
-                btn_submit_reg: "Ohereza Umwirondoro & Fata Link",
-                portal_search_title: "Kureba Imiterere ya Status yawe",
-                btn_check: "Reba Profile",
-                feed_title: "Urubuga rw'Ibitekerezo n'Ubufatanye",
-                feed_subtitle: "Ibiganiro by'abamaze kwemerwa (Accepted Members Only)",
-                btn_post: "Tangaza",
-                modal_success_title: "Wiyandikishije Neza!",
-                modal_success_desc: "Umwirondoro wawe wakiriwe. Kanda munsi winjire muri WhatsApp Group yacu:",
-                btn_join_wa_group: "Injira muri WhatsApp Group",
-                btn_follow_wa_channel: "Kurikira WhatsApp Channel",
-                btn_subscribe_yt: "Kora Subscribe kuri YouTube",
-                btn_contact_admin: "Kwandikira Admin",
-                contact_admin: "Kwandikira Admin"
-            },
-            en: {
-                hero_title: "Collaborating for Health, Knowledge & Solidarity",
-                hero_desc: "A dedicated community of healthcare workers and health advocates supporting each other and transforming wellness.",
-                badge_free: "Free Membership",
-                autonomy_title: "Financial Autonomy:",
-                autonomy_desc: "The assets and funds of this community are strictly independent and not combined with Baho Health Zone Ltd.",
-                tab_join: "Register",
-                tab_portal: "Status",
-                tab_feed: "Community Feed",
-                tab_admin: "Admin",
-                form_title: "Member Registration Form",
-                form_subtitle: "Upon registration, you instantly receive access links to our WhatsApp Group and official channels.",
-                lbl_name: "Full Names",
-                lbl_email: "Email Address",
-                lbl_phone: "Phone Number (WhatsApp)",
-                lbl_nid: "National ID / Passport No.",
-                lbl_profession: "Profession / Specialty",
-                lbl_workplace: "Institution / Workplace",
-                lbl_country: "Country",
-                lbl_province: "Province / City",
-                lbl_district: "District",
-                lbl_sector: "Sector",
-                lbl_cell: "Cell",
-                lbl_village: "Village",
-                terms_agree: "I accept the ethical guidelines and collaborative principles of Baho Social Community.",
-                btn_submit_reg: "Submit Registration & Get Links",
-                portal_search_title: "Check Your Membership Status",
-                btn_check: "Check Profile",
-                feed_title: "Discussion & Collaboration Forum",
-                feed_subtitle: "Open exclusively to Accepted Members",
-                btn_post: "Publish",
-                modal_success_title: "Registration Received!",
-                modal_success_desc: "Your registration was successful. Join our WhatsApp Group and follow our channels:",
-                btn_join_wa_group: "Join WhatsApp Group",
-                btn_follow_wa_channel: "Follow WhatsApp Channel",
-                btn_subscribe_yt: "Subscribe on YouTube",
-                btn_contact_admin: "Contact Admin",
-                contact_admin: "Contact Admin"
-            },
-            fr: {
-                hero_title: "Collaboration pour la Santé, le Savoir et la Solidarité",
-                hero_desc: "Une communauté dédiée aux professionnels de santé et sympathisants pour l'entraide et le bien-être.",
-                badge_free: "Adhésion Gratuite",
-                autonomy_title: "Autonomie Financière:",
-                autonomy_desc: "Les finances et le patrimoine de cette communauté sont strictement indépendants de Baho Health Zone Ltd.",
-                tab_join: "S'inscrire",
-                tab_portal: "Statut",
-                tab_feed: "Forum",
-                tab_admin: "Admin",
-                form_title: "Formulaire d'Enregistrement",
-                form_subtitle: "Dès votre inscription, vous recevrez directement les liens d'accès au groupe WhatsApp et aux chaînes.",
-                lbl_name: "Nom et Prénom",
-                lbl_email: "Adresse Email",
-                lbl_phone: "Numéro de Téléphone (WhatsApp)",
-                lbl_nid: "Numéro de Carte d'Identité / Passeport",
-                lbl_profession: "Profession / Spécialité",
-                lbl_workplace: "Lieu de Travail / Hôpital",
-                lbl_country: "Pays",
-                lbl_province: "Province / Ville",
-                lbl_district: "District",
-                lbl_sector: "Secteur",
-                lbl_cell: "Cellule",
-                lbl_village: "Village",
-                terms_agree: "J'accepte les règles d'éthique et de collaboration de Baho Social Community.",
-                btn_submit_reg: "Soumettre et Obtenir les Liens",
-                portal_search_title: "Vérifier le Statut de Membre",
-                btn_check: "Vérifier",
-                feed_title: "Forum d'Échange et d'Entraide",
-                feed_subtitle: "Réservé exclusivement aux membres Acceptés",
-                btn_post: "Publier",
-                modal_success_title: "Inscription Réussie !",
-                modal_success_desc: "Votre inscription a été acceptée. Rejoignez notre groupe WhatsApp :",
-                btn_join_wa_group: "Rejoindre le Groupe WhatsApp",
-                btn_follow_wa_channel: "Suivre la Chaîne WhatsApp",
-                btn_subscribe_yt: "S'abonner sur YouTube",
-                btn_contact_admin: "Contacter l'Admin",
-                contact_admin: "Contacter l'Admin"
-            }
-        };
-
-        window.setLanguage = (lang) => {
-            document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
-            event.target.classList.add('active');
+        try {
+            await setDoc(doc(db, "baho_social_community", email), memberData);
+            document.getElementById('memberRegisterForm').reset();
             
-            const dict = translations[lang];
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                if (dict[key]) el.textContent = dict[key];
-            });
-        };
-
-        // --- 1. HANDLE REGISTRATION ---
-        window.handleRegistration = async (e) => {
-            e.preventDefault();
-            const email = document.getElementById('regEmail').value.trim().toLowerCase();
-
-            const memberData = {
-                fullName: document.getElementById('regName').value.trim(),
-                email: email,
-                phone: document.getElementById('regPhone').value.trim(),
-                nationalId: document.getElementById('regNID').value.trim(),
-                profession: document.getElementById('regProfession').value,
-                workplace: document.getElementById('regWorkplace').value.trim(),
-                country: document.getElementById('regCountry').value.trim(),
-                province: document.getElementById('regProvince').value.trim(),
-                district: document.getElementById('regDistrict').value.trim(),
-                sector: document.getElementById('regSector').value.trim(),
-                cell: document.getElementById('regCell').value.trim(),
-                village: document.getElementById('regVillage').value.trim(),
-                communityStatus: "pending", // pending | accepted | rejected
-                approved: false,            // Platform-level verification
-                createdAt: serverTimestamp()
-            };
-
-            try {
-                // Save to Firestore using email as document ID
-                await setDoc(doc(db, "baho_social_community", email), memberData);
-                document.getElementById('memberRegisterForm').reset();
-                
-                // Show Social Links Modal immediately with all links
-                const modal = new bootstrap.Modal(document.getElementById('socialLinksModal'));
+            const modalEl = document.getElementById('socialLinksModal');
+            if (modalEl) {
+                const modal = new bootstrap.Modal(modalEl);
                 modal.show();
-            } catch (err) {
-                Swal.fire('Error', err.message, 'error');
+            } else {
+                Swal.fire('Succès', 'Imyirondoro yakiriwe neza!', 'success');
             }
-        };
+        } catch (err) {
+            Swal.fire('Ikosa', err.message, 'error');
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
+        }
+    };
 
-        // --- 2. LOOKUP PROFILE & STATUS ---
-        let currentLoadedMember = null;
-        window.lookupMemberProfile = async () => {
-            const email = document.getElementById('searchEmail').value.trim().toLowerCase();
-            if (!email) {
-                Swal.fire('Email Required', 'Injiza email yawe neza.', 'info');
+    // --- 2. LOOKUP PROFILE & STATUS ---
+    let currentLoadedMember = null;
+    window.lookupMemberProfile = async () => {
+        const email = document.getElementById('searchEmail').value.trim().toLowerCase();
+        if (!email) {
+            Swal.fire('Email Ikenewe', 'Injiza email yawe neza.', 'info');
+            return;
+        }
+
+        try {
+            const docSnap = await getDoc(doc(db, "baho_social_community", email));
+            if (!docSnap.exists()) {
+                Swal.fire('Ntabwo Bibonetse', 'Nta munyamuryango wanditswe kuri iyi email.', 'warning');
                 return;
             }
 
-            try {
-                const docSnap = await getDoc(doc(db, "baho_social_community", email));
-                if (!docSnap.exists()) {
-                    Swal.fire('Not Found', 'Nta munyamuryango wanditswe kuri iyi email.', 'warning');
-                    return;
-                }
+            const data = docSnap.data();
+            currentLoadedMember = data;
 
-                const data = docSnap.data();
-                currentLoadedMember = data;
+            document.getElementById('profileResultCard').classList.remove('d-none');
+            document.getElementById('resName').textContent = data.fullName || '';
+            document.getElementById('resProfession').textContent = data.profession || '';
+            document.getElementById('resWorkplace').textContent = data.workplace || '';
+            document.getElementById('resEmail').textContent = data.email || '';
+            document.getElementById('resPhone').textContent = data.phone || '';
+            document.getElementById('resNID').textContent = data.nationalId || '';
+            document.getElementById('resLocation').textContent = `${data.village || ''}, ${data.cell || ''}, ${data.sector || ''}, ${data.district || ''}, ${data.province || ''}`;
 
-                document.getElementById('profileResultCard').classList.remove('d-none');
-                document.getElementById('resName').textContent = data.fullName;
-                document.getElementById('resProfession').textContent = data.profession;
-                document.getElementById('resWorkplace').textContent = data.workplace;
-                document.getElementById('resEmail').textContent = data.email;
-                document.getElementById('resPhone').textContent = data.phone;
-                document.getElementById('resNID').textContent = data.nationalId;
-                document.getElementById('resLocation').textContent = `${data.village}, ${data.cell}, ${data.sector}, ${data.district}, ${data.province}`;
+            // Community Status Badge
+            const cBadge = document.getElementById('communityBadge');
+            cBadge.textContent = `Community: ${(data.communityStatus || 'pending').toUpperCase()}`;
+            cBadge.className = `badge rounded-pill px-3 py-2 fw-bold ${
+                data.communityStatus === 'accepted' ? 'bg-success' : 
+                data.communityStatus === 'rejected' ? 'bg-danger' : 'bg-warning text-dark'
+            }`;
 
-                // Community Status Badge
-                const cBadge = document.getElementById('communityBadge');
-                cBadge.textContent = `Community: ${data.communityStatus.toUpperCase()}`;
-                cBadge.className = `badge rounded-pill px-3 py-2 fw-bold ${
-                    data.communityStatus === 'accepted' ? 'badge-accepted' : 
-                    data.communityStatus === 'rejected' ? 'badge-rejected' : 'badge-pending'
-                }`;
+            // Platform Approval Badge
+            const pBadge = document.getElementById('platformBadge');
+            pBadge.textContent = data.approved ? "Platform: Approved" : "Platform: Standard";
+            pBadge.className = `badge rounded-pill px-3 py-2 fw-bold ${data.approved ? 'bg-primary' : 'bg-secondary'}`;
 
-                // Platform Approval Badge
-                const pBadge = document.getElementById('platformBadge');
-                pBadge.textContent = data.approved ? "Platform: Approved" : "Platform: Standard";
-                pBadge.className = `badge rounded-pill px-3 py-2 fw-bold ${data.approved ? 'badge-approved' : 'badge-pending'}`;
-
-                // Permission to edit (Accepted + Approved)
-                const editBanner = document.getElementById('editAllowedBanner');
+            // Permission to edit (Accepted + Approved)
+            const editBanner = document.getElementById('editAllowedBanner');
+            if (editBanner) {
                 if (data.communityStatus === 'accepted' && data.approved === true) {
                     editBanner.classList.remove('d-none');
                 } else {
                     editBanner.classList.add('d-none');
                 }
-
-            } catch (err) {
-                Swal.fire('Error', err.message, 'error');
-            }
-        };
-
-        // Edit Profile Trigger
-        window.triggerEditProfileModal = () => {
-            if (!currentLoadedMember) return;
-            
-            document.getElementById('editPhone').value = currentLoadedMember.phone || '';
-            document.getElementById('editWorkplace').value = currentLoadedMember.workplace || '';
-            document.getElementById('editVillage').value = currentLoadedMember.village || '';
-            document.getElementById('editProfession').value = currentLoadedMember.profession || '';
-            
-            const modal = new bootstrap.Modal(document.getElementById('editProfileModal'));
-            modal.show();
-        };
-
-        // Save Profile Changes
-        window.saveProfileChanges = async () => {
-            if (!currentLoadedMember) return;
-            
-            const updates = {
-                phone: document.getElementById('editPhone').value.trim(),
-                workplace: document.getElementById('editWorkplace').value.trim(),
-                village: document.getElementById('editVillage').value.trim(),
-                profession: document.getElementById('editProfession').value
-            };
-            
-            try {
-                await updateDoc(doc(db, "baho_social_community", currentLoadedMember.email), updates);
-                
-                const modal = bootstrap.Modal.getInstance(document.getElementById('editProfileModal'));
-                modal.hide();
-                
-                Swal.fire('Success', 'Imyirondoro yahinduwe neza!', 'success');
-                lookupMemberProfile();
-            } catch (err) {
-                Swal.fire('Error', err.message, 'error');
-            }
-        };
-
-        // --- 3. COMMUNITY FEED ---
-        window.publishFeedPost = async () => {
-            const content = document.getElementById('feedPostContent').value.trim();
-            const authorEmail = document.getElementById('feedAuthorEmail').value.trim().toLowerCase();
-
-            if (!content || !authorEmail) {
-                Swal.fire('Amakuru Abura', 'Shyiramo ubutumwa na email yawe.', 'warning');
-                return;
             }
 
-            // Verify if user is accepted
+        } catch (err) {
+            Swal.fire('Ikosa', err.message, 'error');
+        }
+    };
+
+    // Edit Profile Trigger
+    window.triggerEditProfileModal = () => {
+        if (!currentLoadedMember) return;
+        document.getElementById('editPhone').value = currentLoadedMember.phone || '';
+        document.getElementById('editWorkplace').value = currentLoadedMember.workplace || '';
+        document.getElementById('editVillage').value = currentLoadedMember.village || '';
+        document.getElementById('editProfession').value = currentLoadedMember.profession || '';
+        
+        const modal = new bootstrap.Modal(document.getElementById('editProfileModal'));
+        modal.show();
+    };
+
+    // Save Profile Changes
+    window.saveProfileChanges = async () => {
+        if (!currentLoadedMember) return;
+        
+        const updates = {
+            phone: document.getElementById('editPhone').value.trim(),
+            workplace: document.getElementById('editWorkplace').value.trim(),
+            village: document.getElementById('editVillage').value.trim(),
+            profession: document.getElementById('editProfession').value
+        };
+        
+        try {
+            await updateDoc(doc(db, "baho_social_community", currentLoadedMember.email), updates);
+            const modalEl = document.getElementById('editProfileModal');
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            if (modal) modal.hide();
+            
+            Swal.fire('Success', 'Imyirondoro yahinduwe neza!', 'success');
+            lookupMemberProfile();
+        } catch (err) {
+            Swal.fire('Error', err.message, 'error');
+        }
+    };
+
+    // --- 3. COMMUNITY FEED ---
+    window.publishFeedPost = async () => {
+        const content = document.getElementById('feedPostContent').value.trim();
+        const authorEmail = document.getElementById('feedAuthorEmail').value.trim().toLowerCase();
+
+        if (!content || !authorEmail) {
+            Swal.fire('Amakuru Abura', 'Shyiramo ubutumwa na email yawe.', 'warning');
+            return;
+        }
+
+        try {
             const userDoc = await getDoc(doc(db, "baho_social_community", authorEmail));
             if (!userDoc.exists() || userDoc.data().communityStatus !== 'accepted') {
                 Swal.fire('Uburenganzira Bwangiwe', 'Ubutumwa bwemererwa gusa abamaze kwemerwa (Accepted Members).', 'error');
@@ -1008,107 +1038,177 @@
 
             document.getElementById('feedPostContent').value = '';
             Swal.fire({ icon: 'success', title: 'Ubutumwa bwagezeho!', timer: 1200, showConfirmButton: false });
-        };
+        } catch (err) {
+            Swal.fire('Ikosa', err.message, 'error');
+        }
+    };
 
-        // Realtime Feed Listener
-        onSnapshot(query(feedCol, orderBy("createdAt", "desc")), (snap) => {
-            const container = document.getElementById('feedStream');
-            if (snap.empty) {
-                container.innerHTML = `<div class="text-center py-4 text-muted">Nta butumwa burashyirwaho. Ba uwa mbere!</div>`;
-                return;
-            }
+    // Realtime Feed Listener
+    onSnapshot(query(feedCol, orderBy("createdAt", "desc")), (snap) => {
+        const container = document.getElementById('feedStream');
+        if (!container) return;
+        
+        if (snap.empty) {
+            container.innerHTML = `<div class="text-center py-4 text-muted">Nta butumwa burashyirwaho. Ba uwa mbere!</div>`;
+            return;
+        }
 
-            container.innerHTML = snap.docs.map(d => {
-                const post = d.data();
-                return `
-                    <div class="feed-card p-3 shadow-sm">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div class="d-flex align-items-center gap-2">
-                                <div class="avatar-circle">${post.authorName.charAt(0)}</div>
-                                <div>
-                                    <strong class="text-dark">${post.authorName}</strong>
-                                    <small class="text-muted d-block">${post.authorProfession}</small>
-                                </div>
+        container.innerHTML = snap.docs.map(d => {
+            const post = d.data();
+            return `
+                <div class="feed-card p-3 mb-3 bg-white border rounded shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-circle bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width:38px; height:38px; font-weight:bold;">
+                                ${(post.authorName || 'U').charAt(0)}
                             </div>
                             <div>
-                                ${post.isApproved ? 
-                                    `<button class="btn btn-sm btn-outline-primary rounded-pill" onclick="startPrivateChat('${post.authorEmail}', '${post.authorName}')">
-                                        <i class="fas fa-envelope me-1"></i> Private Message
-                                     </button>` : ''}
+                                <strong class="text-dark">${post.authorName}</strong>
+                                <small class="text-muted d-block">${post.authorProfession}</small>
                             </div>
                         </div>
-                        <p class="text-secondary mb-0">${post.content}</p>
+                        <div>
+                            ${post.isApproved ? 
+                                `<button class="btn btn-sm btn-outline-primary rounded-pill" onclick="startPrivateChat('${post.authorEmail}', '${post.authorName}')">
+                                    <i class="fas fa-envelope me-1"></i> Private Message
+                                 </button>` : ''}
+                        </div>
                     </div>
-                `;
-            }).join('');
-        });
+                    <p class="text-secondary mb-0">${post.content}</p>
+                </div>
+            `;
+        }).join('');
+    });
 
-        // Private Chat Handler
-        window.startPrivateChat = (email, name) => {
-            Swal.fire({
-                title: `Kwandikira ${name}`,
-                text: `Kwandikirana mu buryo bwite kuri email: ${email}`,
-                icon: 'info',
-                confirmButtonText: 'Fungura Chat'
-            }).then(() => {
-                window.location.href = `mailto:${email}?subject=Baho Social Community Private Connect`;
+    // Private Chat Handler
+    window.startPrivateChat = (email, name) => {
+        Swal.fire({
+            title: `Kwandikira ${name}`,
+            text: `Kwandikirana mu buryo bwite kuri email: ${email}`,
+            icon: 'info',
+            confirmButtonText: 'Fungura Chat'
+        }).then(() => {
+            window.location.href = `mailto:${email}?subject=Baho Social Community Private Connect`;
+        });
+    };
+
+    // --- 4. ADMIN AUTHENTICATION & SECURE MANAGEMENT ---
+    let adminListenerUnsubscribe = null;
+
+    // Login for Admin
+    window.adminLoginHandler = async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('adminLoginEmail').value.trim();
+        const pass = document.getElementById('adminLoginPassword').value.trim();
+
+        try {
+            await signInWithEmailAndPassword(auth, email, pass);
+            Swal.fire({ icon: 'success', title: 'Winjiye neza nka Admin!', timer: 1500, showConfirmButton: false });
+        } catch (err) {
+            Swal.fire('Ikosa ryo Kwinjira', err.message, 'error');
+        }
+    };
+
+    // Logout for Admin
+    window.adminLogoutHandler = async () => {
+        try {
+            await signOut(auth);
+            Swal.fire({ icon: 'info', title: 'Wamaze gusohoka.', timer: 1200, showConfirmButton: false });
+        } catch (err) {
+            Swal.fire('Ikosa', err.message, 'error');
+        }
+    };
+
+    // State Listener (Toggles Admin UI and attaches realtime query only for Admin)
+    onAuthStateChanged(auth, (user) => {
+        const adminLoginForm = document.getElementById('adminLoginFormContainer');
+        const adminDashboard = document.getElementById('adminDashboardContainer');
+
+        if (user) {
+            // Admin is Logged In
+            if (adminLoginForm) adminLoginForm.classList.add('d-none');
+            if (adminDashboard) adminDashboard.classList.remove('d-none');
+
+            // Listen to all registrations
+            adminListenerUnsubscribe = onSnapshot(communityCol, (snap) => {
+                const list = snap.docs.map(d => d.data());
+                const pending = list.filter(m => m.communityStatus === 'pending');
+                const counter = document.getElementById('pendingCounter');
+                if (counter) counter.textContent = `${pending.length} Pending`;
+
+                const table = document.getElementById('adminReviewTable');
+                if (!table) return;
+
+                if (list.length === 0) {
+                    table.innerHTML = `<tr><td colspan="5" class="text-center py-3 text-muted">Nta banyamuryango baraboneka.</td></tr>`;
+                    return;
+                }
+
+                table.innerHTML = list.map(m => `
+                    <tr>
+                        <td>
+                            <strong>${m.fullName || 'N/A'}</strong><br>
+                            <small class="text-muted">${m.email}</small><br>
+                            <small class="text-secondary">${m.phone || ''}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">${m.profession || ''}</span><br>
+                            <small class="text-muted">${m.workplace || ''}</small>
+                        </td>
+                        <td>
+                            <small>${m.village || ''}, ${m.cell || ''}, ${m.sector || ''}, ${m.district || ''}</small>
+                        </td>
+                        <td>
+                            <span class="badge ${m.communityStatus === 'accepted' ? 'bg-success' : m.communityStatus === 'rejected' ? 'bg-danger' : 'bg-warning text-dark'}">${m.communityStatus}</span>
+                            <span class="badge ${m.approved ? 'bg-primary' : 'bg-secondary'}">${m.approved ? 'Approved' : 'Standard'}</span>
+                        </td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-success rounded-pill px-2 me-1" onclick="adminUpdateStatus('${m.email}', 'accepted')" title="Accept to Community">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button class="btn btn-sm ${m.approved ? 'btn-outline-primary' : 'btn-primary'} rounded-pill px-2 me-1" onclick="adminToggleApproval('${m.email}', ${!m.approved})" title="Toggle Platform Approved">
+                                <i class="fas fa-shield-alt"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger rounded-pill px-2" onclick="adminUpdateStatus('${m.email}', 'rejected')" title="Reject">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }, (error) => {
+                console.error("Firestore Admin Listener Error:", error);
             });
-        };
 
-        // --- 4. ADMIN REVIEW MODULE ---
-        onSnapshot(communityCol, (snap) => {
-            const list = snap.docs.map(d => d.data());
-            const pending = list.filter(m => m.communityStatus === 'pending');
-            document.getElementById('pendingCounter').textContent = `${pending.length} Pending`;
-
-            const table = document.getElementById('adminReviewTable');
-            if (list.length === 0) {
-                table.innerHTML = `<tr><td colspan="5" class="text-center py-3 text-muted">Nta banyamuryango baraboneka.</td></tr>`;
-                return;
+        } else {
+            // Admin is Logged Out
+            if (adminLoginForm) adminLoginForm.classList.remove('d-none');
+            if (adminDashboard) adminDashboard.classList.add('d-none');
+            if (adminListenerUnsubscribe) {
+                adminListenerUnsubscribe();
+                adminListenerUnsubscribe = null;
             }
+        }
+    });
 
-            table.innerHTML = list.map(m => `
-                <tr>
-                    <td>
-                        <strong>${m.fullName}</strong><br>
-                        <small class="text-muted">${m.email}</small><br>
-                        <small class="text-secondary">${m.phone}</small>
-                    </td>
-                    <td>
-                        <span class="badge bg-light text-dark border">${m.profession}</span><br>
-                        <small class="text-muted">${m.workplace}</small>
-                    </td>
-                    <td>
-                        <small>${m.village}, ${m.cell}, ${m.sector}, ${m.district}</small>
-                    </td>
-                    <td>
-                        <span class="badge ${m.communityStatus === 'accepted' ? 'bg-success' : m.communityStatus === 'rejected' ? 'bg-danger' : 'bg-warning text-dark'}">${m.communityStatus}</span>
-                        <span class="badge ${m.approved ? 'bg-primary' : 'bg-secondary'}">${m.approved ? 'Approved' : 'Standard'}</span>
-                    </td>
-                    <td class="text-end">
-                        <button class="btn btn-sm btn-success rounded-pill px-2" onclick="adminUpdateStatus('${m.email}', 'accepted')" title="Accept to Community">
-                            <i class="fas fa-check"></i>
-                        </button>
-                        <button class="btn btn-sm btn-primary rounded-pill px-2" onclick="adminToggleApproval('${m.email}', ${!m.approved})" title="Toggle Platform Approved">
-                            <i class="fas fa-shield-alt"></i>
-                        </button>
-                        <button class="btn btn-sm btn-danger rounded-pill px-2" onclick="adminUpdateStatus('${m.email}', 'rejected')" title="Reject">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </td>
-                </tr>
-            `).join('');
-        });
-
-        window.adminUpdateStatus = async (email, status) => {
+    // Admin Action: Accept / Reject
+    window.adminUpdateStatus = async (email, status) => {
+        try {
             await updateDoc(doc(db, "baho_social_community", email), { communityStatus: status });
-            Swal.fire('Updated', `Community Status yahinduwe: ${status}`, 'success');
-        };
+            Swal.fire({ icon: 'success', title: `Status yahinduwe: ${status}`, timer: 1000, showConfirmButton: false });
+        } catch (err) {
+            Swal.fire('Ikosa', err.message, 'error');
+        }
+    };
 
-        window.adminToggleApproval = async (email, approved) => {
-            await updateDoc(doc(db, "baho_social_community", email), { approved: approved });
-            Swal.fire('Updated', `Platform Approved yahinduwe: ${approved}`, 'success');
-        };
-    </script>
+    // Admin Action: Toggle Platform Approval Badge
+    window.adminToggleApproval = async (email, approvedState) => {
+        try {
+            await updateDoc(doc(db, "baho_social_community", email), { approved: approvedState });
+            Swal.fire({ icon: 'success', title: `Platform Approval yahinduwe: ${approvedState}`, timer: 1000, showConfirmButton: false });
+        } catch (err) {
+            Swal.fire('Ikosa', err.message, 'error');
+        }
+    };
+</script>
 </body>
 </html>
