@@ -242,40 +242,55 @@
         </div>
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getFirestore, collection, query, where, orderBy, limit, onSnapshot, getDocs, getDoc, doc, Timestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+   <script type="module">
+    // 1. Koresha CDN links niba uri muri plain HTML idafite bundler
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { 
+        getFirestore, 
+        collection, 
+        doc, 
+        getDoc, 
+        getDocs, 
+        query, 
+        where, 
+        addDoc, 
+        setDoc, 
+        deleteDoc, 
+        updateDoc, 
+        deleteField 
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-            authDomain: "bahohealthzone-6b910.firebaseapp.com",
-            projectId: "bahohealthzone-6b910",
-            storageBucket: "bahohealthzone-6b910.appspot.com",
-            messagingSenderId: "932152774042",
-            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
-        };
+    const firebaseConfig = {
+        apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+        authDomain: "bahohealthzone-6b910.firebaseapp.com",
+        projectId: "bahohealthzone-6b910",
+        storageBucket: "bahohealthzone-6b910.appspot.com",
+        messagingSenderId: "932152774042",
+        appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+    };
 
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    
+    const MEMBERS_COLLECTION = "quiz-profile";
+    const SESSIONS_COLLECTION = "user_sessions";
+    const PAGE_VIEWS_COLLECTION = "page_views";
+    const LINK_CLICKS_COLLECTION = "link_clicks";
 
-        const MEMBERS_COLLECTION = "quiz-profile";
-        const SESSIONS_COLLECTION = "user_sessions";
-        const PAGE_VIEWS_COLLECTION = "page_views";
-        const LINK_CLICKS_COLLECTION = "link_clicks";
+    let currentProfile = null;
+    let charts = {};
+    let allMembers = [];
+    let allSessions = [];
 
-        let currentProfile = null;
-        let charts = {};
-        let allMembers = [];
-        let allSessions = [];
+    // ---------- Admin Access Check ----------
+    async function checkAdminAccess() {
+        const email = localStorage.getItem("userEmail");
+        if (!email) {
+            showAccessDenied();
+            return false;
+        }
 
-        // ---------- Admin Access Check (role-based) ----------
-        async function checkAdminAccess() {
-            const email = localStorage.getItem("userEmail");
-            if (!email) {
-                showAccessDenied();
-                return false;
-            }
-
+        try {
             const profileSnap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
             if (!profileSnap.exists()) {
                 showAccessDenied();
@@ -283,7 +298,6 @@
             }
 
             currentProfile = profileSnap.data();
-            // Allow any user with role "admin" (or the hardcoded admin email)
             const isAdmin = email === "rupaaime@gmail.com" || currentProfile.role === "admin";
 
             if (!isAdmin) {
@@ -293,340 +307,350 @@
 
             document.getElementById("dashboardContent").classList.remove("d-none");
             return true;
+        } catch (err) {
+            console.error("Access error:", err);
+            showAccessDenied();
+            return false;
+        }
+    }
+
+    function showAccessDenied() {
+        document.getElementById("accessDenied").classList.remove("d-none");
+        document.getElementById("dashboardContent").classList.add("d-none");
+    }
+
+    window.logoutAdmin = function() {
+        localStorage.removeItem("userEmail");
+        window.location.href = "index.html";
+    };
+
+    // ---------- Date Helpers ----------
+    function startOfToday() {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        return d;
+    }
+    function daysAgo(n) {
+        const d = new Date();
+        d.setDate(d.getDate() - n);
+        d.setHours(0, 0, 0, 0);
+        return d;
+    }
+
+    // ---------- Load Everything ----------
+    async function loadAllMetrics() {
+        // Banza uzane data ya Members na Sessions mbere yo kurema Table y'abakoresha
+        await Promise.all([
+            loadUserStats(),
+            loadSessionStats(),
+            loadViewStats(),
+            loadClickStats(),
+            loadLiveUsers(),
+            loadCharts(),
+            loadDeviceStats(),
+            loadLocationStats()
+        ]);
+
+        // Nyuma y'uko allMembers na allSessions biboneka, nibwo tubigaragaza muri Table
+        loadUserActivity();
+    }
+
+    async function loadUserStats() {
+        const totalSnap = await getDocs(collection(db, MEMBERS_COLLECTION));
+        allMembers = totalSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const totalUsers = allMembers.length;
+
+        let approved = 0, pending = 0, verified = 0;
+        allMembers.forEach(m => {
+            if (m.status === "approved") approved++;
+            else if (m.status === "pending") pending++;
+            if (m.isVerified || m.status === "approved") verified++;
+        });
+
+        document.getElementById("totalUsers").textContent = totalUsers;
+        document.getElementById("approvedUsers").textContent = approved;
+        document.getElementById("pendingUsers").textContent = pending;
+        document.getElementById("verifiedUsers").textContent = verified;
+
+        updateStatusChart(approved, pending, Math.max(0, totalUsers - approved - pending));
+    }
+
+    async function loadViewStats() {
+        const today = startOfToday();
+        const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
+        const viewsSnap = await getDocs(viewsQuery);
+
+        let uniqueSet = new Set();
+        let totalViews = 0;
+        viewsSnap.forEach(docSnap => {
+            const data = docSnap.data();
+            totalViews++;
+            if (data.visitorId) uniqueSet.add(data.visitorId);
+        });
+
+        document.getElementById("uniqueViews").textContent = uniqueSet.size;
+        document.getElementById("totalViews").textContent = totalViews;
+    }
+
+    async function loadClickStats() {
+        const today = startOfToday();
+        const clicksQuery = query(collection(db, LINK_CLICKS_COLLECTION), where("timestamp", ">=", today));
+        const clicksSnap = await getDocs(clicksQuery);
+
+        let totalClicks = 0;
+        const linkCounts = {};
+
+        clicksSnap.forEach(docSnap => {
+            const data = docSnap.data();
+            totalClicks++;
+            const link = data.link || "unknown";
+            linkCounts[link] = (linkCounts[link] || 0) + 1;
+        });
+
+        document.getElementById("linkClicks").textContent = totalClicks;
+        updateLinksChart(linkCounts);
+    }
+
+    async function loadSessionStats() {
+        const today = startOfToday();
+        const sessionsQuery = query(collection(db, SESSIONS_COLLECTION), where("startTime", ">=", today));
+        const sessionsSnap = await getDocs(sessionsQuery);
+
+        allSessions = sessionsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        let totalDuration = 0;
+        let sessionCount = allSessions.length;
+        const dauMap = {};
+
+        allSessions.forEach(s => {
+            if (s.duration) totalDuration += s.duration;
+            const start = s.startTime?.toDate ? s.startTime.toDate() : new Date(s.startTime);
+            const day = start.toLocaleDateString();
+            dauMap[day] = (dauMap[day] || 0) + 1;
+        });
+
+        const avgDuration = sessionCount > 0 ? Math.round(totalDuration / sessionCount) : 0;
+        const minutes = Math.floor(avgDuration / 60);
+        const seconds = avgDuration % 60;
+        document.getElementById("avgTime").textContent = minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+
+        updateDauChart(dauMap);
+    }
+
+    async function loadLiveUsers() {
+        const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+        const liveQuery = query(collection(db, SESSIONS_COLLECTION), where("lastActive", ">=", fiveMinutesAgo));
+        const liveSnap = await getDocs(liveQuery);
+
+        const listEl = document.getElementById("liveUsersList");
+        if (liveSnap.empty) {
+            listEl.innerHTML = '<p class="text-center text-muted py-3">No live users right now.</p>';
+            return;
         }
 
-        function showAccessDenied() {
-            document.getElementById("accessDenied").classList.remove("d-none");
-            document.getElementById("dashboardContent").classList.add("d-none");
-        }
-
-        function logoutAdmin() {
-            localStorage.removeItem("userEmail");
-            window.location.href = "index.html";
-        }
-
-        // ---------- Date Helpers ----------
-        function startOfToday() {
-            const d = new Date();
-            d.setHours(0, 0, 0, 0);
-            return d;
-        }
-        function daysAgo(n) {
-            const d = new Date();
-            d.setDate(d.getDate() - n);
-            d.setHours(0, 0, 0, 0);
-            return d;
-        }
-
-        // ---------- Load Everything ----------
-        async function loadAllMetrics() {
-            await Promise.all([
-                loadUserStats(),
-                loadViewStats(),
-                loadClickStats(),
-                loadSessionStats(),
-                loadLiveUsers(),
-                loadCharts(),
-                loadUserActivity(),
-                loadDeviceStats(),
-                loadLocationStats(),
-            ]);
-        }
-
-        async function loadUserStats() {
-            const totalSnap = await getDocs(collection(db, MEMBERS_COLLECTION));
-            allMembers = totalSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-            const totalUsers = allMembers.length;
-
-            let approved = 0, pending = 0, verified = 0;
-            allMembers.forEach(m => {
-                if (m.status === "approved") approved++;
-                else if (m.status === "pending") pending++;
-                if (m.isVerified || m.status === "approved") verified++;
-            });
-
-            document.getElementById("totalUsers").textContent = totalUsers;
-            document.getElementById("approvedUsers").textContent = approved;
-            document.getElementById("pendingUsers").textContent = pending;
-            document.getElementById("verifiedUsers").textContent = verified;
-
-            updateStatusChart(approved, pending, totalUsers - approved - pending);
-        }
-
-        async function loadViewStats() {
-            const today = startOfToday();
-            const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
-            const viewsSnap = await getDocs(viewsQuery);
-
-            let uniqueSet = new Set();
-            let totalViews = 0;
-            viewsSnap.forEach(docSnap => {
-                const data = docSnap.data();
-                totalViews++;
-                if (data.visitorId) uniqueSet.add(data.visitorId);
-            });
-
-            document.getElementById("uniqueViews").textContent = uniqueSet.size;
-            document.getElementById("totalViews").textContent = totalViews;
-        }
-
-        async function loadClickStats() {
-            const today = startOfToday();
-            const clicksQuery = query(collection(db, LINK_CLICKS_COLLECTION), where("timestamp", ">=", today));
-            const clicksSnap = await getDocs(clicksQuery);
-
-            let totalClicks = 0;
-            const linkCounts = {};
-
-            clicksSnap.forEach(docSnap => {
-                const data = docSnap.data();
-                totalClicks++;
-                const link = data.link || "unknown";
-                linkCounts[link] = (linkCounts[link] || 0) + 1;
-            });
-
-            document.getElementById("linkClicks").textContent = totalClicks;
-            updateLinksChart(linkCounts);
-        }
-
-        async function loadSessionStats() {
-            const today = startOfToday();
-            const sessionsQuery = query(collection(db, SESSIONS_COLLECTION), where("startTime", ">=", today));
-            const sessionsSnap = await getDocs(sessionsQuery);
-
-            allSessions = sessionsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-            let totalDuration = 0;
-            let sessionCount = allSessions.length;
-            const dauMap = {};
-
-            allSessions.forEach(s => {
-                if (s.duration) totalDuration += s.duration;
-                const day = new Date(s.startTime?.toDate?.()).toLocaleDateString();
-                dauMap[day] = (dauMap[day] || 0) + 1;
-            });
-
-            const avgDuration = sessionCount > 0 ? Math.round(totalDuration / sessionCount) : 0;
-            const minutes = Math.floor(avgDuration / 60);
-            const seconds = avgDuration % 60;
-            document.getElementById("avgTime").textContent = minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
-
-            updateDauChart(dauMap);
-        }
-
-        async function loadLiveUsers() {
-            const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
-            const liveQuery = query(collection(db, SESSIONS_COLLECTION), where("lastActive", ">=", fiveMinutesAgo));
-            const liveSnap = await getDocs(liveQuery);
-
-            const listEl = document.getElementById("liveUsersList");
-            if (liveSnap.empty) {
-                listEl.innerHTML = '<p class="text-center text-muted py-3">No live users right now.</p>';
-                return;
-            }
-
-            listEl.innerHTML = '';
-            liveSnap.forEach(docSnap => {
-                const data = docSnap.data();
-                const time = data.lastActive?.toDate?.().toLocaleTimeString() || "just now";
-                const row = document.createElement('div');
-                row.className = 'user-list-item';
-                row.innerHTML = `
-                    <div class="d-flex align-items-center gap-2">
-                        <div class="user-avatar">${(data.email || 'G')[0].toUpperCase()}</div>
-                        <div>
-                            <div><span class="live-dot"></span>${data.email || 'Guest'}</div>
-                            <small class="text-muted">${data.page || 'Home'}</small>
-                        </div>
+        listEl.innerHTML = '';
+        liveSnap.forEach(docSnap => {
+            const data = docSnap.data();
+            const lastActive = data.lastActive?.toDate ? data.lastActive.toDate() : new Date(data.lastActive);
+            const time = lastActive.toLocaleTimeString();
+            const row = document.createElement('div');
+            row.className = 'user-list-item';
+            row.innerHTML = `
+                <div class="d-flex align-items-center gap-2">
+                    <div class="user-avatar">${(data.email || 'G')[0].toUpperCase()}</div>
+                    <div>
+                        <div><span class="live-dot"></span>${data.email || 'Guest'}</div>
+                        <small class="text-muted">${data.page || 'Home'}</small>
                     </div>
-                    <small class="text-muted">${time}</small>
-                `;
-                listEl.appendChild(row);
-            });
+                </div>
+                <small class="text-muted">${time}</small>
+            `;
+            listEl.appendChild(row);
+        });
+    }
+
+    function loadUserActivity() {
+        const tbody = document.getElementById("userActivityBody");
+        if (!allMembers.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No users found.</td></tr>';
+            return;
         }
 
-        async function loadUserActivity() {
-            const tbody = document.getElementById("userActivityBody");
-            if (!allMembers.length) return;
-
-            const sessionMap = {};
-            if (allSessions.length) {
-                allSessions.forEach(s => {
-                    const email = s.email || 'guest';
-                    if (!sessionMap[email]) {
-                        sessionMap[email] = { totalDuration: 0, lastActive: null };
-                    }
-                    if (s.duration) sessionMap[email].totalDuration += s.duration;
-                    if (s.lastActive?.toDate) {
-                        const la = s.lastActive.toDate();
-                        if (!sessionMap[email].lastActive || la > sessionMap[email].lastActive) {
-                            sessionMap[email].lastActive = la;
-                        }
-                    }
-                });
+        const sessionMap = {};
+        allSessions.forEach(s => {
+            const email = s.email || 'guest';
+            if (!sessionMap[email]) {
+                sessionMap[email] = { totalDuration: 0, lastActive: null };
             }
-
-            tbody.innerHTML = allMembers.map(m => {
-                const email = m.id || m.email;
-                const sess = sessionMap[email] || { totalDuration: 0, lastActive: null };
-                const lastSeen = sess.lastActive ? sess.lastActive.toLocaleString() : '—';
-                const timeSpent = sess.totalDuration > 0 ? `${Math.floor(sess.totalDuration/60)}m ${sess.totalDuration%60}s` : '—';
-                const role = m.role || 'member';
-                const status = m.status || 'pending';
-                return `<tr>
-                    <td><div class="d-flex align-items-center gap-2"><div class="user-avatar">${(m.name||'U')[0].toUpperCase()}</div>${m.name||'User'}</div></td>
-                    <td>${email}</td>
-                    <td><span class="badge ${status==='approved'?'bg-success':status==='pending'?'bg-warning text-dark':'bg-secondary'}">${status}</span></td>
-                    <td>${role}</td>
-                    <td>${lastSeen}</td>
-                    <td>${timeSpent}</td>
-                    <td><button class="btn btn-sm btn-outline-primary btn-icon" onclick="viewUserDetails('${email}')"><i class="fas fa-eye"></i></button></td>
-                </tr>`;
-            }).join('');
-        }
-
-        function viewUserDetails(email) {
-            const member = allMembers.find(m => m.id === email || m.email === email);
-            const userSessions = allSessions.filter(s => s.email === email);
-            let html = `<p><strong>Email:</strong> ${email}</p>`;
-            if (member) {
-                html += `<p><strong>Name:</strong> ${member.name || '—'}</p>`;
-                html += `<p><strong>Role:</strong> ${member.role || '—'}</p>`;
-                html += `<p><strong>Status:</strong> ${member.status || '—'}</p>`;
-            }
-            if (userSessions.length) {
-                html += `<hr><h6>Recent Sessions</h6><ul>`;
-                userSessions.slice(0,5).forEach(s => {
-                    const start = s.startTime?.toDate?.().toLocaleString() || '—';
-                    const dur = s.duration ? `${Math.floor(s.duration/60)}m ${s.duration%60}s` : '—';
-                    html += `<li>${start} — ${dur}</li>`;
-                });
-                html += `</ul>`;
-            } else {
-                html += `<p class="text-muted">No session data.</p>`;
-            }
-            document.getElementById("userDetailsBody").innerHTML = html;
-            new bootstrap.Modal(document.getElementById('userDetailsModal')).show();
-        }
-        window.viewUserDetails = viewUserDetails;
-
-        // ---------- Charts ----------
-        function updateDauChart(dauMap) {
-            if (charts.dau) charts.dau.destroy();
-            const labels = [];
-            const values = [];
-            for (let i = 6; i >= 0; i--) {
-                const d = daysAgo(i).toLocaleDateString();
-                labels.push(d);
-                values.push(dauMap[d] || 0);
-            }
-            const ctx = document.getElementById("dauChart").getContext("2d");
-            charts.dau = new Chart(ctx, {
-                type: 'bar',
-                data: { labels, datasets: [{ label: 'Active Users', data: values, backgroundColor: '#0062ff', borderRadius: 8 }] },
-                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
-            });
-        }
-
-        function updateStatusChart(approved, pending, other) {
-            if (charts.status) charts.status.destroy();
-            const ctx = document.getElementById("statusChart").getContext("2d");
-            charts.status = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Approved', 'Pending', 'Other'],
-                    datasets: [{
-                        data: [approved, pending, other],
-                        backgroundColor: ['#198754', '#ffc107', '#6c757d'],
-                    }]
-                },
-                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
-            });
-        }
-
-        function updateLinksChart(linkCounts) {
-            if (charts.links) charts.links.destroy();
-            const sorted = Object.entries(linkCounts).sort((a,b) => b[1]-a[1]).slice(0,10);
-            const labels = sorted.map(([link]) => link);
-            const values = sorted.map(([, count]) => count);
-            const ctx = document.getElementById("linksChart").getContext("2d");
-            charts.links = new Chart(ctx, {
-                type: 'bar',
-                data: { labels, datasets: [{ label: 'Clicks', data: values, backgroundColor: '#0062ff', borderRadius: 8 }] },
-                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
-            });
-        }
-
-        function updatePagesChart(pageCounts) {
-            if (charts.pages) charts.pages.destroy();
-            const sorted = Object.entries(pageCounts).sort((a,b) => b[1]-a[1]).slice(0,10);
-            const labels = sorted.map(([page]) => page);
-            const values = sorted.map(([, count]) => count);
-            const ctx = document.getElementById("pagesChart").getContext("2d");
-            charts.pages = new Chart(ctx, {
-                type: 'pie',
-                data: { labels, datasets: [{ data: values, backgroundColor: ['#0062ff','#198754','#ffc107','#dc3545','#6c757d','#0dcaf0','#fd7e14','#6610f2'] }] },
-                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
-            });
-        }
-
-        async function loadDeviceStats() {
-            const today = startOfToday();
-            const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
-            const viewsSnap = await getDocs(viewsQuery);
-            const deviceCounts = { mobile: 0, desktop: 0, tablet: 0 };
-            viewsSnap.forEach(docSnap => {
-                const data = docSnap.data();
-                const device = data.deviceType || 'desktop';
-                if (deviceCounts[device] !== undefined) deviceCounts[device]++;
-            });
-            if (charts.device) charts.device.destroy();
-            const ctx = document.getElementById("deviceChart").getContext("2d");
-            charts.device = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Mobile', 'Desktop', 'Tablet'],
-                    datasets: [{ data: [deviceCounts.mobile, deviceCounts.desktop, deviceCounts.tablet], backgroundColor: ['#0062ff', '#198754', '#ffc107'] }]
-                },
-                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
-            });
-        }
-
-        async function loadLocationStats() {
-            const today = startOfToday();
-            const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
-            const viewsSnap = await getDocs(viewsQuery);
-            const locationCounts = {};
-            viewsSnap.forEach(docSnap => {
-                const data = docSnap.data();
-                const loc = data.location?.city || data.location?.country || 'Unknown';
-                locationCounts[loc] = (locationCounts[loc] || 0) + 1;
-            });
-            const sorted = Object.entries(locationCounts).sort((a,b) => b[1]-a[1]).slice(0,5);
-            const container = document.getElementById("topLocations");
-            container.innerHTML = sorted.map(([loc, count]) => `<div class="d-flex justify-content-between py-2"><span>${loc}</span><span class="fw-bold">${count}</span></div>`).join('');
-        }
-
-        async function loadCharts() {
-            const today = startOfToday();
-            const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
-            const viewsSnap = await getDocs(viewsQuery);
-            const pageCounts = {};
-            viewsSnap.forEach(docSnap => {
-                const data = docSnap.data();
-                const page = data.page || "unknown";
-                pageCounts[page] = (pageCounts[page] || 0) + 1;
-            });
-            updatePagesChart(pageCounts);
-        }
-
-        // ---------- Init ----------
-        window.addEventListener('load', async () => {
-            const allowed = await checkAdminAccess();
-            if (allowed) {
-                await loadAllMetrics();
-                setInterval(loadLiveUsers, 10000);
+            if (s.duration) sessionMap[email].totalDuration += s.duration;
+            if (s.lastActive) {
+                const la = s.lastActive?.toDate ? s.lastActive.toDate() : new Date(s.lastActive);
+                if (!sessionMap[email].lastActive || la > sessionMap[email].lastActive) {
+                    sessionMap[email].lastActive = la;
+                }
             }
         });
-    </script>
+
+        tbody.innerHTML = allMembers.map(m => {
+            const email = m.id || m.email;
+            const sess = sessionMap[email] || { totalDuration: 0, lastActive: null };
+            const lastSeen = sess.lastActive ? sess.lastActive.toLocaleString() : '—';
+            const timeSpent = sess.totalDuration > 0 ? `${Math.floor(sess.totalDuration/60)}m ${sess.totalDuration%60}s` : '—';
+            const role = m.role || 'member';
+            const status = m.status || 'pending';
+            return `<tr>
+                <td><div class="d-flex align-items-center gap-2"><div class="user-avatar">${(m.name||'U')[0].toUpperCase()}</div>${m.name||'User'}</div></td>
+                <td>${email}</td>
+                <td><span class="badge ${status==='approved'?'bg-success':status==='pending'?'bg-warning text-dark':'bg-secondary'}">${status}</span></td>
+                <td>${role}</td>
+                <td>${lastSeen}</td>
+                <td>${timeSpent}</td>
+                <td><button class="btn btn-sm btn-outline-primary btn-icon" onclick="viewUserDetails('${email}')"><i class="fas fa-eye"></i></button></td>
+            </tr>`;
+        }).join('');
+    }
+
+    window.viewUserDetails = function(email) {
+        const member = allMembers.find(m => m.id === email || m.email === email);
+        const userSessions = allSessions.filter(s => s.email === email);
+        let html = `<p><strong>Email:</strong> ${email}</p>`;
+        if (member) {
+            html += `<p><strong>Name:</strong> ${member.name || '—'}</p>`;
+            html += `<p><strong>Role:</strong> ${member.role || '—'}</p>`;
+            html += `<p><strong>Status:</strong> ${member.status || '—'}</p>`;
+        }
+        if (userSessions.length) {
+            html += `<hr><h6>Recent Sessions</h6><ul>`;
+            userSessions.slice(0,5).forEach(s => {
+                const start = s.startTime?.toDate ? s.startTime.toDate().toLocaleString() : '—';
+                const dur = s.duration ? `${Math.floor(s.duration/60)}m ${s.duration%60}s` : '—';
+                html += `<li>${start} — ${dur}</li>`;
+            });
+            html += `</ul>`;
+        } else {
+            html += `<p class="text-muted">No session data.</p>`;
+        }
+        document.getElementById("userDetailsBody").innerHTML = html;
+        new bootstrap.Modal(document.getElementById('userDetailsModal')).show();
+    };
+
+    // ---------- Charts ----------
+    function updateDauChart(dauMap) {
+        if (charts.dau) charts.dau.destroy();
+        const labels = [];
+        const values = [];
+        for (let i = 6; i >= 0; i--) {
+            const d = daysAgo(i).toLocaleDateString();
+            labels.push(d);
+            values.push(dauMap[d] || 0);
+        }
+        const ctx = document.getElementById("dauChart").getContext("2d");
+        charts.dau = new Chart(ctx, {
+            type: 'bar',
+            data: { labels, datasets: [{ label: 'Active Users', data: values, backgroundColor: '#0062ff', borderRadius: 8 }] },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+    }
+
+    function updateStatusChart(approved, pending, other) {
+        if (charts.status) charts.status.destroy();
+        const ctx = document.getElementById("statusChart").getContext("2d");
+        charts.status = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Approved', 'Pending', 'Other'],
+                datasets: [{
+                    data: [approved, pending, other],
+                    backgroundColor: ['#198754', '#ffc107', '#6c757d'],
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+
+    function updateLinksChart(linkCounts) {
+        if (charts.links) charts.links.destroy();
+        const sorted = Object.entries(linkCounts).sort((a,b) => b[1]-a[1]).slice(0,10);
+        const labels = sorted.map(([link]) => link);
+        const values = sorted.map(([, count]) => count);
+        const ctx = document.getElementById("linksChart").getContext("2d");
+        charts.links = new Chart(ctx, {
+            type: 'bar',
+            data: { labels, datasets: [{ label: 'Clicks', data: values, backgroundColor: '#0062ff', borderRadius: 8 }] },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+    }
+
+    function updatePagesChart(pageCounts) {
+        if (charts.pages) charts.pages.destroy();
+        const sorted = Object.entries(pageCounts).sort((a,b) => b[1]-a[1]).slice(0,10);
+        const labels = sorted.map(([page]) => page);
+        const values = sorted.map(([, count]) => count);
+        const ctx = document.getElementById("pagesChart").getContext("2d");
+        charts.pages = new Chart(ctx, {
+            type: 'pie',
+            data: { labels, datasets: [{ data: values, backgroundColor: ['#0062ff','#198754','#ffc107','#dc3545','#6c757d','#0dcaf0','#fd7e14','#6610f2'] }] },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+
+    async function loadDeviceStats() {
+        const today = startOfToday();
+        const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
+        const viewsSnap = await getDocs(viewsQuery);
+        const deviceCounts = { mobile: 0, desktop: 0, tablet: 0 };
+        viewsSnap.forEach(docSnap => {
+            const data = docSnap.data();
+            const device = data.deviceType || 'desktop';
+            if (deviceCounts[device] !== undefined) deviceCounts[device]++;
+        });
+        if (charts.device) charts.device.destroy();
+        const ctx = document.getElementById("deviceChart").getContext("2d");
+        charts.device = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Mobile', 'Desktop', 'Tablet'],
+                datasets: [{ data: [deviceCounts.mobile, deviceCounts.desktop, deviceCounts.tablet], backgroundColor: ['#0062ff', '#198754', '#ffc107'] }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+
+    async function loadLocationStats() {
+        const today = startOfToday();
+        const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
+        const viewsSnap = await getDocs(viewsQuery);
+        const locationCounts = {};
+        viewsSnap.forEach(docSnap => {
+            const data = docSnap.data();
+            const loc = data.location?.city || data.location?.country || 'Unknown';
+            locationCounts[loc] = (locationCounts[loc] || 0) + 1;
+        });
+        const sorted = Object.entries(locationCounts).sort((a,b) => b[1]-a[1]).slice(0,5);
+        const container = document.getElementById("topLocations");
+        container.innerHTML = sorted.map(([loc, count]) => `<div class="d-flex justify-content-between py-2 border-bottom"><span>${loc}</span><span class="fw-bold">${count}</span></div>`).join('');
+    }
+
+    async function loadCharts() {
+        const today = startOfToday();
+        const viewsQuery = query(collection(db, PAGE_VIEWS_COLLECTION), where("timestamp", ">=", today));
+        const viewsSnap = await getDocs(viewsQuery);
+        const pageCounts = {};
+        viewsSnap.forEach(docSnap => {
+            const data = docSnap.data();
+            const page = data.page || "unknown";
+            pageCounts[page] = (pageCounts[page] || 0) + 1;
+        });
+        updatePagesChart(pageCounts);
+    }
+
+    // ---------- Init ----------
+    window.addEventListener('load', async () => {
+        const allowed = await checkAdminAccess();
+        if (allowed) {
+            await loadAllMetrics();
+            setInterval(loadLiveUsers, 10000);
+        }
+    });
+</script>
 </body>
 </html>
