@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Studio | Professional Content Engine</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #0062ff;
+            --primary-dark: #004ecc;
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text-main); margin: 0; }
+        .editor-container { max-width: 1200px; margin: 20px auto; background: var(--surface); border-radius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.08); min-height: 95vh; display: flex; flex-direction: column; }
+        .word-toolbar { position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .t-group { display: flex; gap: 4px; border-right: 2px solid #f1f5f9; padding-right: 10px; margin-right: 5px; }
+        .t-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; color: #475569; transition: 0.2s; cursor: pointer; border: 1px solid transparent; background: transparent; }
+        .t-btn:hover { background: #f1f5f9; color: var(--primary); border-color: #e2e8f0; }
+        #editor-canvas { flex: 1; padding: 40px 60px; outline: none; font-size: 1.15rem; line-height: 1.9; color: #334155; min-height: 500px; }
+        #editor-canvas h3 { font-size: 1.8rem; font-weight: 800; color: #0f172a; margin: 25px 0 10px; }
+        #editor-canvas blockquote { border-left: 4px solid var(--primary); padding: 4px 0 4px 20px; margin: 20px 0; color: #475569; font-style: italic; }
+        #editor-canvas iframe { width: 100%; height: 450px; border-radius: 20px; margin: 20px 0; border: none; }
+        #editor-canvas a.pdf-link { display: inline-flex; align-items: center; background: #fef2f2; color: #dc2626; padding: 10px 20px; border-radius: 12px; font-weight: 800; text-decoration: none; margin: 10px 0; border: 1px dashed #fca5a5; }
+        #editor-canvas:empty:before { content: "Draft your professional health insight here..."; color: #cbd5e1; font-style: italic; }
+        #emoji-picker { display: none; position: absolute; background: white; border-radius: 15px; box-shadow: 0 20px 50px rgba(0,0,0,0.15); border: 1px solid #e2e8f0; width: 280px; z-index: 200; padding: 15px; }
+        .emoji-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; max-height: 200px; overflow-y: auto; }
+        .emoji-btn { font-size: 1.3rem; padding: 5px; cursor: pointer; text-align: center; border-radius: 8px; }
+        .emoji-btn:hover { background: #f1f5f9; }
+        .save-pulse { animation: save-fade 2s ease; }
+        @keyframes save-fade { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+        @media (max-width: 768px) { #editor-canvas { padding: 20px 15px; } }
+    </style>
+</head>
+<body>
+
+    <!-- Admin Gate -->
+    <div id="admin-gate" class="d-flex align-items-center justify-content-center vh-100 px-3" style="background: linear-gradient(135deg, #0062ff, #004ecc);">
+        <div class="bg-white rounded-4 shadow-lg p-5 w-100" style="max-width: 400px;">
+            <div class="text-center mb-4">
+                <img src="icons/icon-192.png" class="rounded-3 shadow mb-3" width="56" alt="Baho">
+                <h1 class="fw-bold h5 mb-1">Baho Studio</h1>
+                <p class="text-muted small fw-bold text-uppercase">Admin Access Only</p>
+            </div>
+            <input type="email" id="gate-email" placeholder="Admin Email" class="form-control mb-3">
+            <input type="password" id="gate-pass" placeholder="Password" class="form-control mb-3">
+            <button onclick="gateLogin()" class="btn btn-primary w-100 py-2 fw-bold">LOGIN</button>
+            <a href="index.html" class="d-block text-center mt-3 small text-decoration-none text-muted">← Back to Baho Health Hub</a>
+        </div>
+    </div>
+
+    <!-- Editor -->
+    <div class="editor-container d-none" id="studio">
+        <header class="px-4 py-3 d-flex align-items-center justify-content-between border-bottom flex-wrap gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <a href="feed.html" class="btn btn-light rounded-circle"><i class="fas fa-chevron-left text-muted"></i></a>
+                <img src="icons/icon-192.png" width="36" class="rounded-3">
+                <h1 class="fw-bold text-uppercase small mb-0">Baho <span class="text-primary">Studio</span></h1>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span id="save-status" class="text-success small fw-bold opacity-0">DRAFT SAVED</span>
+                <button onclick="discardDraft()" class="btn btn-light btn-sm rounded-3">CLEAR</button>
+                <button onclick="togglePreview()" class="btn btn-outline-secondary btn-sm rounded-3">PREVIEW</button>
+                <button id="btn-publish" class="btn btn-primary btn-sm rounded-3 px-4 fw-bold">PUBLISH</button>
+                <button onclick="gateLogout()" class="btn btn-light btn-sm rounded-circle"><i class="fas fa-power-off text-danger"></i></button>
+            </div>
+        </header>
+
+        <div class="word-toolbar">
+            <div class="t-group">
+                <button class="t-btn" onclick="exec('bold')"><i class="fas fa-bold"></i></button>
+                <button class="t-btn" onclick="exec('italic')"><i class="fas fa-italic"></i></button>
+                <button class="t-btn" onclick="exec('underline')"><i class="fas fa-underline"></i></button>
+            </div>
+            <div class="t-group">
+                <button class="t-btn" onclick="exec('formatBlock', 'h3')"><i class="fas fa-heading"></i></button>
+                <button class="t-btn" onclick="exec('formatBlock', 'blockquote')"><i class="fas fa-quote-right"></i></button>
+                <button class="t-btn" onclick="exec('insertUnorderedList')"><i class="fas fa-list-ul"></i></button>
+            </div>
+            <div class="t-group">
+                <button class="t-btn" onclick="addLink()"><i class="fas fa-link"></i></button>
+                <button class="t-btn" onclick="insertVideo()"><i class="fab fa-youtube text-danger"></i></button>
+                <button class="t-btn" onclick="insertPDF()"><i class="fas fa-file-pdf text-warning"></i></button>
+                <button class="t-btn" id="emoji-trigger" onclick="toggleEmoji()"><i class="far fa-smile text-warning"></i></button>
+            </div>
+            <div class="d-flex align-items-center gap-2 ms-auto">
+                <span id="word-count" class="small fw-bold text-muted">0 words</span>
+                <input type="color" onchange="exec('foreColor', this.value)" class="form-control form-control-color" style="width:32px;height:32px;">
+                <button class="t-btn text-danger" onclick="exec('removeFormat')"><i class="fas fa-eraser"></i></button>
+            </div>
+        </div>
+
+        <div id="emoji-picker">
+            <div class="emoji-grid" id="emoji-grid"></div>
+        </div>
+
+        <main class="overflow-auto">
+            <div class="mx-auto py-4 px-4" style="max-width: 800px;">
+                <div id="post-type-wrap" class="mb-4">
+                    <label class="small fw-bold text-muted d-block mb-2">Publish As</label>
+                    <div class="d-flex gap-3">
+                        <label class="flex-fill cursor-pointer">
+                            <input type="radio" name="post-type" value="health_education" class="d-none" checked>
+                            <div class="bg-light text-muted rounded-3 px-3 py-2 small fw-bold text-center">📚 Health Article</div>
+                        </label>
+                        <label class="flex-fill cursor-pointer">
+                            <input type="radio" name="post-type" value="posts" class="d-none">
+                            <div class="bg-light text-muted rounded-3 px-3 py-2 small fw-bold text-center">💬 Community Post</div>
+                        </label>
+                    </div>
+                </div>
+
+                <input type="text" id="post-title" placeholder="Article Title..." class="form-control form-control-lg border-0 fs-1 fw-bold mb-4" style="color: var(--text-main);">
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center gap-2 bg-light rounded-3 p-2">
+                            <img id="img-preview" class="d-none rounded-2" style="width:45px;height:45px;object-fit:cover;">
+                            <div id="img-placeholder-mini" class="bg-secondary rounded-2 d-flex align-items-center justify-content-center text-white" style="width:45px;height:45px;"><i class="fas fa-image"></i></div>
+                            <input type="text" id="img-url" placeholder="Featured Image URL..." class="form-control bg-transparent border-0">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <select id="post-category" class="form-select bg-light rounded-3">
+                            <option value="General Health">General Health</option>
+                            <option value="Mental Wellness">Mental Wellness</option>
+                            <option value="Nutritional Science">Nutritional Science</option>
+                            <option value="Medical News">Medical News</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <textarea id="post-excerpt" placeholder="Short summary..." class="form-control bg-light rounded-3" rows="2"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" id="post-tags" placeholder="Keywords, comma separated" class="form-control bg-light rounded-3">
+                    </div>
+                </div>
+
+                <div id="editor-canvas" contenteditable="true"></div>
+            </div>
+        </main>
+
+        <footer class="p-4 bg-light border-top">
+            <div class="d-flex align-items-center gap-3 bg-white p-3 rounded-3 border">
+                <img id="author-img" class="rounded-circle" style="width:50px;height:50px;object-fit:cover;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.1);">
+                <div class="flex-fill">
+                    <h6 class="fw-bold mb-0" id="author-name">Baho Admin</h6>
+                    <textarea id="author-bio" placeholder="Professional bio..." class="form-control border-0 bg-transparent small" rows="1"></textarea>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Preview Modal -->
+    <div id="preview-modal" class="position-fixed inset-0 d-none overflow-auto p-4" style="background: rgba(15,23,42,0.9); z-index: 300;">
+        <div class="bg-white rounded-4 overflow-hidden shadow-lg mx-auto" style="max-width: 800px;">
+            <img id="p-img" class="w-100" style="height:300px;object-fit:cover;">
+            <div class="p-4 p-md-5">
+                <span id="p-cat" class="badge bg-primary text-white px-3 py-2 small fw-bold">CAT</span>
+                <h1 id="p-title" class="display-6 fw-bold my-3">Title</h1>
+                <p id="p-excerpt" class="text-muted fst-italic mb-3"></p>
+                <div id="p-body" class="text-muted" style="font-size:1.1rem;line-height:1.8;"></div>
+                <div id="p-tags" class="d-flex flex-wrap gap-2 my-3"></div>
+                <button onclick="togglePreview()" class="btn btn-light w-100 rounded-3 fw-bold">BACK TO EDITOR</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, updateDoc, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+
+        const canvas = document.getElementById('editor-canvas');
+        const params = new URLSearchParams(window.location.search);
+        const editId = params.get('edit');
+        const editCol = params.get('col') || 'health_education';
+
+        let isDirty = false;
+        const DRAFT_KEY = 'baho_studio_draft';
+
+        // Admin Gate
+        window.gateLogin = async () => {
+            const email = document.getElementById('gate-email').value.trim();
+            const pass = document.getElementById('gate-pass').value;
+            try { await signInWithEmailAndPassword(auth, email, pass); }
+            catch { Swal.fire('Access Denied', 'Invalid admin credentials.', 'error'); }
+        };
+        window.gateLogout = () => signOut(auth);
+
+        onAuthStateChanged(auth, (user) => {
+            const isAdmin = !!(user && user.email === ADMIN_EMAIL);
+            document.getElementById('admin-gate').classList.toggle('d-none', isAdmin);
+            document.getElementById('studio').classList.toggle('d-none', !isAdmin);
+
+            if (isAdmin) {
+                document.getElementById('author-name').innerText = user.displayName || 'Baho Admin';
+                document.getElementById('author-img').src = user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'Admin')}`;
+                if (editId) { document.getElementById('post-type-wrap').classList.add('d-none'); loadPost(editId, editCol); }
+                else { restoreDraftIfAny(); }
+            }
+        });
+
+        // Emoji Picker
+        const emojis = ["😀","😂","😍","🔥","✅","🩺","🥗","💪","⚠️","💡","🤔","🙌","✨","💙","💊","🏥","📅","📌","👍","🧠"];
+        const grid = document.getElementById('emoji-grid');
+        emojis.forEach(e => {
+            const btn = document.createElement('div');
+            btn.className = "emoji-btn";
+            btn.innerText = e;
+            btn.onclick = () => { canvas.focus(); document.execCommand('insertText', false, e); toggleEmoji(); };
+            grid.appendChild(btn);
+        });
+
+        window.toggleEmoji = () => {
+            const picker = document.getElementById('emoji-picker');
+            const trigger = document.getElementById('emoji-trigger');
+            if (picker.style.display === 'block') { picker.style.display = 'none'; return; }
+            const rect = trigger.getBoundingClientRect();
+            picker.style.top = (rect.bottom + window.scrollY + 8) + 'px';
+            picker.style.left = Math.min(rect.left, window.innerWidth - 300) + 'px';
+            picker.style.display = 'block';
+        };
+
+        // Tools
+        window.exec = (cmd, val = null) => { canvas.focus(); document.execCommand(cmd, false, val); markDirty(); };
+        window.addLink = () => { const url = prompt("Link (https://...):"); if (url) exec('createLink', url); };
+
+        window.insertVideo = () => {
+            const url = prompt("YouTube Link:");
+            if (url) {
+                const id = url.split('v=')[1]?.split('&')[0] || url.split('/').pop();
+                exec('insertHTML', `<iframe src="https://www.youtube.com/embed/${id}" allowfullscreen></iframe><p><br></p>`);
+            }
+        };
+
+        window.insertPDF = () => {
+            const url = prompt("Paste PDF/Document URL:");
+            const name = prompt("File Name:");
+            if (url) exec('insertHTML', `<a href="${url}" target="_blank" class="pdf-link"><i class="fas fa-file-pdf me-2"></i> DOWNLOAD: ${name || 'Document'}</a><p><br></p>`);
+        };
+
+        function updateWordCount() {
+            const words = (canvas.innerText || '').trim().split(/\s+/).filter(Boolean).length;
+            const mins = Math.max(1, Math.round(words / 200));
+            document.getElementById('word-count').innerText = `${words} words · ~${mins} min read`;
+        }
+
+        function markDirty() { isDirty = true; updateWordCount(); scheduleAutosave(); }
+
+        let autosaveTimer = null;
+        function scheduleAutosave() {
+            clearTimeout(autosaveTimer);
+            autosaveTimer = setTimeout(() => {
+                if (editId) return;
+                localStorage.setItem(DRAFT_KEY, JSON.stringify(collectPayload()));
+                const status = document.getElementById('save-status');
+                status.classList.remove('opacity-0');
+                status.classList.add('save-pulse');
+            }, 1200);
+        }
+
+        function restoreDraftIfAny() {
+            const raw = localStorage.getItem(DRAFT_KEY);
+            if (!raw) return;
+            try {
+                const d = JSON.parse(raw);
+                if (!d.title && !d.contentHtml) return;
+                Swal.fire({
+                    title: 'Restore unsaved draft?',
+                    text: `"${d.title || 'Untitled'}" was saved locally.`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Restore',
+                    cancelButtonText: 'Discard'
+                }).then(r => { if (r.isConfirmed) applyPayload(d); else localStorage.removeItem(DRAFT_KEY); });
+            } catch (e) { localStorage.removeItem(DRAFT_KEY); }
+        }
+
+        window.discardDraft = async () => {
+            const res = await Swal.fire({ title: 'Clear this draft?', text: 'All unsaved text will be removed.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444' });
+            if (!res.isConfirmed) return;
+            localStorage.removeItem(DRAFT_KEY);
+            applyPayload({ title: '', category: 'General Health', image: '', excerpt: '', tags: '', bio: '', contentHtml: '' });
+            isDirty = false;
+        };
+
+        window.addEventListener('beforeunload', (e) => {
+            if (isDirty && !editId) { e.preventDefault(); e.returnValue = ''; }
+        });
+
+        ['input', 'blur'].forEach(evt => {
+            ['post-title', 'img-url', 'post-excerpt', 'post-tags', 'author-bio'].forEach(id => {
+                document.getElementById(id).addEventListener(evt, markDirty);
+            });
+            canvas.addEventListener(evt, markDirty);
+        });
+
+        document.getElementById('img-url').addEventListener('input', function () {
+            const url = this.value.trim();
+            const img = document.getElementById('img-preview');
+            const placeholder = document.getElementById('img-placeholder-mini');
+            if (url) { img.src = url; img.classList.remove('d-none'); placeholder.classList.add('d-none'); }
+            else { img.classList.add('d-none'); placeholder.classList.remove('d-none'); }
+        });
+
+        function collectPayload() {
+            return {
+                title: document.getElementById('post-title').value.trim(),
+                category: document.getElementById('post-category').value,
+                image: document.getElementById('img-url').value.trim(),
+                excerpt: document.getElementById('post-excerpt').value.trim(),
+                tags: document.getElementById('post-tags').value.trim(),
+                bio: document.getElementById('author-bio').value.trim(),
+                contentHtml: canvas.innerHTML,
+                postType: document.querySelector('input[name="post-type"]:checked')?.value || 'health_education'
+            };
+        }
+
+        function applyPayload(d) {
+            document.getElementById('post-title').value = d.title || '';
+            document.getElementById('post-category').value = d.category || 'General Health';
+            document.getElementById('img-url').value = d.image || '';
+            document.getElementById('img-url').dispatchEvent(new Event('input'));
+            document.getElementById('post-excerpt').value = d.excerpt || '';
+            document.getElementById('post-tags').value = d.tags || '';
+            document.getElementById('author-bio').value = d.bio || '';
+            canvas.innerHTML = d.contentHtml || '';
+            updateWordCount();
+        }
+
+        async function loadPost(id, col) {
+            const snap = await getDoc(doc(db, col, id));
+            if (snap.exists()) {
+                const d = snap.data();
+                applyPayload({
+                    title: d.title, category: d.category, image: d.image,
+                    excerpt: d.description || d.excerpt || '',
+                    tags: Array.isArray(d.tags) ? d.tags.join(', ') : (d.tags || ''),
+                    bio: d.bio || '', contentHtml: d.content || ''
+                });
+                document.getElementById('btn-publish').innerText = "UPDATE POST";
+            }
+        }
+
+        window.togglePreview = () => {
+            const modal = document.getElementById('preview-modal');
+            modal.classList.toggle('d-none');
+            document.getElementById('p-title').innerText = document.getElementById('post-title').value || 'Untitled';
+            document.getElementById('p-cat').innerText = document.getElementById('post-category').value;
+            document.getElementById('p-excerpt').innerText = document.getElementById('post-excerpt').value;
+            document.getElementById('p-img').src = document.getElementById('img-url').value || 'https://images.unsplash.com/photo-1505751172107-5739a00943b5?auto=format&fit=crop&w=800';
+            document.getElementById('p-body').innerHTML = canvas.innerHTML;
+            const tags = document.getElementById('post-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+            document.getElementById('p-tags').innerHTML = tags.map(t => `<span class="bg-light text-muted px-3 py-1 rounded-3 small fw-bold">#${t}</span>`).join('');
+        };
+
+        document.getElementById('btn-publish').onclick = async () => {
+            const title = document.getElementById('post-title').value.trim();
+            if (!title || canvas.innerText.trim().length < 20) return Swal.fire('Incomplete', 'Please fill in title and content (at least 20 characters).', 'warning');
+
+            const btn = document.getElementById('btn-publish');
+            btn.disabled = true; btn.innerText = "SAVING...";
+
+            const tags = document.getElementById('post-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+            const payload = {
+                title,
+                content: canvas.innerHTML,
+                category: document.getElementById('post-category').value,
+                image: document.getElementById('img-url').value.trim(),
+                description: document.getElementById('post-excerpt').value.trim(),
+                tags,
+                bio: document.getElementById('author-bio').value.trim(),
+                editedAt: serverTimestamp()
+            };
+
+            const targetCol = editId ? editCol : (document.querySelector('input[name="post-type"]:checked')?.value || 'health_education');
+
+            try {
+                if (editId) {
+                    await updateDoc(doc(db, targetCol, editId), payload);
+                } else {
+                    const user = auth.currentUser;
+                    await addDoc(collection(db, targetCol), {
+                        ...payload,
+                        userId: user.uid,
+                        authorName: user.displayName || 'Baho Admin',
+                        authorPhoto: user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'Admin')}`,
+                        views: 0, likes: 0, likedBy: [], createdAt: serverTimestamp()
+                    });
+                }
+                localStorage.removeItem(DRAFT_KEY);
+                isDirty = false;
+                await Swal.fire('Success', 'Content Live!', 'success');
+                location.href = "feed.html";
+            } catch (e) {
+                btn.disabled = false;
+                btn.innerText = editId ? "UPDATE POST" : "PUBLISH";
+                Swal.fire('Error', e.message, 'error');
+            }
+        };
+    </script>
+</body>
+</html>
