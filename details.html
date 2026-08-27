@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Hub | Professional Insights</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #0062ff;
+            --primary-dark: #004ecc;
+            --bg: #fcfcfd;
+            --surface: #ffffff;
+            --text-main: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text-main); margin: 0; }
+        .nav-glass { background: rgba(255,255,255,0.9); backdrop-filter: blur(15px); border-bottom: 1px solid rgba(226,232,240,0.5); position: sticky; top: 0; z-index: 100; }
+        .rich-content { font-size: 1.1rem; line-height: 1.9; color: #334155; }
+        .rich-content h3 { font-size: 1.6rem; font-weight: 800; color: #0f172a; margin: 1.5rem 0 1rem; }
+        .rich-content p { margin-bottom: 1.5rem; }
+        .rich-content ul { list-style: disc; margin-left: 1.5rem; margin-bottom: 1.5rem; }
+        .rich-content img { max-width: 100%; border-radius: 16px; margin: 1rem 0; }
+        .sticky-sidebar { position: sticky; top: 100px; }
+        .trending-dot { height: 8px; width: 8px; background-color: #ef4444; border-radius: 50%; display: inline-block; margin-right: 5px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+        .avatar-sm { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .tag-chip { cursor: pointer; transition: all 0.2s; }
+        .tag-chip:hover { background: var(--primary); color: white !important; }
+        .comment-item { transition: all 0.2s; }
+        .comment-item:hover { border-color: #c7d7ff !important; }
+        @media (max-width: 992px) { .sticky-sidebar { display: none; } }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="nav-glass px-4 py-3">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <button onclick="history.back()" class="btn btn-light rounded-3"><i class="fas fa-arrow-left text-muted"></i></button>
+                <img src="icons/icon-192.png" alt="Logo" width="36" class="rounded-3 shadow-sm">
+            </div>
+            <div id="admin-actions" class="d-flex gap-2"></div>
+            <button onclick="shareLink()" class="btn btn-light rounded-3 text-primary"><i class="fas fa-share-alt"></i></button>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+        <div class="row g-4">
+            <!-- Main Content -->
+            <div class="col-lg-8">
+                <div class="mb-4">
+                    <span id="content-category" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 text-uppercase fw-bold" style="font-size:11px;">Loading...</span>
+                    <h1 id="content-title" class="display-5 fw-bold mt-3 mb-4">Loading Article...</h1>
+
+                    <div class="d-flex align-items-center gap-4 pb-4 border-bottom">
+                        <div class="d-flex align-items-center gap-3">
+                            <img id="author-img" class="avatar-sm border border-white shadow-sm" alt="Author">
+                            <div>
+                                <p id="author-name" class="fw-bold small mb-0">Author</p>
+                                <p id="publish-date" class="text-muted small mb-0">Date</p>
+                            </div>
+                        </div>
+                        <div class="vr"></div>
+                        <div class="d-flex gap-4">
+                            <div class="text-center">
+                                <p id="view-count" class="fw-bold mb-0 small">0</p>
+                                <p class="text-muted small mb-0" style="font-size:10px;">Views</p>
+                            </div>
+                            <div class="text-center cursor-pointer" onclick="toggleLike()">
+                                <p id="like-count" class="fw-bold mb-0 small">0</p>
+                                <p class="text-muted small mb-0" style="font-size:10px;">Likes <i class="far fa-thumbs-up"></i></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Image -->
+                <div class="rounded-4 overflow-hidden shadow mb-4 bg-light" style="height: 350px;">
+                    <img id="main-image" class="w-100 h-100 object-fit-cover d-none" alt="Article">
+                    <div id="img-placeholder" class="w-100 h-100 d-flex align-items-center justify-content-center text-muted">
+                        <i class="fas fa-image display-1"></i>
+                    </div>
+                </div>
+
+                <!-- Content Body -->
+                <div id="content-body" class="rich-content mb-5"></div>
+
+                <!-- Tags -->
+                <div class="mb-5">
+                    <h6 class="text-muted text-uppercase fw-bold small mb-3">Related Keywords</h6>
+                    <div id="tags-container" class="d-flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Comments -->
+                <section class="bg-light rounded-4 p-4 mb-4">
+                    <h5 class="fw-bold mb-4"><i class="fas fa-comment-dots text-primary me-2"></i>Discussion</h5>
+                    <div class="d-flex gap-3 mb-4">
+                        <input type="text" id="comment-input" placeholder="Share your thoughts..." class="form-control rounded-3">
+                        <button onclick="sendComment()" class="btn btn-primary px-4 fw-bold">POST</button>
+                    </div>
+                    <div id="comments-list"></div>
+                </section>
+            </div>
+
+            <!-- Sidebar -->
+            <aside class="col-lg-4 sticky-sidebar">
+                <div class="mb-5">
+                    <h6 class="text-uppercase fw-bold small text-muted mb-4">
+                        <span class="trending-dot"></span> Trending Now
+                    </h6>
+                    <div id="trending-list"></div>
+                </div>
+
+                <div class="bg-primary text-white rounded-4 p-4 shadow-lg">
+                    <h5 class="fw-bold mb-2">Join the Baho Newsletter</h5>
+                    <p class="small opacity-75 mb-3">Get professional health tips delivered weekly.</p>
+                    <input type="email" placeholder="Your email..." class="form-control rounded-3 mb-2 bg-white bg-opacity-25 border-0 text-white placeholder-white">
+                    <button class="btn btn-light w-100 fw-bold text-primary rounded-3">Subscribe</button>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- Share Modal -->
+    <div class="modal fade" id="shareModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Share This Article</h5>
+                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <button class="btn btn-success w-100 rounded-3" onclick="shareTo('whatsapp')"><i class="fab fa-whatsapp me-2"></i>WhatsApp</button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-primary w-100 rounded-3" onclick="shareTo('facebook')"><i class="fab fa-facebook-f me-2"></i>Facebook</button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-dark w-100 rounded-3" onclick="shareTo('twitter')"><i class="fab fa-x-twitter me-2"></i>X</button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-info w-100 rounded-3" onclick="shareTo('linkedin')"><i class="fab fa-linkedin-in me-2"></i>LinkedIn</button>
+                    </div>
+                    <div class="col-12 mt-2">
+                        <div class="input-group">
+                            <input type="text" id="share-url" class="form-control" readonly>
+                            <button class="btn btn-outline-primary" onclick="copyLink()"><i class="fas fa-copy"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, onSnapshot, collection, query, orderBy, limit, addDoc, serverTimestamp, updateDoc, increment, getDocs, deleteDoc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        const contentId = new URLSearchParams(window.location.search).get('id');
+        let currentUser = null;
+        let myProfile = null;
+
+        // Share System
+        window.shareLink = () => {
+            document.getElementById('share-url').value = window.location.href;
+            new bootstrap.Modal(document.getElementById('shareModal')).show();
+        };
+        window.shareTo = (platform) => {
+            const url = encodeURIComponent(window.location.href);
+            const title = encodeURIComponent(document.getElementById('content-title').innerText);
+            const links = {
+                whatsapp: `https://wa.me/?text=${title}%20${url}`,
+                facebook: `https://www.facebook.com/sharer/sharer.php?u=${url}`,
+                twitter: `https://twitter.com/intent/tweet?url=${url}&text=${title}`,
+                linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`
+            };
+            window.open(links[platform], '_blank', 'width=600,height=500');
+        };
+        window.copyLink = () => {
+            const input = document.getElementById('share-url');
+            input.select();
+            document.execCommand('copy');
+            Swal.fire({ toast: true, icon: 'success', title: 'Link copied!', position: 'bottom', showConfirmButton: false, timer: 1500 });
+        };
+
+        // Auth
+        onAuthStateChanged(auth, async (user) => {
+            currentUser = user || null;
+            if (user) {
+                const p = await getDoc(doc(db, "profiles", user.uid));
+                myProfile = p.exists() ? p.data() : { role: 'user', name: user.displayName || 'User' };
+            } else {
+                myProfile = null;
+            }
+            loadPageData();
+        });
+
+        async function loadPageData() {
+            if (!contentId) return;
+            const docRef = doc(db, "health_education", contentId);
+            updateDoc(docRef, { views: increment(1) }).catch(() => {});
+
+            onSnapshot(docRef, (snap) => {
+                if (snap.exists()) {
+                    const d = snap.data();
+                    document.getElementById('content-title').innerText = d.title;
+                    document.getElementById('content-category').innerText = d.category || "General Health";
+                    document.getElementById('author-name').innerText = d.authorName || 'Baho Health';
+                    document.getElementById('author-img').src = d.authorPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(d.authorName || 'Baho')}`;
+                    document.getElementById('view-count').innerText = (d.views || 0).toLocaleString();
+                    document.getElementById('publish-date').innerText = d.createdAt ? new Date(d.createdAt.seconds * 1000).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Recently';
+
+                    if (d.image) {
+                        document.getElementById('main-image').src = d.image;
+                        document.getElementById('main-image').classList.remove('d-none');
+                        document.getElementById('img-placeholder').classList.add('d-none');
+                    }
+
+                    document.getElementById('content-body').innerHTML = d.content || '<p>No content available.</p>';
+
+                    const tags = d.category ? d.category.split(' ') : ['Health', 'Tips'];
+                    document.getElementById('tags-container').innerHTML = tags.map(t => `<span class="tag-chip bg-light text-muted px-3 py-1 rounded-pill small fw-bold">#${t}</span>`).join('');
+
+                    if (currentUser && myProfile && (myProfile.role === 'admin' || d.userId === currentUser.uid)) {
+                        document.getElementById('admin-actions').innerHTML = `
+                            <button onclick="editPost()" class="btn btn-light rounded-3"><i class="fas fa-edit"></i></button>
+                            <button onclick="deletePost()" class="btn btn-danger rounded-3"><i class="fas fa-trash-alt"></i></button>`;
+                    } else {
+                        document.getElementById('admin-actions').innerHTML = '';
+                    }
+
+                    watchLikes();
+                    loadComments();
+                    loadTrending();
+                }
+            });
+        }
+
+        window.editPost = () => { if (currentUser) location.href = `add-post.html?edit=${contentId}`; };
+        window.deletePost = async () => {
+            if (!currentUser) return;
+            const res = await Swal.fire({ title: 'Delete Article?', text: 'This cannot be undone!', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444' });
+            if (res.isConfirmed) {
+                await deleteDoc(doc(db, "health_education", contentId));
+                location.href = "feed.html";
+            }
+        };
+
+        window.toggleLike = async () => {
+            if (!currentUser) {
+                Swal.fire({ title: 'Login Required', text: 'Please login to like this article.', icon: 'info', showCancelButton: true, confirmButtonText: 'Login' }).then(r => { if (r.isConfirmed) location.href = "auth.html"; });
+                return;
+            }
+            const likeRef = doc(db, "health_education", contentId, "likes", currentUser.uid);
+            const snap = await getDoc(likeRef);
+            if (snap.exists()) await deleteDoc(likeRef);
+            else await setDoc(likeRef, { at: serverTimestamp() });
+        };
+
+        function watchLikes() {
+            onSnapshot(collection(db, "health_education", contentId, "likes"), (snap) => {
+                document.getElementById('like-count').innerText = snap.size;
+            });
+        }
+
+        window.sendComment = async () => {
+            if (!currentUser) {
+                Swal.fire({ title: 'Login Required', text: 'Please login to comment.', icon: 'info', showCancelButton: true, confirmButtonText: 'Login' }).then(r => { if (r.isConfirmed) location.href = "auth.html"; });
+                return;
+            }
+            const input = document.getElementById('comment-input');
+            if (!input.value.trim()) return;
+            await addDoc(collection(db, "health_education", contentId, "comments"), {
+                text: input.value,
+                userName: myProfile?.name || 'User',
+                userPhoto: myProfile?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(myProfile?.name || 'User')}`,
+                createdAt: serverTimestamp()
+            });
+            input.value = "";
+        };
+
+        function loadComments() {
+            onSnapshot(query(collection(db, "health_education", contentId, "comments"), orderBy("createdAt", "desc")), (snap) => {
+                let html = "";
+                snap.forEach(d => {
+                    const c = d.data();
+                    html += `
+                        <div class="comment-item d-flex gap-3 mb-3 p-3 bg-white rounded-3 border">
+                            <img src="${c.userPhoto}" class="avatar-sm" alt="User">
+                            <div class="flex-1">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <h6 class="fw-bold mb-0 small">${c.userName}</h6>
+                                    <span class="text-muted" style="font-size:10px;">Just now</span>
+                                </div>
+                                <p class="mb-0 small text-muted">${c.text}</p>
+                            </div>
+                        </div>`;
+                });
+                document.getElementById('comments-list').innerHTML = html || '<p class="text-center text-muted small py-4">No comments yet.</p>';
+            });
+        }
+
+        async function loadTrending() {
+            const snap = await getDocs(query(collection(db, "health_education"), orderBy("views", "desc"), limit(4)));
+            let html = "";
+            snap.forEach(docSnap => {
+                const item = docSnap.data();
+                if (docSnap.id !== contentId) {
+                    html += `
+                        <div onclick="location.href='edu-details.html?id=${docSnap.id}'" class="d-flex gap-3 align-items-center mb-3 cursor-pointer">
+                            <img src="${item.image || 'https://via.placeholder.com/60'}" class="rounded-3" style="width:60px;height:60px;object-fit:cover;" alt="Trending">
+                            <div class="flex-1">
+                                <h6 class="fw-bold small mb-1">${item.title}</h6>
+                                <p class="text-muted mb-0" style="font-size:10px;">${(item.views || 0).toLocaleString()} Views</p>
+                            </div>
+                        </div>`;
+                }
+            });
+            document.getElementById('trending-list').innerHTML = html || '<p class="text-muted small">No trending articles.</p>';
+        }
+    </script>
+</body>
+</html>
