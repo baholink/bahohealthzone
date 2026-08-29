@@ -70,6 +70,7 @@
             <button class="nav-link" onclick="showPage('users', this)"><i class="fas fa-users me-3"></i> <span>Users Database</span></button>
             <button class="nav-link" onclick="showPage('content', this)"><i class="fas fa-folder-plus me-3"></i> <span>Content Manager</span></button>
             <button class="nav-link" onclick="showPage('marketing', this)"><i class="fas fa-bullhorn me-3 text-info"></i> <span>News, Ads & Gallery</span></button>
+            <button class="nav-link" onclick="showPage('bioverify', this)"><i class="fas fa-circle-check me-3 text-primary"></i> <span>Bio Verification</span></button>
             <button class="nav-link" onclick="showPage('add-new', this)"><i class="fas fa-user-plus me-3 text-warning"></i> <span>New Professional</span></button>
              <button class="nav-link" onclick="showPage('support', this)">
     <i class="fas fa-comment-dots me-3"></i> 
@@ -317,6 +318,21 @@
 </div>
 
         
+        <div id="page-bioverify" class="d-none">
+            <div class="mb-4">
+                <h4 class="fw-bold m-0">Bio Verification</h4>
+                <small class="text-muted">Grant or revoke the blue verified checkmark shown next to a member's name on their Baho bio (profile.html). This is a manual trust mark — separate from account approval.</small>
+            </div>
+            <div class="glass-panel" style="max-width:520px;">
+                <label class="small fw-bold mb-1 d-block">Search by member email</label>
+                <div class="input-group mb-3">
+                    <input type="email" id="bv-email-input" class="form-control" placeholder="member@example.com" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchBioProfile();}">
+                    <button class="btn btn-primary fw-bold" onclick="searchBioProfile()"><i class="fas fa-search"></i></button>
+                </div>
+                <div id="bv-result"></div>
+            </div>
+        </div>
+
         <div id="page-content" class="d-none">
             <div class="d-flex justify-content-between align-items-center mb-4"><h4>Content Manager</h4><button class="btn btn-dark" onclick="addContentModal()"><i class="fas fa-plus"></i> Add New</button></div>
             <div id="content-list" class="row g-3"></div>
@@ -336,7 +352,7 @@
 
     <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, collection, doc, onSnapshot, updateDoc, increment, addDoc, serverTimestamp, getDoc, setDoc, deleteDoc, query, where, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, collection, doc, onSnapshot, updateDoc, increment, addDoc, serverTimestamp, getDoc, setDoc, deleteDoc, query, where, getDocs, writeBatch, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
  const firebaseConfig = {
@@ -789,6 +805,62 @@ window.deleteTickerItem = async (id) => {
     const res = await Swal.fire({ title: 'Gusiba iri tangazo?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Siba' });
     if(res.isConfirmed) await deleteDoc(doc(db, "announcements", id));
 };
+// --- BIO VERIFICATION (collection: quiz-profile, field: verifiedBadge) ---
+// Grants/revokes the checkmark shown next to a member's name on profile.html.
+// Separate from account approval — quiz-profile docs are usually keyed by
+// lowercase email, so we try a direct doc lookup first and fall back to a
+// query on the "email" field for older/irregularly-keyed records.
+window.searchBioProfile = async () => {
+    const emailInput = document.getElementById('bv-email-input').value.trim().toLowerCase();
+    const resultBox = document.getElementById('bv-result');
+    if (!emailInput) { Swal.fire('Missing email', 'Enter the member\'s email to search.', 'warning'); return; }
+    resultBox.innerHTML = '<div class="text-center p-4"><div class="spinner-border spinner-border-sm text-primary"></div></div>';
+
+    try {
+        let snap = await getDoc(doc(db, "quiz-profile", emailInput));
+        let docId = emailInput;
+        if (!snap.exists()) {
+            const qs = await getDocs(query(collection(db, "quiz-profile"), where("email", "==", emailInput), limit(1)));
+            if (!qs.empty) { snap = qs.docs[0]; docId = qs.docs[0].id; }
+        }
+        if (!snap.exists()) {
+            resultBox.innerHTML = '<p class="text-center text-muted small py-3">No bio profile found for that email.</p>';
+            return;
+        }
+        renderBioVerifyResult(docId, snap.data());
+    } catch (e) {
+        resultBox.innerHTML = `<p class="text-center text-danger small py-3">${e.message}</p>`;
+    }
+};
+
+function renderBioVerifyResult(docId, d) {
+    const resultBox = document.getElementById('bv-result');
+    const isVerified = !!d.verifiedBadge;
+    const displayName = d.hubServiceName || d.name || docId;
+    resultBox.innerHTML = `
+        <div class="mgr-item-row" style="padding:14px;">
+            <img src="${d.hubPhoto || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(displayName)}" onerror="this.src='https://via.placeholder.com/46'">
+            <div class="mgr-item-text">
+                <span class="mgr-title">${displayName} ${isVerified ? '<i class="fa-solid fa-circle-check" style="color:#1d9bf0"></i>' : ''}</span><br>
+                <small>${d.email || docId}</small>
+            </div>
+            <button class="btn ${isVerified ? 'btn-outline-danger' : 'btn-primary'} btn-sm fw-bold rounded-pill" onclick="toggleBioVerified('${docId}', ${!isVerified})">
+                ${isVerified ? 'Revoke' : 'Grant Verified'}
+            </button>
+        </div>`;
+}
+
+window.toggleBioVerified = async (docId, newVal) => {
+    try {
+        await updateDoc(doc(db, "quiz-profile", docId), { verifiedBadge: newVal });
+        Swal.fire({ icon: 'success', title: newVal ? 'Verified badge granted!' : 'Verified badge revoked', timer: 1300, showConfirmButton: false });
+        const snap = await getDoc(doc(db, "quiz-profile", docId));
+        if (snap.exists()) renderBioVerifyResult(docId, snap.data());
+    } catch (e) {
+        Swal.fire('Error', e.message, 'error');
+    }
+};
+
 function loadTickerAdmin() {
     const list = document.getElementById('ticker-list');
     const countEl = document.getElementById('s-news');
