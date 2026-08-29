@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Videos | Baho Health Hub</title>
+
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <style>
+        :root { --primary: #0062ff; --heart: #ff2d55; --bg: #f4f7fb; --surface: white; --text-main: #1e293b; --border-soft: rgba(0,0,0,0.06); }
+        body.dark-mode { --bg: #0f1117; --surface: #1a1d27; --text-main: #e8e9ed; --border-soft: rgba(255,255,255,0.08); }
+        body { background-color: var(--bg); color: var(--text-main); font-family: 'Inter', sans-serif; overflow-x: hidden; margin: 0; padding-bottom: 20px; }
+        body.dark-mode .navbar, body.dark-mode .video-card, body.dark-mode #videoOverlay, body.dark-mode .cat-pill, body.dark-mode .mention-item { background: var(--surface) !important; color: var(--text-main); }
+        body.dark-mode .cat-pill { border-color: var(--border-soft); }
+        body.dark-mode .bg-light { background: #23262f !important; }
+
+        .video-card { background: var(--surface); border-radius: 20px; overflow: hidden; margin-bottom: 25px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); position: relative; border: none; transition: 0.3s; height: 100%; }
+        .thumb-area { position: relative; height: 180px; background: #000; cursor: pointer; }
+        .thumb-area img { width: 100%; height: 100%; object-fit: cover; opacity: 0.9; }
+        .access-tag { position: absolute; top: 12px; right: 12px; padding: 6px 14px; border-radius: 50px; font-weight: 800; font-size: 11px; z-index: 5; }
+
+        .user-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #eee; border: 2px solid #fff; }
+        .action-btn { width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.95); border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.1); color: #333; }
+        .action-btn:hover { background: #fff; transform: scale(1.1); }
+
+        .mention { color: var(--primary); font-weight: bold; }
+
+        .category-scroller { display: flex; overflow-x: auto; gap: 10px; padding: 15px 0; scrollbar-width: none; }
+        .category-scroller::-webkit-scrollbar { display: none; }
+        .cat-pill { white-space: nowrap; padding: 8px 22px; border-radius: 50px; background: white; border: 1px solid #ddd; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-main); }
+        .cat-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        #videoOverlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background: var(--surface); z-index:4000; flex-direction: column; overflow-y: auto; }
+        .overlay-content { max-width: 900px; margin: 0 auto; width: 100%; padding: 20px; }
+
+        .page-section.locked-section { filter: blur(4px) grayscale(60%); pointer-events: none; user-select: none; }
+        .gate-overlay { position: fixed; inset: 0; z-index: 900; display: none; align-items: center; justify-content: center; background: rgba(15,23,42,0.55); backdrop-filter: blur(2px); padding: 20px; }
+        .gate-overlay.show { display: flex; }
+        .gate-card { background: white; border-radius: 28px; padding: 30px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,0.25); }
+
+        .continue-strip .video-card { margin-bottom: 0; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-light bg-white sticky-top border-bottom shadow-sm">
+        <div class="container d-flex justify-content-between">
+            <a class="navbar-brand fw-bold text-primary" href="education-hub.html"><i class="fas fa-chevron-left me-2"></i>BAHO VIDEOS</a>
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-light rounded-circle" id="darkModeToggle" onclick="toggleDarkMode()"><i class="fas fa-moon"></i></button>
+                <span id="member-badge" class="badge bg-light text-primary border">Guest</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-3 page-section" id="page-content">
+        <div class="input-group mb-2 rounded-pill bg-white border px-3 shadow-sm">
+            <span class="input-group-text bg-transparent border-0"><i class="fas fa-search"></i></span>
+            <input type="text" id="searchInput" class="form-control border-0 py-2" placeholder="Search for lessons..." onkeyup="renderVideos()">
+        </div>
+
+        <div class="category-scroller" id="cat-scroller">
+            <div class="cat-pill active" data-cat="All" onclick="filterBy('All', this)">All</div>
+            <div class="cat-pill" data-cat="Saved" onclick="filterBy('Saved', this)">Saved ⭐</div>
+            <div class="cat-pill" data-cat="Hygiene" onclick="filterBy('Hygiene', this)">Hygiene</div>
+            <div class="cat-pill" data-cat="Nutrition" onclick="filterBy('Nutrition', this)">Nutrition</div>
+            <div class="cat-pill" data-cat="Workout" onclick="filterBy('Workout', this)">Workout</div>
+            <div class="cat-pill" data-cat="Medical" onclick="filterBy('Medical', this)">Medical</div>
+            <div class="cat-pill" data-cat="Other" onclick="filterBy('Other', this)">Other</div>
+        </div>
+
+        <div id="continue-section" class="d-none mb-3">
+            <h6 class="fw-bold small text-muted text-uppercase mb-2">Continue Watching</h6>
+            <div class="category-scroller continue-strip" id="continue-strip"></div>
+        </div>
+
+        <div id="upload-section" class="d-none text-center mb-4">
+            <button class="btn btn-primary rounded-pill px-5 fw-bold shadow" onclick="showUploadModal()">
+                <i class="fas fa-plus-circle me-2"></i> PUBLISH NEW LESSON
+            </button>
+        </div>
+
+        <div class="row g-3" id="video-list">
+            <div class="text-center p-5"><div class="spinner-border text-primary"></div></div>
+        </div>
+    </div>
+
+    <div class="gate-overlay" id="gate-overlay">
+        <div class="gate-card">
+            <i class="fas fa-lock fa-2x text-primary mb-3"></i>
+            <h5 class="fw-bold mb-2" id="gate-title">Members Only</h5>
+            <p class="text-muted small mb-4" id="gate-text">Video Lessons need an approved Baho Health Hub account.</p>
+            <button class="btn btn-primary w-100 rounded-pill fw-bold mb-2" id="gate-primary-btn">Login / Register</button>
+            <a href="education-hub.html" class="text-muted small text-decoration-none">← Back to Education Hub</a>
+        </div>
+    </div>
+
+    <div id="videoOverlay">
+        <div class="sticky-top bg-white p-3 border-bottom d-flex justify-content-between align-items-center">
+            <button class="btn btn-light rounded-circle" onclick="closePlayer()"><i class="fas fa-times"></i></button>
+            <h6 id="playing-title" class="fw-bold mb-0 text-truncate px-2">Video Title</h6>
+            <button class="btn btn-outline-primary rounded-pill px-3" id="share-overlay-btn" onclick="shareVideo()"><i class="fas fa-share-alt"></i> Share</button>
+        </div>
+
+        <div id="player-container" style="width: 100%; aspect-ratio: 16/9; background: #000;"></div>
+
+        <div class="overlay-content">
+            <div class="d-flex justify-content-between align-items-center mb-4 p-3 bg-light rounded-4">
+                <div class="d-flex align-items-center">
+                    <img id="owner-photo" src="" class="user-avatar me-2 border">
+                    <div>
+                        <div id="owner-name" class="fw-bold small">Author</div>
+                        <small class="text-muted"><span id="view-count">0</span> views</small>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-white border rounded-pill btn-sm shadow-sm" id="like-btn" onclick="toggleLike()">
+                        <i class="far fa-heart me-1"></i> <span id="like-count">0</span>
+                    </button>
+                    <button class="btn btn-white border rounded-pill btn-sm shadow-sm" id="save-btn-overlay" onclick="toggleSave(activeVId)">
+                        <i class="far fa-bookmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <h6 class="fw-bold small text-muted text-uppercase mb-2">Recommended Lessons</h6>
+            <div class="category-scroller gap-2 mb-4" id="related-videos"></div>
+
+            <hr>
+            <h6 class="fw-bold mb-3"><i class="far fa-comments me-2"></i>Comments (<span id="comment-count">0</span>)</h6>
+            <div id="comments-list" class="mb-4"></div>
+
+            <div class="position-relative">
+                <div class="input-group border rounded-pill overflow-hidden shadow-sm bg-white p-1">
+                    <input type="text" id="commentInput" class="form-control border-0 px-4" placeholder="Write a comment... (@name to mention)" autocomplete="off">
+                    <button class="btn btn-primary rounded-pill px-4" onclick="postComment()">Post</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot, collection, addDoc, updateDoc, increment, getDoc, setDoc, serverTimestamp, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const MEMBERS_COLLECTION = "quiz-profile";
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+        const WHATSAPP_ADMIN = "250780382909";
+
+        let memberProfile = null, isFirebaseAdmin = false;
+        let allVideos = [], currentCat = 'All';
+        window.activeVId = null;
+
+        function getVisitorId() {
+            let id = localStorage.getItem('userEmail');
+            if (!id) {
+                id = localStorage.getItem('baho_visitor_id');
+                if (!id) { id = 'guest_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('baho_visitor_id', id); }
+            }
+            return id;
+        }
+        function getBookmarks() { return JSON.parse(localStorage.getItem('baho_video_bookmarks') || '[]'); }
+        function setBookmarks(list) { localStorage.setItem('baho_video_bookmarks', JSON.stringify(list)); }
+        function getContinueList() { return JSON.parse(localStorage.getItem('baho_continue_watching') || '[]'); }
+
+        function getAccessState() {
+            if (!memberProfile) return 'guest';
+            if (memberProfile.status !== 'approved') return 'pending';
+            if (!memberProfile.requirementSubmitted || !memberProfile.donationCompleted) return 'incomplete';
+            return 'unlocked';
+        }
+
+        function applyGate() {
+            const state = getAccessState();
+            const overlay = document.getElementById('gate-overlay');
+            const content = document.getElementById('page-content');
+            const title = document.getElementById('gate-title');
+            const text = document.getElementById('gate-text');
+            const btn = document.getElementById('gate-primary-btn');
+            const savedEmail = localStorage.getItem('userEmail');
+            const waText = encodeURIComponent(`Mwaramutse Admin, ndashaka gutanga requirement form yanjye. Email yanjye ni ${savedEmail || ''}`);
+
+            document.getElementById('member-badge').innerText = memberProfile ? (memberProfile.name || savedEmail) : 'Guest';
+
+            if (state === 'unlocked') {
+                overlay.classList.remove('show');
+                content.classList.remove('locked-section');
+                if (isFirebaseAdmin) document.getElementById('upload-section').classList.remove('d-none');
+                loadVideos();
+                renderContinueStrip();
+                return;
+            }
+
+            content.classList.add('locked-section');
+            overlay.classList.add('show');
+
+            if (state === 'guest') {
+                title.innerText = 'Members Only';
+                text.innerText = 'Video Lessons need an approved Baho Health Hub account.';
+                btn.innerText = 'Login / Register';
+                btn.onclick = () => window.location.href = 'quiz-reg.html';
+            } else if (state === 'pending') {
+                title.innerText = 'Pending Approval';
+                text.innerText = 'Your account is awaiting Admin approval.';
+                btn.innerText = 'Contact Admin on WhatsApp';
+                btn.onclick = () => window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${waText}`, '_blank');
+            } else {
+                title.innerText = 'Almost There';
+                text.innerText = "You're approved! Submit the requirement form and complete your donation to unlock.";
+                btn.innerText = 'Submit Requirement';
+                btn.onclick = () => window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${waText}`, '_blank');
+            }
+        }
+
+        const savedEmail = localStorage.getItem('userEmail');
+        if (savedEmail) {
+            onSnapshot(doc(db, MEMBERS_COLLECTION, savedEmail), (snap) => { memberProfile = snap.exists() ? snap.data() : null; applyGate(); });
+        } else { applyGate(); }
+
+        onAuthStateChanged(auth, (user) => {
+            isFirebaseAdmin = !!(user && user.email === ADMIN_EMAIL);
+            if (isFirebaseAdmin && getAccessState() === 'unlocked') document.getElementById('upload-section').classList.remove('d-none');
+        });
+
+        function loadVideos() {
+            onSnapshot(collection(db, "videos"), (snap) => {
+                allVideos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                updateCatCounts();
+                renderVideos();
+            });
+        }
+
+        function updateCatCounts() {
+            document.querySelectorAll('.cat-pill[data-cat]').forEach(pill => {
+                const cat = pill.dataset.cat;
+                if (cat === 'All') { pill.innerHTML = `All (${allVideos.length})`; return; }
+                if (cat === 'Saved') { pill.innerHTML = `Saved ⭐ (${getBookmarks().length})`; return; }
+                const count = allVideos.filter(v => v.category === cat).length;
+                pill.innerHTML = `${cat} (${count})`;
+            });
+        }
+
+        window.renderVideos = () => {
+            const list = document.getElementById('video-list');
+            const searchInput = document.getElementById('searchInput').value.toLowerCase();
+            const bookmarks = getBookmarks();
+            let filtered = allVideos.filter(v => (v.title || "").toLowerCase().includes(searchInput));
+
+            if (currentCat === 'Saved') filtered = filtered.filter(v => bookmarks.includes(v.id));
+            else if (currentCat !== 'All') filtered = filtered.filter(v => v.category === currentCat);
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="text-center p-5 text-muted">No videos found.</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(v => {
+                const ytid = extractId(v.url);
+                return `
+                <div class="col-lg-4 col-md-6">
+                    <div class="video-card">
+                        <div class="position-absolute top-0 start-0 m-2 d-flex gap-2" style="z-index:10">
+                            <button class="action-btn" onclick="toggleSave('${v.id}')">
+                                <i class="fas fa-bookmark ${bookmarks.includes(v.id) ? 'text-warning' : 'text-muted'}"></i>
+                            </button>
+                        </div>
+                        ${isFirebaseAdmin ? `
+                        <div class="position-absolute top-0 end-0 m-2 d-flex gap-2" style="z-index:10">
+                            <button class="action-btn text-primary" onclick="editVideo('${v.id}', '${(v.title || '').replace(/'/g, "\\'")}')"><i class="fas fa-edit"></i></button>
+                            <button class="action-btn text-danger" onclick="deleteVideo('${v.id}')"><i class="fas fa-trash"></i></button>
+                        </div>` : ''}
+                        <div class="thumb-area" onclick="openPlayer('${v.id}')">
+                            <span class="access-tag badge bg-success text-white">FREE FOR MEMBERS</span>
+                            <img src="https://img.youtube.com/vi/${ytid}/mqdefault.jpg" onerror="this.src='https://via.placeholder.com/400x200?text=Video+Thumbnail'">
+                        </div>
+                        <div class="p-3 d-flex align-items-center">
+                            <img src="${v.ownerPhoto || 'https://via.placeholder.com/40'}" class="user-avatar me-2 border shadow-sm">
+                            <div class="overflow-hidden">
+                                <h6 class="fw-bold mb-0 text-truncate">${v.title}</h6>
+                                <div class="small text-muted">@${v.ownerName || 'Baho'} • ${v.views || 0} views</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        };
+
+        window.openPlayer = async (vId) => {
+            const v = allVideos.find(x => x.id === vId);
+            if (!v) return;
+            window.activeVId = vId;
+            document.getElementById('playing-title').innerText = v.title;
+            document.getElementById('owner-name').innerText = v.ownerName;
+            document.getElementById('owner-photo').src = v.ownerPhoto || 'https://via.placeholder.com/40';
+
+            onSnapshot(doc(db, "videos", vId), (snap) => {
+                const data = snap.data();
+                if (data) { document.getElementById('view-count').innerText = data.views || 0; document.getElementById('like-count').innerText = data.likes || 0; }
+            });
+
+            const ytId = extractId(v.url);
+            document.getElementById('player-container').innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            document.getElementById('videoOverlay').style.display = 'flex';
+
+            const visitorId = getVisitorId();
+            const likeDoc = await getDoc(doc(db, "videos", vId, "likes", visitorId));
+            document.getElementById('like-btn').querySelector('i').className = likeDoc.exists() ? 'fas fa-heart text-danger' : 'far fa-heart';
+            document.getElementById('save-btn-overlay').querySelector('i').className = getBookmarks().includes(vId) ? 'fas fa-bookmark text-warning' : 'far fa-bookmark';
+
+            updateDoc(doc(db, "videos", vId), { views: increment(1) }).catch(() => {});
+            renderRelated(v.category, vId);
+            loadComments(vId);
+            addToContinueWatching(v);
+        };
+
+        function addToContinueWatching(v) {
+            let list = getContinueList().filter(c => c.id !== v.id);
+            list.unshift({ id: v.id, title: v.title, thumb: `https://img.youtube.com/vi/${extractId(v.url)}/mqdefault.jpg` });
+            localStorage.setItem('baho_continue_watching', JSON.stringify(list.slice(0, 6)));
+            renderContinueStrip();
+        }
+
+        function renderContinueStrip() {
+            const list = getContinueList();
+            const section = document.getElementById('continue-section');
+            if (!list.length) { section.classList.add('d-none'); return; }
+            section.classList.remove('d-none');
+            document.getElementById('continue-strip').innerHTML = list.map(c => `
+                <div class="video-card" style="min-width:160px; cursor:pointer;" onclick="openPlayer('${c.id}')">
+                    <img src="${c.thumb}" style="width:100%; height:90px; object-fit:cover; border-radius:16px 16px 0 0;">
+                    <div class="p-2"><small class="fw-bold text-truncate d-block">${c.title}</small></div>
+                </div>`).join('');
+        }
+
+        window.toggleLike = async () => {
+            if (!activeVId) return;
+            const visitorId = getVisitorId();
+            const ref = doc(db, "videos", activeVId, "likes", visitorId);
+            const snap = await getDoc(ref);
+            if (snap.exists()) {
+                await deleteDoc(ref);
+                await updateDoc(doc(db, "videos", activeVId), { likes: increment(-1) });
+                document.getElementById('like-btn').querySelector('i').className = 'far fa-heart';
+            } else {
+                await setDoc(ref, { at: serverTimestamp() });
+                await updateDoc(doc(db, "videos", activeVId), { likes: increment(1) });
+                document.getElementById('like-btn').querySelector('i').className = 'fas fa-heart text-danger';
+            }
+        };
+
+        function loadComments(vId) {
+            const q = query(collection(db, "videos", vId, "comments"), orderBy("at", "desc"));
+            onSnapshot(q, (snap) => {
+                document.getElementById('comment-count').innerText = snap.size;
+                const visitorId = getVisitorId();
+                document.getElementById('comments-list').innerHTML = snap.docs.map(d => {
+                    const c = d.data();
+                    const isAuthor = (visitorId === c.userId || isFirebaseAdmin);
+                    const text = (c.text || "").replace(/@(\w+)/g, '<span class="mention">@$1</span>');
+                    return `
+                    <div class="d-flex mb-3 align-items-start">
+                        <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(c.userName || 'U')}" class="user-avatar me-2 shadow-sm" style="width:32px;height:32px">
+                        <div class="bg-light p-3 rounded-4 flex-grow-1">
+                            <div class="fw-bold small d-flex justify-content-between align-items-center">
+                                <span>${c.userName}</span>
+                                ${isAuthor ? `<i class="fas fa-trash-alt text-muted small" style="cursor:pointer" onclick="deleteComment('${vId}','${d.id}')"></i>` : ''}
+                            </div>
+                            <div class="small mt-1">${text}</div>
+                        </div>
+                    </div>`;
+                }).join('');
+            });
+        }
+
+        window.postComment = async () => {
+            const input = document.getElementById('commentInput');
+            if (!input.value.trim() || !activeVId) return;
+            const visitorId = getVisitorId();
+            await addDoc(collection(db, "videos", activeVId, "comments"), {
+                text: input.value, userId: visitorId,
+                userName: memberProfile?.name || 'Member', at: serverTimestamp()
+            });
+            input.value = "";
+        };
+
+        window.deleteComment = async (vId, commentId) => {
+            const res = await Swal.fire({ title: 'Delete Comment?', icon: 'warning', showCancelButton: true });
+            if (res.isConfirmed) await deleteDoc(doc(db, "videos", vId, "comments", commentId));
+        };
+
+        window.editVideo = async (id, currentTitle) => {
+            const { value: newTitle } = await Swal.fire({ title: 'Edit Video Title', input: 'text', inputValue: currentTitle, showCancelButton: true });
+            if (newTitle) await updateDoc(doc(db, "videos", id), { title: newTitle });
+        };
+
+        window.deleteVideo = async (id) => {
+            const res = await Swal.fire({ title: 'Delete Video?', text: "This action cannot be undone!", icon: 'warning', showCancelButton: true });
+            if (res.isConfirmed) await deleteDoc(doc(db, "videos", id));
+        };
+
+        window.showUploadModal = async () => {
+            const { value: v } = await Swal.fire({
+                title: 'Publish Lesson',
+                html: `
+                <input id="sw-t" class="swal2-input" placeholder="Title">
+                <input id="sw-u" class="swal2-input" placeholder="YouTube Link">
+                <select id="sw-cat" class="swal2-input">
+                    <option value="Hygiene">Hygiene</option><option value="Nutrition">Nutrition</option>
+                    <option value="Workout">Workout</option><option value="Medical">Medical</option>
+                    <option value="Other">Other</option>
+                </select>`,
+                preConfirm: () => [document.getElementById('sw-t').value, document.getElementById('sw-u').value, document.getElementById('sw-cat').value]
+            });
+            if (v && v[0] && v[1]) {
+                const user = auth.currentUser;
+                await addDoc(collection(db, "videos"), {
+                    title: v[0], url: v[1], category: v[2],
+                    ownerId: user.uid, ownerName: user.displayName || 'Baho Admin', ownerPhoto: user.photoURL || '',
+                    views: 0, likes: 0, createdAt: serverTimestamp()
+                });
+                Swal.fire('Success', 'Video published!', 'success');
+            }
+        };
+
+        window.closePlayer = () => { document.getElementById('videoOverlay').style.display = 'none'; document.getElementById('player-container').innerHTML = ""; window.activeVId = null; };
+        window.filterBy = (cat, el) => { currentCat = cat; document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active')); el.classList.add('active'); renderVideos(); };
+        window.toggleSave = (id) => {
+            let list = getBookmarks();
+            if (list.includes(id)) list = list.filter(x => x !== id); else list.push(id);
+            setBookmarks(list);
+            updateCatCounts();
+            renderVideos();
+            const overlayIcon = document.getElementById('save-btn-overlay')?.querySelector('i');
+            if (overlayIcon && id === activeVId) overlayIcon.className = list.includes(id) ? 'fas fa-bookmark text-warning' : 'far fa-bookmark';
+        };
+
+        function extractId(url) {
+            if (!url) return "dQw4w9WgXcQ";
+            const m = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/);
+            return (m && m[2].length === 11) ? m[2] : "dQw4w9WgXcQ";
+        }
+
+        function renderRelated(cat, id) {
+            const related = allVideos.filter(rv => rv.category === cat && rv.id !== id);
+            document.getElementById('related-videos').innerHTML = related.length ? related.map(rv => `
+                <div class="cat-pill bg-white border" onclick="openPlayer('${rv.id}')">${rv.title}</div>
+            `).join('') : '<small class="text-muted">No related lessons</small>';
+        }
+
+        window.shareVideo = () => {
+            if (navigator.share) navigator.share({ title: 'Baho Health Hub', url: window.location.href }).catch(() => {});
+            else { navigator.clipboard?.writeText(window.location.href); Swal.fire('Link Copied', window.location.href, 'success'); }
+        };
+
+        window.toggleDarkMode = () => {
+            const isDark = document.body.classList.toggle('dark-mode');
+            localStorage.setItem('baho_dark', isDark ? '1' : '0');
+            document.querySelectorAll('#darkModeToggle i').forEach(i => i.className = isDark ? 'fas fa-sun' : 'fas fa-moon');
+        };
+        window.addEventListener('load', () => {
+            if (localStorage.getItem('baho_dark') === '1') { document.body.classList.add('dark-mode'); document.querySelectorAll('#darkModeToggle i').forEach(i => i.className = 'fas fa-sun'); }
+        });
+    </script>
+</body>
+</html>
