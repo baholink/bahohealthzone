@@ -43,7 +43,20 @@
 
   .guest-banner{background:#fff7ed;border:1px solid #fed7aa;border-radius:16px;padding:12px 14px;font-size:12.5px;color:#9a3412;display:flex;align-items:center;gap:10px;margin-top:14px;text-align:left;}
   .guest-banner.pending{background:#fff9e6;border-color:#ffe69c;color:#8a6d1a;}
+  .guest-banner.tip{background:#eef4ff;border-color:#c7d7fe;color:#1d4ed8;}
   .guest-banner i{font-size:16px;}
+  .guest-banner .mini-cta-btn{background:var(--primary);color:#fff;border:none;border-radius:50px;padding:5px 14px;font-size:11.5px;font-weight:700;white-space:nowrap;}
+
+  /* My Posts / My Articles — recent activity pulled from the community feed */
+  .myposts-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;}
+  .myposts-row::-webkit-scrollbar{display:none;}
+  .mypost-card{flex:0 0 150px;background:#f8fafc;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;transition:.2s;}
+  .mypost-card:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(0,98,255,.12);}
+  .mypost-card img{width:100%;height:80px;object-fit:cover;display:block;}
+  .mypost-card .mypost-noimg{width:100%;height:80px;background:linear-gradient(135deg,#e0e7ff,#dbeafe);display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:18px;}
+  .mypost-card .mypost-body{padding:8px;}
+  .mypost-card .mypost-title{font-size:11px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:28px;}
+  .mypost-card .mypost-meta{font-size:9.5px;color:#94a3b8;margin-top:4px;}
 
   .social-btn{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#f8fafc;color:#64748b;border:1px solid var(--line);transition:.2s;}
   .social-btn:hover{background:var(--primary);color:#fff;transform:translateY(-2px);}
@@ -190,7 +203,10 @@
     <div class="baho-watermark-layer hidden" id="watermarkLayer"></div>
     <div class="unverified-ribbon hidden" id="unverifiedRibbon">Unverified</div>
 
-    <h4 id="pName" class="fw-bold mb-1">—</h4>
+    <div class="d-flex justify-content-center align-items-center gap-1 mb-1">
+      <h4 id="pName" class="fw-bold m-0">—</h4>
+      <i id="verifiedCheckIcon" class="fa-solid fa-circle-check hidden" style="color:#1d9bf0; font-size:0.82em;" title="Verified by Baho"></i>
+    </div>
     <div class="d-flex justify-content-center gap-2 align-items-center mb-2">
       <span id="pCategory" class="fw-bold text-uppercase small"></span>
       <span id="pStatusBadge" class="status-badge"></span>
@@ -221,6 +237,12 @@
       </div>
     </div>
 
+    <div id="noBioBanner" class="guest-banner tip hidden">
+      <i class="fa-solid fa-wand-magic-sparkles"></i>
+      <div class="flex-grow-1">Your profile has <b>no bio yet</b> — add a photo, a short line about you, and a link so people recognize you.</div>
+      <button class="mini-cta-btn" onclick="openEditor()">Complete Bio</button>
+    </div>
+
     <div id="unlockZone" class="hidden mt-3 p-3 rounded-4 border text-start">
       <label class="small-label">Have an access code for this bio?</label>
       <div class="d-flex gap-2">
@@ -246,6 +268,11 @@
       <div id="blocksSection">
         <div class="section-title">Links & Content</div>
         <div id="blocksContainer"></div>
+      </div>
+
+      <div id="myPostsSection" class="hidden">
+        <div class="section-title"><i class="fa-solid fa-newspaper me-1"></i>Recent Activity</div>
+        <div class="myposts-row" id="myPostsRow"></div>
       </div>
 
       <div id="partnerSection" class="hidden">
@@ -522,10 +549,11 @@ async function boot(){
   await loadViewerContext();
 
   // supports ?id= / ?email= / ?u= (short link). With no param, default to
-  // the signed-in Baho member's own profile.
+  // the signed-in Baho member's own profile — the saved quiz-profile email
+  // on this device is the real Baho identity, so it's checked first.
   let id = qp('id') || qp('email') || qp('u');
   let isShort = !!qp('u') && !qp('id') && !qp('email');
-  if(!id) id = (currentUser && currentUser.uid) || BAHO_EMAIL;
+  if(!id) id = BAHO_EMAIL || (currentUser && currentUser.uid);
   targetId = id;
 
   if(!id){
@@ -619,6 +647,14 @@ function effectiveIsPartner(){
   return !!profileData.isPartner || profileData.role === 'partner';
 }
 
+// A quiz-profile account (from quiz-reg.html) can exist with zero bio-builder
+// fields — the member signed up for quizzes/driving but never opened this
+// page to add a photo, bio line, or content blocks. This flags that case so
+// we can proactively invite them to complete it and look their best.
+function hasBioContent(){
+  return !!(profileData.hubServiceName || profileData.hubBio || profileData.hubPhoto || (profileData.blocks && profileData.blocks.length));
+}
+
 // Emails are compared normalized (trimmed + lowercased) throughout, since
 // quiz-reg.html / localStorage.userEmail may not be stored in exactly the
 // same case as the "email" field saved on the quiz-profile document — a
@@ -651,6 +687,10 @@ function renderView(){
   $('pAvatar').src = profileData.hubPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(profileData.hubServiceName||profileData.name||'?')}&background=0062ff&color=fff`;
   $('pName').innerText = profileData.hubServiceName || profileData.name || 'Baho Member';
   $('pName').style.color = t.text;
+  // verifiedBadge is a manual, admin-granted trust mark (set from admin-quiz.html's
+  // "Bio Verification" tool) — distinct from acctStatus, which just reflects whether
+  // the underlying Baho account itself is approved.
+  if(profileData.verifiedBadge) show($('verifiedCheckIcon')); else hide($('verifiedCheckIcon'));
   $('pBio').innerText = profileData.hubBio || 'No bio provided yet.';
   $('pCategory').innerText = effectiveIsPartner() ? (profileData.hubCategory || 'Service Provider') : '';
   $('pCategory').style.color = t.accent;
@@ -699,11 +739,16 @@ function renderView(){
     hide($('guestOwnerBanner'));
   }
 
+  // Nudge the owner to complete their bio if their quiz-profile account has
+  // never been through this builder — purely additive, never blocks viewing.
+  if(isOwner && !hasBioContent()) show($('noBioBanner')); else hide($('noBioBanner'));
+
   // unlock zone: shown for draft profiles when the visitor isn't recognized as owner yet
   if(!isOwner && acctStatus === 'guest') show($('unlockZone')); else hide($('unlockZone'));
 
   renderAccountInfo(acctStatus);
   renderFollowUI();
+  loadMyPosts();
 
   // privacy-gated contact / bio-tags / detailed-address rows
   const vis = profileData.visibility || {};
@@ -805,8 +850,8 @@ function renderAccountInfo(acctStatus){
   const chipsRow = $('accountChipsRow');
   if(hasHealth || hasDriving){
     chipsRow.innerHTML =
-      (hasHealth ? '<span class="account-chip health"><i class="fas fa-heart-pulse me-1"></i>Health Hub</span>' : '') +
-      (hasDriving ? '<span class="account-chip driving"><i class="fas fa-car me-1"></i>Driving School</span>' : '');
+      (hasHealth ? '<span class="account-chip health" style="cursor:pointer" onclick="window.location.href=\'health-hub.html\'"><i class="fas fa-heart-pulse me-1"></i>Health Hub</span>' : '') +
+      (hasDriving ? '<span class="account-chip driving" style="cursor:pointer" onclick="window.location.href=\'baho_driving_index.html\'"><i class="fas fa-car me-1"></i>Driving School</span>' : '');
     show(chipsRow);
   } else {
     hide(chipsRow);
@@ -819,6 +864,10 @@ function renderAccountInfo(acctStatus){
   rows.push(['Email', profileData.email || '—']);
   rows.push(['Sections', (hasHealth || hasDriving) ? [hasHealth && 'Health Hub', hasDriving && 'Driving School'].filter(Boolean).join(' + ') : 'Regular User']);
   rows.push(['Account status', acctStatus === 'registered' ? '✅ Approved' : (acctStatus === 'pending' ? '⏳ Pending approval' : 'Draft (no Baho account yet)')]);
+  if(profileData.createdAt){
+    const d = new Date(profileData.createdAt);
+    if(!isNaN(d)) rows.push(['Member since', d.toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' })]);
+  }
   if(hasDriving){
     rows.push(['Driving role', profileData.role === 'instructor' ? 'Instructor' : 'Student']);
     if(profileData.hubCategory) rows.push(['License category', profileData.hubCategory]);
@@ -909,6 +958,49 @@ window.goToMyProfile = function(){
   if(!BAHO_EMAIL) return;
   window.location.href = `${location.pathname}?email=${encodeURIComponent(BAHO_EMAIL)}`;
 };
+
+// ---------- MY POSTS / MY ARTICLES — pulls this member's own recent items from
+// the same "posts" and "health_education" collections feed.html reads, so an
+// author avatar clicked on the feed lands here and shows what they've written.
+// "posts" are keyed by Firebase Auth uid (post.userId); "health_education" by
+// authorId. profileData.authUid links the two systems when it's been set.
+async function loadMyPosts(){
+  const section = $('myPostsSection');
+  const row = $('myPostsRow');
+  if(!section || !row) return;
+
+  const authorKey = profileData.authUid || ((profileData._docId && !profileData._docId.includes('@')) ? profileData._docId : null);
+  if(!authorKey){ hide(section); return; }
+
+  try{
+    const [postsSnap, eduSnap] = await Promise.all([
+      getDocs(query(collection(db, 'posts'), where('userId', '==', authorKey), orderBy('createdAt', 'desc'), limit(6))).catch(()=>({docs:[]})),
+      getDocs(query(collection(db, 'health_education'), where('authorId', '==', authorKey), orderBy('createdAt', 'desc'), limit(6))).catch(()=>({docs:[]}))
+    ]);
+    const items = [
+      ...postsSnap.docs.map(d => ({ id: d.id, ...d.data(), _kind: 'post' })),
+      ...eduSnap.docs.map(d => ({ id: d.id, ...d.data(), _kind: 'health' }))
+    ].sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0)).slice(0, 8);
+
+    if(items.length === 0){ hide(section); return; }
+
+    row.innerHTML = items.map(item => {
+      const title = item._kind === 'health' ? (item.title || 'Health Article') : (item.content ? item.content.slice(0, 60) : 'Post');
+      const href = item._kind === 'health' ? `edu-details.html?id=${encodeURIComponent(item.id)}` : `post-details.html?id=${encodeURIComponent(item.id)}`;
+      const views = item.views || 0;
+      return `<a href="${href}" class="mypost-card">
+        ${item.image ? `<img src="${item.image}" alt="">` : `<div class="mypost-noimg"><i class="fa-solid fa-newspaper"></i></div>`}
+        <div class="mypost-body">
+          <div class="mypost-title">${esc(title)}</div>
+          <div class="mypost-meta"><i class="fa-solid fa-eye me-1"></i>${views}</div>
+        </div>
+      </a>`;
+    }).join('');
+    show(section);
+  }catch(e){
+    hide(section); // never breaks the rest of the profile if this optional section can't load
+  }
+}
 
 // ---------- BAHO CHAT — gated to signed-up members (pending or registered); shows unread dot ----------
 window.handleChatClick = function(){
