@@ -58,6 +58,18 @@
   .calc-result .row-item{display:flex; justify-content:space-between; font-size:14px; padding:6px 0;}
   .form-range::-webkit-slider-thumb{background:var(--primary);}
 
+  .cta-band{background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff; border-radius:26px; padding:40px; text-align:center;}
+  .cta-band h2{font-weight:900; font-size:1.5rem;}
+
+  /* ---------- My Applications (loans & investments a signed-in member submitted) ---------- */
+  .myapp-card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:12px;}
+  .myapp-status{font-size:11px; font-weight:800; text-transform:uppercase; padding:4px 10px; border-radius:50px; letter-spacing:.3px;}
+  .myapp-status.pending{background:#fef3c7; color:#b45309;}
+  .myapp-status.approved{background:#dcfce7; color:#15803d;}
+  .myapp-status.rejected{background:#fee2e2; color:#b91c1c;}
+  .myapp-status.active{background:#e0f2fe; color:#0369a1;}
+  .wallet-note{background:#eef4ff; border:1px dashed #c7d7ff; border-radius:14px; padding:12px 16px; font-size:12.5px; color:#1e3a8a; display:flex; gap:10px; align-items:flex-start;}
+
   /* ---------- Footer ---------- */
   footer{background:#0b1220; color:#94a3b8; padding:56px 0 26px; margin-top:20px;}
   footer h6{color:#fff; font-weight:800; font-size:13px; text-transform:uppercase; letter-spacing:.4px; margin-bottom:16px;}
@@ -96,6 +108,7 @@
         <button id="navLoanBtn" class="active" onclick="switchView('loan')">Loans</button>
         <button id="navSaveBtn" onclick="switchView('savings')">Savings</button>
       </div>
+      <a href="baho-cashbook.html" class="lang-badge d-none d-sm-inline-block"><i class="fa-solid fa-book me-1"></i>Cash Book</a>
       <span id="userBadge" class="lang-badge" onclick="openLogin()"></span>
     </div>
   </div>
@@ -127,6 +140,17 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- My Applications (visible once logged in) -->
+  <div class="container-xl section-pad pb-0 hidden" id="myAppsSection">
+    <span class="eyebrow">Your Account</span>
+    <h2 class="section-title mb-3">My Applications</h2>
+    <div class="wallet-note mb-3">
+      <i class="fa-solid fa-circle-info mt-1"></i>
+      <div>Once a loan is approved or an investment is confirmed, the amount is posted to your <a href="baho-cashbook.html" class="fw-bold">Baho Cash Book</a> under the <b>Real Wallet</b> — kept separate from any manual entries you log yourself (your Demo Wallet), so real money is always easy to track.</div>
+    </div>
+    <div id="myAppsList"><p class="text-muted small">Loading your applications...</p></div>
   </div>
 
   <div class="container-xl section-pad">
@@ -419,9 +443,9 @@
         <h6>Services</h6>
         <a href="#" onclick="switchView('loan');return false;">Salary Loans</a>
         <a href="#" onclick="switchView('savings');return false;">Investments</a>
+        <a href="baho-cashbook.html">Cash Book</a>
         <a href="#">FAQs</a>
         <a href="#">Terms of Service</a>
-        <a href="#">Privacy Policy</a>
       </div>
       <div class="col-6 col-lg-2">
         <h6>Resources</h6>
@@ -475,6 +499,8 @@ let currentUserEmail = localStorage.getItem('userEmail');
 let userProfile = null;
 let financeSettings = { interestRate:7, processingFee:4, lateFee:1, discountDuration:30, discountCost:0, maxLoan:5000000 };
 let loanTiers = []; // from settings or default
+
+const esc = (str) => { const d = document.createElement('div'); d.textContent = str == null ? '' : String(str); return d.innerHTML; };
 
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', async () => {
@@ -611,6 +637,7 @@ async function checkUserAndAdmin() {
     if (snap.exists()) {
       userProfile = snap.data();
       badge.innerHTML = `<i class="fa-solid fa-user-check me-1"></i>${userProfile.name || currentUserEmail}`;
+      loadMyApplications();
       // Admin check
       if (currentUserEmail === ADMIN_EMAIL) {
         document.getElementById('adminDashboard').classList.remove('hidden');
@@ -623,6 +650,46 @@ async function checkUserAndAdmin() {
   } catch(e) {
     console.error(e);
   }
+}
+
+// ---------- My Applications: a signed-in member's own loans + investments ----------
+function loadMyApplications() {
+  const section = document.getElementById('myAppsSection');
+  const box = document.getElementById('myAppsList');
+  section.classList.remove('hidden');
+
+  let myLoans = [], myInvestments = [], loaded = 0;
+  const render = () => {
+    const items = [
+      ...myLoans.map(x => ({ ...x, _kind: 'loan' })),
+      ...myInvestments.map(x => ({ ...x, _kind: 'investment' }))
+    ].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+    if (items.length === 0) {
+      box.innerHTML = '<p class="text-muted small">You have no loan or investment applications yet.</p>';
+      return;
+    }
+    box.innerHTML = items.map(it => {
+      const isLoan = it._kind === 'loan';
+      const status = it.status || 'pending';
+      return `<div class="myapp-card d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <div class="fw-bold small"><i class="fa-solid ${isLoan ? 'fa-hand-holding-dollar' : 'fa-chart-line'} me-2 text-primary"></i>${isLoan ? 'Loan Application' : 'Investment'} — RWF ${Number(it.amount || 0).toLocaleString()}</div>
+          <small class="text-muted">${isLoan ? (it.reason || '') : (it.planId || '')}</small>
+        </div>
+        <span class="myapp-status ${status}">${status.toUpperCase()}</span>
+      </div>`;
+    }).join('');
+  };
+
+  onSnapshot(query(collection(db, "loan_requests"), where("email", "==", currentUserEmail)), (snap) => {
+    myLoans = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    render();
+  }, () => {});
+  onSnapshot(query(collection(db, "investments"), where("email", "==", currentUserEmail)), (snap) => {
+    myInvestments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    render();
+  }, () => {});
 }
 
 function loadLoanRequests() {
@@ -699,9 +766,37 @@ document.getElementById('loanApplicationForm').addEventListener('submit', async 
 });
 
 // ===== ADMIN LOAN ACTIONS =====
-window.approveLoan = async (id) => {
-  await updateDoc(doc(db, "loan_requests", id), { status: 'approved' });
-  Swal.fire('Approved', 'Loan request approved.', 'success');
+// Approving a loan also posts the disbursed amount straight into that member's
+// Baho Cash Book as a "Real Wallet" transaction — kept separate from anything
+// they log manually themselves (their Demo Wallet), so real money they
+// actually received is always easy to track apart from personal bookkeeping.
+window.approveLoan = async (id, loanData) => {
+  try {
+    await updateDoc(doc(db, "loan_requests", id), { status: 'approved' });
+
+    let data = loanData;
+    if (!data) {
+      const snap = await getDoc(doc(db, "loan_requests", id));
+      data = snap.exists() ? snap.data() : null;
+    }
+    if (data && data.email && data.amount) {
+      await addDoc(collection(db, "cashbook_transactions"), {
+        email: data.email,
+        type: 'income',
+        category: 'Loan/Debt',
+        amount: data.amount,
+        description: `Baho Finance loan disbursed (${data.duration || '?'} month term)`,
+        date: new Date().toISOString().split('T')[0],
+        walletType: 'real',
+        contactName: 'Baho Finance',
+        loanRequestId: id,
+        createdAt: serverTimestamp()
+      });
+    }
+    Swal.fire('Approved', 'Loan request approved and posted to the member\'s Real Wallet in their Cash Book.', 'success');
+  } catch (err) {
+    Swal.fire('Error', err.message, 'error');
+  }
 };
 window.rejectLoan = async (id) => {
   await updateDoc(doc(db, "loan_requests", id), { status: 'rejected' });
@@ -721,6 +816,8 @@ window.openInvestModal = (planId, planName) => {
   document.getElementById('investModal').dataset.planId = planId;
   new bootstrap.Modal(document.getElementById('investModal')).show();
 };
+// Confirming an investment moves the amount out of the member's Real Wallet
+// (it's money they're actually setting aside), mirroring the loan disbursement above.
 window.submitInvestment = async () => {
   const planId = document.getElementById('investModal').dataset.planId;
   const amount = parseInt(document.getElementById('investAmount').value);
@@ -736,8 +833,19 @@ window.submitInvestment = async () => {
       status: 'active',
       createdAt: serverTimestamp()
     });
+    await addDoc(collection(db, "cashbook_transactions"), {
+      email: currentUserEmail,
+      type: 'expense',
+      category: 'Investment',
+      amount: amount,
+      description: `Invested in Baho ${planId === 'goal' ? 'Goal Savings' : 'Flexible Savings'}`,
+      date: new Date().toISOString().split('T')[0],
+      walletType: 'real',
+      contactName: 'Baho Finance',
+      createdAt: serverTimestamp()
+    });
     bootstrap.Modal.getInstance(document.getElementById('investModal')).hide();
-    Swal.fire('Investment Started!', 'Your investment has been recorded. Check your email for details.', 'success');
+    Swal.fire('Investment Started!', 'Your investment has been recorded and logged to your Cash Book\'s Real Wallet.', 'success');
   } catch (err) {
     Swal.fire('Error', err.message, 'error');
   }
@@ -828,6 +936,11 @@ window.switchView = (view) => {
   document.getElementById(view === 'loan' ? 'navLoanBtnM' : 'navSaveBtnM').classList.add('active');
   window.scrollTo({top:0, behavior:'smooth'});
 };
+
+function setupListeners() {
+  // placeholder kept for parity with original structure; calculator inputs
+  // already wire themselves via inline oninput handlers.
+}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
