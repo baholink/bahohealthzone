@@ -163,6 +163,28 @@ footer .f-brand { color: var(--accent); font-size: 1.8rem; font-weight: 900; fon
 .f-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; margin-bottom: 36px; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #6b6f7a; }
 .f-links a:hover { color: #fff; }
 footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .2em; }
+
+/* ================= MODAL ================= */
+.movie-modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.9); z-index: 2000;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.movie-modal-overlay.show { display: flex; }
+.movie-modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
+    padding: 32px; max-width: 450px; width: 100%; text-align: center;
+}
+.movie-modal h3 { font-size: 1.4rem; font-weight: 900; margin-bottom: 8px; }
+.movie-modal p { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+.movie-modal-actions { display: flex; flex-direction: column; gap: 12px; }
+.movie-modal-btn {
+    padding: 16px 24px; border-radius: 16px; font-weight: 800; font-size: 14px;
+    border: none; cursor: pointer; transition: .2s; display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.movie-modal-btn.trailer { background: var(--accent); color: #fff; }
+.movie-modal-btn.trailer:hover { background: var(--accent-dark); }
+.movie-modal-btn.full { background: var(--gold); color: #000; }
+.movie-modal-btn.full:hover { background: #e6b800; }
 </style>
 </head>
 <body>
@@ -291,6 +313,19 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
         </section>
     </div>
 
+    <!-- MOVIE MODAL -->
+    <div id="movieModal" class="movie-modal-overlay">
+        <div class="movie-modal">
+            <h3 id="modalMovieTitle">Choose How to Watch</h3>
+            <p id="modalMovieDesc">Select an option below.</p>
+            <div class="movie-modal-actions">
+                <button class="movie-modal-btn trailer" onclick="watchTrailer()"><i class="fas fa-play"></i> Watch Trailer</button>
+                <button class="movie-modal-btn full" id="fullMovieBtn" onclick="watchFullMovie()"><i class="fas fa-film"></i> Watch Full Movie</button>
+            </div>
+            <button class="icon-btn mt-3" onclick="closeMovieModal()"><i class="fas fa-times"></i> Close</button>
+        </div>
+    </div>
+
     <footer>
         <div class="f-brand">BAHO FILMS</div>
         <div class="f-links">
@@ -324,17 +359,10 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
         const db = getFirestore(app);
 
         let allMovies = [];
-        let accountTier = 'guest'; // 'guest' | 'pending' | 'approved'
+        let accountTier = 'guest';
+        let selectedMovieId = null;
 
         const esc = (str) => { const d = document.createElement('div'); d.textContent = str == null ? '' : String(str); return d.innerHTML; };
-        function extractYouTubeId(url) {
-            if (!url) return "";
-            const m = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/);
-            return (m && m[2] && m[2].length === 11) ? m[2] : "";
-        }
-        // Movie posters have been saved under a couple of different field
-        // names by the admin movie form over time — check them all so the
-        // cover photo set in admin always shows up here.
         function moviePoster(movie) {
             return movie.img || movie.poster || movie.coverImage || movie.cover || movie.image || '';
         }
@@ -350,10 +378,7 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
             }
         };
 
-        // Account check — three tiers, not a guest/approved binary:
-        //  - guest:    no quiz-profile account at all → trailer previews only, sees ads
-        //  - pending:  has an account, not yet approved → full movie player, still sees ads
-        //  - approved: full movie player, completely ad-free
+        // Account check
         (async function initAccount() {
             const authZone = document.getElementById('auth-zone');
             const savedEmail = localStorage.getItem('userEmail');
@@ -373,12 +398,38 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
                 authZone.innerHTML = `<button onclick="location.href='quiz-reg.html'" class="auth-btn">LOG IN</button>`;
             }
 
-            // Ads show for guests AND pending members — only "approved" is ad-free.
             if (accountTier !== 'approved') loadAds();
             loadNotifTicker();
             loadFeedStrip();
             loadVideosStrip();
         })();
+
+        // EXPOSE FUNCTIONS TO GLOBAL SCOPE
+        window.openMovie = (movieId) => {
+            const movie = allMovies.find(m => m.id === movieId);
+            if (!movie) return;
+            selectedMovieId = movieId;
+            document.getElementById('modalMovieTitle').innerText = movie.title;
+            document.getElementById('modalMovieDesc').innerText = accountTier === 'guest' ? 'Reba trailer gusa, cyangwa winjire kugira ngo ubone film yose.' : 'Hitamo uko ushaka kureba iyi film.';
+            document.getElementById('fullMovieBtn').style.display = accountTier === 'guest' ? 'none' : 'block';
+            document.getElementById('movieModal').classList.add('show');
+        };
+
+        window.closeMovieModal = () => {
+            document.getElementById('movieModal').classList.remove('show');
+        };
+
+        window.watchTrailer = () => {
+            if (selectedMovieId) {
+                window.location.href = `trailer-player.html?id=${selectedMovieId}`;
+            }
+        };
+
+        window.watchFullMovie = () => {
+            if (selectedMovieId) {
+                window.location.href = `movie-player.html?id=${selectedMovieId}`;
+            }
+        };
 
         function loadAds() {
             const qAds = query(collection(db, "ads"), orderBy("createdAt", "desc"), limit(6));
@@ -446,7 +497,7 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
             });
         }
 
-        // Movies — fixed: hero button + movie cards go to correct player based on approval
+        // Movies
         onSnapshot(query(collection(db, "movies"), orderBy("updatedAt", "desc")), snap => {
             allMovies = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
@@ -456,7 +507,7 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
                 document.getElementById('hero-title').innerText = latest.title;
                 document.getElementById('hero-desc').innerText = latest.description || "Reba filime nshya...";
                 document.getElementById('hero-badge').innerHTML = `<span>New on Baho Films</span>`;
-                document.getElementById('hero-btn').onclick = () => openMovie(latest.id);
+                document.getElementById('hero-btn').onclick = () => window.openMovie(latest.id);
             }
 
             renderRow(allMovies.slice(0, 12), 'trending-row');
@@ -467,24 +518,12 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
             renderRow(allMovies.filter(m => !['Action','Series','Indian','Rwandan'].includes(m.category)), 'others-row');
         });
 
-        // Guests only ever get the ad-supported trailer preview; both pending
-        // and approved members go straight into the full movie player — the
-        // player itself (movie-player.html) is what decides whether pending
-        // members still see ads there (approved never do).
-        function openMovie(movieId) {
-            if (accountTier === 'guest') {
-                window.location.href = `trailer-player.html?id=${movieId}`;
-            } else {
-                window.location.href = `movie-player.html?id=${movieId}`;
-            }
-        }
-
         function renderRow(data, containerId) {
             const container = document.getElementById(containerId);
             if (!container) return;
             if (!data.length) { container.innerHTML = '<p class="empty-note">Nta filime ziraboneka.</p>'; return; }
             container.innerHTML = data.map(movie => `
-                <div class="movie-card" onclick="openMovie('${movie.id}')">
+                <div class="movie-card" onclick="window.openMovie('${movie.id}')">
                     <div class="movie-poster">
                         <img src="${moviePoster(movie)}" alt="${esc(movie.title)}" onerror="this.src='https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=400'">
                         <div class="shade"></div>
