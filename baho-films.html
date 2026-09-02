@@ -324,13 +324,19 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
         const db = getFirestore(app);
 
         let allMovies = [];
-        let isApproved = false;
+        let accountTier = 'guest'; // 'guest' | 'pending' | 'approved'
 
         const esc = (str) => { const d = document.createElement('div'); d.textContent = str == null ? '' : String(str); return d.innerHTML; };
         function extractYouTubeId(url) {
             if (!url) return "";
             const m = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/);
             return (m && m[2] && m[2].length === 11) ? m[2] : "";
+        }
+        // Movie posters have been saved under a couple of different field
+        // names by the admin movie form over time — check them all so the
+        // cover photo set in admin always shows up here.
+        function moviePoster(movie) {
+            return movie.img || movie.poster || movie.coverImage || movie.cover || movie.image || '';
         }
 
         // Share
@@ -344,7 +350,10 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
             }
         };
 
-        // Account check
+        // Account check — three tiers, not a guest/approved binary:
+        //  - guest:    no quiz-profile account at all → trailer previews only, sees ads
+        //  - pending:  has an account, not yet approved → full movie player, still sees ads
+        //  - approved: full movie player, completely ad-free
         (async function initAccount() {
             const authZone = document.getElementById('auth-zone');
             const savedEmail = localStorage.getItem('userEmail');
@@ -352,18 +361,20 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
                 const snap = await getDoc(doc(db, "quiz-profile", savedEmail));
                 if (snap.exists()) {
                     const profile = snap.data();
-                    isApproved = profile.status === 'approved';
-                    const displayName = profile.name || savedEmail;
+                    accountTier = profile.status === 'approved' ? 'approved' : 'pending';
+                    const displayName = profile.hubServiceName || profile.name || savedEmail;
                     authZone.innerHTML = `<button onclick="location.href='profile.html'" class="auth-btn outline">${esc(displayName)}</button>`;
                 } else {
+                    accountTier = 'guest';
                     authZone.innerHTML = `<button onclick="location.href='quiz-reg.html'" class="auth-btn">LOG IN</button>`;
                 }
             } else {
+                accountTier = 'guest';
                 authZone.innerHTML = `<button onclick="location.href='quiz-reg.html'" class="auth-btn">LOG IN</button>`;
             }
 
-            // Only show ads for non-approved
-            if (!isApproved) loadAds();
+            // Ads show for guests AND pending members — only "approved" is ad-free.
+            if (accountTier !== 'approved') loadAds();
             loadNotifTicker();
             loadFeedStrip();
             loadVideosStrip();
@@ -441,7 +452,7 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
 
             if (allMovies.length > 0) {
                 const latest = allMovies[0];
-                document.getElementById('hero-img').src = latest.img;
+                document.getElementById('hero-img').src = moviePoster(latest);
                 document.getElementById('hero-title').innerText = latest.title;
                 document.getElementById('hero-desc').innerText = latest.description || "Reba filime nshya...";
                 document.getElementById('hero-badge').innerHTML = `<span>New on Baho Films</span>`;
@@ -456,12 +467,15 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
             renderRow(allMovies.filter(m => !['Action','Series','Indian','Rwandan'].includes(m.category)), 'others-row');
         });
 
-        // FIX: Approved → movie-player.html, Guest → trailer-player.html
+        // Guests only ever get the ad-supported trailer preview; both pending
+        // and approved members go straight into the full movie player — the
+        // player itself (movie-player.html) is what decides whether pending
+        // members still see ads there (approved never do).
         function openMovie(movieId) {
-            if (isApproved) {
-                window.location.href = `movie-player.html?id=${movieId}`;
-            } else {
+            if (accountTier === 'guest') {
                 window.location.href = `trailer-player.html?id=${movieId}`;
+            } else {
+                window.location.href = `movie-player.html?id=${movieId}`;
             }
         }
 
@@ -472,7 +486,7 @@ footer .f-copy { color: #3f4148; font-size: 10px; font-weight: 700; text-transfo
             container.innerHTML = data.map(movie => `
                 <div class="movie-card" onclick="openMovie('${movie.id}')">
                     <div class="movie-poster">
-                        <img src="${movie.img}" alt="${movie.title}" onerror="this.src='https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=400'">
+                        <img src="${moviePoster(movie)}" alt="${esc(movie.title)}" onerror="this.src='https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=400'">
                         <div class="shade"></div>
                         <div class="movie-meta">
                             <h4>${esc(movie.title)}</h4>
