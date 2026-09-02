@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Films Admin | Dashboard</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        :root { --primary: #0062ff; --bg: #08080b; --surface: #131318; --border: rgba(255,255,255,0.08); }
+        body { background: var(--bg); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #fff; margin: 0; }
+        .sidebar { width: 260px; background: var(--surface); min-height: 100vh; position: fixed; top: 0; left: 0; z-index: 200; padding: 20px 0; overflow-y: auto; border-right: 1px solid var(--border); }
+        .sidebar .brand { color: var(--primary); font-weight: 900; font-style: italic; padding: 0 20px 20px; font-size: 18px; }
+        .sidebar a { display: flex; align-items: center; gap: 12px; padding: 12px 20px; color: #9ca3af; text-decoration: none; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .sidebar a.active, .sidebar a:hover { background: rgba(0,98,255,0.1); color: #fff; border-left: 3px solid var(--primary); }
+        .main-content { margin-left: 260px; padding: 24px; }
+        @media (max-width: 900px) { .sidebar { width: 70px; } .sidebar .brand, .sidebar a span { display: none; } .sidebar a { justify-content: center; } .main-content { margin-left: 70px; } }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+        .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; color: #fff; }
+        .stat-card small { color: #9ca3af; font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
+        .stat-card h3 { font-weight: 900; font-size: 2rem; margin: 8px 0 0; }
+        .movie-card-item { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+        .movie-card-item img { width: 40px; height: 56px; object-fit: cover; border-radius: 8px; }
+        .banner-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+        .banner-card input { background: #1b1b22; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: #fff; font-size: 12px; width: 100%; margin-bottom: 8px; }
+        .btn-primary-custom { background: var(--primary); color: #fff; border: none; border-radius: 12px; padding: 12px 24px; font-weight: 700; cursor: pointer; }
+        .btn-danger-custom { background: #dc3545; color: #fff; border: none; border-radius: 12px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+        .btn-success-custom { background: #22c55e; color: #fff; border: none; border-radius: 12px; padding: 12px 24px; font-weight: 700; cursor: pointer; }
+        .btn-outline-custom { background: transparent; border: 1px solid var(--border); color: #9ca3af; border-radius: 12px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <!-- Admin Login -->
+    <div id="admin-login" class="container d-flex align-items-center justify-content-center" style="min-height: 100vh; max-width: 420px;">
+        <div class="w-100" style="background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:30px;">
+            <div class="text-center mb-4">
+                <i class="fas fa-film text-primary" style="font-size:3rem;"></i>
+                <h4 class="fw-bold mt-3 mb-1">Baho Films Admin</h4>
+                <p class="text-muted small mb-0">Admin access only</p>
+            </div>
+            <input type="email" id="adminEmail" class="form-control mb-3 rounded-3" placeholder="Admin Email" style="background:#1b1b22;border:1px solid var(--border);color:#fff;">
+            <input type="password" id="adminPass" class="form-control mb-3 rounded-3" placeholder="Password" style="background:#1b1b22;border:1px solid var(--border);color:#fff;">
+            <button class="btn-primary-custom w-100 py-3 fw-bold rounded-3" onclick="loginAdmin()">LOGIN</button>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="admin-content" class="d-none">
+        <div class="sidebar">
+            <div class="brand"><i class="fas fa-film me-2"></i>BAHO FILMS</div>
+            <a data-tab="dashboard" class="active" onclick="showTab('dashboard', this)"><i class="fas fa-chart-line"></i><span>Dashboard</span></a>
+            <a data-tab="movies" onclick="showTab('movies', this)"><i class="fas fa-film"></i><span>Movies</span></a>
+            <a data-tab="banners" onclick="showTab('banners', this)"><i class="fas fa-layer-group"></i><span>Banner Factory</span></a>
+            <a data-tab="activity" onclick="showTab('activity', this)"><i class="fas fa-users"></i><span>Live Activity</span></a>
+            <a data-tab="bookings" onclick="showTab('bookings', this)"><i class="fas fa-handshake"></i><span>Bookings</span></a>
+            <a onclick="logout()"><i class="fas fa-power-off"></i><span>Logout</span></a>
+        </div>
+
+        <div class="main-content">
+
+            <!-- DASHBOARD -->
+            <div id="tab-dashboard" class="tab-panel active">
+                <h4 class="fw-bold mb-4 text-white">Overview</h4>
+                <div class="row g-3">
+                    <div class="col-6 col-md-3"><div class="stat-card"><small>Total Movies</small><h3 id="statTotalMovies">0</h3></div></div>
+                    <div class="col-6 col-md-3"><div class="stat-card"><small>Live Now</small><h3 id="statOnlineUsers" class="text-success">0</h3></div></div>
+                    <div class="col-6 col-md-3"><div class="stat-card"><small>Total Ads</small><h3 id="statTotalAds" class="text-warning">0</h3></div></div>
+                    <div class="col-6 col-md-3"><div class="stat-card"><small>Bookings</small><h3 id="statTotalBookings" class="text-info">0</h3></div></div>
+                </div>
+            </div>
+
+            <!-- MOVIES -->
+            <div id="tab-movies" class="tab-panel">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="fw-bold mb-0 text-white">Manage Movies</h4>
+                    <button class="btn-primary-custom" onclick="openMovieModal()"><i class="fas fa-plus me-2"></i>ADD MOVIE</button>
+                </div>
+                <div id="movieList"></div>
+            </div>
+
+            <!-- BANNERS -->
+            <div id="tab-banners" class="tab-panel">
+                <h4 class="fw-bold mb-4 text-warning">Banner Factory</h4>
+                <div id="bannerContainer"></div>
+                <div class="d-flex gap-3 mt-3">
+                    <button class="btn-primary-custom" onclick="addBannerRow()"><i class="fas fa-plus me-2"></i>ADD SLOT</button>
+                    <button class="btn-success-custom" onclick="saveAllBanners()"><i class="fas fa-save me-2"></i>SAVE ALL</button>
+                </div>
+            </div>
+
+            <!-- LIVE ACTIVITY -->
+            <div id="tab-activity" class="tab-panel">
+                <h4 class="fw-bold mb-4 text-success">Live Activity</h4>
+                <div id="onlineUserList" class="row g-3"></div>
+            </div>
+
+            <!-- BOOKINGS -->
+            <div id="tab-bookings" class="tab-panel">
+                <h4 class="fw-bold mb-4 text-info">Bookings</h4>
+                <div id="bookingList"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Movie Modal -->
+    <div class="modal fade" id="movieModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4" style="background:var(--surface); color:#fff;">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold" id="modalTitle">Add Movie</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Movie Title</label>
+                            <input type="text" id="mTitle" class="form-control rounded-3" style="background:#1b1b22;border:1px solid var(--border);color:#fff;">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Poster Image URL</label>
+                            <input type="text" id="mImg" class="form-control rounded-3" style="background:#1b1b22;border:1px solid var(--border);color:#fff;">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Category</label>
+                            <select id="mCat" class="form-select rounded-3" style="background:#1b1b22;border:1px solid var(--border);color:#fff;">
+                                <option value="Action">Action</option>
+                                <option value="Series">Series</option>
+                                <option value="Indian">Indian</option>
+                                <option value="Rwandan">Rwandan</option>
+                                <option value="Drama">Drama</option>
+                                <option value="Horror">Horror</option>
+                                <option value="Love Story">Love Story</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Status</label>
+                            <select id="mStatus" class="form-select rounded-3" style="background:#1b1b22;border:1px solid var(--border);color:#fff;">
+                                <option value="normal">Normal</option>
+                                <option value="trending">Trending (Top)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Ad Timing (seconds, comma separated)</label>
+                            <input type="text" id="mAdTiming" class="form-control rounded-3" placeholder="60, 300, 600" style="background:#1b1b22;border:1px solid var(--border);color:#fff;">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Ad Image URL</label>
+                            <input type="text" id="mAdImg" class="form-control rounded-3" style="background:#1b1b22;border:1px solid var(--border);color:#fff;">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Ad Link</label>
+                            <input type="text" id="mAdLink" class="form-control rounded-3" style="background:#1b1b22;border:1px solid var(--border);color:#fff;">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted">Ad Embed HTML (Optional)</label>
+                            <textarea id="mAdEmbed" rows="2" class="form-control rounded-3" style="background:#1b1b22;border:1px solid var(--border);color:#fff;"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold text-muted">Episodes / Parts</label>
+                            <div id="episodeList"></div>
+                            <button class="btn-outline-custom mt-2" onclick="addEpisodeInput()"><i class="fas fa-plus me-1"></i>Add Episode</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <input type="hidden" id="editMovieId">
+                    <button class="btn-primary-custom w-100" onclick="processSaveMovie()" id="saveBtn">SAVE MOVIE</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, getDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.appspot.com",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+
+        // ============ AUTH ============
+        onAuthStateChanged(auth, (user) => {
+            if (user && user.email === ADMIN_EMAIL) {
+                document.getElementById('admin-login').classList.add('d-none');
+                document.getElementById('admin-content').classList.remove('d-none');
+                loadAllData();
+            } else {
+                document.getElementById('admin-login').classList.remove('d-none');
+                document.getElementById('admin-content').classList.add('d-none');
+            }
+        });
+
+        window.loginAdmin = async () => {
+            const email = document.getElementById('adminEmail').value.trim();
+            const pass = document.getElementById('adminPass').value;
+            try { await signInWithEmailAndPassword(auth, email, pass); }
+            catch { Swal.fire('Error', 'Invalid admin credentials.', 'error'); }
+        };
+        window.logout = () => signOut(auth);
+        window.showTab = (tab, el) => {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            document.querySelectorAll('.sidebar a[data-tab]').forEach(a => a.classList.remove('active'));
+            if (el) el.classList.add('active');
+        };
+
+        // ============ LOAD DATA ============
+        function loadAllData() {
+            // Movies
+            onSnapshot(collection(db, "movies"), (snap) => {
+                document.getElementById('statTotalMovies').innerText = snap.size;
+                const list = document.getElementById('movieList');
+                list.innerHTML = "";
+                snap.forEach(d => {
+                    const m = d.data();
+                    list.innerHTML += `
+                        <div class="movie-card-item d-flex align-items-center gap-3">
+                            <img src="${m.img}" alt="${m.title}">
+                            <div class="flex-fill">
+                                <h6 class="fw-bold mb-1 text-white">${m.title}</h6>
+                                <p class="small text-muted mb-0">${m.category} | ${(m.episodes || []).length} parts | Ads: ${m.adTiming ? 'Yes' : 'No'}</p>
+                            </div>
+                            <button class="btn-outline-custom" onclick="editMovie('${d.id}')"><i class="fas fa-edit"></i></button>
+                            <button class="btn-danger-custom" onclick="deleteMovie('${d.id}')"><i class="fas fa-trash-alt"></i></button>
+                        </div>`;
+                });
+            });
+
+            // Ads
+            onSnapshot(collection(db, "ads"), (snap) => {
+                document.getElementById('statTotalAds').innerText = snap.size;
+            });
+
+            // Bookings
+            onSnapshot(collection(db, "bookings"), (snap) => {
+                document.getElementById('statTotalBookings').innerText = snap.size;
+                const list = document.getElementById('bookingList');
+                list.innerHTML = "";
+                snap.forEach(d => {
+                    const b = d.data();
+                    list.innerHTML += `
+                        <div class="movie-card-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="fw-bold mb-1 text-white">${b.names || 'N/A'}</h6>
+                                <p class="small text-muted mb-0">${b.phone || ''}</p>
+                            </div>
+                            <button class="btn-success-custom" onclick="deleteDoc(doc(db, 'bookings', '${d.id}'))"><i class="fas fa-check"></i></button>
+                        </div>`;
+                });
+            });
+
+            // Live users
+            onSnapshot(collection(db, "quiz-profile"), (snap) => {
+                let online = 0;
+                const list = document.getElementById('onlineUserList');
+                list.innerHTML = "";
+                snap.forEach(d => {
+                    const u = d.data();
+                    const isOnline = u.lastSeen && (Date.now() - (u.lastSeen?.seconds * 1000 || 0)) < 300000;
+                    if (isOnline) online++;
+                    list.innerHTML += `
+                        <div class="col-md-4">
+                            <div class="stat-card" style="${isOnline ? 'border-left: 4px solid #22c55e;' : 'opacity:0.5;'}">
+                                <small>${u.name || 'User'}</small>
+                                <h3 style="font-size:1rem;color:#9ca3af;">${u.currentlyWatching || 'Idle'}</h3>
+                                <span class="badge ${isOnline ? 'bg-success' : 'bg-secondary'}">${isOnline ? 'Online' : 'Offline'}</span>
+                            </div>
+                        </div>`;
+                });
+                document.getElementById('statOnlineUsers').innerText = online;
+            });
+
+            // Banners
+            getDoc(doc(db, "settings", "global_banners")).then(snap => {
+                const container = document.getElementById('bannerContainer');
+                container.innerHTML = "";
+                if (snap.exists()) {
+                    const banners = snap.data();
+                    Object.keys(banners).forEach(key => injectBannerCard(key, banners[key]));
+                }
+            });
+        }
+
+        // ============ MOVIE CRUD ============
+        window.openMovieModal = () => {
+            document.getElementById('editMovieId').value = "";
+            document.getElementById('modalTitle').innerText = "Add Movie";
+            document.getElementById('mTitle').value = "";
+            document.getElementById('mImg').value = "";
+            document.getElementById('mCat').value = "Action";
+            document.getElementById('mStatus').value = "normal";
+            document.getElementById('mAdTiming').value = "";
+            document.getElementById('mAdImg').value = "";
+            document.getElementById('mAdLink').value = "";
+            document.getElementById('mAdEmbed').value = "";
+            document.getElementById('episodeList').innerHTML = "";
+            addEpisodeInput('Part 1', '');
+            new bootstrap.Modal(document.getElementById('movieModal')).show();
+        };
+
+        window.editMovie = async (id) => {
+            const snap = await getDoc(doc(db, "movies", id));
+            if (!snap.exists()) return;
+            const m = snap.data();
+            document.getElementById('editMovieId').value = id;
+            document.getElementById('modalTitle').innerText = "Edit Movie";
+            document.getElementById('mTitle').value = m.title || '';
+            document.getElementById('mImg').value = m.img || '';
+            document.getElementById('mCat').value = m.category || 'Action';
+            document.getElementById('mStatus').value = m.status || 'normal';
+            document.getElementById('mAdTiming').value = m.adTiming || '';
+            document.getElementById('mAdImg').value = m.adImg || '';
+            document.getElementById('mAdLink').value = m.adLink || '';
+            document.getElementById('mAdEmbed').value = m.adEmbed || '';
+            document.getElementById('episodeList').innerHTML = "";
+            (m.episodes || []).forEach(ep => addEpisodeInput(ep.label, ep.url));
+            new bootstrap.Modal(document.getElementById('movieModal')).show();
+        };
+
+        window.deleteMovie = async (id) => {
+            const res = await Swal.fire({ title: 'Delete Movie?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545' });
+            if (res.isConfirmed) await deleteDoc(doc(db, "movies", id));
+        };
+
+        window.addEpisodeInput = (label = '', url = '') => {
+            const div = document.createElement('div');
+            div.className = "d-flex gap-2 mb-2";
+            div.innerHTML = `
+                <input type="text" placeholder="Label" value="${label}" style="flex:1;background:#1b1b22;border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:#fff;font-size:11px;">
+                <input type="text" placeholder="URL" value="${url}" style="flex:2;background:#1b1b22;border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:#fff;font-size:11px;">
+                <button class="btn-danger-custom" onclick="this.parentElement.remove()"><i class="fas fa-minus"></i></button>`;
+            document.getElementById('episodeList').appendChild(div);
+        };
+
+        window.processSaveMovie = async () => {
+            const id = document.getElementById('editMovieId').value || Date.now().toString();
+            const episodes = [];
+            document.querySelectorAll('#episodeList div').forEach(row => {
+                const inputs = row.querySelectorAll('input');
+                if (inputs[1].value) episodes.push({ label: inputs[0].value || 'Part', url: inputs[1].value });
+            });
+
+            const data = {
+                title: document.getElementById('mTitle').value,
+                img: document.getElementById('mImg').value,
+                category: document.getElementById('mCat').value,
+                status: document.getElementById('mStatus').value,
+                adTiming: document.getElementById('mAdTiming').value,
+                adImg: document.getElementById('mAdImg').value,
+                adLink: document.getElementById('mAdLink').value,
+                adEmbed: document.getElementById('mAdEmbed').value,
+                episodes: episodes,
+                updatedAt: serverTimestamp()
+            };
+
+            await setDoc(doc(db, "movies", id), data, { merge: true });
+            Swal.fire('Saved!', 'Movie saved successfully.', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('movieModal')).hide();
+        };
+
+        // ============ BANNER FACTORY ============
+        window.addBannerRow = () => injectBannerCard("banner_" + Date.now(), { img: '', link: '' });
+
+        function injectBannerCard(key, data) {
+            const div = document.createElement('div');
+            div.className = "banner-card";
+            div.innerHTML = `
+                <input type="text" value="${key}" style="background:transparent;font-weight:800;font-size:12px;color:#ffc107;border:none;width:100%;margin-bottom:8px;">
+                <input type="text" placeholder="Image URL" value="${data.img || ''}" class="banner-img">
+                <input type="text" placeholder="Link" value="${data.link || ''}" class="banner-link">
+                <button class="btn-danger-custom" onclick="this.parentElement.remove()">Delete Slot</button>`;
+            document.getElementById('bannerContainer').appendChild(div);
+        }
+
+        window.saveAllBanners = async () => {
+            const banners = {};
+            document.querySelectorAll('.banner-card').forEach(card => {
+                const inputs = card.querySelectorAll('input');
+                const key = inputs[0].value;
+                const img = inputs[1].value;
+                const link = inputs[2].value;
+                if (key) banners[key] = { img, link };
+            });
+            await setDoc(doc(db, "settings", "global_banners"), banners);
+            Swal.fire('Saved!', 'Banners updated.', 'success');
+        };
+    </script>
+</body>
+</html>
