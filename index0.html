@@ -2071,7 +2071,39 @@
                 customClass: { popup: 'rounded-4 shadow', cancelButton: 'rounded-pill px-4 btn-sm mt-2' }
             });
         }
-        
+         
+        // ============ HOT FILMS STRIP ============
+function loadHotFilms() {
+    const row = document.getElementById('hotFilmsRow');
+    if (!row) return;
+    onSnapshot(query(collection(db, "movies"), orderBy("updatedAt", "desc"), limit(8)), (snap) => {
+        if (snap.empty) {
+            row.innerHTML = '<p style="color:#9ca3af; font-size:12px;">No films available yet.</p>';
+            return;
+        }
+        row.innerHTML = "";
+        snap.forEach(d => {
+            const m = d.data();
+            row.innerHTML += `
+                <a href="baho-films.html" class="hot-film-card" onclick="localStorage.setItem('selected_movie', '${d.id}');">
+                    <div class="hot-film-thumb">
+                        <img src="${m.img}" alt="${m.title}" onerror="this.src='https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=400'">
+                        <div class="hot-film-overlay"></div>
+                        <div class="hot-film-play"><i class="fas fa-circle-play"></i></div>
+                        <div class="hot-film-info">
+                            <h5>${m.title}</h5>
+                            <span>${m.category || 'Movie'}</span>
+                        </div>
+                    </div>
+                </a>`;
+        });
+    }, (error) => {
+        row.innerHTML = '<p style="color:#9ca3af; font-size:12px;">Unable to load films.</p>';
+    });
+}
+
+// Call in init
+loadHotFilms();
     </script>
 </body>
 </html>
