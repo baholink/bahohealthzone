@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trailer Player | Baho Films</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap');
+
+        :root {
+            --accent: #0062ff;
+            --accent-dark: #0046b8;
+            --bg: #08080b;
+            --surface: #131318;
+            --surface-2: #1b1b22;
+            --border: rgba(255,255,255,0.08);
+            --gold: #ffc107;
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            color: #fff;
+            overflow-x: hidden;
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        a { text-decoration: none; color: inherit; }
+        .hidden { display: none !important; }
+
+        /* ============ NAVBAR ============ */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 20px;
+            background: rgba(8,8,11,0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        @media (min-width: 768px) { .navbar { padding: 14px 48px; } }
+        .nav-left { display: flex; align-items: center; gap: 24px; }
+        .back-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            padding: 8px;
+            font-size: 17px;
+            cursor: pointer;
+        }
+        .back-btn:hover { color: #fff; }
+        .brand {
+            color: var(--accent);
+            font-size: 1.4rem;
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: -0.03em;
+        }
+        @media (min-width: 768px) { .brand { font-size: 1.6rem; } }
+        .nav-right { display: flex; align-items: center; gap: 10px; }
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            padding: 8px;
+            font-size: 17px;
+            cursor: pointer;
+        }
+        .icon-btn:hover { color: #fff; }
+        .auth-btn {
+            background: var(--accent);
+            color: #fff;
+            padding: 9px 20px;
+            border-radius: 50px;
+            font-weight: 800;
+            font-size: 10px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0,98,255,.3);
+        }
+        .auth-btn.outline {
+            background: rgba(0,98,255,.1);
+            color: #7aa8ff;
+            border: 1px solid rgba(0,98,255,.25);
+            box-shadow: none;
+            max-width: 140px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* ============ LOADING ============ */
+        #loading-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+        .spin {
+            width: 60px;
+            height: 60px;
+            border: 4px solid var(--surface);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #loading-state p {
+            color: var(--muted);
+            font-weight: 600;
+            animation: pulse 1.4s infinite;
+        }
+        @keyframes pulse { 0%,100% { opacity: .5; } 50% { opacity: 1; } }
+
+        /* ============ AD LAYER ============ */
+        #ad-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: #000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        #ad-layer.show { display: flex; }
+        .ad-card {
+            width: 100%;
+            max-width: 560px;
+            background: var(--surface);
+            padding: 32px;
+            border-radius: 32px;
+            border: 1px solid var(--border);
+            text-align: center;
+            box-shadow: 0 30px 60px rgba(0,0,0,.5);
+        }
+        .ad-eyebrow {
+            font-size: 10px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .3em;
+            margin-bottom: 24px;
+            font-weight: 800;
+        }
+        .ad-container { margin-bottom: 28px; }
+        .ad-container img {
+            max-height: 280px;
+            max-width: 100%;
+            border-radius: 20px;
+            margin: 0 auto;
+            display: block;
+        }
+        .ad-container h2 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin: 0;
+        }
+        .ad-timer-wrap { display: flex; flex-direction: column; align-items: center; }
+        .ad-timer-circle-wrap { position: relative; width: 80px; height: 80px; }
+        .ad-timer-circle-wrap svg { transform: rotate(-90deg); }
+        #ad-timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 22px;
+            font-weight: 900;
+        }
+        .ad-caption {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 14px;
+            font-weight: 700;
+            font-style: italic;
+        }
+
+        /* ============ PLAYER ============ */
+        #player-section {
+            flex: 1;
+            width: 100%;
+            max-width: 1000px;
+            margin: 20px auto;
+            aspect-ratio: 16/9;
+            position: relative;
+            display: none;
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: 0 30px 70px rgba(0,0,0,.5);
+        }
+        #player-section.show { display: block; }
+        #iframe-placeholder {
+            width: 100%;
+            height: 100%;
+            background: var(--surface);
+        }
+        #iframe-placeholder iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        /* ============ REDIRECT GUARD ============ */
+        #redirect-guard {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,.96);
+            z-index: 50;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            backdrop-filter: blur(16px);
+        }
+        #redirect-guard.show { display: flex; }
+        .guard-icon {
+            width: 76px;
+            height: 76px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 22px;
+            animation: bounce 1.6s infinite;
+            box-shadow: 0 10px 24px rgba(0,98,255,.4);
+        }
+        @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        .guard-icon i { font-size: 28px; }
+        #redirect-guard h2 {
+            font-size: 1.8rem;
+            font-weight: 900;
+            margin: 0 0 14px;
+            letter-spacing: -.02em;
+        }
+        @media (min-width: 768px) { #redirect-guard h2 { font-size: 2.4rem; } }
+        #redirect-guard p {
+            color: var(--muted);
+            margin: 0 0 30px;
+            max-width: 420px;
+            font-size: 13.5px;
+            line-height: 1.6;
+        }
+        .guard-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            max-width: 340px;
+        }
+        @media (min-width: 480px) { .guard-actions { flex-direction: row; } }
+        .btn-guard {
+            flex: 1;
+            padding: 16px 20px;
+            border-radius: 16px;
+            font-weight: 900;
+            text-align: center;
+            font-size: 13px;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-guard.primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+            color: #fff;
+            box-shadow: 0 12px 26px rgba(0,98,255,.35);
+        }
+        .btn-guard.secondary {
+            background: var(--surface);
+            color: #d1d2d8;
+            border: 1px solid var(--border);
+        }
+
+        /* ============ SHARE BUTTON ============ */
+        .share-fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 60;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 10px 24px rgba(0,98,255,.4);
+            transition: .2s;
+        }
+        .share-fab:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+    <!-- ============ NAVBAR ============ -->
+    <nav class="navbar">
+        <div class="nav-left">
+            <button class="back-btn" onclick="history.back()"><i class="fas fa-arrow-left"></i></button>
+            <span class="brand">BAHO FILMS</span>
+        </div>
+        <div class="nav-right">
+            <button class="icon-btn" onclick="sharePage()" title="Share"><i class="fas fa-share-alt"></i></button>
+            <div id="auth-zone"></div>
+        </div>
+    </nav>
+
+    <!-- ============ LOADING ============ -->
+    <div id="loading-state">
+        <div class="spin"></div>
+        <p>Itegura trailer...</p>
+    </div>
+
+    <!-- ============ AD LAYER ============ -->
+    <div id="ad-layer">
+        <div class="ad-card">
+            <p class="ad-eyebrow">Sponsored</p>
+            <div id="ad-content-area" class="ad-container"></div>
+            <div class="ad-timer-wrap">
+                <div class="ad-timer-circle-wrap">
+                    <svg width="80" height="80">
+                        <circle cx="40" cy="40" r="35" stroke="#1c1c24" stroke-width="4" fill="transparent" />
+                        <circle cx="40" cy="40" r="35" stroke="#0062ff" stroke-width="4" fill="transparent"
+                                stroke-dasharray="220" stroke-dashoffset="0" id="timer-bar" style="transition: stroke-dashoffset 1s linear;" />
+                    </svg>
+                    <div id="ad-timer-text">5</div>
+                </div>
+                <p class="ad-caption">Trailer itangira mu kanya...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ PLAYER ============ -->
+    <div id="player-section">
+        <div id="iframe-placeholder"></div>
+
+        <div id="redirect-guard">
+            <div class="guard-icon"><i class="fas fa-lock"></i></div>
+            <h2>TRAILER IRANGIYE!</h2>
+            <p>Kugira ngo ukomeze kureba iyi filime yose ku buryo bwa <b>Premium</b>, banza wiyandikishe cyangwa winjire kuri konti yawe ya Baho.</p>
+            <div class="guard-actions">
+                <a href="quiz-reg.html" class="btn-guard primary">INJIRA / IYANDIKISHE</a>
+                <button onclick="window.location.href='baho-films.html'" class="btn-guard secondary">SUBIRA INYUMA</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ SHARE FAB ============ -->
+    <button class="share-fab" onclick="sharePage()" title="Share"><i class="fas fa-share-alt"></i></button>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, doc, getDoc, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // ============ SHARE ============
+        window.sharePage = () => {
+            if (navigator.share) {
+                navigator.share({ title: 'Baho Films', url: window.location.href }).catch(() => {});
+            } else {
+                navigator.clipboard.writeText(window.location.href).then(() => {
+                    Swal.fire({ toast: true, icon: 'success', title: 'Link copied!', position: 'bottom', showConfirmButton: false, timer: 1500 });
+                });
+            }
+        };
+
+        // ============ ACCOUNT ============
+        (async function initAccount() {
+            const authZone = document.getElementById('auth-zone');
+            const savedEmail = localStorage.getItem('userEmail');
+            if (savedEmail) {
+                const snap = await getDoc(doc(db, "quiz-profile", savedEmail));
+                if (snap.exists()) {
+                    const profile = snap.data();
+                    const displayName = profile.name || savedEmail;
+                    authZone.innerHTML = `<button onclick="window.location.href='profile.html'" class="auth-btn outline">${displayName}</button>`;
+                } else {
+                    authZone.innerHTML = `<button onclick="window.location.href='quiz-reg.html'" class="auth-btn">LOG IN</button>`;
+                }
+            } else {
+                authZone.innerHTML = `<button onclick="window.location.href='quiz-reg.html'" class="auth-btn">LOG IN</button>`;
+            }
+        })();
+
+        // ============ FORMAT VIDEO URL ============
+        function formatEmbedUrl(url) {
+            if (!url) return "";
+            let videoId = "";
+            if (url.includes("v=")) videoId = url.split("v=")[1].split("&")[0];
+            else if (url.includes("youtu.be/")) videoId = url.split("youtu.be/")[1].split("?")[0];
+            else if (url.includes("drive.google.com")) {
+                const id = url.split("/d/")[1].split("/")[0];
+                return `https://drive.google.com/file/d/${id}/preview`;
+            }
+            return videoId ? `https://www.youtube.com/embed/${videoId}` : url;
+        }
+
+        // ============ APPROVED MEMBER CHECK ============
+        async function isApprovedMember() {
+            const savedEmail = localStorage.getItem('userEmail');
+            if (!savedEmail) return false;
+            try {
+                const snap = await getDoc(doc(db, "quiz-profile", savedEmail));
+                return snap.exists() && snap.data().status === 'approved';
+            } catch (e) { return false; }
+        }
+
+        // ============ INIT TRAILER ============
+        async function initTrailer() {
+            const params = new URLSearchParams(window.location.search);
+            const movieId = params.get('id');
+
+            if (!movieId) { window.location.href = "baho-films.html"; return; }
+
+            try {
+                const [movieSnap, adsSnap, skipAd] = await Promise.all([
+                    getDoc(doc(db, "movies", movieId)),
+                    getDocs(query(collection(db, "ads"), orderBy("createdAt", "desc"), limit(6))),
+                    isApprovedMember()
+                ]);
+
+                if (!movieSnap.exists()) { window.location.href = "baho-films.html"; return; }
+                const movie = movieSnap.data();
+
+                const episodeUrl = movie.episodes && movie.episodes[0] && movie.episodes[0].url;
+                if (!episodeUrl) { window.location.href = "baho-films.html"; return; }
+
+                document.getElementById('loading-state').classList.add('hidden');
+
+                if (skipAd) {
+                    startTrailer(episodeUrl);
+                    return;
+                }
+
+                // Ads for guests & non-approved members
+                const ads = adsSnap.docs.map(d => d.data());
+                const ad = ads.length
+                    ? { type: 'image', content: ads[Math.floor(Math.random() * ads.length)].image }
+                    : { type: 'text', content: 'Murakaza neza kuri Baho Films!' };
+
+                startAd(ad, () => startTrailer(episodeUrl));
+            } catch (err) {
+                console.error(err);
+                window.location.href = "baho-films.html";
+            }
+        }
+
+        function startAd(ad, callback) {
+            const layer = document.getElementById('ad-layer');
+            const content = document.getElementById('ad-content-area');
+            const timerText = document.getElementById('ad-timer-text');
+            const timerBar = document.getElementById('timer-bar');
+
+            layer.classList.add('show');
+
+            if (ad.type === 'image') {
+                content.innerHTML = `<img src="${ad.content}" onerror="this.parentNode.innerHTML='<h2>Murakaza neza kuri Baho Films!</h2>'">`;
+            } else {
+                content.innerHTML = `<h2>${ad.content}</h2>`;
+            }
+
+            let timeLeft = 5;
+            const fullDash = 220;
+
+            const interval = setInterval(() => {
+                timeLeft--;
+                timerText.innerText = Math.max(timeLeft, 0);
+                timerBar.style.strokeDashoffset = fullDash - (fullDash * (timeLeft / 5));
+
+                if (timeLeft <= 0) {
+                    clearInterval(interval);
+                    layer.classList.remove('show');
+                    callback();
+                }
+            }, 1000);
+        }
+
+        function startTrailer(rawUrl) {
+            const section = document.getElementById('player-section');
+            const placeholder = document.getElementById('iframe-placeholder');
+            const guard = document.getElementById('redirect-guard');
+
+            section.classList.add('show');
+            const embedBase = formatEmbedUrl(rawUrl);
+            const videoUrl = `${embedBase}?autoplay=1&controls=0&rel=0&start=600&showinfo=0&modestbranding=1`;
+
+            placeholder.innerHTML = `<iframe src="${videoUrl}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+
+            setTimeout(() => {
+                placeholder.innerHTML = "";
+                guard.classList.add('show');
+            }, 20000);
+        }
+
+        initTrailer();
+    </script>
+</body>
+</html>
