@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movie Player | Baho Films</title>
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
+
+:root { --accent: #0062ff; --accent-dark: #0046b8; --bg: #08080b; --surface: #131318; --surface-2: #1b1b22; --border: rgba(255,255,255,0.08); --muted: #9a9ca6; --gold: #ffc107; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: #f5f5f7; font-family: 'Plus Jakarta Sans', sans-serif; min-height: 100vh; }
+a { text-decoration: none; color: inherit; }
+img { max-width: 100%; display: block; }
+
+.hidden { display: none !important; }
+
+/* Loading */
+#loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; text-align: center; }
+.spin { width: 60px; height: 60px; border: 4px solid var(--surface); border-top-color: var(--accent); border-radius: 50%; margin-bottom: 24px; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#loading-state p { color: var(--muted); font-weight: 600; animation: pulse 1.4s infinite; }
+@keyframes pulse { 0%,100% { opacity: .5; } 50% { opacity: 1; } }
+
+/* Top bar */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 16px; position: sticky; top: 0; z-index: 20; background: rgba(8,8,11,.85); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); }
+@media (min-width: 768px) { .topbar { padding: 16px 32px; } }
+.tb-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.tb-back { width: 38px; height: 38px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
+.tb-back:hover { background: var(--surface-2); }
+.tb-title { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 768px) { .tb-title { font-size: 16px; } }
+.tier-badge { flex-shrink: 0; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; padding: 4px 10px; border-radius: 50px; }
+.tier-badge.approved { background: rgba(16,185,129,.15); color: #10b981; }
+.tier-badge.pending { background: rgba(255,193,7,.15); color: var(--gold); }
+.tb-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.icon-btn { background: var(--surface); border: 1px solid var(--border); color: var(--muted); width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.icon-btn:hover { color: #fff; }
+
+/* Main layout */
+.player-wrap { max-width: 1200px; margin: 0 auto; padding: 20px 16px 60px; }
+@media (min-width: 768px) { .player-wrap { padding: 28px 32px 80px; } }
+.player-frame { width: 100%; aspect-ratio: 16/9; background: var(--surface); border-radius: 20px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 30px 70px rgba(0,0,0,.5); }
+.player-frame iframe { width: 100%; height: 100%; border: 0; }
+
+.movie-info { margin-top: 22px; display: flex; flex-direction: column; gap: 6px; }
+.movie-info h1 { font-size: 1.4rem; font-weight: 900; margin: 0; font-style: italic; }
+@media (min-width: 768px) { .movie-info h1 { font-size: 1.9rem; } }
+.movie-info .cat { color: var(--accent); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+.movie-info p.desc { color: var(--muted); font-size: 13.5px; line-height: 1.6; max-width: 760px; margin: 8px 0 0; }
+
+/* Pending-tier ad banner below player */
+.ad-banner { margin-top: 20px; border-radius: 16px; overflow: hidden; background: linear-gradient(90deg,#111,#1a1a1a); border: 1px solid var(--border); height: 100px; position: relative; display: none; }
+@media (min-width: 768px) { .ad-banner { height: 150px; } }
+.ad-banner.show { display: block; }
+.ad-banner .ad-flag { position: absolute; top: 8px; left: 8px; font-size: 8px; background: var(--gold); color: #000; padding: 2px 8px; border-radius: 4px; font-weight: 800; z-index: 2; }
+.ad-banner img { width: 100%; height: 100%; object-fit: cover; }
+.upgrade-note { margin-top: 12px; background: rgba(0,98,255,.08); border: 1px dashed rgba(0,98,255,.35); border-radius: 14px; padding: 12px 16px; font-size: 12px; color: #c9dbff; display: flex; align-items: center; gap: 10px; }
+.upgrade-note a { color: #fff; font-weight: 800; text-decoration: underline; }
+
+/* Episodes list */
+.episodes-section { margin-top: 32px; }
+.episodes-section h3 { font-size: 14px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 14px; color: var(--muted); }
+.episode-row { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer; transition: .2s; }
+.episode-row:hover { border-color: rgba(0,98,255,.4); }
+.episode-row.active { border-color: var(--accent); background: rgba(0,98,255,.08); }
+.ep-num { width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+.episode-row.active .ep-num { background: var(--accent); color: #fff; }
+.ep-title { font-weight: 700; font-size: 13px; flex: 1; }
+.ep-play-icon { color: var(--accent); font-size: 15px; }
+</style>
+</head>
+<body>
+
+    <div id="loading-state">
+        <div class="spin"></div>
+        <p>Itegura filime...</p>
+    </div>
+
+    <div id="player-page" class="hidden">
+        <div class="topbar">
+            <div class="tb-left">
+                <a href="baho-films.html" class="tb-back"><i class="fas fa-arrow-left"></i></a>
+                <span class="tb-title" id="pageTitle">Baho Films</span>
+                <span id="tierBadge" class="tier-badge"></span>
+            </div>
+            <div class="tb-right">
+                <button class="icon-btn" onclick="sharePage()" title="Share"><i class="fas fa-share-alt"></i></button>
+                <a href="index.html" class="icon-btn" title="Baho Hub"><i class="fas fa-house"></i></a>
+            </div>
+        </div>
+
+        <div class="player-wrap">
+            <div class="player-frame">
+                <div id="iframe-placeholder"></div>
+            </div>
+
+            <div class="movie-info">
+                <span class="cat" id="movieCat">Movie</span>
+                <h1 id="movieTitle">—</h1>
+                <p class="desc" id="movieDesc"></p>
+            </div>
+
+            <!-- Ads only shown to pending (not-yet-approved) members -->
+            <div class="ad-banner" id="playerAdBanner"><span class="ad-flag">AD</span><div id="playerAdContent" style="width:100%;height:100%;"></div></div>
+            <div class="upgrade-note hidden" id="upgradeNote">
+                <i class="fas fa-circle-info"></i>
+                <span>Konti yawe iracyategereje kwemezwa n'Admin. Ku bantu <b>bemejwe (approved)</b>, ntibigira ads. <a href="profile.html">Reba status ya konti yawe →</a></span>
+            </div>
+
+            <div class="episodes-section hidden" id="episodesSection">
+                <h3><i class="fas fa-list me-2"></i>Episodes</h3>
+                <div id="episodesList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, doc, getDoc, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // Same Firebase project used across the whole Baho app.
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let currentMovie = null;
+        let currentEpisodeIndex = 0;
+        let accountTier = 'guest';
+
+        const esc = (str) => { const d = document.createElement('div'); d.textContent = str == null ? '' : String(str); return d.innerHTML; };
+
+        function formatEmbedUrl(url) {
+            if (!url) return "";
+            let videoId = "";
+            if (url.includes("v=")) videoId = url.split("v=")[1].split("&")[0];
+            else if (url.includes("youtu.be/")) videoId = url.split("youtu.be/")[1].split("?")[0];
+            else if (url.includes("drive.google.com")) {
+                const id = url.split("/d/")[1].split("/")[0];
+                return `https://drive.google.com/file/d/${id}/preview`;
+            }
+            return videoId ? `https://www.youtube.com/embed/${videoId}` : url;
+        }
+
+        window.sharePage = () => {
+            if (navigator.share) {
+                navigator.share({ title: currentMovie ? currentMovie.title : 'Baho Films', url: window.location.href }).catch(() => {});
+            } else {
+                navigator.clipboard.writeText(window.location.href).then(() => {
+                    Swal.fire({ toast: true, icon: 'success', title: 'Link copied!', position: 'bottom', showConfirmButton: false, timer: 1500 });
+                });
+            }
+        };
+
+        // ---------- Account tier — same 3-tier model as baho-films.html.
+        // Guests should never land here directly (baho-films.html routes them
+        // to trailer-player.html instead) — if they do via a raw URL, bounce
+        // them to the trailer preview rather than exposing the full movie.
+        async function resolveAccountTier() {
+            const savedEmail = localStorage.getItem('userEmail');
+            if (!savedEmail) return 'guest';
+            try {
+                const snap = await getDoc(doc(db, "quiz-profile", savedEmail));
+                if (!snap.exists()) return 'guest';
+                return snap.data().status === 'approved' ? 'approved' : 'pending';
+            } catch (e) { return 'guest'; }
+        }
+
+        function moviePoster(movie) {
+            return movie.img || movie.poster || movie.coverImage || movie.cover || movie.image || '';
+        }
+
+        async function loadPlayerAd() {
+            const banner = document.getElementById('playerAdBanner');
+            const content = document.getElementById('playerAdContent');
+            try {
+                const snap = await getDocs(query(collection(db, "ads"), orderBy("createdAt", "desc"), limit(6)));
+                if (snap.empty) return;
+                const ads = snap.docs.map(d => d.data());
+                const ad = ads[Math.floor(Math.random() * ads.length)];
+                banner.classList.add('show');
+                content.innerHTML = `<a href="${ad.link || '#'}" target="_blank" style="display:block;width:100%;height:100%;"><img src="${ad.image}" onerror="this.src='https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800'"></a>`;
+            } catch (e) {}
+        }
+
+        function playEpisode(index) {
+            currentEpisodeIndex = index;
+            const ep = currentMovie.episodes[index];
+            const placeholder = document.getElementById('iframe-placeholder');
+            const embedUrl = formatEmbedUrl(ep.url);
+            placeholder.innerHTML = `<iframe src="${embedUrl}?autoplay=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            renderEpisodesList();
+        }
+
+        function renderEpisodesList() {
+            const episodes = currentMovie.episodes || [];
+            const section = document.getElementById('episodesSection');
+            const list = document.getElementById('episodesList');
+            if (episodes.length <= 1) { section.classList.add('hidden'); return; }
+            section.classList.remove('hidden');
+            list.innerHTML = episodes.map((ep, i) => `
+                <div class="episode-row ${i === currentEpisodeIndex ? 'active' : ''}" onclick="window.__playEp(${i})">
+                    <div class="ep-num">${i + 1}</div>
+                    <div class="ep-title">${esc(ep.title || `Episode ${i + 1}`)}</div>
+                    <i class="fas ${i === currentEpisodeIndex ? 'fa-circle-play' : 'fa-play'} ep-play-icon"></i>
+                </div>`).join('');
+        }
+        window.__playEp = (i) => playEpisode(i);
+
+        async function init() {
+            const params = new URLSearchParams(window.location.search);
+            const movieId = params.get('id');
+            if (!movieId) { window.location.href = 'baho-films.html'; return; }
+
+            accountTier = await resolveAccountTier();
+            if (accountTier === 'guest') { window.location.href = `trailer-player.html?id=${movieId}`; return; }
+
+            try {
+                const snap = await getDoc(doc(db, "movies", movieId));
+                if (!snap.exists()) { window.location.href = 'baho-films.html'; return; }
+                currentMovie = snap.data();
+                if (!currentMovie.episodes || !currentMovie.episodes.length) { window.location.href = 'baho-films.html'; return; }
+
+                document.getElementById('loading-state').classList.add('hidden');
+                document.getElementById('player-page').classList.remove('hidden');
+
+                document.getElementById('pageTitle').innerText = currentMovie.title || 'Baho Films';
+                document.getElementById('movieTitle').innerText = currentMovie.title || '';
+                document.getElementById('movieCat').innerText = currentMovie.category || 'Movie';
+                document.getElementById('movieDesc').innerText = currentMovie.description || '';
+
+                const badge = document.getElementById('tierBadge');
+                if (accountTier === 'approved') {
+                    badge.textContent = 'Premium — No Ads';
+                    badge.className = 'tier-badge approved';
+                } else {
+                    badge.textContent = 'Pending Approval';
+                    badge.className = 'tier-badge pending';
+                    document.getElementById('upgradeNote').classList.remove('hidden');
+                    loadPlayerAd();
+                }
+
+                playEpisode(0);
+            } catch (err) {
+                console.error(err);
+                window.location.href = 'baho-films.html';
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
