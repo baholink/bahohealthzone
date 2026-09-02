@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kureba Filime | Baho Films</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800;900&display=swap');
+
+        :root {
+            --accent: #0062ff;
+            --accent-dark: #0046b8;
+            --bg: #08080b;
+            --surface: #131318;
+            --surface-2: #1b1b22;
+            --text: #f5f5f7;
+            --muted: #9a9ca6;
+            --border: rgba(255,255,255,0.08);
+            --gold: #ffc107;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+        a { text-decoration: none; color: inherit; }
+        img { max-width: 100%; display: block; }
+        button { font-family: inherit; }
+        .hidden { display: none !important; }
+
+        /* ============ NAVBAR ============ */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 20px;
+            background: rgba(8,8,11,0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        @media (min-width: 768px) { .navbar { padding: 14px 48px; } }
+        .nav-left { display: flex; align-items: center; gap: 24px; }
+        .back-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            padding: 8px;
+            font-size: 17px;
+            cursor: pointer;
+        }
+        .back-btn:hover { color: #fff; }
+        .brand {
+            color: var(--accent);
+            font-size: 1.4rem;
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: -0.03em;
+        }
+        @media (min-width: 768px) { .brand { font-size: 1.6rem; } }
+        .nav-right { display: flex; align-items: center; gap: 10px; }
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            padding: 8px;
+            font-size: 17px;
+            cursor: pointer;
+        }
+        .icon-btn:hover { color: #fff; }
+        .auth-btn {
+            background: var(--accent);
+            color: #fff;
+            padding: 9px 20px;
+            border-radius: 50px;
+            font-weight: 800;
+            font-size: 10px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0,98,255,.3);
+        }
+        .auth-btn.outline {
+            background: rgba(0,98,255,.1);
+            color: #7aa8ff;
+            border: 1px solid rgba(0,98,255,.25);
+            box-shadow: none;
+            max-width: 140px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* ============ MAIN CONTENT ============ */
+        .main-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 16px 60px;
+        }
+        @media (min-width: 768px) { .main-content { padding: 30px 48px 80px; } }
+
+        /* ============ PLAYER ============ */
+        .player-box {
+            position: relative;
+            aspect-ratio: 16/9;
+            border-radius: 24px;
+            overflow: hidden;
+            background: #000;
+            border: 1px solid var(--border);
+            box-shadow: 0 30px 70px rgba(0,0,0,.5);
+        }
+        .player-box iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        /* ============ AD OVERLAY ============ */
+        .ad-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 60;
+            background: rgba(0,0,0,.95);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            backdrop-filter: blur(16px);
+        }
+        .ad-overlay.show { display: flex; }
+        .ad-media {
+            width: 100%;
+            max-width: 560px;
+            max-height: 50vh;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        .ad-media img {
+            width: 100%;
+            max-height: 40vh;
+            object-fit: cover;
+            border-radius: 20px;
+        }
+        .ad-media .ad-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fff;
+        }
+        .ad-caption {
+            font-size: 12px;
+            color: var(--muted);
+            font-style: italic;
+            margin-bottom: 16px;
+            max-width: 420px;
+        }
+        .ad-controls {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .ad-timer {
+            background: rgba(255,255,255,.1);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .skip-btn {
+            background: var(--accent);
+            color: #fff;
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 800;
+            border: none;
+            cursor: pointer;
+            display: none;
+        }
+        .skip-btn:hover { background: var(--accent-dark); }
+
+        /* ============ INFO SECTION ============ */
+        .info-section {
+            margin-top: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 24px;
+        }
+        .info-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            margin: 0 0 12px;
+            letter-spacing: -0.02em;
+        }
+        @media (min-width: 768px) { .info-title { font-size: 2.4rem; } }
+        .info-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .info-cat {
+            background: rgba(0,98,255,.15);
+            color: #7aa8ff;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .1em;
+        }
+        .info-verified {
+            color: #22c55e;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .info-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-fullscreen {
+            background: var(--surface-2);
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            border: 1px solid var(--border);
+            cursor: pointer;
+        }
+        .btn-vip {
+            background: linear-gradient(135deg, var(--gold), #e8590c);
+            color: #000;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 800;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(255,193,7,.3);
+        }
+
+        /* ============ PARTS ============ */
+        .parts-section {
+            margin-top: 20px;
+        }
+        .parts-label {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .2em;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+        .parts-container {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .part-btn {
+            background: var(--surface-2);
+            color: var(--muted);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: .2s;
+        }
+        .part-btn.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .part-btn:hover:not(.active) { background: #23232b; color: #fff; }
+
+        /* ============ BANNERS ============ */
+        .banner-slot {
+            position: relative;
+            width: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            margin: 20px 0;
+            display: none;
+        }
+        .banner-slot.show { display: block; }
+        .banner-label {
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: var(--gold);
+            color: #000;
+            font-size: 8px;
+            font-weight: 900;
+            padding: 2px 8px;
+            z-index: 10;
+        }
+        .banner-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* ============ TRENDING ============ */
+        .trending-section {
+            margin-top: 30px;
+        }
+        .trending-title {
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .2em;
+            color: var(--muted);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .trending-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .trending-item {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px;
+            cursor: pointer;
+            transition: .2s;
+        }
+        .trending-item:hover {
+            background: var(--surface-2);
+            border-color: rgba(0,98,255,.3);
+        }
+        .trending-item img {
+            width: 60px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+        .trending-item .ti-title {
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .trending-item .ti-cat {
+            font-size: 9px;
+            color: var(--accent);
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        /* ============ FOOTER ============ */
+        .footer {
+            background: #000;
+            border-top: 1px solid var(--border);
+            padding: 40px 20px;
+            text-align: center;
+        }
+        .footer .f-brand {
+            color: var(--accent);
+            font-size: 1.4rem;
+            font-weight: 900;
+            font-style: italic;
+            margin-bottom: 16px;
+        }
+        .footer .f-copy {
+            color: #3f4148;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .2em;
+        }
+
+        /* ============ SHARE FAB ============ */
+        .share-fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 60;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 10px 24px rgba(0,98,255,.4);
+            transition: .2s;
+        }
+        .share-fab:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+    <!-- ============ NAVBAR ============ -->
+    <nav class="navbar">
+        <div class="nav-left">
+            <button class="back-btn" onclick="history.back()"><i class="fas fa-arrow-left"></i></button>
+            <span class="brand">BAHO FILMS</span>
+        </div>
+        <div class="nav-right">
+            <button class="icon-btn" onclick="sharePage()" title="Share"><i class="fas fa-share-alt"></i></button>
+            <div id="auth-zone"></div>
+        </div>
+    </nav>
+
+    <!-- ============ MAIN CONTENT ============ -->
+    <div class="main-content">
+
+        <!-- Banner Top -->
+        <div id="banner_top" class="banner-slot" style="height:100px;">
+            <span class="banner-label">AD</span>
+            <div id="banner_top_content" style="width:100%;height:100%;"></div>
+        </div>
+
+        <!-- Player -->
+        <div class="player-box" id="playerContainer">
+            <iframe id="mainPlayer" src="" allow="autoplay; fullscreen" allowfullscreen></iframe>
+
+            <!-- Ad Overlay -->
+            <div id="adOverlay" class="ad-overlay">
+                <div id="adMedia" class="ad-media"></div>
+                <p id="adCaption" class="ad-caption"></p>
+                <div class="ad-controls">
+                    <span id="adTimer" class="ad-timer">5s</span>
+                    <button id="skipBtn" class="skip-btn" onclick="resumeVideo()">SKIP AD <i class="fas fa-forward"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Section -->
+        <div class="info-section">
+            <h2 id="mTitle" class="info-title">Loading...</h2>
+            <div class="info-meta">
+                <span id="mCat" class="info-cat">Category</span>
+                <span class="info-verified"><i class="fas fa-check-circle"></i> Verified Content</span>
+            </div>
+            <div class="info-actions">
+                <button class="btn-fullscreen" onclick="toggleFullscreen()"><i class="fas fa-expand me-2"></i>Fullscreen</button>
+                <button class="btn-vip" onclick="openVIP()"><i class="fas fa-crown me-2"></i>AD-FREE</button>
+            </div>
+        </div>
+
+        <!-- Parts -->
+        <div class="parts-section">
+            <p class="parts-label">Choose Episode / Part</p>
+            <div id="partsContainer" class="parts-container"></div>
+        </div>
+
+        <!-- Banner Bottom -->
+        <div id="banner_bottom" class="banner-slot" style="height:120px;">
+            <span class="banner-label">AD</span>
+            <div id="banner_bottom_content" style="width:100%;height:100%;"></div>
+        </div>
+
+        <!-- Trending -->
+        <div class="trending-section">
+            <h3 class="trending-title"><i class="fas fa-fire-alt" style="color:#ef4444;"></i> Izikunzwe Cyane</h3>
+            <div id="trendingList" class="trending-list"></div>
+        </div>
+
+    </div>
+
+    <!-- ============ FOOTER ============ -->
+    <footer class="footer">
+        <div class="f-brand">BAHO FILMS</div>
+        <p class="f-copy">&copy; 2026 Baho Films • Premium Entertainment</p>
+    </footer>
+
+    <!-- ============ SHARE FAB ============ -->
+    <button class="share-fab" onclick="sharePage()" title="Share"><i class="fas fa-share-alt"></i></button>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, getDoc, collection, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const movieId = urlParams.get('id');
+
+        let currentMovie = null;
+        let watchTimer = 0;
+        let adTimerInterval = null;
+        let adCountdownInterval = null;
+        let shownAds = [];
+        let isVIP = false;
+
+        // ============ SHARE ============
+        window.sharePage = () => {
+            if (navigator.share) {
+                navigator.share({ title: 'Baho Films', url: window.location.href }).catch(() => {});
+            } else {
+                navigator.clipboard.writeText(window.location.href).then(() => {
+                    Swal.fire({ toast: true, icon: 'success', title: 'Link copied!', position: 'bottom', showConfirmButton: false, timer: 1500 });
+                });
+            }
+        };
+
+        // ============ ACCOUNT ============
+        (async function initAccount() {
+            const authZone = document.getElementById('auth-zone');
+            const savedEmail = localStorage.getItem('userEmail');
+            if (savedEmail) {
+                const snap = await getDoc(doc(db, "quiz-profile", savedEmail));
+                if (snap.exists()) {
+                    const profile = snap.data();
+                    if (profile.status === 'approved') isVIP = true;
+                    const displayName = profile.name || savedEmail;
+                    authZone.innerHTML = `<button onclick="window.location.href='profile.html'" class="auth-btn outline">${displayName}</button>`;
+                } else {
+                    authZone.innerHTML = `<button onclick="window.location.href='quiz-reg.html'" class="auth-btn">LOG IN</button>`;
+                }
+            } else {
+                authZone.innerHTML = `<button onclick="window.location.href='quiz-reg.html'" class="auth-btn">LOG IN</button>`;
+            }
+        })();
+
+        // ============ FORMAT URL ============
+        function formatUrl(url) {
+            if (!url) return "";
+            if (url.includes('youtube.com') || url.includes('youtu.be')) {
+                let id = url.includes('v=') ? url.split('v=')[1].split('&')[0] : url.split('/').pop();
+                return `https://www.youtube.com/embed/${id}?autoplay=1&modestbranding=1&rel=0`;
+            }
+            if (url.includes('drive.google.com')) return url.replace('/view', '/preview');
+            return url;
+        }
+
+        // ============ LOAD MOVIE ============
+        async function loadMovie() {
+            if (!movieId) { window.location.href = 'baho-films.html'; return; }
+            const snap = await getDoc(doc(db, "movies", movieId));
+            if (!snap.exists()) { window.location.href = 'baho-films.html'; return; }
+
+            currentMovie = snap.data();
+            document.title = `${currentMovie.title} | Baho Films`;
+            document.getElementById('mTitle').innerText = currentMovie.title;
+            document.getElementById('mCat').innerText = currentMovie.category || 'Movie';
+
+            const container = document.getElementById('partsContainer');
+            container.innerHTML = "";
+            const episodes = currentMovie.episodes || [];
+            if (episodes.length === 0) { window.location.href = 'baho-films.html'; return; }
+
+            episodes.forEach((ep, i) => {
+                const btn = document.createElement('button');
+                btn.className = `part-btn ${i === 0 ? 'active' : ''}`;
+                btn.innerText = ep.label || `Part ${i+1}`;
+                btn.onclick = () => switchPart(ep.url, btn);
+                container.appendChild(btn);
+            });
+
+            // Start first episode
+            switchPart(episodes[0].url, container.firstChild);
+        }
+
+        function switchPart(url, btn) {
+            document.querySelectorAll('.part-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            const player = document.getElementById('mainPlayer');
+            player.src = formatUrl(url);
+            watchTimer = 0;
+            shownAds = [];
+            startAdTimer();
+        }
+
+        // ============ AD ENGINE ============
+        function startAdTimer() {
+            if (adTimerInterval) clearInterval(adTimerInterval);
+            adTimerInterval = setInterval(() => {
+                watchTimer++;
+                const adTimes = currentMovie.adTiming ? currentMovie.adTiming.split(',').map(s => parseInt(s.trim())) : [];
+                if (adTimes.includes(watchTimer) && !shownAds.includes(watchTimer) && !isVIP) {
+                    triggerAd(watchTimer);
+                }
+            }, 1000);
+        }
+
+        function triggerAd(timeId) {
+            shownAds.push(timeId);
+            const adOverlay = document.getElementById('adOverlay');
+            const adMedia = document.getElementById('adMedia');
+            const player = document.getElementById('mainPlayer');
+
+            player.style.pointerEvents = "none";
+            player.style.opacity = "0.2";
+            adOverlay.classList.add('show');
+
+            if (currentMovie.adEmbed) {
+                adMedia.innerHTML = `<div style="width:100%;height:300px;border-radius:16px;overflow:hidden;">${currentMovie.adEmbed}</div>`;
+            } else if (currentMovie.adImg) {
+                adMedia.innerHTML = `<a href="${currentMovie.adLink || 'contact.html'}" target="_blank"><img src="${currentMovie.adImg}" style="max-height:40vh;border-radius:16px;"></a>`;
+            } else {
+                adMedia.innerHTML = `<div class="ad-text">Murakaza neza kuri Baho Films!</div>`;
+            }
+            document.getElementById('adCaption').innerText = currentMovie.adText || "Ubu butumwa burakugeraho kubera abafatanyabikorwa bacu.";
+
+            let timeLeft = 5;
+            const skipBtn = document.getElementById('skipBtn');
+            const timerText = document.getElementById('adTimer');
+            skipBtn.classList.add('hidden');
+
+            if (adCountdownInterval) clearInterval(adCountdownInterval);
+            adCountdownInterval = setInterval(() => {
+                timeLeft--;
+                timerText.innerText = `${timeLeft}s`;
+                if (timeLeft <= 2) {
+                    skipBtn.style.display = 'block';
+                    skipBtn.classList.remove('hidden');
+                }
+                if (timeLeft <= 0) {
+                    clearInterval(adCountdownInterval);
+                    resumeVideo();
+                }
+            }, 1000);
+        }
+
+        window.resumeVideo = () => {
+            if (adCountdownInterval) clearInterval(adCountdownInterval);
+            document.getElementById('adOverlay').classList.remove('show');
+            const player = document.getElementById('mainPlayer');
+            player.style.pointerEvents = "auto";
+            player.style.opacity = "1";
+            document.getElementById('skipBtn').style.display = 'none';
+        };
+
+        // ============ BANNERS ============
+        function loadBanners() {
+            const slots = ['banner_top', 'banner_bottom'];
+            slots.forEach(slot => {
+                const el = document.getElementById(slot);
+                const content = document.getElementById(slot + '_content');
+                if (!el || !content) return;
+                // Try to get global banners from settings
+                getDoc(doc(db, "settings", "global_banners")).then(snap => {
+                    if (snap.exists() && snap.data()[slot]) {
+                        const banner = snap.data()[slot];
+                        el.classList.add('show');
+                        content.innerHTML = `<a href="${banner.link || 'contact.html'}" target="_blank"><img src="${banner.img}" style="width:100%;height:100%;object-fit:cover;"></a>`;
+                    } else {
+                        el.classList.add('show');
+                        content.innerHTML = `<div onclick="location.href='contact.html'" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--surface-2);">
+                            <p style="font-size:10px;font-weight:700;color:var(--muted);">Wifuza kwamamaza hano? <span style="color:var(--accent);">TWANDIKIRE</span></p>
+                        </div>`;
+                    }
+                }).catch(() => {});
+            });
+        }
+
+        // ============ FULLSCREEN ============
+        window.toggleFullscreen = () => {
+            const el = document.getElementById('playerContainer');
+            if (!document.fullscreenElement) {
+                if (el.requestFullscreen) el.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        };
+
+        // ============ TRENDING ============
+        function loadTrending() {
+            const q = query(collection(db, "movies"), orderBy("updatedAt", "desc"), limit(8));
+            onSnapshot(q, snap => {
+                const list = document.getElementById('trendingList');
+                list.innerHTML = "";
+                snap.forEach(d => {
+                    const m = d.data();
+                    if (d.id === movieId) return;
+                    list.innerHTML += `
+                        <div class="trending-item" onclick="location.href='movie-player.html?id=${d.id}'">
+                            <img src="${m.img}" alt="${m.title}">
+                            <div>
+                                <div class="ti-title">${m.title}</div>
+                                <div class="ti-cat">${m.category || 'Movie'}</div>
+                            </div>
+                        </div>`;
+                });
+            });
+        }
+
+        // ============ VIP ============
+        window.openVIP = () => {
+            Swal.fire({
+                title: 'KURAHO AMATANGAZO',
+                html: '<div style="text-align:left;font-size:14px;">1. Reba filime nta matangazo<br>2. Support Baho Films<br>3. Wowe uba Premium</div>',
+                icon: 'info',
+                confirmButtonText: 'INJIRA MURI VIP',
+                confirmButtonColor: '#fbbf24',
+                background: '#131318',
+                color: '#fff'
+            });
+        };
+
+        // Init
+        loadMovie();
+        loadBanners();
+        loadTrending();
+    </script>
+</body>
+</html>
