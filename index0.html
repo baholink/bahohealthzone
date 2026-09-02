@@ -1818,7 +1818,7 @@
         loadGalleryCarousel();
         loadHomeVideos();
         loadMemberSearchCache();
-        loadHotFilms();
+       
 
         const savedEmail = localStorage.getItem("userEmail");
         if (savedEmail) { watchProfile(savedEmail); } else { renderMemberUI(); }
@@ -2114,11 +2114,17 @@
             });
         }
          
-        // ============ HOT FILMS STRIP ============
+        // ============ HOT FILMS STRIP (Compat SDK) ============
 function loadHotFilms() {
     const row = document.getElementById('hotFilmsRow');
     if (!row) return;
-    onSnapshot(query(collection(db, "movies"), orderBy("updatedAt", "desc"), limit(8)), (snap) => {
+
+    const db = firebase.firestore();
+    const moviesQuery = db.collection("movies")
+        .orderBy("updatedAt", "desc")
+        .limit(8);
+
+    moviesQuery.onSnapshot((snap) => {
         if (snap.empty) {
             row.innerHTML = '<p style="color:#9ca3af; font-size:12px;">No films available yet.</p>';
             return;
@@ -2143,6 +2149,11 @@ function loadHotFilms() {
         row.innerHTML = '<p style="color:#9ca3af; font-size:12px;">Unable to load films.</p>';
     });
 }
+
+// Call on page load
+window.addEventListener('load', () => {
+    loadHotFilms();
+});
     </script>
 </body>
 </html>
