@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+    <title>BahoHealthZone</title>
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --green: #25D366; --blue: #34B7F1; --white: #ffffff; --light-bg: #f5f5f5;
+            --chat-bg: #e5ddd5; --text-dark: #2c3e50; --safe-bottom: env(safe-area-inset-bottom, 10px);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', system-ui, -apple-system, sans-serif; }
+        /* Lock the outer page so only inner panels scroll — this is what keeps the bottom
+           nav / header fixed in place on phones instead of sliding off until you scroll. */
+        html, body { height:100%; overflow:hidden; overscroll-behavior:none; }
+        body { background:linear-gradient(135deg,#f0f4ff,#ffffff); height:100vh; height:100dvh; display:flex; justify-content:center; align-items:center; }
+        .app { width:100%; max-width:1200px; height:100vh; height:100dvh; max-height:100dvh; background:var(--white); display:flex; flex-direction:column; box-shadow:0 0 40px rgba(0,98,255,0.1); overflow:hidden; position:relative; }
+        @media (min-width:768px) { .app { border-radius:20px; height:95vh; height:95dvh; max-height:95dvh; } }
+
+        .top-header { background:linear-gradient(90deg,var(--green),var(--blue)); color:white; padding:15px 20px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+        .top-header-left { display:flex; align-items:center; gap:10px; }
+        .top-header h2 { font-size:1.3rem; font-weight:700; }
+        .logout-btn { background:rgba(255,255,255,0.2); border:none; color:white; padding:6px 12px; border-radius:20px; cursor:pointer; font-size:0.85rem; backdrop-filter:blur(5px); }
+        .icon-round-btn { background:rgba(255,255,255,0.2); border:none; color:white; width:34px; height:34px; border-radius:50%; cursor:pointer; font-size:0.95rem; position:relative; flex-shrink:0; }
+
+        .side-drawer-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:250; display:none; }
+        .side-drawer-overlay.open { display:block; }
+        .side-drawer { position:fixed; top:0; left:0; bottom:0; width:270px; background:#fff; z-index:251; transform:translateX(-105%); transition:transform 0.25s ease; box-shadow:6px 0 30px rgba(0,0,0,0.2); display:flex; flex-direction:column; padding:22px 0; overflow-y:auto; }
+        .side-drawer.open { transform:translateX(0); }
+        .side-drawer-header { display:flex; align-items:center; gap:12px; padding:0 20px 18px; border-bottom:1px solid #f0f0f0; margin-bottom:8px; }
+        .side-drawer-header .avatar { width:46px; height:46px; }
+        .side-drawer-link { display:flex; align-items:center; gap:14px; padding:13px 20px; color:#333; text-decoration:none; font-size:0.92rem; font-weight:600; cursor:pointer; border:none; background:none; width:100%; text-align:left; }
+        .side-drawer-link:hover { background:#f5f6fa; }
+        .side-drawer-link i { width:18px; color:var(--green); }
+        .side-drawer-link.danger { color:#dc3545; } .side-drawer-link.danger i { color:#dc3545; }
+        .side-drawer-link.admin-link { color:#8b5cf6; } .side-drawer-link.admin-link i { color:#8b5cf6; }
+        .lang-row { display:flex; gap:6px; padding:6px 20px 14px; }
+        .lang-btn { flex:1; border:1.5px solid #e0e0e0; background:#fff; color:#555; padding:6px 0; border-radius:10px; font-size:0.78rem; font-weight:700; cursor:pointer; }
+        .lang-btn.active { background:var(--green); border-color:var(--green); color:white; }
+        .lang-section-label { padding:8px 20px 2px; font-size:0.68rem; font-weight:700; color:#999; text-transform:uppercase; }
+
+        .main-content { flex:1; display:flex; overflow:hidden; position:relative; min-height:0; }
+        .list-container { width:100%; background:var(--white); display:flex; flex-direction:column; border-right:1px solid #e0e0e0; z-index:5; min-height:0; }
+        @media (min-width:768px) { .list-container { width:380px; } .no-selection { flex:1; display:flex; align-items:center; justify-content:center; color:#888; background:#f5f6fa; font-style:italic; } }
+        .no-selection { display:none; }
+        @media (min-width:768px) { .no-selection { display:flex; } }
+
+        .search-bar { padding:10px 15px; background:#f8f8f8; display:flex; gap:8px; flex-shrink:0; }
+        .search-bar input { flex:1; padding:10px 15px; border:none; border-radius:25px; background:#fff; font-size:0.9rem; outline:none; box-shadow:0 1px 4px rgba(0,0,0,0.05); }
+        .new-btn { background:var(--green); border:none; color:white; border-radius:25px; padding:0 15px; font-size:0.85rem; font-weight:600; cursor:pointer; white-space:nowrap; }
+
+        .list-items { flex:1; overflow-y:auto; min-height:0; -webkit-overflow-scrolling:touch; }
+        .list-item { display:flex; align-items:center; padding:14px 20px; cursor:pointer; border-bottom:1px solid #f0f0f0; transition:background 0.2s; }
+        .list-item:hover { background:#e8f5f2; }
+        .list-item.active { background:#d4f0e8; border-left:4px solid var(--green); }
+        .entity-report-btn { background:none; border:none; color:#ccc; font-size:0.9rem; cursor:pointer; padding:6px; flex-shrink:0; }
+        .entity-report-btn:hover { color:#e53935; }
+
+        .avatar { width:45px; height:45px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:1.2rem; margin-right:15px; flex-shrink:0; position:relative; }
+        .avatar.user { background:var(--blue); color:white; } .avatar.ai { background:var(--green); color:white; } .avatar.group { background:#8b5cf6; color:white; }
+        .activity-dot { position:absolute; bottom:-1px; right:12px; width:11px; height:11px; border-radius:50%; background:#22c55e; border:2px solid #fff; }
+
+        .list-info { min-width:0; flex:1; }
+        .list-top-row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+        .list-name { font-weight:600; color:#333; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .list-time { font-size:0.7rem; color:#999; flex-shrink:0; }
+        .list-bottom-row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:2px; }
+        .list-sub { font-size:0.8rem; color:#888; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:4px; }
+        .status-chip { font-size:0.62rem; font-weight:700; padding:1px 7px; border-radius:20px; margin-left:6px; }
+        .status-chip.pending { background:#fff3cd; color:#997404; }
+        .unread-badge { background:var(--green); color:white; font-size:0.68rem; font-weight:700; border-radius:20px; min-width:18px; height:18px; padding:0 5px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .tick { font-size:0.85rem; } .tick.sent { color:#999; } .tick.read { color:var(--blue); }
+
+        .channel-overlay { position:absolute; top:0; left:0; right:0; bottom:60px; background:var(--chat-bg); display:flex; flex-direction:column; z-index:10; transform:translateX(100%); transition:transform 0.3s; }
+        .channel-overlay.open { transform:translateX(0); }
+        @media (min-width:768px) { .channel-overlay { position:static; flex:1; transform:none; bottom:0; } }
+        .chat-header { padding:15px 20px; background:linear-gradient(90deg,var(--green),var(--blue)); color:white; display:flex; align-items:center; gap:12px; flex-shrink:0; }
+        .back-btn { background:none; border:none; color:white; font-size:1.5rem; cursor:pointer; display:block; }
+        @media (min-width:768px) { .back-btn { display:none; } }
+        .header-spacer { flex:1; }
+        .header-icon-btn { background:rgba(255,255,255,0.2); border:none; color:white; width:34px; height:34px; border-radius:50%; cursor:pointer; font-size:0.9rem; }
+        .chat-header-identity { display:flex; align-items:center; gap:12px; }
+
+        .channel-followbar { display:flex; align-items:center; gap:10px; padding:10px 20px; background:#fff; border-bottom:1px solid #eee; font-size:0.85rem; color:#555; flex-wrap:wrap; flex-shrink:0; }
+        .follow-btn { border:none; padding:6px 16px; border-radius:20px; font-weight:700; font-size:0.8rem; cursor:pointer; background:var(--green); color:white; }
+        .follow-btn.following { background:#eee; color:#555; }
+        .link-btn { background:none; border:none; color:var(--blue); font-weight:700; font-size:0.8rem; cursor:pointer; }
+
+        .posts-container { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:14px; background:#f5f6fa; min-height:0; -webkit-overflow-scrolling:touch; }
+        .post-fab { position:absolute; bottom:18px; right:18px; width:54px; height:54px; border-radius:18px; background:var(--green); color:white; border:none; font-size:1.4rem; box-shadow:0 8px 20px rgba(37,211,102,0.4); cursor:pointer; z-index:5; display:none; }
+        .post-fab.show { display:block; }
+
+        .post-card { background:white; border-radius:18px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+        .post-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; cursor:pointer; }
+        .post-header .avatar { width:38px; height:38px; font-size:1rem; margin-right:0; }
+        .post-author { font-weight:700; font-size:0.9rem; color:#222; } .post-time { font-size:0.72rem; color:#999; }
+        .post-text { font-size:0.95rem; color:#333; line-height:1.5; white-space:pre-wrap; margin-bottom:8px; }
+        .post-image { width:100%; border-radius:14px; margin-bottom:8px; max-height:320px; object-fit:cover; }
+        .no-link-note { font-size:0.78rem; color:#c17a00; background:#fff8e6; border-radius:10px; padding:8px 12px; margin-top:6px; }
+
+        .poll-option, .quiz-option { position:relative; border:1.5px solid #e0e0e0; border-radius:12px; padding:10px 14px; margin-bottom:8px; cursor:pointer; font-size:0.88rem; overflow:hidden; }
+        .poll-fill { position:absolute; top:0; left:0; bottom:0; background:#d4f0e8; z-index:0; transition:width 0.4s; }
+        .poll-option-content, .quiz-option-content { position:relative; z-index:1; display:flex; justify-content:space-between; }
+        .quiz-option.correct { border-color:var(--green); background:#e8f9f0; } .quiz-option.wrong { border-color:#e57373; background:#fdecea; } .quiz-option.disabled { cursor:default; }
+        .poll-quiz-question { font-weight:700; margin-bottom:10px; font-size:0.92rem; }
+
+        .post-actions-row { display:flex; border-top:1px solid #f0f0f0; margin-top:10px; padding-top:6px; gap:4px; flex-wrap:wrap; }
+        .post-action { flex:1; border:none; background:none; padding:8px 0; font-size:0.8rem; font-weight:600; color:#777; border-radius:10px; cursor:pointer; min-width:70px; }
+        .post-action:hover { background:#f5f5f5; } .post-action.liked { color:#e53935; }
+        .post-action.discuss-btn { color:var(--blue); } .post-action.new-badge { color:#ff5252; font-weight:800; }
+        .post-action.danger { color:#e53935; }
+
+        .status-add-row { display:flex; align-items:center; gap:14px; padding:16px 20px; border-bottom:8px solid #f5f6fa; cursor:pointer; }
+        .status-add-avatar { position:relative; width:50px; height:50px; flex-shrink:0; }
+        .status-add-avatar .avatar { width:50px; height:50px; }
+        .status-plus { position:absolute; bottom:-3px; right:-3px; width:20px; height:20px; border-radius:50%; background:var(--green); color:white; display:flex; align-items:center; justify-content:center; font-size:0.7rem; border:2px solid white; }
+        .status-section-label { padding:10px 20px 4px; font-size:0.75rem; font-weight:700; color:#999; text-transform:uppercase; }
+        .status-ring { width:50px; height:50px; border-radius:50%; padding:2.5px; background:conic-gradient(var(--green),var(--blue)); flex-shrink:0; }
+        .status-ring .avatar { width:100%; height:100%; border:2px solid white; }
+
+        .status-viewer { position:fixed; inset:0; background:black; z-index:200; display:none; flex-direction:column; }
+        .status-viewer.open { display:flex; }
+        .status-progress-wrap { display:flex; gap:4px; padding:8px 10px 0; }
+        .status-progress-track { flex:1; height:3px; background:rgba(255,255,255,0.3); border-radius:3px; overflow:hidden; }
+        .status-progress-fill { height:100%; width:0%; background:white; }
+        .status-viewer-header { display:flex; align-items:center; gap:10px; padding:10px 14px; color:white; }
+        .status-viewer-body { flex:1; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+        .status-viewer-body img, .status-viewer-body video { max-width:100%; max-height:100%; }
+        .status-text-slide { width:100%; height:100%; display:flex; align-items:center; justify-content:center; padding:30px; text-align:center; color:white; font-size:1.4rem; font-weight:700; }
+        .status-tap-zone { position:absolute; top:0; bottom:0; width:40%; }
+        .status-close-btn { background:none; border:none; color:white; font-size:1.4rem; cursor:pointer; }
+
+        .bottom-nav { display:flex; background:var(--white); border-top:1px solid #e0e0e0; padding-bottom:var(--safe-bottom); flex-shrink:0; }
+        .nav-tab { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:8px 0; color:#888; font-size:0.68rem; cursor:pointer; border:none; background:none; }
+        .nav-tab i { font-size:1.2rem; margin-bottom:2px; } .nav-tab.active { color:var(--green); }
+
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); justify-content:center; align-items:center; z-index:100; }
+        .modal-content { background:white; border-radius:20px; padding:30px; width:90%; max-width:450px; box-shadow:0 10px 40px rgba(0,0,0,0.2); max-height:85vh; overflow-y:auto; }
+        .modal-content h2 { color:var(--green); margin-bottom:20px; font-size:1.15rem; }
+        .modal-content input, .modal-content select, .modal-content textarea { width:100%; padding:12px; margin:8px 0; border:1.5px solid #e0e0e0; border-radius:12px; font-size:1rem; outline:none; font-family:inherit; }
+        .modal-content input:focus, .modal-content select:focus, .modal-content textarea:focus { border-color:var(--blue); }
+        .modal-btns { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
+        .modal-btns button { padding:10px 20px; border:none; border-radius:10px; font-weight:600; cursor:pointer; }
+        .btn-save { background:var(--green); color:white; } .btn-cancel { background:#ccc; }
+        .contact-checkbox { display:flex; align-items:center; gap:10px; padding:8px 0; }
+        .option-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; } .option-row input[type="text"] { flex:1; margin:0; }
+        .remove-opt-btn { background:#fdecea; color:#e53935; border:none; width:28px; height:28px; border-radius:50%; cursor:pointer; flex-shrink:0; }
+        .add-opt-btn { background:#eef7f2; color:var(--green); border:none; padding:8px 14px; border-radius:10px; font-size:0.85rem; font-weight:700; cursor:pointer; margin-top:4px; }
+        .color-swatch-row { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+        .color-swatch { width:32px; height:32px; border-radius:50%; cursor:pointer; border:3px solid transparent; }
+        .color-swatch.selected { border-color:#333; }
+        /* Member rows: name/badges on their own line, action buttons wrap on the line below
+           so nothing overlaps or gets clipped on narrow screens. */
+        .admin-row { display:flex; flex-direction:column; align-items:stretch; gap:8px; padding:12px 0; border-bottom:1px solid #f0f0f0; }
+        .admin-row-name { font-weight:600; font-size:0.9rem; display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+        .admin-row-btns { display:flex; gap:6px; flex-wrap:wrap; }
+        .admin-toggle-btn { border:none; padding:6px 12px; border-radius:16px; font-size:0.72rem; font-weight:700; cursor:pointer; white-space:nowrap; }
+        .admin-toggle-btn.is-admin { background:var(--green); color:white; } .admin-toggle-btn.not-admin { background:#eee; color:#555; }
+        .warn-count { font-size:0.68rem; font-weight:700; color:#c17a00; background:#fff3cd; border-radius:10px; padding:1px 7px; }
+        .tabsel-row { display:flex; gap:8px; padding:10px 15px 0; background:#f8f8f8; flex-shrink:0; }
+        .tabsel-btn { flex:1; border:none; background:#eee; color:#666; padding:8px 0; border-radius:20px; font-size:0.8rem; font-weight:700; cursor:pointer; }
+        .tabsel-btn.active { background:var(--green); color:white; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="top-header">
+            <div class="top-header-left">
+                <button class="icon-round-btn" id="sidebarBtn" title="Menu"><i class="fas fa-bars"></i></button>
+                <h2>💬 BahoHealthZone</h2>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <button class="icon-round-btn" id="settingsBtn" title="Quick Settings"><i class="fas fa-cog"></i></button>
+                <button class="logout-btn" id="logoutBtn" data-i18n="logout">Logout</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="list-container" id="listContainer">
+                <div class="tabsel-row" id="chatsSubTabRow" style="display:none;"></div>
+                <div class="search-bar" id="searchBarWrap">
+                    <input type="text" id="searchInput" data-i18n-ph="search" placeholder="Search...">
+                    <button class="new-btn" id="newActionBtn" style="display:none;">+ New</button>
+                </div>
+                <div class="list-items" id="listItems"></div>
+            </div>
+
+            <div class="channel-overlay" id="channelOverlay">
+                <div class="chat-header" id="chatHeader">
+                    <button class="back-btn" id="backBtn"><i class="fas fa-arrow-left"></i></button>
+                    <div class="chat-header-identity">
+                        <div class="avatar" id="chatAvatar"></div>
+                        <div><div style="font-weight:600;" id="chatName"></div><div style="font-size:0.8rem; opacity:0.9;" id="chatSubtitle"></div></div>
+                    </div>
+                    <div class="header-spacer"></div>
+                    <button class="header-icon-btn" id="adminGearBtn" style="display:none;" title="Manage"><i class="fas fa-user-shield"></i></button>
+                </div>
+                <div class="channel-followbar" id="channelFollowBar">
+                    <span id="followerCountText">0</span>
+                    <button id="followBtn" class="follow-btn"></button>
+                    <button id="viewFollowersBtn" class="link-btn" data-i18n="viewFollowers"></button>
+                    <button id="linkedGroupBadge" class="link-btn" style="display:none;"></button>
+                </div>
+                <div class="posts-container" id="postsContainer"></div>
+                <button class="post-fab" id="postFab" title="New Post"><i class="fas fa-plus"></i></button>
+            </div>
+
+            <div class="no-selection" id="noSelection">
+                <div style="text-align:center;"><i class="fas fa-comments" style="font-size:3rem; color:#ccc;"></i><p style="margin-top:10px;" data-i18n="noItems">Nothing selected</p></div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <button class="nav-tab active" data-tab="chats"><i class="fas fa-comment"></i><span data-i18n="navChats">Chats</span></button>
+            <button class="nav-tab" data-tab="status"><i class="fas fa-circle-notch"></i><span data-i18n="navStatus">Status</span></button>
+            <button class="nav-tab" data-tab="groups"><i class="fas fa-users"></i><span data-i18n="navGroups">Groups</span></button>
+            <button class="nav-tab" data-tab="channels"><i class="fas fa-bullhorn"></i><span data-i18n="navChannels">Channels</span></button>
+            <button class="nav-tab" data-tab="users"><i class="fas fa-address-book"></i><span data-i18n="navUsers">Users</span></button>
+        </div>
+    </div>
+
+    <div class="side-drawer-overlay" id="sideDrawerOverlay"></div>
+    <div class="side-drawer" id="sideDrawer">
+        <div class="side-drawer-header">
+            <div class="avatar user" id="drawerAvatar">?</div>
+            <div><div style="font-weight:700;" id="drawerName">...</div><div style="font-size:0.72rem; color:#888;" id="drawerEmail">...</div></div>
+        </div>
+        <a href="community.html" class="side-drawer-link"><i class="fas fa-house"></i> <span data-i18n="menuHome">Home</span></a>
+        <a href="#" id="drawerProfileLink" class="side-drawer-link"><i class="fas fa-id-badge"></i> <span data-i18n="menuProfile">My Profile</span></a>
+        <button class="side-drawer-link" id="drawerQuickSettings"><i class="fas fa-gear"></i> <span data-i18n="menuSettings">Quick Settings</span></button>
+        <button class="side-drawer-link admin-link" id="drawerAdminLink" style="display:none;"><i class="fas fa-shield-halved"></i> <span data-i18n="menuAdmin">Reported Content</span></button>
+        <div class="lang-section-label" data-i18n="language">Language</div>
+        <div class="lang-row">
+            <button class="lang-btn" data-lang="rw">Kinyarwanda</button>
+            <button class="lang-btn" data-lang="en">English</button>
+            <button class="lang-btn" data-lang="fr">Français</button>
+        </div>
+        <button class="side-drawer-link danger" id="drawerLogout"><i class="fas fa-power-off"></i> <span data-i18n="logout">Logout</span></button>
+    </div>
+
+    <div class="status-viewer" id="statusViewer">
+        <div class="status-progress-wrap" id="statusProgressWrap"></div>
+        <div class="status-viewer-header">
+            <div class="avatar user" id="statusViewerAvatar" style="width:36px;height:36px;font-size:0.9rem;"></div>
+            <div style="flex:1;"><div style="font-weight:700;" id="statusViewerName"></div><div style="font-size:0.72rem; opacity:0.8;" id="statusViewerTime"></div></div>
+            <button class="status-close-btn" id="statusCloseBtn"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="status-viewer-body" id="statusViewerBody">
+            <div class="status-tap-zone" id="statusPrevZone" style="left:0;"></div>
+            <div class="status-tap-zone" id="statusNextZone" style="right:0;"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <h2><i class="fas fa-user-edit"></i> <span data-i18n="settingsTitle">Profile Settings</span></h2>
+            <input type="text" id="editName" data-i18n-ph="namePh" placeholder="Your name">
+            <input type="text" id="editPhone" data-i18n-ph="phonePh" placeholder="Phone number">
+            <button id="syncContactsBtn" style="width:100%; margin:10px 0; background:var(--blue); color:white; border:none; padding:12px; border-radius:12px;"><i class="fas fa-sync-alt"></i> <span data-i18n="syncContacts">Sync Contacts</span></button>
+            <p style="font-size:0.75rem;color:#999;" data-i18n="profileNote">For your bio, photo, and public profile page, use "My Profile" from the menu.</p>
+            <div class="modal-btns"><button id="closeSettings" class="btn-cancel" data-i18n="cancel">Cancel</button><button id="saveSettings" class="btn-save" data-i18n="save">Save</button></div>
+        </div>
+    </div>
+
+    <div class="modal" id="createModal"><div class="modal-content" id="createModalContent"></div></div>
+
+    <div class="modal" id="followersModal">
+        <div class="modal-content">
+            <h2 data-i18n="followersTitle">Followers</h2>
+            <div id="followersList" style="max-height:350px; overflow-y:auto;"></div>
+            <div class="modal-btns"><button id="closeFollowers" class="btn-cancel" data-i18n="close">Close</button></div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        (function() {
+            const firebaseConfig = {
+                apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+                authDomain: "bahohealthzone-6b910.firebaseapp.com",
+                projectId: "bahohealthzone-6b910",
+                storageBucket: "bahohealthzone-6b910.appspot.com",
+                messagingSenderId: "932152774042",
+                appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+            };
+            firebase.initializeApp(firebaseConfig);
+            const db = firebase.firestore();
+            const FV = firebase.firestore.FieldValue;
+
+            const currentUserEmail = localStorage.getItem('userEmail');
+            if (!currentUserEmail) { window.location.replace('quiz-reg.html'); return; }
+
+            const PROFILE_PAGE_URL = 'profile.html';
+            const CHAT_PAGE_URL = 'chat.html';
+            const ADMIN_PAGE_URL = 'admin-reports.html';
+            const ACTIVE_WINDOW_MS = 15 * 60 * 1000;
+            const AI_EMAIL = 'ai-bot@bahohealthzone.com';
+            const AI_NAME = '🤖 AI Assistant';
+            const STATUS_LIFETIME_MS = 24 * 60 * 60 * 1000;
+            const STATUS_COLORS = ['#25D366','#34B7F1','#f59e0b','#8b5cf6','#ef4444','#0f172a','#10b981','#ec4899'];
+            const OWNER_EMAIL = 'rupaaime@gmail.com';
+
+            // ================= I18N (Kinyarwanda / English / Français) =================
+            const LANG_KEY = 'appLang';
+            function getLang() { return localStorage.getItem(LANG_KEY) || 'rw'; }
+            function setLang(l) { localStorage.setItem(LANG_KEY, l); }
+            const I18N = {
+                rw: { navChats:'Chats', navStatus:'Status', navGroups:'Amatsinda', navChannels:'Channels', navUsers:'Abantu',
+                    search:'Shakisha...', newChat:'+ Ikiganiro gishya', newGroup:'+ Itsinda', newChannel:'+ Channel',
+                    filterAll:'Byose', filterDirect:'Abantu', filterGroup:'Amatsinda',
+                    noChats:'Nta kiganiro urimo. Kanda "+ Ikiganiro gishya" hepfo kugira ngo utangire.', noItems:'Nta kintu kiraboneka.', youPrefix:'Wowe: ',
+                    newChatTitle:'Ikiganiro gishya', searchPeople:'Shakisha umuntu...', noPeople:'Nta muntu abonetse.',
+                    createGroupTitle:'Kurema Itsinda', groupNamePh:"Izina ry'itsinda", membersHint:"Ushobora kongeraho abandi nyuma binyuze kuri ⚙️ Manage muri chat y'itsinda.",
+                    createChannelTitle:'Kurema Channel', channelNamePh:'Izina rya channel', channelDescPh:'Ibisobanuro (si ngombwa)',
+                    linkGroupOpt:'Ntabwo ihuza na group (si ngombwa)', linkGroupPrefix:'🔗 Huza na: ', channelNote:'Channel ni broadcast — admin atanga topics, ibiganiro bikaba muri group ihujwe.',
+                    cancel:'Reka', create:'Kurema', save:'Bika', close:'Funga', createdToast:'Byaremwe!', savedToast:'Byabitswe!',
+                    noTopics:'Nta topic irakoreshwa.', tapPlus:'Kanda + kugira ngo utangire.',
+                    notLinkedNote:'Iyi channel ntabwo ihuza na group — nta biganiro bishoboka kuri iyi topic.', linkViaManage:'Huza channel na group binyuze kuri ⚙️ Manage.',
+                    following:'✓ Ukurikiye', follow:'Kurikira', viewFollowers:'Reba Abakurikira', followersTitle:'Abakurikira', noFollowers:'Nta muntu urakurikira iyi channel.',
+                    postTopicTitle:'Tanga Topic', postTypeText:'📝 Ubutumwa', postTypePoll:'📊 Poll', postTypeQuiz:'❓ Quiz',
+                    postTextPh:'Andika topic...', postImagePh:"Link y'ishusho (si ngombwa)", addOption:'+ Ongeraho ihitamo', quizHint:"Shyira akadomo ku gisubizo cy'ukuri.", send:'Ohereza', postSentToast:'Byoherejwe!',
+                    linkedChannelWarn:'⚠️ Iyi channel ntiyahujwe na group — nta biganiro bizashoboka kuri iyi topic kugeza uyihuje na group.',
+                    manageGroupTitle:'Gucunga Itsinda', manageChannelTitle:'Gucunga Channel', addMemberPh:'-- Hitamo umuntu wo kongeramo --', addMemberBtn:'+ Ongeramo',
+                    membersManageHint:'Abanyamuryango — gena ba admin, ukure, utange warning, cyangwa uhagarike (ban) umuntu wakoze amakosa.',
+                    noOneYet:'Nta muntu urahari.', bannedLabel:'Banned',
+                    adminOn:'Admin ✓', adminOff:'Gira Admin', warnBtn:'Warn', removeBtn:'Kura', banBtn:'Ban', unbanBtn:'Unban', deleteBtn:'Siba', reportBtn:'Report',
+                    warnPromptTitle:'Tanga warning kuri ', warnPromptPh:'Impamvu (si ngombwa)', warnSend:'Ohereza warning',
+                    banConfirmTitle:'Ban ', banConfirmText:'Ntazongera kwinjira kugeza uhagaritse ubwo buhagarikwa.',
+                    settingsTitle:'Profile Settings', namePh:'Amazina yawe', phonePh:'Numero ya telephone', syncContacts:'Huza Contacts',
+                    profileNote:'Kubijyanye na bio, ifoto, na profile rusange, koresha "My Profile" muri menu.',
+                    myStatus:'Status Yanjye', addStatusHint:'Kanda kugira ngo wongereho status', recent:'Vuba aha', noStatus:'Nta status ihari muri masaha 24 ashize.',
+                    statusComposerTitle:'Ongeraho Status (24h)', statusTextPh:'Andika ubutumwa...', statusMediaPh:"Link y'ishusho/video (https://...)", statusSentToast:'Status yoherejwe!',
+                    logoutConfirmTitle:'Sohoka?', logoutConfirmText:'Uzakenera access code yawe.', logout:'Sohoka',
+                    menuHome:'Ahabanza', menuProfile:'Umwirondoro Wanjye', menuSettings:'Igenamiterere', menuAdmin:'🛡️ Ibitanzwe (Reports)', language:'Ururimi',
+                    memberCountSuffix:' abanyamuryango', followerCountSuffix:' abakurikira', linked:' • 🔗 ihujwe', reportEntityTitle:'Tanga raporo kuri ', reportedToast:'Raporo yatanzwe', reportPromptPh:'Impamvu (si ngombwa)', reportSend:'Ohereza',
+                    notMemberOf:'Ntabwo uri mu itsinda ', cantViewChats:', ntushobora kubona ibiganiro byaryo.',
+                },
+                en: { navChats:'Chats', navStatus:'Status', navGroups:'Groups', navChannels:'Channels', navUsers:'Users',
+                    search:'Search...', newChat:'+ New chat', newGroup:'+ Group', newChannel:'+ Channel',
+                    filterAll:'All', filterDirect:'People', filterGroup:'Groups',
+                    noChats:'No conversations yet. Tap "+ New chat" below to start.', noItems:'Nothing to show yet.', youPrefix:'You: ',
+                    newChatTitle:'New chat', searchPeople:'Search people...', noPeople:'No one found.',
+                    createGroupTitle:'Create Group', groupNamePh:'Group name', membersHint:'You can add more people later via ⚙️ Manage inside the group chat.',
+                    createChannelTitle:'Create Channel', channelNamePh:'Channel name', channelDescPh:'Description (optional)',
+                    linkGroupOpt:'Not linked to a group (optional)', linkGroupPrefix:'🔗 Link to: ', channelNote:'Channels are broadcast-only — admins post topics, discussion happens in the linked group.',
+                    cancel:'Cancel', create:'Create', save:'Save', close:'Close', createdToast:'Created!', savedToast:'Saved!',
+                    noTopics:'No topics yet.', tapPlus:'Tap + to get started.',
+                    notLinkedNote:"This channel isn't linked to a group — discussion isn't possible on this topic yet.", linkViaManage:'Link the channel to a group via ⚙️ Manage.',
+                    following:'✓ Following', follow:'Follow', viewFollowers:'View followers', followersTitle:'Followers', noFollowers:'No one follows this channel yet.',
+                    postTopicTitle:'Post a Topic', postTypeText:'📝 Text', postTypePoll:'📊 Poll', postTypeQuiz:'❓ Quiz',
+                    postTextPh:'Write a topic...', postImagePh:'Image link (optional)', addOption:'+ Add option', quizHint:'Mark the correct answer with the radio button.', send:'Post', postSentToast:'Posted!',
+                    linkedChannelWarn:"⚠️ This channel isn't linked to a group — discussion won't be possible on this topic until you link one.",
+                    manageGroupTitle:'Manage Group', manageChannelTitle:'Manage Channel', addMemberPh:'-- Select someone to add --', addMemberBtn:'+ Add',
+                    membersManageHint:'Members — make someone admin, remove them, warn them, or ban someone who broke the rules.',
+                    noOneYet:'No one here yet.', bannedLabel:'Banned',
+                    adminOn:'Admin ✓', adminOff:'Make Admin', warnBtn:'Warn', removeBtn:'Remove', banBtn:'Ban', unbanBtn:'Unban', deleteBtn:'Delete', reportBtn:'Report',
+                    warnPromptTitle:'Warn ', warnPromptPh:'Reason (optional)', warnSend:'Send warning',
+                    banConfirmTitle:'Ban ', banConfirmText:"They won't be able to rejoin until you lift the ban.",
+                    settingsTitle:'Profile Settings', namePh:'Your name', phonePh:'Phone number', syncContacts:'Sync Contacts',
+                    profileNote:'For your bio, photo, and public profile page, use "My Profile" from the menu.',
+                    myStatus:'My Status', addStatusHint:'Tap to add a status', recent:'Recent', noStatus:'No status in the last 24 hours.',
+                    statusComposerTitle:'Add Status (24h)', statusTextPh:'Write a message...', statusMediaPh:'Image/video link (https://...)', statusSentToast:'Status posted!',
+                    logoutConfirmTitle:'Log out?', logoutConfirmText:'You will need your access code to log back in.', logout:'Logout',
+                    menuHome:'Home', menuProfile:'My Profile', menuSettings:'Quick Settings', menuAdmin:'🛡️ Reported Content', language:'Language',
+                    memberCountSuffix:' members', followerCountSuffix:' followers', linked:' • 🔗 linked', reportEntityTitle:'Report ', reportedToast:'Report submitted', reportPromptPh:'Reason (optional)', reportSend:'Submit',
+                    notMemberOf:"You're not a member of ", cantViewChats:", so you can't see its discussion.",
+                },
+                fr: { navChats:'Discussions', navStatus:'Statut', navGroups:'Groupes', navChannels:'Chaînes', navUsers:'Utilisateurs',
+                    search:'Rechercher...', newChat:'+ Nouvelle discussion', newGroup:'+ Groupe', newChannel:'+ Chaîne',
+                    filterAll:'Tout', filterDirect:'Personnes', filterGroup:'Groupes',
+                    noChats:'Aucune conversation. Appuyez sur "+ Nouvelle discussion" pour commencer.', noItems:'Rien à afficher.', youPrefix:'Vous : ',
+                    newChatTitle:'Nouvelle discussion', searchPeople:'Rechercher une personne...', noPeople:'Personne trouvé.',
+                    createGroupTitle:'Créer un groupe', groupNamePh:'Nom du groupe', membersHint:"Vous pourrez ajouter d'autres personnes plus tard via ⚙️ Gérer dans le groupe.",
+                    createChannelTitle:'Créer une chaîne', channelNamePh:'Nom de la chaîne', channelDescPh:'Description (optionnel)',
+                    linkGroupOpt:'Non liée à un groupe (optionnel)', linkGroupPrefix:'🔗 Lier à : ', channelNote:'Les chaînes sont en diffusion uniquement — les admins publient des sujets, la discussion se déroule dans le groupe lié.',
+                    cancel:'Annuler', create:'Créer', save:'Enregistrer', close:'Fermer', createdToast:'Créé !', savedToast:'Enregistré !',
+                    noTopics:'Aucun sujet pour le moment.', tapPlus:'Appuyez sur + pour commencer.',
+                    notLinkedNote:"Cette chaîne n'est pas liée à un groupe — la discussion n'est pas encore possible sur ce sujet.", linkViaManage:'Liez la chaîne à un groupe via ⚙️ Gérer.',
+                    following:'✓ Abonné', follow:'Suivre', viewFollowers:'Voir les abonnés', followersTitle:'Abonnés', noFollowers:'Personne ne suit encore cette chaîne.',
+                    postTopicTitle:'Publier un sujet', postTypeText:'📝 Texte', postTypePoll:'📊 Sondage', postTypeQuiz:'❓ Quiz',
+                    postTextPh:'Écrire un sujet...', postImagePh:"Lien de l'image (optionnel)", addOption:'+ Ajouter une option', quizHint:'Cochez la bonne réponse.', send:'Publier', postSentToast:'Publié !',
+                    linkedChannelWarn:"⚠️ Cette chaîne n'est pas liée à un groupe — la discussion ne sera pas possible tant que vous n'en liez pas un.",
+                    manageGroupTitle:'Gérer le groupe', manageChannelTitle:'Gérer la chaîne', addMemberPh:'-- Choisir une personne à ajouter --', addMemberBtn:'+ Ajouter',
+                    membersManageHint:"Membres — rendez quelqu'un admin, retirez-le, avertissez-le, ou bannissez une personne fautive.",
+                    noOneYet:'Personne ici pour le moment.', bannedLabel:'Bannis',
+                    adminOn:'Admin ✓', adminOff:'Rendre admin', warnBtn:'Avertir', removeBtn:'Retirer', banBtn:'Bannir', unbanBtn:'Débannir', deleteBtn:'Supprimer', reportBtn:'Signaler',
+                    warnPromptTitle:'Avertir ', warnPromptPh:'Raison (optionnel)', warnSend:"Envoyer l'avertissement",
+                    banConfirmTitle:'Bannir ', banConfirmText:"Cette personne ne pourra plus revenir tant que le bannissement n'est pas levé.",
+                    settingsTitle:'Paramètres du profil', namePh:'Votre nom', phonePh:'Numéro de téléphone', syncContacts:'Synchroniser les contacts',
+                    profileNote:'Pour votre bio, photo et page de profil public, utilisez "Mon profil" dans le menu.',
+                    myStatus:'Mon statut', addStatusHint:'Appuyez pour ajouter un statut', recent:'Récent', noStatus:'Aucun statut dans les dernières 24 heures.',
+                    statusComposerTitle:'Ajouter un statut (24h)', statusTextPh:'Écrire un message...', statusMediaPh:'Lien image/vidéo (https://...)', statusSentToast:'Statut publié !',
+                    logoutConfirmTitle:'Se déconnecter ?', logoutConfirmText:"Vous aurez besoin de votre code d'accès.", logout:'Déconnexion',
+                    menuHome:'Accueil', menuProfile:'Mon profil', menuSettings:'Paramètres rapides', menuAdmin:'🛡️ Contenu signalé', language:'Langue',
+                    memberCountSuffix:' membres', followerCountSuffix:' abonnés', linked:' • 🔗 liée', reportEntityTitle:'Signaler ', reportedToast:'Signalement envoyé', reportPromptPh:'Raison (optionnel)', reportSend:'Envoyer',
+                    notMemberOf:"Vous n'êtes pas membre de ", cantViewChats:", vous ne pouvez pas voir sa discussion.",
+                }
+            };
+            function t(key) { const l = getLang(); return (I18N[l] && I18N[l][key] !== undefined) ? I18N[l][key] : (I18N.rw[key] !== undefined ? I18N.rw[key] : key); }
+            function applyI18n() {
+                document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+                document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
+                document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === getLang()));
+            }
+
+            let currentTab = 'chats';
+            let allProfiles = [];
+            let allGroups = [];
+            let allChannels = [];
+            let currentUserProfile = null;
+            let allStatuses = [];
+            let statusesUnsubscribe = null;
+            let postsUnsubscribe = null;
+            let currentChannel = null;
+
+            const listContainer = document.getElementById('listContainer');
+            const listItems = document.getElementById('listItems');
+            const searchBarWrap = document.getElementById('searchBarWrap');
+            const searchInput = document.getElementById('searchInput');
+            const newActionBtn = document.getElementById('newActionBtn');
+            const chatsSubTabRow = document.getElementById('chatsSubTabRow');
+            const channelOverlay = document.getElementById('channelOverlay');
+            const noSelection = document.getElementById('noSelection');
+            const backBtn = document.getElementById('backBtn');
+            const chatAvatar = document.getElementById('chatAvatar');
+            const chatName = document.getElementById('chatName');
+            const chatSubtitle = document.getElementById('chatSubtitle');
+            const settingsBtn = document.getElementById('settingsBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const settingsModal = document.getElementById('settingsModal');
+            const closeSettings = document.getElementById('closeSettings');
+            const saveSettings = document.getElementById('saveSettings');
+            const editName = document.getElementById('editName');
+            const editPhone = document.getElementById('editPhone');
+            const syncContactsBtn = document.getElementById('syncContactsBtn');
+            const createModal = document.getElementById('createModal');
+            const channelFollowBar = document.getElementById('channelFollowBar');
+            const followerCountText = document.getElementById('followerCountText');
+            const followBtn = document.getElementById('followBtn');
+            const viewFollowersBtn = document.getElementById('viewFollowersBtn');
+            const linkedGroupBadge = document.getElementById('linkedGroupBadge');
+            const adminGearBtn = document.getElementById('adminGearBtn');
+            const postsContainer = document.getElementById('postsContainer');
+            const postFab = document.getElementById('postFab');
+            const followersModal = document.getElementById('followersModal');
+            const followersList = document.getElementById('followersList');
+            const closeFollowers = document.getElementById('closeFollowers');
+            const statusViewer = document.getElementById('statusViewer');
+            const statusProgressWrap = document.getElementById('statusProgressWrap');
+            const statusViewerAvatar = document.getElementById('statusViewerAvatar');
+            const statusViewerName = document.getElementById('statusViewerName');
+            const statusViewerTime = document.getElementById('statusViewerTime');
+            const statusViewerBody = document.getElementById('statusViewerBody');
+            const statusCloseBtn = document.getElementById('statusCloseBtn');
+            const statusPrevZone = document.getElementById('statusPrevZone');
+            const statusNextZone = document.getElementById('statusNextZone');
+            const sidebarBtn = document.getElementById('sidebarBtn');
+            const sideDrawer = document.getElementById('sideDrawer');
+            const sideDrawerOverlay = document.getElementById('sideDrawerOverlay');
+            const navTabs = document.querySelectorAll('.nav-tab');
+
+            function escapeHtml(str) { const d = document.createElement('div'); d.textContent = str == null ? '' : String(str); return d.innerHTML; }
+            function nameOf(email) { const p = allProfiles.find(p => p.email === email); return p ? (p.name || p.email) : email; }
+            function timeAgo(ts) {
+                if (!ts) return ''; const t = ts.toDate ? ts.toDate() : new Date(ts); const diffMin = Math.floor((Date.now() - t.getTime()) / 60000);
+                if (diffMin < 1) return 'ubu'; if (diffMin < 60) return diffMin + 'm'; if (diffMin < 1440) return Math.floor(diffMin / 60) + 'h'; return Math.floor(diffMin / 1440) + 'd';
+            }
+            function goToProfile(email) { if (!email || email === AI_EMAIL) return; window.location.href = `${PROFILE_PAGE_URL}?email=${encodeURIComponent(email)}`; }
+            function goToDirectChat(email) { window.location.href = `${CHAT_PAGE_URL}?type=direct&id=${encodeURIComponent(email)}`; }
+            function goToGroupChat(groupId, postId) { let url = `${CHAT_PAGE_URL}?type=group&id=${encodeURIComponent(groupId)}`; if (postId) url += `&subtab=posts&postId=${encodeURIComponent(postId)}`; window.location.href = url; }
+            window.__goToProfile = goToProfile;
+
+            const isOwnerOrAdmin = () => currentUserEmail === OWNER_EMAIL || (currentUserProfile && currentUserProfile.isSuperAdmin === true);
+
+            // Anyone can flag a message/post/comment/group/channel; the owner reviews & actions these
+            // from the hidden admin-reports.html panel (see side drawer "Reported Content" link).
+            async function reportContent(path, preview, contextLabel, type) {
+                const { value: reason, isConfirmed } = await Swal.fire({ title: t('reportEntityTitle') + (contextLabel||''), input: 'text', inputPlaceholder: t('reportPromptPh'), showCancelButton: true, confirmButtonText: t('reportSend') });
+                if (!isConfirmed) return;
+                await db.collection('reports').add({ type, path, preview: (preview||'').substring(0,180), contextLabel: contextLabel||'', reason: reason||'', reportedBy: currentUserEmail, reportedByName: currentUserProfile?.name||currentUserEmail, createdAt: FV.serverTimestamp(), status: 'pending' });
+                Swal.fire({ toast:true, position:'bottom', icon:'success', title: t('reportedToast'), showConfirmButton:false, timer:1500 });
+            }
+
+            function openDrawer() {
+                document.getElementById('drawerAvatar').textContent = (currentUserProfile?.name || currentUserEmail).charAt(0).toUpperCase();
+                document.getElementById('drawerName').textContent = currentUserProfile?.name || 'Member';
+                document.getElementById('drawerEmail').textContent = currentUserEmail;
+                document.getElementById('drawerProfileLink').href = `${PROFILE_PAGE_URL}?email=${encodeURIComponent(currentUserEmail)}`;
+                document.getElementById('drawerAdminLink').style.display = isOwnerOrAdmin() ? 'flex' : 'none';
+                sideDrawer.classList.add('open'); sideDrawerOverlay.classList.add('open');
+            }
+            function closeDrawer() { sideDrawer.classList.remove('open'); sideDrawerOverlay.classList.remove('open'); }
+            sidebarBtn.addEventListener('click', openDrawer);
+            sideDrawerOverlay.addEventListener('click', closeDrawer);
+            document.getElementById('drawerQuickSettings').addEventListener('click', () => { closeDrawer(); settingsModal.style.display = 'flex'; });
+            document.getElementById('drawerAdminLink').addEventListener('click', () => { window.location.href = ADMIN_PAGE_URL; });
+            document.getElementById('drawerLogout').addEventListener('click', () => { closeDrawer(); doLogout(); });
+            document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lang); location.reload(); }));
+
+            async function loadUserProfile() {
+                const snap = await db.collection('quiz-profile').doc(currentUserEmail).get();
+                const d = snap.exists ? snap.data() : null;
+                if (d && d.status === 'approved') {
+                    currentUserProfile = d; currentUserProfile.email = currentUserEmail;
+                    editName.value = currentUserProfile.name || ''; editPhone.value = currentUserProfile.phone || '';
+                    db.collection('quiz-profile').doc(currentUserEmail).update({ lastActiveAt: FV.serverTimestamp() }).catch(()=>{});
+                } else {
+                    Swal.fire('Session Expired', 'Please log in again.', 'error').then(() => { localStorage.removeItem('userEmail'); window.location.replace('quiz-reg.html'); });
+                }
+            }
+
+            async function loadAllData() {
+                const usersSnap = await db.collection('quiz-profile').get();
+                allProfiles = [{ email: AI_EMAIL, name: AI_NAME, isAI: true }];
+                usersSnap.forEach(doc => { if (doc.id === currentUserEmail) return; const d = doc.data(); if (!d.status || d.status === 'blocked') return; allProfiles.push({ email: doc.id, ...d }); });
+                const groupsSnap = await db.collection('groups').where('members', 'array-contains', currentUserEmail).get();
+                allGroups = []; groupsSnap.forEach(doc => allGroups.push({ id: doc.id, ...doc.data(), isGroup: true }));
+                const channelsSnap = await db.collection('channels').get();
+                allChannels = []; channelsSnap.forEach(doc => allChannels.push({ id: doc.id, ...doc.data(), isChannel: true }));
+                renderCurrentTab(); loadStatuses();
+            }
+
+            function isAdminOf(entity) { if (!entity) return false; return entity.createdBy === currentUserEmail || (entity.admins || []).includes(currentUserEmail); }
+            function isBannedFrom(entity) { return !!(entity && (entity.banned || []).includes(currentUserEmail)); }
+            function activityMs(p) { return p && p.lastActiveAt && p.lastActiveAt.toMillis ? p.lastActiveAt.toMillis() : 0; }
+            function isRecentlyActive(p) { const ms = activityMs(p); return ms > 0 && (Date.now() - ms) < ACTIVE_WINDOW_MS; }
+            function timeAgoMs(ms) { const diffMin = Math.floor((Date.now() - ms) / 60000); if (diffMin < 1) return 'ubu'; if (diffMin < 60) return diffMin + 'm'; if (diffMin < 1440) return Math.floor(diffMin / 60) + 'h'; return Math.floor(diffMin / 1440) + 'd'; }
+            function activitySubtitle(p) {
+                if (p.isAI) return 'AI Assistant';
+                if (isRecentlyActive(p)) return '🟢 Ari kuri app ubu';
+                const ms = activityMs(p); if (ms) return 'Yabonetse ' + timeAgoMs(ms) + ' ashize';
+                if (p.status === 'pending') return p.email + ' — pending'; return p.email;
+            }
+
+            let chatsFilterMode = 'all';
+            function getGroupChatId(groupId) { return 'group_' + groupId; }
+
+            async function loadUnifiedChats() {
+                const directSnap = await db.collection('chatSummaries').where('type', '==', 'direct').where('participants', 'array-contains', currentUserEmail).get();
+                const directItems = [];
+                directSnap.forEach(doc => {
+                    const d = doc.data(); const otherEmail = (d.participants || []).find(e => e !== currentUserEmail);
+                    const profile = allProfiles.find(p => p.email === otherEmail); if (!profile) return;
+                    directItems.push({ kind: 'direct', id: otherEmail, chatId: doc.id, profile, lastText: d.lastMessageText || '', lastSenderEmail: d.lastMessageSenderEmail || '', lastTime: d.lastMessageTime || null, lastRead: !!d.lastMessageRead, unread: (d.unread && d.unread[currentUserEmail]) || 0 });
+                });
+                const groupItems = await Promise.all(allGroups.map(async g => {
+                    const summarySnap = await db.collection('chatSummaries').doc(getGroupChatId(g.id)).get();
+                    const d = summarySnap.exists ? summarySnap.data() : {};
+                    return { kind: 'group', id: g.id, chatId: getGroupChatId(g.id), group: g, lastText: d.lastMessageText || '', lastSenderName: d.lastMessageSenderName || '', lastTime: d.lastMessageTime || null, unread: (d.unread && d.unread[currentUserEmail]) || 0 };
+                }));
+                let items = [...directItems, ...groupItems];
+                if (chatsFilterMode === 'direct') items = items.filter(i => i.kind === 'direct');
+                if (chatsFilterMode === 'group') items = items.filter(i => i.kind === 'group');
+                items.sort((a, b) => { const ta = a.lastTime && a.lastTime.toMillis ? a.lastTime.toMillis() : 0; const tb = b.lastTime && b.lastTime.toMillis ? b.lastTime.toMillis() : 0; return tb - ta; });
+                return items;
+            }
+
+            function renderChatsList(items, q) {
+                if (q) items = items.filter(i => { const name = i.kind === 'direct' ? (i.profile.name || i.profile.email) : i.group.name; return (name || '').toLowerCase().includes(q); });
+                listItems.innerHTML = '';
+                if (items.length === 0) { listItems.innerHTML = `<div style="text-align:center;color:#999;padding:40px 20px;">${escapeHtml(t('noChats'))}</div>`; return; }
+                items.forEach(item => {
+                    const div = document.createElement('div'); div.className = 'list-item';
+                    let avatarHtml, name, subLine, timeLabel, unreadBadge = '', tickHtml = '';
+                    timeLabel = item.lastTime ? timeAgo(item.lastTime) : '';
+                    if (item.kind === 'direct') {
+                        const p = item.profile; const avatarContent = p.isAI ? '🤖' : (p.name || p.email).charAt(0).toUpperCase();
+                        const showDot = !p.isAI && isRecentlyActive(p);
+                        avatarHtml = `<div class="avatar ${p.isAI ? 'ai' : 'user'}">${avatarContent}${showDot ? '<span class="activity-dot"></span>' : ''}</div>`;
+                        name = p.name || p.email; const iSent = item.lastSenderEmail === currentUserEmail;
+                        if (item.lastText) { if (iSent) tickHtml = `<i class="fas fa-check-double tick ${item.lastRead ? 'read' : 'sent'}"></i>`; subLine = escapeHtml((iSent ? t('youPrefix') : '') + item.lastText); }
+                        else subLine = escapeHtml(activitySubtitle(p));
+                    } else {
+                        avatarHtml = `<div class="avatar group">👥</div>`; name = item.group.name;
+                        if (item.lastText) { const prefix = item.lastSenderName ? (item.lastSenderName + ': ') : ''; subLine = escapeHtml(prefix + item.lastText); }
+                        else subLine = `${(item.group.members || []).length}${t('memberCountSuffix')}`;
+                    }
+                    if (item.unread > 0) unreadBadge = `<span class="unread-badge">${item.unread > 99 ? '99+' : item.unread}</span>`;
+                    div.innerHTML = `${avatarHtml}<div class="list-info"><div class="list-top-row"><div class="list-name">${escapeHtml(name)}</div><div class="list-time">${timeLabel}</div></div><div class="list-bottom-row"><div class="list-sub">${tickHtml}${subLine}</div>${unreadBadge}</div></div>`;
+                    div.onclick = () => { item.kind === 'direct' ? goToDirectChat(item.id) : goToGroupChat(item.id); };
+                    listItems.appendChild(div);
+                });
+            }
+
+            function renderNewChatButton() { newActionBtn.style.display = 'inline-block'; newActionBtn.textContent = t('newChat'); newActionBtn.onclick = showNewChatPicker; }
+
+            function showNewChatPicker() {
+                const content = document.getElementById('createModalContent');
+                let people = allProfiles.slice();
+                people.sort((a, b) => { if (a.isAI) return -1; if (b.isAI) return 1; const aActive = isRecentlyActive(a), bActive = isRecentlyActive(b); if (aActive !== bActive) return aActive ? -1 : 1; const aMs = activityMs(a), bMs = activityMs(b); if (aMs !== bMs) return bMs - aMs; return (b.messageCount || 0) - (a.messageCount || 0); });
+                content.innerHTML = `<h2><i class="fas fa-comment-medical"></i> ${escapeHtml(t('newChatTitle'))}</h2><input id="newChatSearch" placeholder="${escapeHtml(t('searchPeople'))}"><div id="newChatList" style="max-height:340px; overflow-y:auto;"></div><div class="modal-btns"><button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">${escapeHtml(t('close'))}</button></div>`;
+                const listWrap = content.querySelector('#newChatList');
+                function draw(q) {
+                    const qq = (q || '').toLowerCase();
+                    const filtered = people.filter(p => !qq || (p.name || p.email).toLowerCase().includes(qq) || p.email.toLowerCase().includes(qq));
+                    listWrap.innerHTML = '';
+                    filtered.forEach(p => {
+                        const row = document.createElement('div'); row.className = 'list-item'; const showDot = !p.isAI && isRecentlyActive(p); const popTag = (!p.isAI && (p.messageCount || 0) > 20) ? ' 🔥' : '';
+                        row.innerHTML = `<div class="avatar ${p.isAI ? 'ai' : 'user'}">${p.isAI ? '🤖' : (p.name || p.email).charAt(0).toUpperCase()}${showDot ? '<span class="activity-dot"></span>' : ''}</div><div class="list-info"><div class="list-name">${escapeHtml(p.name || p.email)}${popTag}</div><div class="list-sub">${escapeHtml(activitySubtitle(p))}</div></div>`;
+                        row.onclick = () => goToDirectChat(p.email); listWrap.appendChild(row);
+                    });
+                    if (filtered.length === 0) listWrap.innerHTML = `<div style="text-align:center;color:#999;padding:20px;">${escapeHtml(t('noPeople'))}</div>`;
+                }
+                draw(''); content.querySelector('#newChatSearch').addEventListener('input', e => draw(e.target.value));
+                createModal.style.display = 'flex';
+            }
+
+            function renderCurrentTab() {
+                const q = searchInput.value.toLowerCase(); newActionBtn.style.display = 'none'; searchBarWrap.style.display = 'flex'; chatsSubTabRow.style.display = 'none';
+                if (currentTab === 'status') { renderStatusTab(); return; }
+                if (currentTab === 'chats') {
+                    chatsSubTabRow.style.display = 'flex';
+                    chatsSubTabRow.innerHTML = ['all','direct','group'].map(m => `<button class="tabsel-btn ${chatsFilterMode===m?'active':''}" data-mode="${m}">${escapeHtml(m==='all'?t('filterAll'):m==='direct'?t('filterDirect'):t('filterGroup'))}</button>`).join('');
+                    chatsSubTabRow.querySelectorAll('.tabsel-btn').forEach(b => b.onclick = () => { chatsFilterMode = b.dataset.mode; renderCurrentTab(); });
+                    renderNewChatButton();
+                    listItems.innerHTML = `<div style="text-align:center;color:#999;padding:40px 20px;"><i class="fas fa-spinner fa-spin"></i></div>`;
+                    loadUnifiedChats().then(items => { if (currentTab === 'chats') renderChatsList(items, q); });
+                    return;
+                }
+                if (currentTab === 'users') {
+                    let items = allProfiles.filter(p => (p.name && p.name.toLowerCase().includes(q)) || (p.email && p.email.toLowerCase().includes(q)));
+                    items.sort((a, b) => { if (a.isAI) return -1; if (b.isAI) return 1; return activityMs(b) - activityMs(a); });
+                    renderPeopleList(items); return;
+                }
+                if (currentTab === 'groups') {
+                    const items = allGroups.filter(g => g.name.toLowerCase().includes(q));
+                    newActionBtn.style.display = 'inline-block'; newActionBtn.textContent = t('newGroup'); newActionBtn.onclick = showCreateGroupModal;
+                    renderEntityList(items, 'group'); return;
+                }
+                if (currentTab === 'channels') {
+                    const items = allChannels.filter(c => (c.name && c.name.toLowerCase().includes(q)));
+                    newActionBtn.style.display = 'inline-block'; newActionBtn.textContent = t('newChannel'); newActionBtn.onclick = showCreateChannelModal;
+                    renderEntityList(items, 'channel'); return;
+                }
+            }
+
+            function renderPeopleList(items) {
+                listItems.innerHTML = '';
+                items.forEach(item => {
+                    const div = document.createElement('div'); div.className = 'list-item';
+                    const avatarContent = item.isAI ? '🤖' : (item.name || item.email).charAt(0).toUpperCase(); const showDot = !item.isAI && isRecentlyActive(item);
+                    const pendingChip = (!item.isAI && item.status === 'pending') ? `<span class="status-chip pending">Pending</span>` : '';
+                    div.innerHTML = `<div class="avatar ${item.isAI ? 'ai' : 'user'}">${avatarContent}${showDot ? '<span class="activity-dot"></span>' : ''}</div><div class="list-info"><div class="list-name">${escapeHtml(item.name || item.email)}${pendingChip}</div><div class="list-sub">${escapeHtml(activitySubtitle(item))}</div></div>`;
+                    const avatarEl = div.querySelector('.avatar');
+                    if (!item.isAI) { avatarEl.style.cursor = 'pointer'; avatarEl.addEventListener('click', (e) => { e.stopPropagation(); goToProfile(item.email); }); }
+                    div.addEventListener('click', (e) => { if (e.target.closest('.avatar')) return; goToDirectChat(item.email); });
+                    listItems.appendChild(div);
+                });
+                if (items.length === 0) listItems.innerHTML = `<div style="text-align:center;color:#999;padding:40px 20px;">${escapeHtml(t('noItems'))}</div>`;
+            }
+
+            function renderEntityList(items, kind) {
+                listItems.innerHTML = '';
+                items.forEach(item => {
+                    const div = document.createElement('div'); div.className = 'list-item';
+                    const avatarContent = kind === 'channel' ? '📢' : '👥';
+                    let subText = kind === 'group' ? `${(item.members || []).length}${t('memberCountSuffix')}` : `${(item.followers || []).length}${t('followerCountSuffix')}`;
+                    if (kind === 'channel' && item.linkedGroupId) subText += t('linked');
+                    div.innerHTML = `<div class="avatar user">${avatarContent}</div><div class="list-info"><div class="list-name">${escapeHtml(item.name || item.id)}</div><div class="list-sub">${escapeHtml(subText)}</div></div><button class="entity-report-btn" title="${escapeHtml(t('reportBtn'))}"><i class="fas fa-flag"></i></button>`;
+                    div.querySelector('.list-info').onclick = () => { kind === 'group' ? goToGroupChat(item.id) : openChannelView(item); };
+                    div.querySelector('.avatar').onclick = () => { kind === 'group' ? goToGroupChat(item.id) : openChannelView(item); };
+                    div.querySelector('.entity-report-btn').onclick = (e) => { e.stopPropagation(); reportContent(`${kind === 'group' ? 'groups' : 'channels'}/${item.id}`, item.name, item.name, kind); };
+                    listItems.appendChild(div);
+                });
+                if (items.length === 0) listItems.innerHTML = `<div style="text-align:center;color:#999;padding:40px 20px;">${escapeHtml(t('noItems'))}</div>`;
+            }
+
+            navTabs.forEach(tab => { tab.addEventListener('click', () => { navTabs.forEach(t2 => t2.classList.remove('active')); tab.classList.add('active'); currentTab = tab.dataset.tab; searchInput.value = ''; closeChannelOverlay(); renderCurrentTab(); }); });
+            searchInput.addEventListener('input', renderCurrentTab);
+
+            function openChannelView(channel) {
+                currentChannel = channel; chatAvatar.innerHTML = '📢'; chatAvatar.className = 'avatar user'; chatName.textContent = channel.name;
+                chatSubtitle.textContent = `📢 ${(channel.followers || []).length}${t('followerCountSuffix')}`;
+                channelFollowBar.style.display = 'flex'; renderFollowBar(channel);
+                adminGearBtn.style.display = isAdminOf(channel) ? 'flex' : 'none'; adminGearBtn.onclick = () => showAdminManageModal('channel', channel);
+                const canPost = isAdminOf(channel); postFab.classList.toggle('show', canPost); postFab.onclick = () => showPostComposer(channel);
+                loadChannelPosts(channel); channelOverlay.classList.add('open');
+                if (window.innerWidth < 768) listContainer.style.display = 'none'; else noSelection.style.display = 'none';
+            }
+            function closeChannelOverlay() {
+                channelOverlay.classList.remove('open'); if (postsUnsubscribe) { postsUnsubscribe(); postsUnsubscribe = null; }
+                postsContainer.innerHTML = ''; currentChannel = null;
+                if (window.innerWidth < 768) listContainer.style.display = 'flex'; else noSelection.style.display = 'flex';
+            }
+            backBtn.addEventListener('click', closeChannelOverlay);
+
+            function renderFollowBar(channel) {
+                const following = (channel.followers || []).includes(currentUserEmail);
+                followerCountText.textContent = `${(channel.followers || []).length}${t('followerCountSuffix')}`;
+                followBtn.textContent = following ? t('following') : t('follow'); followBtn.className = 'follow-btn' + (following ? ' following' : '');
+                followBtn.onclick = () => toggleFollowChannel(channel.id); viewFollowersBtn.onclick = () => showFollowersModal(channel);
+                const linkedGroup = allGroups.find(g => g.id === channel.linkedGroupId);
+                if (linkedGroup) { linkedGroupBadge.style.display = 'inline'; linkedGroupBadge.textContent = t('linkGroupPrefix') + linkedGroup.name; linkedGroupBadge.onclick = () => goToGroupChat(linkedGroup.id); }
+                else linkedGroupBadge.style.display = 'none';
+            }
+
+            async function toggleFollowChannel(channelId) {
+                const channel = allChannels.find(c => c.id === channelId);
+                if (isBannedFrom(channel)) { Swal.fire('', 'Banned', 'error'); return; }
+                const ref = db.collection('channels').doc(channelId); const following = (channel.followers || []).includes(currentUserEmail);
+                await ref.update({ followers: following ? FV.arrayRemove(currentUserEmail) : FV.arrayUnion(currentUserEmail) });
+                channel.followers = following ? (channel.followers || []).filter(e => e !== currentUserEmail) : [...(channel.followers || []), currentUserEmail];
+                renderFollowBar(channel);
+            }
+
+            function showFollowersModal(channel) {
+                followersList.innerHTML = ''; const followers = channel.followers || [];
+                if (followers.length === 0) followersList.innerHTML = `<p style="color:#999;text-align:center;padding:20px;">${escapeHtml(t('noFollowers'))}</p>`;
+                else followers.forEach(email => { const row = document.createElement('div'); row.className = 'list-item'; const name = nameOf(email);
+                    row.innerHTML = `<div class="avatar user">${escapeHtml(name.charAt(0).toUpperCase())}</div><div class="list-info"><div class="list-name">${escapeHtml(name)}</div><div class="list-sub">${escapeHtml(email)}</div></div>`;
+                    row.onclick = () => goToProfile(email); followersList.appendChild(row); });
+                followersModal.style.display = 'flex';
+            }
+            closeFollowers.addEventListener('click', () => followersModal.style.display = 'none');
+
+            const mirrorUnsubs = {};
+            function loadChannelPosts(channel) {
+                if (postsUnsubscribe) postsUnsubscribe();
+                Object.values(mirrorUnsubs).forEach(u => u()); Object.keys(mirrorUnsubs).forEach(k => delete mirrorUnsubs[k]);
+                postsContainer.innerHTML = `<p style="text-align:center;color:#999;padding:20px;">Loading...</p>`;
+                postsUnsubscribe = db.collection('channels').doc(channel.id).collection('posts').orderBy('createdAt', 'desc').onSnapshot(snap => {
+                    postsContainer.innerHTML = '';
+                    if (snap.empty) { postsContainer.innerHTML = `<p style="text-align:center;color:#999;padding:30px;">${escapeHtml(t('noTopics'))} ${isAdminOf(channel) ? escapeHtml(t('tapPlus')) : ''}</p>`; return; }
+                    snap.forEach(doc => postsContainer.appendChild(renderChannelPostCard({ id: doc.id, ...doc.data() }, channel)));
+                }, err => { postsContainer.innerHTML = `<p style="text-align:center;color:#e57373;padding:30px;">Error (${err.code || 'error'})</p>`; });
+            }
+
+            function renderChannelPostCard(post, channel) {
+                const card = document.createElement('div'); card.className = 'post-card';
+                const liked = (post.likes || []).includes(currentUserEmail);
+                let bodyHtml = `<div class="post-text">${escapeHtml(post.text || '')}</div>`;
+                if (post.image) bodyHtml += `<img src="${post.image}" class="post-image" loading="lazy">`;
+                if (post.type === 'poll') {
+                    const totalVotes = (post.pollOptions||[]).reduce((s,o)=>s+(o.votes||[]).length,0); const myVoteIdx = (post.pollOptions||[]).findIndex(o => (o.votes||[]).includes(currentUserEmail));
+                    bodyHtml = `<div class="poll-quiz-question">📊 ${escapeHtml(post.text||'')}</div>` + (post.pollOptions||[]).map((opt, idx) => { const count = (opt.votes||[]).length; const pct = totalVotes ? Math.round(count/totalVotes*100) : 0; const showResults = myVoteIdx > -1;
+                        return `<div class="poll-option" data-poll-idx="${idx}">${showResults ? `<div class="poll-fill" style="width:${pct}%;"></div>` : ''}<div class="poll-option-content"><span>${myVoteIdx===idx?'✓ ':''}${escapeHtml(opt.text)}</span>${showResults?`<span>${pct}% (${count})</span>`:''}</div></div>`; }).join('') + (post.image ? `<img src="${post.image}" class="post-image" loading="lazy">` : '');
+                }
+                if (post.type === 'quiz') {
+                    const myAnswer = (post.quizAnswers||[]).find(a => a.email === currentUserEmail);
+                    bodyHtml = `<div class="poll-quiz-question">❓ ${escapeHtml(post.text||'')}</div>` + (post.quizOptions||[]).map((opt, idx) => { let cls = 'quiz-option'; if (myAnswer) { cls += ' disabled'; if (opt.correct) cls += ' correct'; else if (myAnswer.optionIndex === idx) cls += ' wrong'; }
+                        return `<div class="${cls}" data-quiz-idx="${idx}"><div class="quiz-option-content"><span>${escapeHtml(opt.text)}</span>${myAnswer && myAnswer.optionIndex===idx ? '<span>✓</span>' : ''}</div></div>`; }).join('');
+                }
+                const viewCount = (post.viewedBy || []).length;
+                let discussHtml;
+                if (post.groupPostId && channel.linkedGroupId) discussHtml = `<button class="post-action discuss-btn" data-discuss="1"><i class="far fa-comments"></i> <span class="discuss-count">…</span>${escapeHtml(t('discussions'))}</button><button class="post-action"><i class="far fa-eye"></i> ${viewCount}</button><span class="post-action new-discuss-tag" style="display:none;"></span>`;
+                else discussHtml = `<span class="post-action" style="color:#bbb;"><i class="far fa-eye"></i> ${viewCount}</span>`;
+                const canManage = isAdminOf(channel) || post.authorEmail === currentUserEmail;
+                card.innerHTML = `
+                    <div class="post-header"><div class="avatar user">${escapeHtml((post.authorName||'B').charAt(0).toUpperCase())}</div><div><div class="post-author">${escapeHtml(post.authorName || post.authorEmail)}</div><div class="post-time">${timeAgo(post.createdAt)}</div></div></div>
+                    ${bodyHtml}
+                    ${(!post.groupPostId) ? `<div class="no-link-note">${escapeHtml(t('notLinkedNote'))} ${isAdminOf(channel) ? escapeHtml(t('linkViaManage')) : ''}</div>` : ''}
+                    <div class="post-actions-row">
+                        <button class="post-action like-btn ${liked ? 'liked' : ''}"><i class="${liked?'fas':'far'} fa-heart"></i> ${(post.likes||[]).length}</button>
+                        ${discussHtml}
+                        ${!canManage ? `<button class="post-action report-post-btn"><i class="fas fa-flag"></i></button>` : ''}
+                        ${canManage ? `<button class="post-action danger delete-post-btn"><i class="fas fa-trash"></i></button>` : ''}
+                    </div>`;
+                card.querySelector('.post-header').onclick = () => goToProfile(post.authorEmail);
+                card.querySelector('.like-btn').onclick = () => db.collection('channels').doc(channel.id).collection('posts').doc(post.id).update({ likes: liked ? FV.arrayRemove(currentUserEmail) : FV.arrayUnion(currentUserEmail) });
+                card.querySelectorAll('[data-poll-idx]').forEach(el => el.onclick = () => voteOnChannelPoll(channel.id, post.id, parseInt(el.dataset.pollIdx)));
+                card.querySelectorAll('[data-quiz-idx]').forEach(el => { if (!el.classList.contains('disabled')) el.onclick = () => answerChannelQuiz(channel.id, post.id, parseInt(el.dataset.quizIdx)); });
+                const reportBtnEl = card.querySelector('.report-post-btn'); if (reportBtnEl) reportBtnEl.onclick = () => reportContent(`channels/${channel.id}/posts/${post.id}`, post.text, `Channel: ${channel.name}`, 'post');
+                const deleteBtnEl = card.querySelector('.delete-post-btn'); if (deleteBtnEl) deleteBtnEl.onclick = async () => {
+                    const c = await Swal.fire({ title: t('deleteBtn') + '?', icon: 'warning', showCancelButton: true }); if (!c.isConfirmed) return;
+                    await deleteChannelPostCascade(channel, post);
+                };
+                const discussBtn = card.querySelector('[data-discuss]');
+                if (discussBtn) {
+                    discussBtn.onclick = () => { db.collection('channels').doc(channel.id).collection('posts').doc(post.id).update({ viewedBy: FV.arrayUnion(currentUserEmail) }).catch(()=>{}); goToGroupChat(channel.linkedGroupId, post.groupPostId); };
+                    if (mirrorUnsubs[post.id]) mirrorUnsubs[post.id]();
+                    mirrorUnsubs[post.id] = db.collection('groups').doc(channel.linkedGroupId).collection('posts').doc(post.groupPostId).onSnapshot(mSnap => {
+                        if (!mSnap.exists) return; const md = mSnap.data(); const total = md.commentsCount || 0; const seen = (md.viewedCount && md.viewedCount[currentUserEmail]) || 0; const unseen = Math.max(0, total - seen);
+                        const countEl = card.querySelector('.discuss-count'); if (countEl) countEl.textContent = total;
+                        const tagEl = card.querySelector('.new-discuss-tag'); if (tagEl) { if (unseen > 0) { tagEl.textContent = `🆕 ${unseen}${t('newDiscuss')}`; tagEl.style.display = 'inline'; tagEl.classList.add('new-badge'); } else tagEl.style.display = 'none'; }
+                    });
+                }
+                return card;
+            }
+
+            async function deleteChannelPostCascade(channel, post) {
+                if (post.groupPostId && channel.linkedGroupId) {
+                    const groupPostRef = db.collection('groups').doc(channel.linkedGroupId).collection('posts').doc(post.groupPostId);
+                    try { const commentsSnap = await groupPostRef.collection('comments').get(); const batch = db.batch(); commentsSnap.forEach(d => batch.delete(d.ref)); batch.delete(groupPostRef); await batch.commit(); } catch(e) {}
+                }
+                await db.collection('channels').doc(channel.id).collection('posts').doc(post.id).delete();
+            }
+
+            async function voteOnChannelPoll(channelId, postId, optionIndex) {
+                const ref = db.collection('channels').doc(channelId).collection('posts').doc(postId);
+                await db.runTransaction(async tx => { const snap = await tx.get(ref); if (!snap.exists) return; const options = (snap.data().pollOptions || []).map(o => ({ text: o.text, votes: (o.votes||[]).filter(v => v !== currentUserEmail) })); if (options[optionIndex]) options[optionIndex].votes.push(currentUserEmail); tx.update(ref, { pollOptions: options }); });
+            }
+            async function answerChannelQuiz(channelId, postId, optionIndex) {
+                const ref = db.collection('channels').doc(channelId).collection('posts').doc(postId);
+                await db.runTransaction(async tx => { const snap = await tx.get(ref); if (!snap.exists) return; const answers = (snap.data().quizAnswers || []).filter(a => a.email !== currentUserEmail); answers.push({ email: currentUserEmail, optionIndex }); tx.update(ref, { quizAnswers: answers }); });
+            }
+
+            function showPostComposer(channel) {
+                const content = document.getElementById('createModalContent');
+                content.innerHTML = `<h2>${escapeHtml(t('postTopicTitle'))}</h2>
+                    <select id="postType"><option value="text">${escapeHtml(t('postTypeText'))}</option><option value="poll">${escapeHtml(t('postTypePoll'))}</option><option value="quiz">${escapeHtml(t('postTypeQuiz'))}</option></select>
+                    <textarea id="postText" placeholder="${escapeHtml(t('postTextPh'))}"></textarea>
+                    <input id="postImage" placeholder="${escapeHtml(t('postImagePh'))}">
+                    <div id="pollOptionsWrap" style="display:none;"></div><div id="quizOptionsWrap" style="display:none;"></div>
+                    ${!channel.linkedGroupId ? `<p style="font-size:0.75rem;color:#c17a00;">${escapeHtml(t('linkedChannelWarn'))}</p>` : ''}
+                    <div class="modal-btns"><button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">${escapeHtml(t('cancel'))}</button><button class="btn-save" id="submitPostBtn">${escapeHtml(t('send'))}</button></div>`;
+                const typeSel = content.querySelector('#postType'); const pollWrap = content.querySelector('#pollOptionsWrap'); const quizWrap = content.querySelector('#quizOptionsWrap'); const imageInput = content.querySelector('#postImage');
+                function addPollRow() { const row = document.createElement('div'); row.className = 'option-row'; row.innerHTML = `<input type="text" placeholder="...">  <button type="button" class="remove-opt-btn">✕</button>`; row.querySelector('.remove-opt-btn').onclick = () => row.remove(); pollWrap.insertBefore(row, pollWrap.querySelector('.add-opt-btn')); }
+                function addQuizRow() { const row = document.createElement('div'); row.className = 'option-row'; row.innerHTML = `<input type="radio" name="quizCorrect" style="width:auto;"><input type="text" placeholder="..."><button type="button" class="remove-opt-btn">✕</button>`; row.querySelector('.remove-opt-btn').onclick = () => row.remove(); quizWrap.insertBefore(row, quizWrap.querySelector('.add-opt-btn')); }
+                pollWrap.innerHTML = `<button type="button" class="add-opt-btn">${escapeHtml(t('addOption'))}</button>`; quizWrap.innerHTML = `<p style="font-size:0.78rem;color:#888;">${escapeHtml(t('quizHint'))}</p><button type="button" class="add-opt-btn">${escapeHtml(t('addOption'))}</button>`;
+                pollWrap.querySelector('.add-opt-btn').onclick = addPollRow; quizWrap.querySelector('.add-opt-btn').onclick = addQuizRow;
+                typeSel.onchange = () => { pollWrap.style.display = typeSel.value === 'poll' ? 'block' : 'none'; quizWrap.style.display = typeSel.value === 'quiz' ? 'block' : 'none'; imageInput.style.display = typeSel.value === 'text' ? 'block' : 'none';
+                    if (typeSel.value === 'poll' && pollWrap.querySelectorAll('.option-row').length === 0) { addPollRow(); addPollRow(); }
+                    if (typeSel.value === 'quiz' && quizWrap.querySelectorAll('.option-row').length === 0) { addQuizRow(); addQuizRow(); } };
+                content.querySelector('#submitPostBtn').onclick = async () => {
+                    const type = typeSel.value; const text = content.querySelector('#postText').value.trim(); if (!text) return Swal.fire('', '...', 'warning');
+                    const postData = { type, text, authorEmail: currentUserEmail, authorName: currentUserProfile.name, createdAt: FV.serverTimestamp(), likes: [], viewedBy: [] };
+                    const image = imageInput.value.trim(); if (type === 'text' && image) postData.image = image;
+                    if (type === 'poll') { const options = Array.from(pollWrap.querySelectorAll('.option-row')).map(r => r.querySelector('input[type="text"]').value.trim()).filter(Boolean); if (options.length < 2) return Swal.fire('', '...', 'warning'); postData.pollOptions = options.map(t => ({ text: t, votes: [] })); }
+                    if (type === 'quiz') { const options = Array.from(quizWrap.querySelectorAll('.option-row')).map(r => ({ text: r.querySelector('input[type="text"]').value.trim(), correct: r.querySelector('input[type="radio"]').checked })); const valid = options.filter(o => o.text); if (valid.length < 2) return Swal.fire('', '...', 'warning'); if (!valid.some(o => o.correct)) return Swal.fire('', '...', 'warning'); postData.quizOptions = valid; postData.quizAnswers = []; }
+                    const channelPostRef = db.collection('channels').doc(channel.id).collection('posts').doc();
+                    if (channel.linkedGroupId) {
+                        const groupPostRef = db.collection('groups').doc(channel.linkedGroupId).collection('posts').doc();
+                        await groupPostRef.set({ type: 'text', text: `📢 [${channel.name}] ${text}`, authorEmail: currentUserEmail, authorName: currentUserProfile.name, createdAt: FV.serverTimestamp(), likes: [], commentsCount: 0, viewedCount: {}, channelRef: { channelId: channel.id, channelPostId: channelPostRef.id } });
+                        postData.groupPostId = groupPostRef.id;
+                    }
+                    await channelPostRef.set(postData);
+                    createModal.style.display = 'none'; Swal.fire({ toast: true, position: 'bottom', icon: 'success', title: t('postSentToast'), showConfirmButton: false, timer: 1500 });
+                };
+                createModal.style.display = 'flex';
+            }
+
+            function showCreateGroupModal() {
+                const content = document.getElementById('createModalContent');
+                content.innerHTML = `<h2>${escapeHtml(t('createGroupTitle'))}</h2><input id="groupName" placeholder="${escapeHtml(t('groupNamePh'))}"><div id="groupMembers" style="max-height:200px; overflow-y:auto;"></div>
+                    <p style="font-size:0.75rem;color:#999;margin-top:6px;">${escapeHtml(t('membersHint'))}</p>
+                    <div class="modal-btns"><button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">${escapeHtml(t('cancel'))}</button><button class="btn-save" id="createGroupBtn">${escapeHtml(t('create'))}</button></div>`;
+                const membersDiv = content.querySelector('#groupMembers');
+                allProfiles.filter(p=>!p.isAI).forEach(p => { const div = document.createElement('div'); div.className='contact-checkbox'; div.innerHTML = `<input type="checkbox" value="${escapeHtml(p.email)}"> ${escapeHtml(p.name)} (${escapeHtml(p.email)})`; membersDiv.appendChild(div); });
+                document.getElementById('createGroupBtn').onclick = async () => {
+                    const name = content.querySelector('#groupName').value.trim(); const members = [currentUserEmail, ...Array.from(membersDiv.querySelectorAll('input:checked')).map(c=>c.value)];
+                    if(!name||members.length<2) return Swal.fire('', '...', 'warning');
+                    await db.collection('groups').add({ name, members, admins: [], banned: [], warnings: [], createdBy: currentUserEmail, createdAt: FV.serverTimestamp() });
+                    createModal.style.display='none'; Swal.fire(t('createdToast'),'','success'); loadAllData();
+                };
+                createModal.style.display='flex';
+            }
+
+            function showCreateChannelModal() {
+                const content = document.getElementById('createModalContent'); const myGroups = allGroups.filter(isAdminOf);
+                content.innerHTML = `<h2>${escapeHtml(t('createChannelTitle'))}</h2><input id="channelName" placeholder="${escapeHtml(t('channelNamePh'))}"><input id="channelDesc" placeholder="${escapeHtml(t('channelDescPh'))}">
+                    ${myGroups.length ? `<select id="channelLinkGroup"><option value="">${escapeHtml(t('linkGroupOpt'))}</option>${myGroups.map(g=>`<option value="${g.id}">${escapeHtml(t('linkGroupPrefix') + g.name)}</option>`).join('')}</select>` : ''}
+                    <p style="font-size:0.75rem;color:#999;">${escapeHtml(t('channelNote'))}</p>
+                    <div class="modal-btns"><button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">${escapeHtml(t('cancel'))}</button><button class="btn-save" id="createChannelBtn">${escapeHtml(t('create'))}</button></div>`;
+                document.getElementById('createChannelBtn').onclick = async () => {
+                    const name = content.querySelector('#channelName').value.trim(); const desc = content.querySelector('#channelDesc').value.trim();
+                    const linkSel = content.querySelector('#channelLinkGroup'); const linkedGroupId = linkSel ? (linkSel.value || null) : null;
+                    if(!name) return Swal.fire('', '...', 'warning');
+                    const ref = await db.collection('channels').add({ name, description: desc, admins: [], banned: [], createdBy: currentUserEmail, followers: [currentUserEmail], linkedGroupId, createdAt: FV.serverTimestamp() });
+                    if (linkedGroupId) await db.collection('groups').doc(linkedGroupId).update({ linkedChannelId: ref.id });
+                    createModal.style.display='none'; Swal.fire(t('createdToast'),'','success'); loadAllData();
+                };
+                createModal.style.display='flex';
+            }
+
+            function showAdminManageModal(type, entity) {
+                const content = document.getElementById('createModalContent');
+                const memberField = 'followers'; const memberList = entity[memberField] || []; const banned = entity.banned || []; const warnings = entity.warnings || [];
+                content.innerHTML = `<h2><i class="fas fa-user-shield"></i> ${escapeHtml(t('manageChannelTitle'))}</h2>
+                    <p style="font-size:0.78rem;color:#888;">${escapeHtml(t('membersManageHint'))}</p>
+                    <div id="adminMemberList" style="max-height:280px; overflow-y:auto; margin-top:8px;"></div>
+                    ${banned.length ? `<p style="font-size:0.75rem;font-weight:700;color:#e53935;margin-top:10px;">${escapeHtml(t('bannedLabel'))}</p><div id="bannedList"></div>` : ''}
+                    <div class="modal-btns"><button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">${escapeHtml(t('close'))}</button></div>`;
+                const wrap = content.querySelector('#adminMemberList');
+                if (memberList.length === 0) wrap.innerHTML = `<p style="color:#999;text-align:center;">${escapeHtml(t('noOneYet'))}</p>`;
+                memberList.forEach(email => {
+                    const isCreator = email === entity.createdBy; const isAdmin = isCreator || (entity.admins||[]).includes(email); const warnCount = warnings.filter(w => w.email === email).length;
+                    const row = document.createElement('div'); row.className = 'admin-row';
+                    const nameDiv = document.createElement('div'); nameDiv.className = 'admin-row-name'; nameDiv.style.cursor = 'pointer';
+                    nameDiv.innerHTML = `${escapeHtml(nameOf(email))} ${isCreator ? '👑' : ''} ${warnCount ? `<span class="warn-count">⚠️ ${warnCount}</span>` : ''}`;
+                    nameDiv.onclick = () => goToProfile(email); row.appendChild(nameDiv);
+                    if (!isCreator) {
+                        const btnWrap = document.createElement('div'); btnWrap.className = 'admin-row-btns';
+                        const adminBtn = document.createElement('button'); adminBtn.className = 'admin-toggle-btn ' + (isAdmin ? 'is-admin' : 'not-admin'); adminBtn.textContent = isAdmin ? t('adminOn') : t('adminOff');
+                        adminBtn.onclick = async () => { const ref = db.collection('channels').doc(entity.id); await ref.update({ admins: isAdmin ? FV.arrayRemove(email) : FV.arrayUnion(email) }); entity.admins = isAdmin ? (entity.admins||[]).filter(e=>e!==email) : [...(entity.admins||[]), email]; showAdminManageModal(type, entity); };
+                        btnWrap.appendChild(adminBtn);
+                        const warnBtnEl = document.createElement('button'); warnBtnEl.className = 'admin-toggle-btn not-admin'; warnBtnEl.style.background = '#fff3cd'; warnBtnEl.style.color = '#997404'; warnBtnEl.textContent = t('warnBtn');
+                        warnBtnEl.onclick = async () => { const { value: reason, isConfirmed } = await Swal.fire({ title: t('warnPromptTitle') + nameOf(email), input: 'text', inputPlaceholder: t('warnPromptPh'), showCancelButton: true, confirmButtonText: t('warnSend') }); if (!isConfirmed) return;
+                            const ref = db.collection('channels').doc(entity.id); await ref.update({ warnings: FV.arrayUnion({ email, reason: reason || '', date: new Date().toISOString(), by: currentUserEmail }) });
+                            entity.warnings = [...(entity.warnings||[]), { email, reason: reason || '', date: new Date().toISOString(), by: currentUserEmail }]; showAdminManageModal(type, entity); };
+                        btnWrap.appendChild(warnBtnEl);
+                        const removeBtn = document.createElement('button'); removeBtn.className = 'admin-toggle-btn not-admin'; removeBtn.textContent = t('removeBtn');
+                        removeBtn.onclick = async () => { const ref = db.collection('channels').doc(entity.id); await ref.update({ [memberField]: FV.arrayRemove(email), admins: FV.arrayRemove(email) }); entity[memberField] = (entity[memberField]||[]).filter(e=>e!==email); showAdminManageModal(type, entity); };
+                        btnWrap.appendChild(removeBtn);
+                        const banBtn = document.createElement('button'); banBtn.className = 'admin-toggle-btn not-admin'; banBtn.style.background = '#fdecea'; banBtn.style.color = '#e53935'; banBtn.textContent = t('banBtn');
+                        banBtn.onclick = async () => { const c = await Swal.fire({ title: t('banConfirmTitle') + nameOf(email) + '?', text: t('banConfirmText'), icon: 'warning', showCancelButton: true, confirmButtonText: t('banBtn'), confirmButtonColor: '#e53935' }); if (!c.isConfirmed) return;
+                            const ref = db.collection('channels').doc(entity.id); await ref.update({ [memberField]: FV.arrayRemove(email), admins: FV.arrayRemove(email), banned: FV.arrayUnion(email) });
+                            entity[memberField] = (entity[memberField]||[]).filter(e=>e!==email); entity.banned = [...(entity.banned||[]), email]; showAdminManageModal(type, entity); };
+                        btnWrap.appendChild(banBtn); row.appendChild(btnWrap);
+                    }
+                    wrap.appendChild(row);
+                });
+                const bannedWrap = content.querySelector('#bannedList');
+                if (bannedWrap) banned.forEach(email => { const row = document.createElement('div'); row.className = 'admin-row'; row.innerHTML = `<div class="admin-row-name">${escapeHtml(nameOf(email))}</div>`;
+                    const unbanBtn = document.createElement('button'); unbanBtn.className = 'admin-toggle-btn not-admin'; unbanBtn.style.alignSelf='flex-start'; unbanBtn.textContent = t('unbanBtn');
+                    unbanBtn.onclick = async () => { await db.collection('channels').doc(entity.id).update({ banned: FV.arrayRemove(email) }); entity.banned = (entity.banned||[]).filter(e=>e!==email); showAdminManageModal(type, entity); };
+                    row.appendChild(unbanBtn); bannedWrap.appendChild(row); });
+                createModal.style.display = 'flex';
+            }
+
+            window.addEventListener('click', e => { if (e.target === createModal) createModal.style.display='none'; if (e.target === settingsModal) settingsModal.style.display='none'; if (e.target === followersModal) followersModal.style.display='none'; });
+
+            function loadStatuses() {
+                if (statusesUnsubscribe) statusesUnsubscribe();
+                statusesUnsubscribe = db.collection('statuses').orderBy('createdAt', 'desc').limit(300).onSnapshot(snap => {
+                    const now = Date.now(); allStatuses = [];
+                    snap.forEach(doc => { const d = doc.data(); const t2 = d.createdAt ? d.createdAt.toDate().getTime() : 0; if (t2 && (now - t2) < STATUS_LIFETIME_MS) allStatuses.push({ id: doc.id, ...d }); });
+                    if (currentTab === 'status') renderStatusTab();
+                });
+            }
+            function renderStatusTab() {
+                searchBarWrap.style.display = 'none'; const grouped = {}; allStatuses.forEach(s => { (grouped[s.userEmail] = grouped[s.userEmail] || []).push(s); });
+                let html = ''; const myStatuses = grouped[currentUserEmail] || [];
+                html += `<div class="status-add-row" id="myStatusRow"><div class="status-add-avatar"><div class="avatar user">${escapeHtml((currentUserProfile?.name||'B').charAt(0).toUpperCase())}</div><div class="status-plus"><i class="fas fa-plus"></i></div></div>
+                    <div class="list-info"><div class="list-name">${escapeHtml(t('myStatus'))}</div><div class="list-sub">${myStatuses.length ? myStatuses.length + ' — ' + escapeHtml(t('addStatusHint')) : escapeHtml(t('addStatusHint'))}</div></div></div>`;
+                const others = Object.keys(grouped).filter(e => e !== currentUserEmail);
+                if (others.length) { html += `<div class="status-section-label">${escapeHtml(t('recent'))}</div>`;
+                    others.forEach(email => { const list = grouped[email].sort((a,b)=> (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)); const latest = list[0];
+                        html += `<div class="list-item" data-status-user="${escapeHtml(email)}"><div class="status-ring"><div class="avatar user">${escapeHtml((latest.userName||'B').charAt(0).toUpperCase())}</div></div><div class="list-info"><div class="list-name">${escapeHtml(latest.userName || email)}</div><div class="list-sub">${list.length} • ${timeAgo(latest.createdAt)}</div></div></div>`; });
+                } else html += `<p style="text-align:center;color:#999;padding:30px 20px;">${escapeHtml(t('noStatus'))}</p>`;
+                listItems.innerHTML = html;
+                document.getElementById('myStatusRow').onclick = () => { if (myStatuses.length) openStatusViewer(currentUserEmail, myStatuses); else showStatusComposer(); };
+                listItems.querySelectorAll('[data-status-user]').forEach(el => { el.onclick = () => openStatusViewer(el.dataset.statusUser, grouped[el.dataset.statusUser].sort((a,b)=> (a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))); });
+            }
+            function showStatusComposer() {
+                const content = document.getElementById('createModalContent');
+                content.innerHTML = `<h2>${escapeHtml(t('statusComposerTitle'))}</h2>
+                    <select id="statusType"><option value="text">📝</option><option value="image">🖼️</option><option value="video">🎬</option></select>
+                    <textarea id="statusText" placeholder="${escapeHtml(t('statusTextPh'))}"></textarea>
+                    <input id="statusMediaUrl" placeholder="${escapeHtml(t('statusMediaPh'))}" style="display:none;">
+                    <div class="color-swatch-row" id="colorSwatchRow"></div>
+                    <div class="modal-btns"><button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">${escapeHtml(t('cancel'))}</button><button class="btn-save" id="submitStatusBtn">${escapeHtml(t('send'))}</button></div>`;
+                const typeSel = content.querySelector('#statusType'); const textArea = content.querySelector('#statusText'); const mediaInput = content.querySelector('#statusMediaUrl'); const swatchRow = content.querySelector('#colorSwatchRow');
+                let selectedColor = STATUS_COLORS[0];
+                STATUS_COLORS.forEach((c, i) => { const sw = document.createElement('div'); sw.className = 'color-swatch' + (i===0?' selected':''); sw.style.background = c; sw.onclick = () => { swatchRow.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected')); sw.classList.add('selected'); selectedColor = c; }; swatchRow.appendChild(sw); });
+                typeSel.onchange = () => { const isText = typeSel.value === 'text'; mediaInput.style.display = isText ? 'none' : 'block'; swatchRow.style.display = isText ? 'flex' : 'none'; };
+                content.querySelector('#submitStatusBtn').onclick = async () => {
+                    const type = typeSel.value; const text = textArea.value.trim(); const mediaUrl = mediaInput.value.trim();
+                    if (type === 'text' && !text) return Swal.fire('', '...', 'warning'); if (type !== 'text' && !mediaUrl) return Swal.fire('', '...', 'warning');
+                    await db.collection('statuses').add({ userEmail: currentUserEmail, userName: currentUserProfile.name, type, text, mediaUrl: type !== 'text' ? mediaUrl : null, bgColor: selectedColor, createdAt: FV.serverTimestamp() });
+                    createModal.style.display = 'none'; Swal.fire({ toast: true, position: 'bottom', icon: 'success', title: t('statusSentToast'), showConfirmButton: false, timer: 1500 });
+                };
+                createModal.style.display = 'flex';
+            }
+            let viewerQueue = [], viewerIndex = 0, viewerTimer = null;
+            function openStatusViewer(userEmail, statuses) {
+                viewerQueue = statuses; viewerIndex = 0; statusViewerAvatar.textContent = (statuses[0].userName || '?').charAt(0).toUpperCase(); statusViewerName.textContent = statuses[0].userName || userEmail;
+                statusProgressWrap.innerHTML = statuses.map(() => `<div class="status-progress-track"><div class="status-progress-fill"></div></div>`).join(''); statusViewer.classList.add('open'); renderViewerSlide();
+            }
+            function renderViewerSlide() {
+                clearTimeout(viewerTimer); const s = viewerQueue[viewerIndex]; if (!s) { closeStatusViewer(); return; }
+                statusViewerTime.textContent = timeAgo(s.createdAt); const fills = statusProgressWrap.querySelectorAll('.status-progress-fill'); fills.forEach((f, i) => { f.style.transition = 'none'; f.style.width = i < viewerIndex ? '100%' : '0%'; });
+                statusViewerBody.querySelectorAll('img, video, .status-text-slide').forEach(el => el.remove()); let duration = 6000;
+                if (s.type === 'text') { const slide = document.createElement('div'); slide.className = 'status-text-slide'; slide.style.background = s.bgColor || '#25D366'; slide.textContent = s.text || ''; statusViewerBody.insertBefore(slide, statusPrevZone); }
+                else if (s.type === 'image') { const img = document.createElement('img'); img.src = s.mediaUrl; statusViewerBody.insertBefore(img, statusPrevZone); if (s.text) { const cap = document.createElement('div'); cap.className='status-text-slide'; cap.style.background='transparent'; cap.style.position='absolute'; cap.style.bottom='0'; cap.style.fontSize='1rem'; cap.textContent = s.text; statusViewerBody.appendChild(cap); } }
+                else if (s.type === 'video') { const vid = document.createElement('video'); vid.src = s.mediaUrl; vid.autoplay = true; vid.playsInline = true; vid.controls = false; statusViewerBody.insertBefore(vid, statusPrevZone); vid.addEventListener('loadedmetadata', () => { duration = Math.min((vid.duration||6)*1000, 20000); startProgress(duration); }); vid.addEventListener('ended', nextStatus); startProgress(duration); return; }
+                startProgress(duration);
+            }
+            function startProgress(duration) { const fills = statusProgressWrap.querySelectorAll('.status-progress-fill'); const fill = fills[viewerIndex]; if (fill) requestAnimationFrame(() => { fill.style.transition = `width ${duration}ms linear`; fill.style.width = '100%'; }); clearTimeout(viewerTimer); viewerTimer = setTimeout(nextStatus, duration); }
+            function nextStatus() { viewerIndex++; if (viewerIndex >= viewerQueue.length) closeStatusViewer(); else renderViewerSlide(); }
+            function prevStatus() { viewerIndex = Math.max(0, viewerIndex - 1); renderViewerSlide(); }
+            function closeStatusViewer() { clearTimeout(viewerTimer); statusViewer.classList.remove('open'); statusViewerBody.querySelectorAll('video').forEach(v=>v.pause()); }
+            statusNextZone.addEventListener('click', nextStatus); statusPrevZone.addEventListener('click', prevStatus); statusCloseBtn.addEventListener('click', closeStatusViewer);
+
+            settingsBtn.addEventListener('click', ()=> settingsModal.style.display='flex');
+            closeSettings.addEventListener('click', ()=> settingsModal.style.display='none');
+            saveSettings.addEventListener('click', async ()=>{ const name = editName.value.trim(); const phone = editPhone.value.trim(); if(!name) return Swal.fire('', '...', 'warning');
+                await db.collection('quiz-profile').doc(currentUserEmail).update({ name, phone }); currentUserProfile.name=name; currentUserProfile.phone=phone;
+                settingsModal.style.display='none'; Swal.fire(t('savedToast'),'','success'); loadAllData(); });
+            syncContactsBtn.addEventListener('click', async ()=>{ if(!('contacts' in navigator)) return Swal.fire('Not supported','','info');
+                try { const contacts = await navigator.contacts.select(['name','email','tel'], {multiple:true}); const emails = contacts.filter(c=>c.email).map(c=>c.email[0].toLowerCase());
+                    if(emails.length){ const snap = await db.collection('quiz-profile').where('email','in',emails).get(); const found = []; snap.forEach(d=>found.push(d.id)); if(found.length) Swal.fire('Synced!', `Found ${found.length} friends.`,'success'); else Swal.fire('No matches','','info'); } } catch(e) { console.error(e); Swal.fire('Error','','error'); } });
+
+            function doLogout() { Swal.fire({ title:t('logoutConfirmTitle'), text:t('logoutConfirmText'), icon:'warning', showCancelButton:true }).then(r=>{ if(r.isConfirmed){ localStorage.removeItem('userEmail'); window.location.replace('quiz-reg.html'); } }); }
+            logoutBtn.addEventListener('click', doLogout);
+
+            applyI18n();
+            loadUserProfile().then(()=>{ applyI18n(); loadAllData(); });
+        })();
+    </script>
+</body>
+</html>
