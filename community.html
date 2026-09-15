@@ -12,8 +12,6 @@
             --chat-bg: #e5ddd5; --text-dark: #2c3e50; --safe-bottom: env(safe-area-inset-bottom, 10px);
         }
         * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', system-ui, -apple-system, sans-serif; }
-        /* Lock the outer page so only inner panels scroll — this is what keeps the bottom
-           nav / header fixed in place on phones instead of sliding off until you scroll. */
         html, body { height:100%; overflow:hidden; overscroll-behavior:none; }
         body { background:linear-gradient(135deg,#f0f4ff,#ffffff); height:100vh; height:100dvh; display:flex; justify-content:center; align-items:center; }
         .app { width:100%; max-width:1200px; height:100vh; height:100dvh; max-height:100dvh; background:var(--white); display:flex; flex-direction:column; box-shadow:0 0 40px rgba(0,98,255,0.1); overflow:hidden; position:relative; }
@@ -96,6 +94,7 @@
         .post-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; cursor:pointer; }
         .post-header .avatar { width:38px; height:38px; font-size:1rem; margin-right:0; }
         .post-author { font-weight:700; font-size:0.9rem; color:#222; } .post-time { font-size:0.72rem; color:#999; }
+        .post-role-tag { font-size:0.68rem; font-weight:700; color:#8b5cf6; background:#f1ebff; border-radius:8px; padding:1px 6px; margin-left:5px; }
         .post-text { font-size:0.95rem; color:#333; line-height:1.5; white-space:pre-wrap; margin-bottom:8px; }
         .post-image { width:100%; border-radius:14px; margin-bottom:8px; max-height:320px; object-fit:cover; }
         .no-link-note { font-size:0.78rem; color:#c17a00; background:#fff8e6; border-radius:10px; padding:8px 12px; margin-top:6px; }
@@ -139,6 +138,7 @@
         .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); justify-content:center; align-items:center; z-index:100; }
         .modal-content { background:white; border-radius:20px; padding:30px; width:90%; max-width:450px; box-shadow:0 10px 40px rgba(0,0,0,0.2); max-height:85vh; overflow-y:auto; }
         .modal-content h2 { color:var(--green); margin-bottom:20px; font-size:1.15rem; }
+        .modal-content h3 { color:#555; font-size:0.9rem; margin:14px 0 6px; }
         .modal-content input, .modal-content select, .modal-content textarea { width:100%; padding:12px; margin:8px 0; border:1.5px solid #e0e0e0; border-radius:12px; font-size:1rem; outline:none; font-family:inherit; }
         .modal-content input:focus, .modal-content select:focus, .modal-content textarea:focus { border-color:var(--blue); }
         .modal-btns { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
@@ -151,17 +151,17 @@
         .color-swatch-row { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
         .color-swatch { width:32px; height:32px; border-radius:50%; cursor:pointer; border:3px solid transparent; }
         .color-swatch.selected { border-color:#333; }
-        /* Member rows: name/badges on their own line, action buttons wrap on the line below
-           so nothing overlaps or gets clipped on narrow screens. */
         .admin-row { display:flex; flex-direction:column; align-items:stretch; gap:8px; padding:12px 0; border-bottom:1px solid #f0f0f0; }
         .admin-row-name { font-weight:600; font-size:0.9rem; display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
         .admin-row-btns { display:flex; gap:6px; flex-wrap:wrap; }
         .admin-toggle-btn { border:none; padding:6px 12px; border-radius:16px; font-size:0.72rem; font-weight:700; cursor:pointer; white-space:nowrap; }
         .admin-toggle-btn.is-admin { background:var(--green); color:white; } .admin-toggle-btn.not-admin { background:#eee; color:#555; }
         .warn-count { font-size:0.68rem; font-weight:700; color:#c17a00; background:#fff3cd; border-radius:10px; padding:1px 7px; }
+        .role-badge { font-size:0.68rem; font-weight:700; color:#8b5cf6; background:#f1ebff; border-radius:10px; padding:1px 7px; }
         .tabsel-row { display:flex; gap:8px; padding:10px 15px 0; background:#f8f8f8; flex-shrink:0; }
         .tabsel-btn { flex:1; border:none; background:#eee; color:#666; padding:8px 0; border-radius:20px; font-size:0.8rem; font-weight:700; cursor:pointer; }
         .tabsel-btn.active { background:var(--green); color:white; }
+        .link-status-box { background:#f5f6fa; border-radius:12px; padding:10px 14px; font-size:0.85rem; margin:8px 0; }
     </style>
 </head>
 <body>
@@ -305,7 +305,6 @@
             const STATUS_COLORS = ['#25D366','#34B7F1','#f59e0b','#8b5cf6','#ef4444','#0f172a','#10b981','#ec4899'];
             const OWNER_EMAIL = 'rupaaime@gmail.com';
 
-            // ================= I18N (Kinyarwanda / English / Français) =================
             const LANG_KEY = 'appLang';
             function getLang() { return localStorage.getItem(LANG_KEY) || 'rw'; }
             function setLang(l) { localStorage.setItem(LANG_KEY, l); }
@@ -326,10 +325,11 @@
                     postTextPh:'Andika topic...', postImagePh:"Link y'ishusho (si ngombwa)", addOption:'+ Ongeraho ihitamo', quizHint:"Shyira akadomo ku gisubizo cy'ukuri.", send:'Ohereza', postSentToast:'Byoherejwe!',
                     linkedChannelWarn:'⚠️ Iyi channel ntiyahujwe na group — nta biganiro bizashoboka kuri iyi topic kugeza uyihuje na group.',
                     manageGroupTitle:'Gucunga Itsinda', manageChannelTitle:'Gucunga Channel', addMemberPh:'-- Hitamo umuntu wo kongeramo --', addMemberBtn:'+ Ongeramo',
-                    membersManageHint:'Abanyamuryango — gena ba admin, ukure, utange warning, cyangwa uhagarike (ban) umuntu wakoze amakosa.',
+                    membersManageHint:'Abanyamuryango — gena ba admin, ukure, utange warning cyangwa uruhare (role), cyangwa uhagarike (ban) umuntu wakoze amakosa.',
                     noOneYet:'Nta muntu urahari.', bannedLabel:'Banned',
-                    adminOn:'Admin ✓', adminOff:'Gira Admin', warnBtn:'Warn', removeBtn:'Kura', banBtn:'Ban', unbanBtn:'Unban', deleteBtn:'Siba', reportBtn:'Report',
+                    adminOn:'Admin ✓', adminOff:'Gira Admin', warnBtn:'Warn', removeBtn:'Kura', banBtn:'Ban', unbanBtn:'Unban', deleteBtn:'Siba', reportBtn:'Report', roleBtn:'🏷️ Role',
                     warnPromptTitle:'Tanga warning kuri ', warnPromptPh:'Impamvu (si ngombwa)', warnSend:'Ohereza warning',
+                    rolePromptTitle:'Uruhare rwa ', rolePromptPh:'urugero: Moderator, Muganga...', roleSend:'Bika',
                     banConfirmTitle:'Ban ', banConfirmText:'Ntazongera kwinjira kugeza uhagaritse ubwo buhagarikwa.',
                     settingsTitle:'Profile Settings', namePh:'Amazina yawe', phonePh:'Numero ya telephone', syncContacts:'Huza Contacts',
                     profileNote:'Kubijyanye na bio, ifoto, na profile rusange, koresha "My Profile" muri menu.',
@@ -338,7 +338,8 @@
                     logoutConfirmTitle:'Sohoka?', logoutConfirmText:'Uzakenera access code yawe.', logout:'Sohoka',
                     menuHome:'Ahabanza', menuProfile:'Umwirondoro Wanjye', menuSettings:'Igenamiterere', menuAdmin:'🛡️ Ibitanzwe (Reports)', language:'Ururimi',
                     memberCountSuffix:' abanyamuryango', followerCountSuffix:' abakurikira', linked:' • 🔗 ihujwe', reportEntityTitle:'Tanga raporo kuri ', reportedToast:'Raporo yatanzwe', reportPromptPh:'Impamvu (si ngombwa)', reportSend:'Ohereza',
-                    notMemberOf:'Ntabwo uri mu itsinda ', cantViewChats:', ntushobora kubona ibiganiro byaryo.',
+                    linkSectionTitle:'🔗 Guhuza na Group', currentLinkPrefix:'Ihujwe na: ', noLink:'Nta guhuza kwahari', unlinkBtn:'Kuraho guhuza', createNewGroupOpt:'➕ Kurema itsinda rishya ryihuza', newGroupNamePromptTitle:"Izina ry'itsinda rishya", saveLinkBtn:'Bika guhuza', selectGroupPh:'-- Hitamo itsinda --',
+                    askCreateChannelTitle:'Ushaka gukorera iri tsinda channel?', askCreateChannelText:'Channel izafasha gutangaza amakuru ku bose, ibiganiro bikaba biri muri iri tsinda.', yes:'Yego', no:'Oya', newChannelNamePromptTitle:'Izina rya channel',
                 },
                 en: { navChats:'Chats', navStatus:'Status', navGroups:'Groups', navChannels:'Channels', navUsers:'Users',
                     search:'Search...', newChat:'+ New chat', newGroup:'+ Group', newChannel:'+ Channel',
@@ -356,10 +357,11 @@
                     postTextPh:'Write a topic...', postImagePh:'Image link (optional)', addOption:'+ Add option', quizHint:'Mark the correct answer with the radio button.', send:'Post', postSentToast:'Posted!',
                     linkedChannelWarn:"⚠️ This channel isn't linked to a group — discussion won't be possible on this topic until you link one.",
                     manageGroupTitle:'Manage Group', manageChannelTitle:'Manage Channel', addMemberPh:'-- Select someone to add --', addMemberBtn:'+ Add',
-                    membersManageHint:'Members — make someone admin, remove them, warn them, or ban someone who broke the rules.',
+                    membersManageHint:'Members — make someone admin, remove them, warn them, give them a role, or ban someone who broke the rules.',
                     noOneYet:'No one here yet.', bannedLabel:'Banned',
-                    adminOn:'Admin ✓', adminOff:'Make Admin', warnBtn:'Warn', removeBtn:'Remove', banBtn:'Ban', unbanBtn:'Unban', deleteBtn:'Delete', reportBtn:'Report',
+                    adminOn:'Admin ✓', adminOff:'Make Admin', warnBtn:'Warn', removeBtn:'Remove', banBtn:'Ban', unbanBtn:'Unban', deleteBtn:'Delete', reportBtn:'Report', roleBtn:'🏷️ Role',
                     warnPromptTitle:'Warn ', warnPromptPh:'Reason (optional)', warnSend:'Send warning',
+                    rolePromptTitle:'Role for ', rolePromptPh:'e.g. Moderator, Doctor...', roleSend:'Save',
                     banConfirmTitle:'Ban ', banConfirmText:"They won't be able to rejoin until you lift the ban.",
                     settingsTitle:'Profile Settings', namePh:'Your name', phonePh:'Phone number', syncContacts:'Sync Contacts',
                     profileNote:'For your bio, photo, and public profile page, use "My Profile" from the menu.',
@@ -368,7 +370,8 @@
                     logoutConfirmTitle:'Log out?', logoutConfirmText:'You will need your access code to log back in.', logout:'Logout',
                     menuHome:'Home', menuProfile:'My Profile', menuSettings:'Quick Settings', menuAdmin:'🛡️ Reported Content', language:'Language',
                     memberCountSuffix:' members', followerCountSuffix:' followers', linked:' • 🔗 linked', reportEntityTitle:'Report ', reportedToast:'Report submitted', reportPromptPh:'Reason (optional)', reportSend:'Submit',
-                    notMemberOf:"You're not a member of ", cantViewChats:", so you can't see its discussion.",
+                    linkSectionTitle:'🔗 Link to a Group', currentLinkPrefix:'Linked to: ', noLink:'Not linked', unlinkBtn:'Unlink', createNewGroupOpt:'➕ Create a new linked group', newGroupNamePromptTitle:'New group name', saveLinkBtn:'Save link', selectGroupPh:'-- Select a group --',
+                    askCreateChannelTitle:'Create a channel for this group?', askCreateChannelText:'A channel lets you broadcast announcements; discussion stays in this group.', yes:'Yes', no:'No', newChannelNamePromptTitle:'Channel name',
                 },
                 fr: { navChats:'Discussions', navStatus:'Statut', navGroups:'Groupes', navChannels:'Chaînes', navUsers:'Utilisateurs',
                     search:'Rechercher...', newChat:'+ Nouvelle discussion', newGroup:'+ Groupe', newChannel:'+ Chaîne',
@@ -386,10 +389,11 @@
                     postTextPh:'Écrire un sujet...', postImagePh:"Lien de l'image (optionnel)", addOption:'+ Ajouter une option', quizHint:'Cochez la bonne réponse.', send:'Publier', postSentToast:'Publié !',
                     linkedChannelWarn:"⚠️ Cette chaîne n'est pas liée à un groupe — la discussion ne sera pas possible tant que vous n'en liez pas un.",
                     manageGroupTitle:'Gérer le groupe', manageChannelTitle:'Gérer la chaîne', addMemberPh:'-- Choisir une personne à ajouter --', addMemberBtn:'+ Ajouter',
-                    membersManageHint:"Membres — rendez quelqu'un admin, retirez-le, avertissez-le, ou bannissez une personne fautive.",
+                    membersManageHint:"Membres — rendez quelqu'un admin, retirez-le, avertissez-le, donnez-lui un rôle, ou bannissez une personne fautive.",
                     noOneYet:'Personne ici pour le moment.', bannedLabel:'Bannis',
-                    adminOn:'Admin ✓', adminOff:'Rendre admin', warnBtn:'Avertir', removeBtn:'Retirer', banBtn:'Bannir', unbanBtn:'Débannir', deleteBtn:'Supprimer', reportBtn:'Signaler',
+                    adminOn:'Admin ✓', adminOff:'Rendre admin', warnBtn:'Avertir', removeBtn:'Retirer', banBtn:'Bannir', unbanBtn:'Débannir', deleteBtn:'Supprimer', reportBtn:'Signaler', roleBtn:'🏷️ Rôle',
                     warnPromptTitle:'Avertir ', warnPromptPh:'Raison (optionnel)', warnSend:"Envoyer l'avertissement",
+                    rolePromptTitle:'Rôle de ', rolePromptPh:'ex. Modérateur, Médecin...', roleSend:'Enregistrer',
                     banConfirmTitle:'Bannir ', banConfirmText:"Cette personne ne pourra plus revenir tant que le bannissement n'est pas levé.",
                     settingsTitle:'Paramètres du profil', namePh:'Votre nom', phonePh:'Numéro de téléphone', syncContacts:'Synchroniser les contacts',
                     profileNote:'Pour votre bio, photo et page de profil public, utilisez "Mon profil" dans le menu.',
@@ -398,7 +402,8 @@
                     logoutConfirmTitle:'Se déconnecter ?', logoutConfirmText:"Vous aurez besoin de votre code d'accès.", logout:'Déconnexion',
                     menuHome:'Accueil', menuProfile:'Mon profil', menuSettings:'Paramètres rapides', menuAdmin:'🛡️ Contenu signalé', language:'Langue',
                     memberCountSuffix:' membres', followerCountSuffix:' abonnés', linked:' • 🔗 liée', reportEntityTitle:'Signaler ', reportedToast:'Signalement envoyé', reportPromptPh:'Raison (optionnel)', reportSend:'Envoyer',
-                    notMemberOf:"Vous n'êtes pas membre de ", cantViewChats:", vous ne pouvez pas voir sa discussion.",
+                    linkSectionTitle:'🔗 Lier à un groupe', currentLinkPrefix:'Liée à : ', noLink:'Non liée', unlinkBtn:'Délier', createNewGroupOpt:'➕ Créer un nouveau groupe lié', newGroupNamePromptTitle:'Nom du nouveau groupe', saveLinkBtn:'Enregistrer le lien', selectGroupPh:'-- Choisir un groupe --',
+                    askCreateChannelTitle:'Créer une chaîne pour ce groupe ?', askCreateChannelText:'Une chaîne permet de diffuser des annonces ; la discussion reste dans ce groupe.', yes:'Oui', no:'Non', newChannelNamePromptTitle:'Nom de la chaîne',
                 }
             };
             function t(key) { const l = getLang(); return (I18N[l] && I18N[l][key] !== undefined) ? I18N[l][key] : (I18N.rw[key] !== undefined ? I18N.rw[key] : key); }
@@ -477,8 +482,6 @@
 
             const isOwnerOrAdmin = () => currentUserEmail === OWNER_EMAIL || (currentUserProfile && currentUserProfile.isSuperAdmin === true);
 
-            // Anyone can flag a message/post/comment/group/channel; the owner reviews & actions these
-            // from the hidden admin-reports.html panel (see side drawer "Reported Content" link).
             async function reportContent(path, preview, contextLabel, type) {
                 const { value: reason, isConfirmed } = await Swal.fire({ title: t('reportEntityTitle') + (contextLabel||''), input: 'text', inputPlaceholder: t('reportPromptPh'), showCancelButton: true, confirmButtonText: t('reportSend') });
                 if (!isConfirmed) return;
@@ -661,6 +664,7 @@
                     const avatarContent = kind === 'channel' ? '📢' : '👥';
                     let subText = kind === 'group' ? `${(item.members || []).length}${t('memberCountSuffix')}` : `${(item.followers || []).length}${t('followerCountSuffix')}`;
                     if (kind === 'channel' && item.linkedGroupId) subText += t('linked');
+                    if (kind === 'group' && item.linkedChannelId) subText += t('linked');
                     div.innerHTML = `<div class="avatar user">${avatarContent}</div><div class="list-info"><div class="list-name">${escapeHtml(item.name || item.id)}</div><div class="list-sub">${escapeHtml(subText)}</div></div><button class="entity-report-btn" title="${escapeHtml(t('reportBtn'))}"><i class="fas fa-flag"></i></button>`;
                     div.querySelector('.list-info').onclick = () => { kind === 'group' ? goToGroupChat(item.id) : openChannelView(item); };
                     div.querySelector('.avatar').onclick = () => { kind === 'group' ? goToGroupChat(item.id) : openChannelView(item); };
@@ -712,7 +716,8 @@
                 followersList.innerHTML = ''; const followers = channel.followers || [];
                 if (followers.length === 0) followersList.innerHTML = `<p style="color:#999;text-align:center;padding:20px;">${escapeHtml(t('noFollowers'))}</p>`;
                 else followers.forEach(email => { const row = document.createElement('div'); row.className = 'list-item'; const name = nameOf(email);
-                    row.innerHTML = `<div class="avatar user">${escapeHtml(name.charAt(0).toUpperCase())}</div><div class="list-info"><div class="list-name">${escapeHtml(name)}</div><div class="list-sub">${escapeHtml(email)}</div></div>`;
+                    const role = (channel.roles && channel.roles[email]) ? ` <span class="role-badge">${escapeHtml(channel.roles[email])}</span>` : '';
+                    row.innerHTML = `<div class="avatar user">${escapeHtml(name.charAt(0).toUpperCase())}</div><div class="list-info"><div class="list-name">${escapeHtml(name)}${role}</div><div class="list-sub">${escapeHtml(email)}</div></div>`;
                     row.onclick = () => goToProfile(email); followersList.appendChild(row); });
                 followersModal.style.display = 'flex';
             }
@@ -733,6 +738,7 @@
             function renderChannelPostCard(post, channel) {
                 const card = document.createElement('div'); card.className = 'post-card';
                 const liked = (post.likes || []).includes(currentUserEmail);
+                const authorRole = (channel.roles && channel.roles[post.authorEmail]) ? `<span class="post-role-tag">${escapeHtml(channel.roles[post.authorEmail])}</span>` : '';
                 let bodyHtml = `<div class="post-text">${escapeHtml(post.text || '')}</div>`;
                 if (post.image) bodyHtml += `<img src="${post.image}" class="post-image" loading="lazy">`;
                 if (post.type === 'poll') {
@@ -747,11 +753,11 @@
                 }
                 const viewCount = (post.viewedBy || []).length;
                 let discussHtml;
-                if (post.groupPostId && channel.linkedGroupId) discussHtml = `<button class="post-action discuss-btn" data-discuss="1"><i class="far fa-comments"></i> <span class="discuss-count">…</span>${escapeHtml(t('discussions'))}</button><button class="post-action"><i class="far fa-eye"></i> ${viewCount}</button><span class="post-action new-discuss-tag" style="display:none;"></span>`;
+                if (post.groupPostId && channel.linkedGroupId) discussHtml = `<button class="post-action discuss-btn" data-discuss="1"><i class="far fa-comments"></i> <span class="discuss-count">…</span>${escapeHtml(t('discussions')||'')}</button><button class="post-action"><i class="far fa-eye"></i> ${viewCount}</button><span class="post-action new-discuss-tag" style="display:none;"></span>`;
                 else discussHtml = `<span class="post-action" style="color:#bbb;"><i class="far fa-eye"></i> ${viewCount}</span>`;
                 const canManage = isAdminOf(channel) || post.authorEmail === currentUserEmail;
                 card.innerHTML = `
-                    <div class="post-header"><div class="avatar user">${escapeHtml((post.authorName||'B').charAt(0).toUpperCase())}</div><div><div class="post-author">${escapeHtml(post.authorName || post.authorEmail)}</div><div class="post-time">${timeAgo(post.createdAt)}</div></div></div>
+                    <div class="post-header"><div class="avatar user">${escapeHtml((post.authorName||'B').charAt(0).toUpperCase())}</div><div><div class="post-author">${escapeHtml(post.authorName || post.authorEmail)}${authorRole}</div><div class="post-time">${timeAgo(post.createdAt)}</div></div></div>
                     ${bodyHtml}
                     ${(!post.groupPostId) ? `<div class="no-link-note">${escapeHtml(t('notLinkedNote'))} ${isAdminOf(channel) ? escapeHtml(t('linkViaManage')) : ''}</div>` : ''}
                     <div class="post-actions-row">
@@ -776,7 +782,7 @@
                     mirrorUnsubs[post.id] = db.collection('groups').doc(channel.linkedGroupId).collection('posts').doc(post.groupPostId).onSnapshot(mSnap => {
                         if (!mSnap.exists) return; const md = mSnap.data(); const total = md.commentsCount || 0; const seen = (md.viewedCount && md.viewedCount[currentUserEmail]) || 0; const unseen = Math.max(0, total - seen);
                         const countEl = card.querySelector('.discuss-count'); if (countEl) countEl.textContent = total;
-                        const tagEl = card.querySelector('.new-discuss-tag'); if (tagEl) { if (unseen > 0) { tagEl.textContent = `🆕 ${unseen}${t('newDiscuss')}`; tagEl.style.display = 'inline'; tagEl.classList.add('new-badge'); } else tagEl.style.display = 'none'; }
+                        const tagEl = card.querySelector('.new-discuss-tag'); if (tagEl) { if (unseen > 0) { tagEl.textContent = `🆕 ${unseen}`; tagEl.style.display = 'inline'; tagEl.classList.add('new-badge'); } else tagEl.style.display = 'none'; }
                     });
                 }
                 return card;
@@ -834,60 +840,110 @@
                 createModal.style.display = 'flex';
             }
 
+            // ---------- CREATE GROUP (offers to also create a linked channel) ----------
             function showCreateGroupModal() {
                 const content = document.getElementById('createModalContent');
-                content.innerHTML = `<h2>${escapeHtml(t('createGroupTitle'))}</h2><input id="groupName" placeholder="${escapeHtml(t('groupNamePh'))}"><div id="groupMembers" style="max-height:200px; overflow-y:auto;"></div>
+                content.innerHTML = `<h2>${escapeHtml(t('createGroupTitle'))}</h2><input id="groupName" placeholder="${escapeHtml(t('groupNamePh'))}">
+                    <input id="groupMemberSearch" placeholder="${escapeHtml(t('searchPeople'))}">
+                    <div id="groupMembers" style="max-height:200px; overflow-y:auto;"></div>
                     <p style="font-size:0.75rem;color:#999;margin-top:6px;">${escapeHtml(t('membersHint'))}</p>
                     <div class="modal-btns"><button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">${escapeHtml(t('cancel'))}</button><button class="btn-save" id="createGroupBtn">${escapeHtml(t('create'))}</button></div>`;
                 const membersDiv = content.querySelector('#groupMembers');
-                allProfiles.filter(p=>!p.isAI).forEach(p => { const div = document.createElement('div'); div.className='contact-checkbox'; div.innerHTML = `<input type="checkbox" value="${escapeHtml(p.email)}"> ${escapeHtml(p.name)} (${escapeHtml(p.email)})`; membersDiv.appendChild(div); });
+                const candidates = allProfiles.filter(p=>!p.isAI);
+                const checkedEmails = new Set();
+                function drawMembers(q) {
+                    const qq = (q||'').toLowerCase();
+                    const scrollTop = membersDiv.scrollTop; membersDiv.innerHTML = '';
+                    candidates.filter(p => !qq || (p.name||'').toLowerCase().includes(qq) || p.email.toLowerCase().includes(qq)).forEach(p => {
+                        const div = document.createElement('div'); div.className='contact-checkbox';
+                        div.innerHTML = `<input type="checkbox" value="${escapeHtml(p.email)}" ${checkedEmails.has(p.email)?'checked':''}> ${escapeHtml(p.name)} (${escapeHtml(p.email)})`;
+                        div.querySelector('input').onchange = (e) => { if (e.target.checked) checkedEmails.add(p.email); else checkedEmails.delete(p.email); };
+                        membersDiv.appendChild(div);
+                    });
+                    membersDiv.scrollTop = scrollTop;
+                }
+                drawMembers(''); content.querySelector('#groupMemberSearch').addEventListener('input', e => drawMembers(e.target.value));
                 document.getElementById('createGroupBtn').onclick = async () => {
-                    const name = content.querySelector('#groupName').value.trim(); const members = [currentUserEmail, ...Array.from(membersDiv.querySelectorAll('input:checked')).map(c=>c.value)];
+                    const name = content.querySelector('#groupName').value.trim(); const members = [currentUserEmail, ...Array.from(checkedEmails)];
                     if(!name||members.length<2) return Swal.fire('', '...', 'warning');
-                    await db.collection('groups').add({ name, members, admins: [], banned: [], warnings: [], createdBy: currentUserEmail, createdAt: FV.serverTimestamp() });
-                    createModal.style.display='none'; Swal.fire(t('createdToast'),'','success'); loadAllData();
+                    const groupRef = await db.collection('groups').add({ name, members, admins: [], banned: [], warnings: [], roles: {}, createdBy: currentUserEmail, createdAt: FV.serverTimestamp() });
+                    createModal.style.display='none';
+                    const askResult = await Swal.fire({ title: t('askCreateChannelTitle'), text: t('askCreateChannelText'), icon: 'question', showCancelButton: true, confirmButtonText: t('yes'), cancelButtonText: t('no') });
+                    if (askResult.isConfirmed) {
+                        const { value: channelName } = await Swal.fire({ title: t('newChannelNamePromptTitle'), input: 'text', inputValue: name, showCancelButton: true });
+                        if (channelName) {
+                            const chRef = await db.collection('channels').add({ name: channelName, description: '', admins: [], banned: [], warnings: [], roles: {}, createdBy: currentUserEmail, followers: [currentUserEmail], linkedGroupId: groupRef.id, createdAt: FV.serverTimestamp() });
+                            await groupRef.update({ linkedChannelId: chRef.id });
+                        }
+                    }
+                    Swal.fire(t('createdToast'),'','success'); loadAllData();
                 };
                 createModal.style.display='flex';
             }
 
+            // ---------- CREATE CHANNEL (can link to an existing group or create a new one) ----------
             function showCreateChannelModal() {
                 const content = document.getElementById('createModalContent'); const myGroups = allGroups.filter(isAdminOf);
                 content.innerHTML = `<h2>${escapeHtml(t('createChannelTitle'))}</h2><input id="channelName" placeholder="${escapeHtml(t('channelNamePh'))}"><input id="channelDesc" placeholder="${escapeHtml(t('channelDescPh'))}">
-                    ${myGroups.length ? `<select id="channelLinkGroup"><option value="">${escapeHtml(t('linkGroupOpt'))}</option>${myGroups.map(g=>`<option value="${g.id}">${escapeHtml(t('linkGroupPrefix') + g.name)}</option>`).join('')}</select>` : ''}
+                    <select id="channelLinkGroup"><option value="">${escapeHtml(t('linkGroupOpt'))}</option>${myGroups.map(g=>`<option value="${g.id}">${escapeHtml(t('linkGroupPrefix') + g.name)}</option>`).join('')}<option value="__new__">${escapeHtml(t('createNewGroupOpt'))}</option></select>
+                    <input id="newGroupNameForChannel" placeholder="${escapeHtml(t('newGroupNamePromptTitle'))}" style="display:none;">
                     <p style="font-size:0.75rem;color:#999;">${escapeHtml(t('channelNote'))}</p>
                     <div class="modal-btns"><button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">${escapeHtml(t('cancel'))}</button><button class="btn-save" id="createChannelBtn">${escapeHtml(t('create'))}</button></div>`;
+                const linkSel = content.querySelector('#channelLinkGroup'); const newGroupNameInput = content.querySelector('#newGroupNameForChannel');
+                linkSel.onchange = () => { newGroupNameInput.style.display = linkSel.value === '__new__' ? 'block' : 'none'; };
                 document.getElementById('createChannelBtn').onclick = async () => {
                     const name = content.querySelector('#channelName').value.trim(); const desc = content.querySelector('#channelDesc').value.trim();
-                    const linkSel = content.querySelector('#channelLinkGroup'); const linkedGroupId = linkSel ? (linkSel.value || null) : null;
                     if(!name) return Swal.fire('', '...', 'warning');
-                    const ref = await db.collection('channels').add({ name, description: desc, admins: [], banned: [], createdBy: currentUserEmail, followers: [currentUserEmail], linkedGroupId, createdAt: FV.serverTimestamp() });
+                    let linkedGroupId = linkSel.value || null;
+                    if (linkedGroupId === '__new__') {
+                        const newName = newGroupNameInput.value.trim() || name;
+                        const gRef = await db.collection('groups').add({ name: newName, members: [currentUserEmail], admins: [], banned: [], warnings: [], roles: {}, createdBy: currentUserEmail, createdAt: FV.serverTimestamp() });
+                        linkedGroupId = gRef.id;
+                    }
+                    const ref = await db.collection('channels').add({ name, description: desc, admins: [], banned: [], warnings: [], roles: {}, createdBy: currentUserEmail, followers: [currentUserEmail], linkedGroupId, createdAt: FV.serverTimestamp() });
                     if (linkedGroupId) await db.collection('groups').doc(linkedGroupId).update({ linkedChannelId: ref.id });
                     createModal.style.display='none'; Swal.fire(t('createdToast'),'','success'); loadAllData();
                 };
                 createModal.style.display='flex';
             }
 
+            // ---------- ADMIN MANAGEMENT (channel: members/roles/warn/ban + link-to-group) ----------
             function showAdminManageModal(type, entity) {
                 const content = document.getElementById('createModalContent');
-                const memberField = 'followers'; const memberList = entity[memberField] || []; const banned = entity.banned || []; const warnings = entity.warnings || [];
+                const memberField = 'followers'; const memberList = entity[memberField] || []; const banned = entity.banned || []; const warnings = entity.warnings || []; const roles = entity.roles || {};
+                const myGroups = allGroups.filter(isAdminOf);
+                const linkedGroup = allGroups.find(g => g.id === entity.linkedGroupId);
                 content.innerHTML = `<h2><i class="fas fa-user-shield"></i> ${escapeHtml(t('manageChannelTitle'))}</h2>
-                    <p style="font-size:0.78rem;color:#888;">${escapeHtml(t('membersManageHint'))}</p>
-                    <div id="adminMemberList" style="max-height:280px; overflow-y:auto; margin-top:8px;"></div>
+                    <h3>${escapeHtml(t('linkSectionTitle'))}</h3>
+                    <div class="link-status-box">${linkedGroup ? escapeHtml(t('currentLinkPrefix') + linkedGroup.name) : escapeHtml(t('noLink'))}</div>
+                    <select id="linkGroupSelect"><option value="">${escapeHtml(t('selectGroupPh'))}</option>${myGroups.map(g=>`<option value="${g.id}" ${entity.linkedGroupId===g.id?'selected':''}>${escapeHtml(g.name)}</option>`).join('')}</select>
+                    <div class="modal-btns" style="margin-top:6px;"><button class="btn-cancel" id="unlinkGroupBtn">${escapeHtml(t('unlinkBtn'))}</button><button class="btn-save" id="saveLinkBtn">${escapeHtml(t('saveLinkBtn'))}</button></div>
+                    <h3>${escapeHtml(t('membersManageHint'))}</h3>
+                    <div id="adminMemberList" style="max-height:260px; overflow-y:auto; margin-top:8px;"></div>
                     ${banned.length ? `<p style="font-size:0.75rem;font-weight:700;color:#e53935;margin-top:10px;">${escapeHtml(t('bannedLabel'))}</p><div id="bannedList"></div>` : ''}
                     <div class="modal-btns"><button class="btn-cancel" onclick="document.getElementById('createModal').style.display='none'">${escapeHtml(t('close'))}</button></div>`;
+                content.querySelector('#saveLinkBtn').onclick = async () => { await setChannelGroupLink(entity, content.querySelector('#linkGroupSelect').value || null); showAdminManageModal(type, entity); };
+                content.querySelector('#unlinkGroupBtn').onclick = async () => { await setChannelGroupLink(entity, null); showAdminManageModal(type, entity); };
                 const wrap = content.querySelector('#adminMemberList');
                 if (memberList.length === 0) wrap.innerHTML = `<p style="color:#999;text-align:center;">${escapeHtml(t('noOneYet'))}</p>`;
                 memberList.forEach(email => {
-                    const isCreator = email === entity.createdBy; const isAdmin = isCreator || (entity.admins||[]).includes(email); const warnCount = warnings.filter(w => w.email === email).length;
+                    const isCreator = email === entity.createdBy; const isAdmin = isCreator || (entity.admins||[]).includes(email); const warnCount = warnings.filter(w => w.email === email).length; const role = roles[email];
                     const row = document.createElement('div'); row.className = 'admin-row';
                     const nameDiv = document.createElement('div'); nameDiv.className = 'admin-row-name'; nameDiv.style.cursor = 'pointer';
-                    nameDiv.innerHTML = `${escapeHtml(nameOf(email))} ${isCreator ? '👑' : ''} ${warnCount ? `<span class="warn-count">⚠️ ${warnCount}</span>` : ''}`;
+                    nameDiv.innerHTML = `${escapeHtml(nameOf(email))} ${isCreator ? '👑' : ''} ${role ? `<span class="role-badge">${escapeHtml(role)}</span>` : ''} ${warnCount ? `<span class="warn-count">⚠️ ${warnCount}</span>` : ''}`;
                     nameDiv.onclick = () => goToProfile(email); row.appendChild(nameDiv);
                     if (!isCreator) {
                         const btnWrap = document.createElement('div'); btnWrap.className = 'admin-row-btns';
                         const adminBtn = document.createElement('button'); adminBtn.className = 'admin-toggle-btn ' + (isAdmin ? 'is-admin' : 'not-admin'); adminBtn.textContent = isAdmin ? t('adminOn') : t('adminOff');
                         adminBtn.onclick = async () => { const ref = db.collection('channels').doc(entity.id); await ref.update({ admins: isAdmin ? FV.arrayRemove(email) : FV.arrayUnion(email) }); entity.admins = isAdmin ? (entity.admins||[]).filter(e=>e!==email) : [...(entity.admins||[]), email]; showAdminManageModal(type, entity); };
                         btnWrap.appendChild(adminBtn);
+                        const roleBtnEl = document.createElement('button'); roleBtnEl.className = 'admin-toggle-btn not-admin'; roleBtnEl.textContent = t('roleBtn');
+                        roleBtnEl.onclick = async () => { const { value: roleText, isConfirmed } = await Swal.fire({ title: t('rolePromptTitle') + nameOf(email), input: 'text', inputValue: role || '', inputPlaceholder: t('rolePromptPh'), showCancelButton: true, confirmButtonText: t('roleSend') }); if (!isConfirmed) return;
+                            const ref = db.collection('channels').doc(entity.id); const key = `roles.${email}`;
+                            if (roleText && roleText.trim()) { await ref.update({ [key]: roleText.trim() }); entity.roles = { ...(entity.roles||{}), [email]: roleText.trim() }; }
+                            else { await ref.update({ [key]: FV.delete() }); if (entity.roles) delete entity.roles[email]; }
+                            showAdminManageModal(type, entity); };
+                        btnWrap.appendChild(roleBtnEl);
                         const warnBtnEl = document.createElement('button'); warnBtnEl.className = 'admin-toggle-btn not-admin'; warnBtnEl.style.background = '#fff3cd'; warnBtnEl.style.color = '#997404'; warnBtnEl.textContent = t('warnBtn');
                         warnBtnEl.onclick = async () => { const { value: reason, isConfirmed } = await Swal.fire({ title: t('warnPromptTitle') + nameOf(email), input: 'text', inputPlaceholder: t('warnPromptPh'), showCancelButton: true, confirmButtonText: t('warnSend') }); if (!isConfirmed) return;
                             const ref = db.collection('channels').doc(entity.id); await ref.update({ warnings: FV.arrayUnion({ email, reason: reason || '', date: new Date().toISOString(), by: currentUserEmail }) });
@@ -910,6 +966,15 @@
                     unbanBtn.onclick = async () => { await db.collection('channels').doc(entity.id).update({ banned: FV.arrayRemove(email) }); entity.banned = (entity.banned||[]).filter(e=>e!==email); showAdminManageModal(type, entity); };
                     row.appendChild(unbanBtn); bannedWrap.appendChild(row); });
                 createModal.style.display = 'flex';
+            }
+
+            // Keeps the channel <-> group cross-reference consistent when the creator/admin changes the link.
+            async function setChannelGroupLink(channel, newGroupId) {
+                if (channel.linkedGroupId && channel.linkedGroupId !== newGroupId) { await db.collection('groups').doc(channel.linkedGroupId).update({ linkedChannelId: FV.delete() }).catch(()=>{}); }
+                await db.collection('channels').doc(channel.id).update({ linkedGroupId: newGroupId || null });
+                if (newGroupId) await db.collection('groups').doc(newGroupId).update({ linkedChannelId: channel.id }).catch(()=>{});
+                channel.linkedGroupId = newGroupId || null;
+                Swal.fire({ toast:true, position:'bottom', icon:'success', title: t('savedToast'), showConfirmButton:false, timer:1200 });
             }
 
             window.addEventListener('click', e => { if (e.target === createModal) createModal.style.display='none'; if (e.target === settingsModal) settingsModal.style.display='none'; if (e.target === followersModal) followersModal.style.display='none'; });
