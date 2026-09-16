@@ -1,109 +1,787 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Notifications | Baho Health Hub</title>
-<link rel="icon" href="icons/icon-192.png" type="image/png">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<style>
-  :root{ --primary:#0062ff; --primary-dark:#004ecc; --bg:#f8f9fa; --line:rgba(0,0,0,.08); }
-  body{ background:var(--bg); font-family:system-ui,sans-serif; margin:0; padding-bottom:40px; }
-  .top-bar{ background:#fff; padding:14px 20px; box-shadow:0 2px 12px rgba(0,0,0,.08); position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; }
-  .back-btn{ width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:transparent; display:flex; align-items:center; justify-content:center; }
-  .container-narrow{ max-width:640px; margin:0 auto; padding:18px 16px; }
-  .notif-item{ background:#fff; border-radius:16px; padding:14px 16px; margin-bottom:10px; display:flex; gap:12px; box-shadow:0 2px 10px rgba(0,0,0,.04); text-decoration:none; color:inherit; border:1px solid var(--line); position:relative; }
-  .notif-item.unread{ border-left:3px solid var(--primary); background:#f5f8ff; }
-  .notif-icon{ width:42px; height:42px; border-radius:12px; background:#eef4ff; color:var(--primary); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:16px; }
-  .notif-title{ font-weight:700; font-size:14px; margin:0 0 2px; color:#212529; }
-  .notif-msg{ font-size:12.5px; color:#6c757d; margin:0; line-height:1.4; }
-  .notif-time{ font-size:10.5px; color:#adb5bd; margin-top:4px; }
-  .unread-dot{ width:8px; height:8px; border-radius:50%; background:#dc3545; position:absolute; top:14px; right:14px; }
-  .empty-state{ text-align:center; padding:60px 20px; color:#94a3b8; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Baho Health | Smart Notifications</title>
+    
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { 
+            --primary: #2563eb; 
+            --bg: #f1f5f9; 
+            --danger: #ef4444;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+        }
+        
+        body { 
+            background: var(--bg); 
+            font-family: 'Inter', -apple-system, sans-serif;
+            overscroll-behavior-y: contain;
+            color: var(--text-dark);
+        }
+
+        .app-bar {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(15px);
+            position: sticky; top: 0; z-index: 1000;
+            padding: 14px 20px;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+
+        .back-btn {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: white; border: 1px solid #e2e8f0;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-dark); transition: 0.2s;
+        }
+
+        .main-wrapper { max-width: 600px; margin: 0 auto; padding: 16px; }
+
+        /* Announcement Card — public, shown to everyone regardless of login */
+        #ann-box {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white; border-radius: 24px; border: none;
+            margin-bottom: 25px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .login-prompt {
+            background: white; border-radius: 20px; padding: 40px 24px; text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.03);
+        }
+
+        .date-group-label {
+            font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px;
+            color: #94a3b8; margin: 18px 4px 10px;
+        }
+        .date-group-label:first-child { margin-top: 4px; }
+
+        /* Notification Styling */
+        .notif-wrapper {
+            position: relative; background-color: var(--danger);
+            border-radius: 20px; margin-bottom: 12px; overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .swipe-action-icon {
+            position: absolute; width: 100%; height: 100%;
+            top: 0; display: flex; align-items: center;
+            justify-content: space-between; padding: 0 25px;
+            color: white; z-index: 1; font-size: 1.2rem;
+        }
+
+        .notif-card {
+            background: white; padding: 18px; position: relative;
+            z-index: 2; transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            display: flex; gap: 14px; border: 1px solid rgba(0,0,0,0.03);
+            cursor: grab; touch-action: pan-y;
+        }
+
+        .notif-card.unread { border-left: 5px solid var(--primary); }
+        .notif-card.unread::after {
+            content: ''; position: absolute; right: 45px; top: 20px;
+            width: 8px; height: 8px; background: var(--primary); border-radius: 50%;
+        }
+
+        .icon-box {
+            width: 50px; height: 50px; border-radius: 14px;
+            flex-shrink: 0; 
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+
+        .notif-content { flex-grow: 1; min-width: 0; }
+        .notif-content h6 { font-size: 15px; font-weight: 700; margin: 0; color: var(--text-dark); }
+        .notif-content p { font-size: 13px; color: var(--text-muted); margin: 4px 0; line-height: 1.4; }
+        .notif-content .time { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+
+        #ptr-ui {
+            height: 0; overflow: hidden; display: flex; align-items: center;
+            justify-content: center; background: #fff; color: var(--primary);
+            transition: height 0.3s; font-size: 13px; font-weight: 600;
+        }
+
+        .app-bar-actions { display: flex; gap: 6px; }
+        .mini-action-btn {
+            font-size: 11px; font-weight: 700;
+            background: #eef2ff; color: var(--primary); border: 1px solid #dbeafe;
+            padding: 5px 11px; border-radius: 8px;
+        }
+        .clear-all-btn {
+            font-size: 11px; font-weight: 700; color: var(--danger);
+            background: #fff1f2; border: 1px solid #fecaca;
+            padding: 5px 11px; border-radius: 8px;
+        }
+
+        /* ============ CPD ACTIVITY BANNER (new) ============ */
+        .cpd-banner {
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            color: #fff; border-radius: 22px;
+            padding: 18px 20px; margin-bottom: 18px;
+            display: none; position: relative; overflow: hidden;
+            box-shadow: 0 10px 25px -5px rgba(124, 58, 237, 0.35);
+        }
+        .cpd-banner.show { display: block; }
+        .cpd-banner::before {
+            content: ''; position: absolute; top: -50%; right: -20%;
+            width: 60%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.18), transparent 60%);
+            pointer-events: none;
+        }
+        .cpd-banner-inner {
+            position: relative; z-index: 1;
+            display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+        }
+        .cpd-banner-icon {
+            width: 46px; height: 46px; border-radius: 14px;
+            background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.32);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 19px; flex-shrink: 0;
+        }
+        .cpd-banner-body { flex: 1; min-width: 170px; }
+        .cpd-banner-title {
+            font-weight: 900; font-size: 14px; font-style: italic;
+            margin: 0 0 3px; letter-spacing: -.01em;
+        }
+        .cpd-banner-sub {
+            font-size: 12px; opacity: 0.94; margin: 0; line-height: 1.4;
+        }
+        .cpd-banner-stats {
+            display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;
+        }
+        .cpd-banner-stat {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.28);
+            border-radius: 50px;
+            padding: 3px 10px; font-size: 10.5px; font-weight: 800;
+            letter-spacing: .04em;
+        }
+        .cpd-banner-actions {
+            display: flex; gap: 6px; flex-wrap: wrap;
+        }
+        .cpd-banner-btn {
+            background: #ffc107; color: #78350f;
+            font-weight: 800; font-size: 11.5px;
+            padding: 8px 16px; border-radius: 50px;
+            text-decoration: none; border: none; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: 0.2s;
+        }
+        .cpd-banner-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0,0,0,0.22);
+            color: #78350f;
+        }
+        .cpd-banner-btn.ghost {
+            background: rgba(255,255,255,0.16);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.35);
+        }
+        .cpd-banner-btn.ghost:hover {
+            background: rgba(255,255,255,0.26);
+            color: #fff;
+        }
+    </style>
 </head>
 <body>
 
-<nav class="top-bar">
-  <button class="back-btn" onclick="history.back()"><i class="fas fa-arrow-left"></i></button>
-  <h6 class="fw-bold mb-0">Notifications</h6>
-  <button class="btn btn-link btn-sm text-decoration-none fw-bold" id="markAllBtn" onclick="markAllRead()">Mark all read</button>
-</nav>
-
-<div class="container-narrow">
-  <div id="notifList">
-    <div class="text-center py-5"><div class="spinner-border spinner-border-sm text-primary"></div></div>
-  </div>
-</div>
-
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, updateDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-  authDomain: "bahohealthzone-6b910.firebaseapp.com",
-  projectId: "bahohealthzone-6b910",
-  storageBucket: "bahohealthzone-6b910.appspot.com",
-  messagingSenderId: "932152774042",
-  appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
-};
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-
-// Same collection/field names used on index.html's bell badge — keep them in sync.
-// Expected doc shape: { recipientEmail, title, message, read, createdAt, link, icon }
-const NOTIFICATIONS_COLLECTION = "notifications";
-
-const email = localStorage.getItem('userEmail');
-const list = document.getElementById('notifList');
-let liveDocs = [];
-
-if (!email) {
-  list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-bell-slash fa-2x mb-3"></i><p>Log in to see your notifications.</p><a href="quiz-reg.html" class="btn btn-primary rounded-pill px-4 fw-bold btn-sm">Login / Register</a></div>`;
-} else {
-  const q1 = query(collection(db, NOTIFICATIONS_COLLECTION), where('recipientEmail', '==', email), orderBy('createdAt', 'desc'));
-  onSnapshot(q1, (snap) => {
-    liveDocs = snap.docs;
-    if (snap.empty) {
-      list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-bell-slash fa-2x mb-3"></i><p>No notifications yet.</p></div>`;
-      return;
-    }
-    list.innerHTML = snap.docs.map(d => {
-      const n = d.data();
-      const time = n.createdAt && n.createdAt.toDate ? n.createdAt.toDate().toLocaleString() : '';
-      const icon = n.icon || 'fa-bell';
-      return `<a href="#" data-id="${d.id}" data-link="${n.link || ''}" class="notif-item ${n.read ? '' : 'unread'}" onclick="return window.__openNotif(this)">
-        <div class="notif-icon"><i class="fa-solid ${icon}"></i></div>
-        <div class="flex-grow-1">
-          <p class="notif-title">${n.title || 'Notification'}</p>
-          <p class="notif-msg">${n.message || ''}</p>
-          <div class="notif-time">${time}</div>
+    <div class="app-bar">
+        <div class="d-flex align-items-center gap-3">
+            <button class="back-btn" onclick="location.href='index.html'"><i class="fas fa-arrow-left"></i></button>
+            <div>
+                <h6 class="fw-bold m-0">Notifications</h6>
+                <small id="count-label" class="text-muted">Loading...</small>
+            </div>
         </div>
-        ${n.read ? '' : '<span class="unread-dot"></span>'}
-      </a>`;
-    }).join('');
-  }, (err) => {
-    console.error(err);
-    list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-triangle-exclamation fa-2x mb-3"></i><p>Could not load notifications. If this is your first time using this feature, make sure a "${NOTIFICATIONS_COLLECTION}" collection exists in Firestore.</p></div>`;
-  });
-}
+        <div class="app-bar-actions">
+            <button id="read-btn" class="mini-action-btn d-none" onclick="window.markAllRead()">Mark read</button>
+            <button id="clear-btn" class="clear-all-btn d-none" onclick="window.clearAll()">Clear All</button>
+        </div>
+    </div>
 
-window.__openNotif = function(el) {
-  const id = el.dataset.id;
-  const link = el.dataset.link;
-  updateDoc(doc(db, NOTIFICATIONS_COLLECTION, id), { read: true }).catch(() => {});
-  if (link) { window.location.href = link; return false; }
-  return false;
-};
+    <div id="ptr-ui"><i class="fas fa-circle-notch fa-spin me-2"></i> Refreshing...</div>
 
-window.markAllRead = async function() {
-  if (!liveDocs.length) return;
-  const batch = writeBatch(db);
-  liveDocs.forEach(d => { if (!d.data().read) batch.update(doc(db, NOTIFICATIONS_COLLECTION, d.id), { read: true }); });
-  try { await batch.commit(); } catch (e) { console.error(e); }
-};
-</script>
+    <div class="main-wrapper">
+        <div id="ann-box" class="card">
+            <div class="card-body p-4">
+                <span class="badge bg-primary mb-2">OFFICIAL ANNOUNCEMENT</span>
+                <h6 id="ann-title" class="fw-bold fs-5">...</h6>
+                <p id="ann-text" class="small opacity-75 mb-3">...</p>
+                <a id="ann-link" href="#" target="_blank" class="btn btn-sm btn-light rounded-pill px-4 fw-bold d-none">Open Details <i class="fas fa-external-link-alt ms-2"></i></a>
+            </div>
+        </div>
+
+        <!-- ============ CPD ACTIVITY BANNER (new) ============ -->
+        <div id="cpd-banner" class="cpd-banner">
+            <div class="cpd-banner-inner">
+                <div class="cpd-banner-icon"><i class="fas fa-graduation-cap" id="cpd-banner-icon"></i></div>
+                <div class="cpd-banner-body">
+                    <h6 class="cpd-banner-title" id="cpd-banner-title">CPD Learning Hub</h6>
+                    <p class="cpd-banner-sub" id="cpd-banner-sub">Loading your CPD progress…</p>
+                    <div class="cpd-banner-stats" id="cpd-banner-stats"></div>
+                </div>
+                <div class="cpd-banner-actions" id="cpd-banner-actions"></div>
+            </div>
+        </div>
+
+        <div id="notif-list">
+            <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, query, where, onSnapshot, orderBy, updateDoc, doc, getDoc, deleteDoc, writeBatch, getDocs, addDoc, serverTimestamp, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // This app has no Firebase Auth for regular members — the real session
+        // is localStorage.userEmail (set by quiz-reg.html), checked against the
+        // quiz-profile collection, exactly like index.html / community.html / profile.html.
+        const currentUserEmail = localStorage.getItem('userEmail');
+        const NOTIFICATIONS_COLLECTION = "notifications"; // recipientEmail, title, message, type, read, link, createdAt
+        const REMINDER_INTERVAL_HOURS = 20; // how often an unfinished-requirement reminder can re-fire
+
+        /* ====== CPD (new) ====== */
+        const CPD_MODULES       = "cpd_modules";
+        const CPD_ENROLLMENTS   = "cpd_enrollments";
+        const CPD_CERTIFICATES  = "cpd_certificates";
+        const CPD_TEACHER_KEY   = "baho_cpd_teacher_notified"; // localStorage guard
+        const ADMIN_EMAIL       = "rupaaime@gmail.com";
+        /* ======================= */
+
+        enableIndexedDbPersistence(db).catch(() => {});
+
+        // ---------- PUBLIC ANNOUNCEMENT — visible to everyone, logged in or not ----------
+        onSnapshot(doc(db, "settings", "announcement"), snap => {
+            const annBox = document.getElementById('ann-box');
+            if (snap.exists()) {
+                const d = snap.data();
+                annBox.style.display = 'block';
+                document.getElementById('ann-title').innerText = d.title;
+                document.getElementById('ann-text').innerText = d.text;
+                const linkBtn = document.getElementById('ann-link');
+                if (d.link) { linkBtn.href = d.link; linkBtn.classList.remove('d-none'); }
+            } else { annBox.style.display = 'none'; }
+        });
+
+        // ---------- PERSONAL NOTIFICATIONS — only if a session exists ----------
+        if (currentUserEmail) {
+            loadNotifications(currentUserEmail);
+            checkAndCreateReminder(currentUserEmail);
+            /* ====== CPD (new) ====== */
+            renderCpdBanner(currentUserEmail);
+            checkCpdEvents(currentUserEmail);
+            /* ======================= */
+        } else {
+            document.getElementById('notif-list').innerHTML = `
+                <div class="login-prompt">
+                    <i class="fas fa-lock fa-2x mb-3 text-muted"></i>
+                    <p class="text-muted mb-3">Log in to see your personal notifications.</p>
+                    <a href="quiz-reg.html" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold">Login / Register</a>
+                </div>`;
+            document.getElementById('count-label').innerText = 'Not logged in';
+            /* ====== CPD (new) — invite guests to the CPD hub too ====== */
+            renderCpdBanner(null);
+            /* ============================================================ */
+        }
+
+        // ---------- AUTOMATIC REMINDER: nudges an approved member who hasn't
+        // finished their Health Hub requirement/donation yet. Throttled so it
+        // only re-creates a reminder once every REMINDER_INTERVAL_HOURS,
+        // rather than spamming a new one on every page load. ----------
+        async function checkAndCreateReminder(email) {
+            try {
+                const profSnap = await getDoc(doc(db, "quiz-profile", email));
+                if (!profSnap.exists()) return;
+                const profile = profSnap.data();
+                if (profile.status !== 'approved') return;
+
+                const interests = Array.isArray(profile.interests) ? profile.interests : [];
+                if (!interests.includes('health')) return; // requirement/donation only apply to Health Hub access
+
+                const needsRequirement = !profile.requirementSubmitted;
+                const needsDonation = !profile.donationCompleted;
+                if (!needsRequirement && !needsDonation) return; // already fully set up
+
+                const q = query(collection(db, NOTIFICATIONS_COLLECTION), where('recipientEmail', '==', email), where('type', '==', 'reminder'));
+                const snap = await getDocs(q);
+                let lastReminderMs = 0;
+                snap.forEach(d => {
+                    const t = d.data().createdAt && d.data().createdAt.toMillis ? d.data().createdAt.toMillis() : 0;
+                    if (t > lastReminderMs) lastReminderMs = t;
+                });
+                const hoursSinceLast = (Date.now() - lastReminderMs) / 3600000;
+                if (lastReminderMs && hoursSinceLast < REMINDER_INTERVAL_HOURS) return; // too soon, don't spam
+
+                const missing = [];
+                if (needsRequirement) missing.push('submit your requirement form');
+                if (needsDonation) missing.push('complete your donation');
+
+                await addDoc(collection(db, NOTIFICATIONS_COLLECTION), {
+                    recipientEmail: email,
+                    title: "You're almost there!",
+                    message: `Please ${missing.join(' & ')} to unlock full Health Hub access.`,
+                    type: 'reminder',
+                    read: false,
+                    link: 'donate.html',
+                    createdAt: serverTimestamp()
+                });
+            } catch (e) { /* fails silently — a missed reminder isn't worth breaking the page over */ }
+        }
+
+        /* ============================================================
+           CPD ACTIVITY BANNER (new)
+           Shows the user's live CPD status right at the top of the
+           notifications page, so their certificate + module progress
+           is always one glance away.
+           ============================================================ */
+        async function renderCpdBanner(email) {
+            const banner  = document.getElementById('cpd-banner');
+            const iconEl  = document.getElementById('cpd-banner-icon');
+            const titleEl = document.getElementById('cpd-banner-title');
+            const subEl   = document.getElementById('cpd-banner-sub');
+            const statsEl = document.getElementById('cpd-banner-stats');
+            const actsEl  = document.getElementById('cpd-banner-actions');
+            if (!banner) return;
+
+            // Always show the banner — even for guests we promote the CPD hub.
+            banner.classList.add('show');
+
+            if (!email) {
+                iconEl.className = 'fas fa-graduation-cap';
+                titleEl.textContent = 'Start your CPD journey';
+                subEl.textContent   = 'Free CPD modules + certificates from verified Rwandan health teachers.';
+                statsEl.innerHTML   = '';
+                actsEl.innerHTML    = `
+                    <a href="cpd-dashboard.html" class="cpd-banner-btn">
+                        <i class="fas fa-compass"></i> Browse Modules
+                    </a>
+                    <a href="quiz-reg.html" class="cpd-banner-btn ghost">
+                        <i class="fas fa-user-plus"></i> Register
+                    </a>`;
+                return;
+            }
+
+            try {
+                // Load profile + enrollments + certs in parallel
+                const [profSnap, enrSnap, certSnap] = await Promise.all([
+                    getDoc(doc(db, "quiz-profile", email)),
+                    getDocs(query(collection(db, CPD_ENROLLMENTS), where("userEmail", "==", email))),
+                    getDocs(query(collection(db, CPD_CERTIFICATES), where("userEmail", "==", email)))
+                ]);
+
+                const profile   = profSnap.exists() ? profSnap.data() : {};
+                const isTeacher = profile.cpdProvider === true || email === ADMIN_EMAIL;
+
+                // ========= TEACHER VIEW =========
+                if (isTeacher) {
+                    iconEl.className = 'fas fa-chalkboard-user';
+                    titleEl.textContent = `Welcome back, ${(profile.name || 'Teacher').split(' ')[0]}`;
+                    subEl.textContent   = 'Manage your modules, track students, and issue certificates.';
+
+                    // Count modules created by this teacher
+                    let moduleCount = 0, studentCount = 0;
+                    try {
+                        const modQ = query(collection(db, CPD_MODULES), where("teacherEmail", "==", email));
+                        const modSnap = await getDocs(modQ);
+                        moduleCount = modSnap.size;
+                        const modIds = modSnap.docs.map(d => d.id);
+                        // Count enrollments across those modules (bounded fetch)
+                        if (modIds.length) {
+                            const enrAll = await getDocs(collection(db, CPD_ENROLLMENTS));
+                            studentCount = enrAll.docs.filter(d => modIds.includes(d.data().moduleId)).length;
+                        }
+                    } catch (e) { /* non-fatal */ }
+
+                    statsEl.innerHTML = `
+                        <span class="cpd-banner-stat"><i class="fas fa-book me-1"></i>${moduleCount} modules</span>
+                        <span class="cpd-banner-stat"><i class="fas fa-users me-1"></i>${studentCount} students</span>`;
+                    actsEl.innerHTML = `
+                        <a href="cpd-teacher.html" class="cpd-banner-btn">
+                            <i class="fas fa-sliders"></i> Teacher Panel
+                        </a>`;
+                    return;
+                }
+
+                // ========= STUDENT VIEW =========
+                const enrollments = enrSnap.docs.map(d => d.data());
+                const certs       = certSnap.docs.map(d => d.data());
+                const enrolled    = enrollments.length;
+                const completed   = enrollments.filter(e => e.quizPassed).length;
+                const inProgress  = enrolled - completed;
+
+                if (enrolled === 0) {
+                    iconEl.className = 'fas fa-graduation-cap';
+                    titleEl.textContent = 'Start your CPD journey';
+                    subEl.textContent   = 'You haven\'t enrolled in a module yet. Pick one and earn your first certificate.';
+                    statsEl.innerHTML   = '';
+                    actsEl.innerHTML    = `
+                        <a href="cpd-dashboard.html" class="cpd-banner-btn">
+                            <i class="fas fa-compass"></i> Find a Module
+                        </a>`;
+                    return;
+                }
+
+                iconEl.className = 'fas fa-graduation-cap';
+                titleEl.textContent = `Your CPD progress`;
+                if (completed === enrolled) {
+                    subEl.textContent = `🎉 All ${enrolled} modules completed — nice work!`;
+                } else if (inProgress > 0) {
+                    subEl.textContent = `Keep going — ${inProgress} module${inProgress === 1 ? '' : 's'} in progress.`;
+                } else {
+                    subEl.textContent = `${enrolled} module${enrolled === 1 ? '' : 's'} enrolled.`;
+                }
+
+                statsEl.innerHTML = `
+                    <span class="cpd-banner-stat"><i class="fas fa-book me-1"></i>${enrolled} enrolled</span>
+                    <span class="cpd-banner-stat"><i class="fas fa-check-circle me-1"></i>${completed} completed</span>
+                    <span class="cpd-banner-stat"><i class="fas fa-award me-1"></i>${certs.length} certs</span>`;
+
+                actsEl.innerHTML = `
+                    <a href="cpd-dashboard.html" class="cpd-banner-btn">
+                        <i class="fas fa-play"></i> Continue
+                    </a>
+                    ${certs.length ? `
+                        <a href="cpd-dashboard.html#certs" class="cpd-banner-btn ghost">
+                            <i class="fas fa-award"></i> Certificates
+                        </a>` : ''}`;
+            } catch (e) {
+                console.warn('[notifications] CPD banner failed', e);
+                banner.classList.remove('show');
+            }
+        }
+
+        /* ============================================================
+           CPD EVENT WATCHER (new)
+           Creates notifications for CPD milestones that happened
+           outside of this page — teacher approval, certificate earned,
+           new module published. Each type is de-duplicated so the same
+           event never fires twice.
+           ============================================================ */
+        async function checkCpdEvents(email) {
+            try {
+                const profSnap = await getDoc(doc(db, "quiz-profile", email));
+                if (!profSnap.exists()) return;
+                const profile = profSnap.data();
+
+                // ---------- 1. TEACHER APPROVED (one-time) ----------
+                if (profile.cpdProvider === true && localStorage.getItem(CPD_TEACHER_KEY) !== email) {
+                    // Confirm no prior teacher notification exists
+                    const qNotif = query(
+                        collection(db, NOTIFICATIONS_COLLECTION),
+                        where('recipientEmail', '==', email),
+                        where('type', '==', 'cpd_teacher')
+                    );
+                    const snapNotif = await getDocs(qNotif);
+                    if (snapNotif.empty) {
+                        try {
+                            await addDoc(collection(db, NOTIFICATIONS_COLLECTION), {
+                                recipientEmail: email,
+                                title: "🎉 You're now a CPD Teacher!",
+                                message: "Your application was approved. Open your Teacher Panel to create modules, add lessons, and issue certificates.",
+                                type: 'cpd_teacher',
+                                read: false,
+                                link: 'cpd-teacher.html',
+                                createdAt: serverTimestamp()
+                            });
+                        } catch (e) { /* silent */ }
+                    }
+                    localStorage.setItem(CPD_TEACHER_KEY, email);
+                }
+
+                // ---------- 2. CERTIFICATES EARNED (one per certificate) ----------
+                const certQ = query(
+                    collection(db, CPD_CERTIFICATES),
+                    where('userEmail', '==', email)
+                );
+                const certSnap = await getDocs(certQ);
+                if (!certSnap.empty) {
+                    // Fetch already-notified certificate numbers
+                    const notifQ = query(
+                        collection(db, NOTIFICATIONS_COLLECTION),
+                        where('recipientEmail', '==', email),
+                        where('type', '==', 'cpd_certificate')
+                    );
+                    const notifSnap = await getDocs(notifQ);
+                    const notified = new Set();
+                    notifSnap.forEach(d => {
+                        const v = d.data();
+                        if (v && v.certificateNumber) notified.add(v.certificateNumber);
+                    });
+
+                    for (const certDoc of certSnap.docs) {
+                        const c = certDoc.data();
+                        const num = c.certificateNumber;
+                        if (!num || notified.has(num)) continue;
+                        try {
+                            await addDoc(collection(db, NOTIFICATIONS_COLLECTION), {
+                                recipientEmail: email,
+                                title: "🎓 Certificate earned!",
+                                message: `You passed "${c.moduleTitle || 'a CPD module'}" with ${c.score || 0}%. Your certificate is ready to view, print, or share.`,
+                                type: 'cpd_certificate',
+                                read: false,
+                                link: 'cpd-certificates.html?id=' + encodeURIComponent(num),
+                                certificateNumber: num,
+                                createdAt: serverTimestamp()
+                            });
+                        } catch (e) { /* silent — verification page still works */ }
+                    }
+                }
+
+                // ---------- 3. NEW MODULE PUBLISHED (last 5 days, one per module) ----------
+                // Only relevant if the user is NOT the teacher of the module.
+                const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
+                let recentModules = [];
+                try {
+                    const modQ = query(
+                        collection(db, CPD_MODULES),
+                        where('status', '==', 'published'),
+                        orderBy('publishedAt', 'desc'),
+                        limit(5)
+                    );
+                    const modSnap = await getDocs(modQ);
+                    recentModules = modSnap.docs
+                        .map(d => ({ id: d.id, ...d.data() }))
+                        .filter(m => {
+                            if (!m.publishedAt) return false;
+                            const t = m.publishedAt.toDate ? m.publishedAt.toDate() : null;
+                            return t && t > fiveDaysAgo && m.teacherEmail !== email;
+                        });
+                } catch (e) { /* publishedAt index may not exist yet — skip silently */ }
+
+                if (recentModules.length) {
+                    const newModNotifQ = query(
+                        collection(db, NOTIFICATIONS_COLLECTION),
+                        where('recipientEmail', '==', email),
+                        where('type', '==', 'cpd_module')
+                    );
+                    const newModSnap = await getDocs(newModNotifQ);
+                    const seen = new Set();
+                    newModSnap.forEach(d => {
+                        const v = d.data();
+                        if (v && v.moduleId) seen.add(v.moduleId);
+                    });
+
+                    for (const m of recentModules) {
+                        if (seen.has(m.id)) continue;
+                        try {
+                            await addDoc(collection(db, NOTIFICATIONS_COLLECTION), {
+                                recipientEmail: email,
+                                title: "📚 New CPD module available",
+                                message: `"${m.title || 'A new module'}" was just published by ${m.teacherName || 'a verified teacher'}.`,
+                                type: 'cpd_module',
+                                read: false,
+                                link: 'cpd-module.html?id=' + encodeURIComponent(m.id),
+                                moduleId: m.id,
+                                createdAt: serverTimestamp()
+                            });
+                        } catch (e) { /* silent */ }
+                    }
+                }
+            } catch (e) {
+                console.warn('[notifications] CPD event watcher failed', e);
+            }
+        }
+
+        // ---------- ICON / COLOR PER NOTIFICATION TYPE ----------
+        // CPD types added at the bottom; existing types untouched.
+        function notifMeta(type) {
+            switch (type) {
+                case 'reminder': return { icon: 'fa-clock', color: '#d97706', bg: '#fff7ed' };
+                case 'alert': return { icon: 'fa-triangle-exclamation', color: '#ef4444', bg: '#fef2f2' };
+                case 'success': case 'approval': return { icon: 'fa-circle-check', color: '#16a34a', bg: '#f0fdf4' };
+                case 'chat': return { icon: 'fa-comments', color: '#2563eb', bg: '#eff6ff' };
+                /* ====== CPD (new) ====== */
+                case 'cpd_teacher':     return { icon: 'fa-chalkboard-user', color: '#a855f7', bg: '#f5f3ff' };
+                case 'cpd_certificate': return { icon: 'fa-award',            color: '#d4af37', bg: '#fef9e7' };
+                case 'cpd_module':      return { icon: 'fa-graduation-cap',   color: '#7c3aed', bg: '#f5f3ff' };
+                case 'cpd_enrolled':    return { icon: 'fa-user-plus',        color: '#a855f7', bg: '#f5f3ff' };
+                /* ======================= */
+                default: return { icon: 'fa-bell', color: '#2563eb', bg: '#f8fafc' };
+            }
+        }
+
+        function timeAgo(date) {
+            if (!date) return '';
+            const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
+            if (diffMin < 1) return 'Just now';
+            if (diffMin < 60) return diffMin + 'm ago';
+            if (diffMin < 1440) return Math.floor(diffMin / 60) + 'h ago';
+            return Math.floor(diffMin / 1440) + 'd ago';
+        }
+        function dateGroupLabel(date) {
+            const now = new Date();
+            const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const startOfYesterday = new Date(startOfToday); startOfYesterday.setDate(startOfYesterday.getDate() - 1);
+            if (date >= startOfToday) return 'Today';
+            if (date >= startOfYesterday) return 'Yesterday';
+            return 'Earlier';
+        }
+
+        function loadNotifications(email) {
+            const q = query(collection(db, NOTIFICATIONS_COLLECTION), where("recipientEmail", "==", email), orderBy("createdAt", "desc"));
+            onSnapshot(q, snap => {
+                const list = document.getElementById('notif-list');
+                const clearBtn = document.getElementById('clear-btn');
+                const readBtn = document.getElementById('read-btn');
+                const unreadCount = snap.docs.filter(d => !d.data().read).length;
+                document.getElementById('count-label').innerText = snap.empty ? 'All caught up' : `${unreadCount} new \u00b7 ${snap.size} total`;
+
+                if (snap.empty) {
+                    clearBtn.classList.add('d-none');
+                    readBtn.classList.add('d-none');
+                    list.innerHTML = `<div class="text-center py-5 opacity-50"><i class="fas fa-bell-slash fa-3x mb-3"></i><p>Inbox is empty</p></div>`;
+                    return;
+                }
+
+                clearBtn.classList.remove('d-none');
+                readBtn.classList.toggle('d-none', unreadCount === 0);
+                list.innerHTML = "";
+
+                let lastGroup = null;
+                snap.forEach(docSnap => {
+                    const n = docSnap.data();
+                    const id = docSnap.id;
+                    const createdDate = n.createdAt && n.createdAt.toDate ? n.createdAt.toDate() : new Date();
+                    const group = dateGroupLabel(createdDate);
+                    if (group !== lastGroup) {
+                        list.insertAdjacentHTML('beforeend', `<div class="date-group-label">${group}</div>`);
+                        lastGroup = group;
+                    }
+                    const meta = notifMeta(n.type);
+
+                    const itemHtml = `
+                        <div class="notif-wrapper" id="wrapper-${id}">
+                            <div class="swipe-action-icon">
+                                <i class="fas fa-trash-alt"></i>
+                                <i class="fas fa-trash-alt"></i>
+                            </div>
+                            <div class="notif-card ${n.read ? '' : 'unread'}" id="card-${id}" 
+                                 ontouchstart="window.handleTouchStart(event, '${id}')"
+                                 ontouchmove="window.handleTouchMove(event, '${id}')"
+                                 ontouchend="window.handleTouchEnd(event, '${id}')">
+                                
+                                <div class="icon-box" style="background:${meta.bg};color:${meta.color};" onclick="window.openNotif('${id}', ${JSON.stringify(n.link || '')})">
+                                    <i class="fas ${meta.icon}"></i>
+                                </div>
+                                <div class="notif-content" onclick="window.openNotif('${id}', ${JSON.stringify(n.link || '')})">
+                                    <h6 class="mb-0">${n.title || 'Notification'}</h6>
+                                    <p class="small mb-1">${n.message || ''}</p>
+                                    <div class="time">${timeAgo(createdDate)} \u2022 Baho Health Hub</div>
+                                </div>
+                                <button class="btn btn-sm text-danger p-2 ms-2" onclick="window.delOne('${id}')">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                        </div>`;
+                    list.insertAdjacentHTML('beforeend', itemHtml);
+                });
+            });
+        }
+
+        // --- SWIPE LOGIC ---
+        let touchStartX = 0;
+        window.handleTouchStart = (e, id) => {
+            touchStartX = e.touches[0].clientX;
+            document.getElementById(`card-${id}`).style.transition = 'none';
+        };
+
+        window.handleTouchMove = (e, id) => {
+            const currentX = e.touches[0].clientX;
+            const diff = currentX - touchStartX;
+            const card = document.getElementById(`card-${id}`);
+            if (Math.abs(diff) < 150) { card.style.transform = `translateX(${diff}px)`; }
+        };
+
+        window.handleTouchEnd = (e, id) => {
+            const card = document.getElementById(`card-${id}`);
+            const diff = e.changedTouches[0].clientX - touchStartX;
+            card.style.transition = 'transform 0.3s ease';
+
+            if (Math.abs(diff) > 100) {
+                card.style.transform = diff > 0 ? 'translateX(100%)' : 'translateX(-100%)';
+                setTimeout(() => window.delOne(id), 200);
+            } else { card.style.transform = 'translateX(0)'; }
+        };
+
+        // --- DATABASE ACTIONS ---
+        window.markRead = async (id) => {
+            try { await updateDoc(doc(db, NOTIFICATIONS_COLLECTION, id), { read: true }); } catch (e) {}
+        };
+        window.openNotif = async (id, link) => {
+            await window.markRead(id);
+            if (link) window.location.href = link;
+        };
+
+        window.delOne = async (id) => {
+            try {
+                const card = document.getElementById(`card-${id}`);
+                if (card) card.style.transform = 'translateX(-100%)';
+                await deleteDoc(doc(db, NOTIFICATIONS_COLLECTION, id));
+            } catch (e) {
+                console.error(e);
+                const card = document.getElementById(`card-${id}`);
+                if (card) card.style.transform = 'translateX(0)';
+            }
+        };
+
+        window.markAllRead = async () => {
+            if (!currentUserEmail) return;
+            const q = query(collection(db, NOTIFICATIONS_COLLECTION), where("recipientEmail", "==", currentUserEmail), where("read", "==", false));
+            const snap = await getDocs(q);
+            const batch = writeBatch(db);
+            snap.forEach(d => batch.update(d.ref, { read: true }));
+            await batch.commit();
+        };
+
+        window.clearAll = async () => {
+            if (!currentUserEmail) return;
+            const res = await Swal.fire({ 
+                title: 'Clear all notifications?', text: "Action cannot be undone!",
+                icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444'
+            });
+            if (res.isConfirmed) {
+                const q = query(collection(db, NOTIFICATIONS_COLLECTION), where("recipientEmail", "==", currentUserEmail));
+                const snap = await getDocs(q);
+                const batch = writeBatch(db);
+                snap.forEach(d => batch.delete(d.ref));
+                await batch.commit();
+            }
+        };
+
+        // Pull to Refresh
+        let pStartY = 0;
+        document.addEventListener('touchstart', e => pStartY = e.touches[0].pageY);
+        document.addEventListener('touchmove', e => {
+            if (window.scrollY === 0 && e.touches[0].pageY > pStartY + 100) {
+                document.getElementById('ptr-ui').style.height = '60px';
+            }
+        });
+        document.addEventListener('touchend', () => {
+            if (document.getElementById('ptr-ui').style.height === '60px') {
+                setTimeout(() => { location.reload(); }, 500);
+            }
+        });
+    </script>
 </body>
 </html>
