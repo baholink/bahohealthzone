@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verify Certificate | Baho CPD</title>
+<meta name="description" content="Verify a Baho Health Hub CPD certificate. Search by certificate ID to confirm authenticity, teacher, accreditation, and score.">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Cinzel:wght@600;700;900&family=Great+Vibes&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --primary:#0062ff; --primary-dark:#0046b8; --gold:#d4af37; --gold-dark:#a8842a;
+    --green:#10b981; --red:#ef4444; --amber:#f59e0b;
+    --bg:#f4f7fb; --surface:#fff; --surface-2:#f1f5f9;
+    --text:#0f172a; --muted:#64748b; --border:rgba(15,23,42,0.08);
+    --shadow:0 8px 24px rgba(15,23,42,0.06);
+    --shadow-lg:0 20px 48px rgba(15,23,42,0.12);
+}
+body.dark-mode {
+    --bg:#0b0f17; --surface:#131722; --surface-2:#1c2130;
+    --text:#f1f5f9; --muted:#94a3b8; --border:rgba(255,255,255,0.08);
+    --shadow:0 8px 24px rgba(0,0,0,0.4); --shadow-lg:0 20px 48px rgba(0,0,0,0.6);
+}
+* { box-sizing:border-box; }
+body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+    transition: background .3s, color .3s; overflow-x:hidden; min-height:100vh;
+}
+a { text-decoration:none; color:inherit; }
+img { max-width:100%; display:block; }
+button { font-family:inherit; }
+
+/* ============ NAVBAR ============ */
+.vn-nav {
+    position:sticky; top:0; z-index:100;
+    background: rgba(255,255,255,0.88); backdrop-filter: blur(16px);
+    border-bottom:1px solid var(--border); padding:12px 16px;
+}
+body.dark-mode .vn-nav { background: rgba(11,15,23,0.88); }
+@media(min-width:768px){ .vn-nav{ padding:12px 28px; } }
+.vn-nav-inner { display:flex; justify-content:space-between; align-items:center; gap:10px; max-width:1200px; margin:0 auto; }
+.vn-nav-left { display:flex; align-items:center; gap:10px; min-width:0; }
+.vn-logo { width:38px; height:38px; border-radius:12px; box-shadow:0 4px 12px rgba(0,98,255,0.25); }
+.vn-title { font-weight:900; font-style:italic; font-size:1rem; color:var(--primary); }
+.vn-sub { font-size:9.5px; font-weight:800; letter-spacing:.14em; color:var(--muted); text-transform:uppercase; }
+.vn-right { display:flex; align-items:center; gap:8px; }
+.vn-icon-btn {
+    width:38px; height:38px; border-radius:50%; background:var(--surface-2); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text); transition:.2s; font-size:14px;
+}
+.vn-icon-btn:hover { background:var(--primary); color:#fff; border-color:var(--primary); }
+.vn-lang { display:flex; gap:2px; background:var(--surface-2); border:1px solid var(--border); border-radius:50px; padding:3px; }
+.vn-lang button { border:none; background:transparent; padding:5px 9px; border-radius:50px; font-weight:800; font-size:10px; cursor:pointer; color:var(--muted); }
+.vn-lang button.active { background:var(--primary); color:#fff; }
+
+/* ============ HERO + SEARCH ============ */
+.vn-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+    color:#fff; padding:42px 20px 110px; position:relative; overflow:hidden;
+    border-radius:0 0 32px 32px; text-align:center;
+}
+@media(min-width:768px){ .vn-hero{ padding:58px 40px 130px; } }
+.vn-hero::before {
+    content:''; position:absolute; top:-40%; right:-15%; width:55%; height:180%;
+    background: radial-gradient(circle, rgba(212,175,55,0.25), transparent 60%); pointer-events:none;
+}
+.vn-hero::after {
+    content:''; position:absolute; bottom:-30%; left:-10%; width:40%; height:120%;
+    background: radial-gradient(circle, rgba(255,255,255,0.12), transparent 60%); pointer-events:none;
+}
+.vn-hero-inner { max-width:780px; margin:0 auto; position:relative; z-index:1; }
+.vn-eyebrow {
+    display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,0.18);
+    border:1px solid rgba(255,255,255,0.3); border-radius:50px; padding:6px 14px;
+    font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.14em; margin-bottom:16px;
+}
+.vn-hero h1 { font-size:1.6rem; font-weight:900; font-style:italic; margin:0 0 10px; letter-spacing:-.02em; }
+@media(min-width:768px){ .vn-hero h1{ font-size:2.2rem; } }
+.vn-hero p { opacity:.9; font-size:13.5px; margin:0 0 26px; line-height:1.55; }
+
+.vn-search {
+    max-width:560px; margin:0 auto;
+    display:flex; gap:8px; background:var(--surface); padding:6px;
+    border-radius:16px; box-shadow: var(--shadow-lg);
+}
+.vn-search input {
+    flex:1; border:none; outline:none; background:transparent;
+    padding:12px 18px; font-size:13.5px; font-weight:700; color:var(--text); font-family:inherit;
+}
+.vn-search input::placeholder { color:var(--muted); font-weight:600; }
+.vn-search-btn {
+    border:none; background:var(--primary); color:#fff;
+    padding:12px 22px; border-radius:12px; font-weight:800; font-size:13px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:8px; transition:.2s;
+}
+.vn-search-btn:hover { background:var(--primary-dark); transform:translateY(-1px); }
+@media(max-width:520px){ .vn-search{ flex-direction:column; } .vn-search-btn{ justify-content:center; } }
+
+/* ============ RESULT AREA ============ */
+.vn-main { max-width:1100px; margin:-70px auto 0; padding:0 20px 60px; position:relative; z-index:2; }
+@media(min-width:768px){ .vn-main{ padding:0 40px 80px; } }
+
+.vn-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:24px;
+    box-shadow:var(--shadow-lg); overflow:hidden;
+}
+
+/* Status banner on top of result card */
+.vn-banner {
+    padding:14px 22px; display:flex; align-items:center; gap:12px;
+    font-weight:800; font-size:13px;
+}
+.vn-banner.valid { background: linear-gradient(90deg, rgba(16,185,129,0.15), rgba(16,185,129,0.05)); color: var(--green); border-bottom:1px solid rgba(16,185,129,0.25); }
+.vn-banner.expired { background: linear-gradient(90deg, rgba(245,158,11,0.15), rgba(245,158,11,0.05)); color: #b45309; border-bottom:1px solid rgba(245,158,11,0.3); }
+.vn-banner.invalid { background: linear-gradient(90deg, rgba(239,68,68,0.15), rgba(239,68,68,0.05)); color: var(--red); border-bottom:1px solid rgba(239,68,68,0.28); }
+body.dark-mode .vn-banner.expired { color: #fbbf24; }
+.vn-banner .bn-icon {
+    width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:currentColor; color:#fff; flex-shrink:0; font-size:15px;
+}
+.vn-banner .bn-text { flex:1; min-width:0; }
+.vn-banner .bn-text small { display:block; font-weight:600; font-size:11.5px; opacity:.85; margin-top:2px; }
+
+.vn-actions-bar {
+    padding:14px 20px; display:flex; gap:8px; justify-content:flex-end;
+    border-bottom:1px solid var(--border); flex-wrap:wrap;
+}
+.vn-btn {
+    display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:12px;
+    font-weight:800; font-size:12.5px; cursor:pointer; transition:.2s; border:1px solid transparent;
+}
+.vn-btn-ghost { background:var(--surface-2); color:var(--text); border-color:var(--border); }
+.vn-btn-ghost:hover { border-color:var(--primary); color:var(--primary); }
+.vn-btn-primary { background:var(--primary); color:#fff; }
+.vn-btn-primary:hover { background:var(--primary-dark); transform:translateY(-1px); }
+.vn-btn-success { background:#22c55e; color:#fff; }
+.vn-btn-success:hover { background:#16a34a; }
+.vn-btn-gold { background:linear-gradient(135deg, var(--gold), var(--gold-dark)); color:#fff; }
+.vn-btn-gold:hover { transform:translateY(-1px); box-shadow:0 8px 20px rgba(212,175,55,0.35); }
+
+/* ============ EMPTY / LOADING / ERROR ============ */
+.vn-empty { padding:56px 24px; text-align:center; }
+.vn-empty .ic { font-size:48px; color:var(--muted); opacity:.4; margin-bottom:16px; }
+.vn-empty h4 { font-weight:800; margin:0 0 8px; font-size:1.1rem; }
+.vn-empty p { color:var(--muted); font-size:13.5px; line-height:1.6; margin:0 auto 20px; max-width:420px; }
+
+.vn-spinner {
+    width:52px; height:52px; border:4px solid var(--surface-2); border-top-color:var(--primary);
+    border-radius:50%; animation: spin 0.9s linear infinite; margin:0 auto 18px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============ CERTIFICATE CANVAS ============ */
+.cert-wrap {
+    padding: 26px 18px 30px;
+    background: #f7f3e6;
+    background-image:
+        radial-gradient(circle at 15% 20%, rgba(212,175,55,0.08), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(212,175,55,0.08), transparent 40%);
+}
+@media(min-width:768px){ .cert-wrap{ padding: 34px 30px 40px; } }
+
+.cert-frame {
+    max-width: 980px;
+    margin: 0 auto;
+    background: #fffdf6;
+    border: 1px solid #e5d6a8;
+    border-radius: 10px;
+    padding: 34px 30px 30px;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(180,140,30,0.12);
+    overflow: hidden;
+}
+@media(min-width:768px){ .cert-frame{ padding: 46px 60px 40px; } }
+
+/* Outer double border */
+.cert-frame::before {
+    content:''; position:absolute; inset:14px; border:2px solid var(--gold); border-radius:6px; pointer-events:none;
+}
+.cert-frame::after {
+    content:''; position:absolute; inset:20px; border:1px solid rgba(212,175,55,0.4); border-radius:4px; pointer-events:none;
+}
+/* Corner ornaments */
+.cert-corner {
+    position:absolute; width:46px; height:46px; border:2px solid var(--gold); pointer-events:none;
+}
+.cert-corner.tl { top:16px; left:16px; border-right:none; border-bottom:none; border-top-left-radius:8px; }
+.cert-corner.tr { top:16px; right:16px; border-left:none; border-bottom:none; border-top-right-radius:8px; }
+.cert-corner.bl { bottom:16px; left:16px; border-right:none; border-top:none; border-bottom-left-radius:8px; }
+.cert-corner.br { bottom:16px; right:16px; border-left:none; border-top:none; border-bottom-right-radius:8px; }
+
+.cert-inner { position:relative; z-index:1; }
+
+/* Top of certificate: brand row */
+.cert-top {
+    display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    padding-bottom:20px; border-bottom:1px solid rgba(212,175,55,0.35);
+}
+.cert-brand-row { display:flex; align-items:center; gap:12px; }
+.cert-brand-logo { width:52px; height:52px; border-radius:12px; box-shadow:0 4px 12px rgba(0,98,255,0.15); }
+.cert-brand-name {
+    font-family:'Cinzel', serif; font-weight:700; letter-spacing:.05em;
+    font-size:15px; color:#3a2e0a; line-height:1.15;
+}
+.cert-brand-tag { font-size:10px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:#a8842a; margin-top:3px; }
+
+.cert-verify-chip {
+    display:inline-flex; align-items:center; gap:8px; padding:7px 14px;
+    background: linear-gradient(135deg, #10b981, #047857); color:#fff;
+    border-radius:50px; font-weight:800; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+    box-shadow: 0 6px 16px rgba(16,185,129,0.3);
+}
+.cert-verify-chip.expired { background: linear-gradient(135deg, #f59e0b, #b45309); box-shadow: 0 6px 16px rgba(245,158,11,0.35); }
+.cert-verify-chip.invalid { background: linear-gradient(135deg, #ef4444, #b91c1c); box-shadow: 0 6px 16px rgba(239,68,68,0.35); }
+
+/* Title block */
+.cert-title-block { text-align:center; padding: 30px 0 6px; }
+.cert-eyebrow {
+    font-size:10px; font-weight:800; letter-spacing:.24em; text-transform:uppercase;
+    color:#a8842a; margin-bottom:12px;
+}
+.cert-main-title {
+    font-family:'Cinzel', serif; font-weight:700;
+    font-size:1.6rem; letter-spacing:.03em; color:#3a2e0a;
+    margin:0; line-height:1.15;
+}
+@media(min-width:768px){ .cert-main-title{ font-size:2.2rem; } }
+.cert-sub-title {
+    font-family:'Cinzel', serif; font-weight:600;
+    font-size:12px; letter-spacing:.16em; color:#a8842a; margin-top:8px; text-transform:uppercase;
+}
+.cert-rule { width:80px; height:2px; background:linear-gradient(90deg,transparent,var(--gold),transparent); margin:20px auto 0; }
+
+/* Body */
+.cert-body { text-align:center; padding: 22px 0 10px; }
+.cert-to { font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:#7a5b00; font-weight:700; }
+.cert-recipient {
+    font-family:'Great Vibes', cursive; font-weight:400;
+    font-size: 2.8rem; color:#1a1a1a; margin: 12px 0 6px; line-height:1;
+}
+@media(min-width:768px){ .cert-recipient{ font-size: 3.6rem; } }
+.cert-has { font-size:12.5px; letter-spacing:.12em; text-transform:uppercase; color:#7a5b00; font-weight:700; margin-top:6px; }
+.cert-module {
+    font-family:'Cinzel', serif; font-weight:700;
+    font-size: 1.15rem; color:#3a2e0a; margin: 16px auto 6px; max-width:720px; line-height:1.35;
+}
+@media(min-width:768px){ .cert-module{ font-size: 1.35rem; } }
+.cert-descr { font-size:12.5px; color:#5a4b1a; line-height:1.65; max-width:640px; margin: 8px auto 0; }
+
+/* Stats strip */
+.cert-stats {
+    display:grid; grid-template-columns: repeat(4, 1fr); gap:14px;
+    margin: 30px auto 0; max-width:640px;
+}
+@media(max-width:520px){ .cert-stats{ grid-template-columns: repeat(2, 1fr); gap:12px; } }
+.cert-stat {
+    background: rgba(212,175,55,0.08); border:1px solid rgba(212,175,55,0.35);
+    border-radius:10px; padding: 12px 8px; text-align:center;
+}
+.cert-stat .lbl { font-size:9px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#a8842a; margin-bottom:4px; }
+.cert-stat .val { font-family:'Cinzel', serif; font-weight:700; font-size: 1.05rem; color:#3a2e0a; line-height:1.1; }
+@media(min-width:768px){ .cert-stat .val{ font-size: 1.2rem; } }
+
+/* Signatures row */
+.cert-sigs {
+    display:grid; grid-template-columns: 1fr 1fr 1fr; gap:14px;
+    margin: 40px auto 0; max-width: 860px; align-items:end;
+    position:relative;
+}
+@media(max-width:640px){ .cert-sigs{ grid-template-columns: 1fr; gap:26px; } }
+.sig-block { text-align:center; padding-top: 8px; position:relative; }
+.sig-image {
+    height: 42px; margin:0 auto 4px; object-fit:contain;
+    max-width: 150px; filter: contrast(1.05);
+}
+.sig-script {
+    font-family:'Great Vibes', cursive; font-size: 1.9rem; color:#1a1a1a; line-height:1;
+    margin-bottom:4px; height: 42px; display:flex; align-items:center; justify-content:center;
+}
+.sig-line { height:1px; background:#1a1a1a; opacity:.75; margin: 6px 12px 6px; }
+.sig-name { font-family:'Cinzel', serif; font-weight:700; font-size:11.5px; color:#1a1a1a; letter-spacing:.05em; }
+.sig-role { font-size:9.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#a8842a; margin-top:3px; }
+
+/* Accreditation logo blocks — bigger logos */
+.sig-block.accreditation .sig-image {
+    height: 56px; max-width: 180px; margin-bottom: 2px;
+    filter: none; /* keep original logo colors */
+}
+.sig-block.accreditation .sig-script {
+    font-family:'Cinzel', serif; font-size: 1.2rem; color:#1a1a1a; font-weight:700;
+}
+.sig-block.accreditation .sig-line { margin: 6px 16px 6px; }
+
+/* Gold seal — placed between teacher & director sigs, overlapping */
+.cert-seal-wrap {
+    display:flex; justify-content:center; padding: 30px 0 6px;
+}
+.cert-seal {
+    width: 100px; height: 100px; border-radius:50%;
+    background:
+        radial-gradient(circle at 30% 30%, #ffe58a, #d4af37 55%, #a8842a 100%);
+    display:flex; align-items:center; justify-content:center;
+    color:#7a5b00; font-size: 32px; position:relative;
+    box-shadow: 0 8px 22px rgba(180,140,30,0.35), inset 0 -4px 12px rgba(0,0,0,0.15), inset 0 4px 12px rgba(255,255,255,0.35);
+}
+.cert-seal::before {
+    content:''; position:absolute; inset: 8px; border-radius:50%;
+    border: 1.5px dashed rgba(122,91,0,0.55);
+}
+.cert-seal .seal-inner { position:relative; z-index:1; }
+.cert-seal small {
+    position:absolute; bottom: 12px; left:0; right:0; text-align:center;
+    font-size: 7.5px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:#7a5b00;
+}
+
+/* QR + meta footer */
+.cert-bottom {
+    display:grid; grid-template-columns: 1fr auto; gap:16px; align-items:end;
+    margin-top: 30px; padding-top: 20px; border-top: 1px dashed rgba(212,175,55,0.5);
+}
+@media(max-width:640px){ .cert-bottom{ grid-template-columns: 1fr; gap: 14px; } }
+.cert-meta-line { font-size: 10.5px; color:#7a5b00; font-weight:700; line-height:1.7; }
+.cert-meta-line b { color:#3a2e0a; font-weight:900; }
+.cert-meta-line .id-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(212,175,55,0.12); padding: 1px 6px; border-radius: 4px; letter-spacing:.03em;
+}
+.cert-qr { text-align:center; flex-shrink:0; }
+.cert-qr img { width: 84px; height:84px; border:1px solid rgba(212,175,55,0.4); border-radius:6px; padding:4px; background:#fff; margin: 0 auto; }
+.cert-qr .qr-lbl { font-size:8.5px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:#a8842a; margin-top:5px; }
+
+/* ============ ADMIN SETTINGS MODAL ============ */
+.sig-preview-box {
+    width:100%; height:70px; border:1px dashed var(--border); border-radius:10px;
+    display:flex; align-items:center; justify-content:center; background:var(--surface-2);
+    font-size:11px; color:var(--muted); font-weight:700; overflow:hidden; margin-top:6px;
+}
+.sig-preview-box img { max-height:100%; max-width:100%; object-fit:contain; }
+
+/* ============ FOOTER ============ */
+.vn-footer { text-align:center; padding:40px 20px 30px; color:var(--muted); font-size:11.5px; }
+.vn-footer .fh { font-weight:900; color:var(--primary); font-style:italic; font-size:1.05rem; margin-bottom:8px; }
+.vn-footer .flinks { display:flex; justify-content:center; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+.vn-footer .flinks a { text-transform:uppercase; font-weight:800; font-size:10px; letter-spacing:.1em; }
+
+/* ============ PRINT ============ */
+@media print {
+    body, .cert-wrap { background: #fffdf6 !important; }
+    .vn-nav, .vn-hero, .vn-actions-bar, .vn-banner, .vn-footer, .no-print { display: none !important; }
+    .vn-main { margin:0 !important; padding:0 !important; max-width:100% !important; }
+    .vn-card { box-shadow: none !important; border: none !important; border-radius:0 !important; background:transparent !important; }
+    .cert-wrap { padding: 0 !important; }
+    .cert-frame {
+        box-shadow: none !important; padding: 34px 30px !important;
+        page-break-inside: avoid; max-width: 100%;
+    }
+    @page { size: A4 landscape; margin: 8mm; }
+}
+
+/* Utils */
+.hidden { display:none !important; }
+.toast-soft { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(100px); background:var(--text); color:var(--bg); padding:12px 22px; border-radius:50px; font-weight:700; font-size:13px; box-shadow:var(--shadow-lg); transition:.35s; z-index:9999; opacity:0; pointer-events:none; }
+.toast-soft.show { transform:translateX(-50%) translateY(0); opacity:1; }
+</style>
+</head>
+<body>
+
+<!-- ============ NAVBAR ============ -->
+<nav class="vn-nav">
+    <div class="vn-nav-inner">
+        <div class="vn-nav-left">
+            <img src="icons/icon-192.png" class="vn-logo" alt="" onerror="this.style.background='#0062ff'">
+            <div>
+                <div class="vn-title">Baho CPD</div>
+                <div class="vn-sub">Certificate Verification</div>
+            </div>
+        </div>
+        <div class="vn-right">
+            <div class="vn-lang">
+                <button data-lang="en" onclick="switchLang('en')">EN</button>
+                <button data-lang="rw" onclick="switchLang('rw')">RW</button>
+                <button data-lang="fr" onclick="switchLang('fr')">FR</button>
+            </div>
+            <button class="vn-icon-btn" onclick="toggleDark()" id="darkBtn" title="Toggle theme"><i class="fas fa-moon"></i></button>
+            <button class="vn-icon-btn" onclick="location.href='cpd-dashboard.html'" title="CPD Dashboard"><i class="fas fa-gauge"></i></button>
+            <button class="vn-icon-btn hidden" id="adminBtn" onclick="openAdminSettings()" title="Admin Settings"><i class="fas fa-cog"></i></button>
+        </div>
+    </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="vn-hero">
+    <div class="vn-hero-inner">
+        <span class="vn-eyebrow"><i class="fas fa-shield-halved"></i> <span data-i18n="hero_eyebrow">Authenticity Verification</span></span>
+        <h1 data-i18n="hero_title">Verify a Baho CPD Certificate</h1>
+        <p data-i18n="hero_body">Enter the certificate ID printed on the document, or scan its QR code, to confirm it is genuine.</p>
+        <div class="vn-search">
+            <input type="text" id="certInput" placeholder="e.g. BAHO-CPD-2026-123456" data-i18n-ph="search_ph" onkeydown="if(event.key==='Enter') searchNow()">
+            <button class="vn-search-btn" onclick="searchNow()"><i class="fas fa-magnifying-glass"></i> <span data-i18n="search_btn">Verify</span></button>
+        </div>
+    </div>
+</header>
+
+<!-- ============ MAIN RESULT ============ -->
+<main class="vn-main">
+    <div class="vn-card" id="resultCard">
+        <!-- Loading -->
+        <div id="stateLoading" class="vn-empty hidden">
+            <div class="vn-spinner"></div>
+            <h4 data-i18n="loading">Verifying certificate…</h4>
+            <p data-i18n="loading_body">Checking the Baho registry.</p>
+        </div>
+
+        <!-- Empty -->
+        <div id="stateEmpty" class="vn-empty">
+            <div class="ic"><i class="fas fa-certificate"></i></div>
+            <h4 data-i18n="empty_title">No certificate loaded</h4>
+            <p data-i18n="empty_body">Enter a certificate ID above to begin verification. Every genuine Baho CPD certificate has a unique ID in the format <code>BAHO-CPD-YYYY-XXXXXX</code>.</p>
+        </div>
+
+        <!-- Not found -->
+        <div id="stateInvalid" class="vn-empty hidden">
+            <div class="ic" style="color:var(--red); opacity:.75;"><i class="fas fa-circle-xmark"></i></div>
+            <h4 data-i18n="invalid_title">Certificate not found</h4>
+            <p data-i18n="invalid_body">We could not find any certificate with this ID in the Baho registry. Please double-check the ID, or contact the issuing teacher.</p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                <button class="vn-btn vn-btn-ghost" onclick="clearSearch()"><i class="fas fa-rotate-left"></i> <span data-i18n="try_again">Try another ID</span></button>
+                <a class="vn-btn vn-btn-primary" href="community.html"><i class="fas fa-comment-dots"></i> <span data-i18n="contact">Contact support</span></a>
+            </div>
+        </div>
+
+        <!-- Result -->
+        <div id="stateResult" class="hidden">
+            <div class="vn-banner" id="resultBanner">
+                <div class="bn-icon"><i class="fas fa-check"></i></div>
+                <div class="bn-text" id="resultBannerText"></div>
+            </div>
+            <div class="vn-actions-bar no-print">
+                <button class="vn-btn vn-btn-ghost" onclick="clearSearch()"><i class="fas fa-search"></i> <span data-i18n="verify_another">Verify another</span></button>
+                <button class="vn-btn vn-btn-gold" onclick="shareCertificate()"><i class="fas fa-share-nodes"></i> <span data-i18n="share">Share</span></button>
+                <button class="vn-btn vn-btn-primary" onclick="printCertificate()"><i class="fas fa-print"></i> <span data-i18n="print">Print / Save PDF</span></button>
+            </div>
+            <div class="cert-wrap">
+                <div class="cert-frame" id="certFrame">
+                    <div class="cert-corner tl"></div>
+                    <div class="cert-corner tr"></div>
+                    <div class="cert-corner bl"></div>
+                    <div class="cert-corner br"></div>
+                    <div class="cert-inner" id="certInner"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ============ ADMIN SETTINGS MODAL ============ -->
+<div class="modal fade" id="adminModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="border-radius:22px;">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-cog me-2 text-primary"></i> <span data-i18n="admin_title">Certificate Settings</span></h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info small mb-3" style="border-radius:12px;">
+                    <i class="fas fa-circle-info me-1"></i> <span data-i18n="admin_hint">These settings apply to all certificates issued on Baho. Use full image URLs (e.g. your hosted <code>ncnm.png</code>).</span>
+                </div>
+
+                <h6 class="fw-bold mb-3"><i class="fas fa-user-tie me-1 text-primary"></i> <span data-i18n="admin_director">CPD Director (signature)</span></h6>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="small fw-bold text-muted" data-i18n="lbl_name">Name</label>
+                        <input type="text" class="form-control" id="cfgDirectorName" placeholder="Dr. Jane Doe">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small fw-bold text-muted" data-i18n="lbl_title">Title</label>
+                        <input type="text" class="form-control" id="cfgDirectorTitle" placeholder="CPD Director, Baho Health Hub">
+                    </div>
+                    <div class="col-12">
+                        <label class="small fw-bold text-muted" data-i18n="lbl_sig_url">Signature image URL</label>
+                        <input type="url" class="form-control" id="cfgDirectorSig" placeholder="https://.../signature.png">
+                        <div class="sig-preview-box" id="prevDirectorSig"><span data-i18n="sig_preview">Signature preview</span></div>
+                    </div>
+                </div>
+
+                <hr>
+
+                <h6 class="fw-bold mb-3"><i class="fas fa-landmark me-1 text-primary"></i> <span data-i18n="admin_accred">Accreditation body / company</span></h6>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="small fw-bold text-muted" data-i18n="lbl_name">Name</label>
+                        <input type="text" class="form-control" id="cfgAccrName" placeholder="NCNM">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small fw-bold text-muted" data-i18n="lbl_role">Role label</label>
+                        <input type="text" class="form-control" id="cfgAccrRole" placeholder="Accreditation Body">
+                    </div>
+                    <div class="col-12">
+                        <label class="small fw-bold text-muted" data-i18n="lbl_logo_url">Logo image URL (e.g. ncnm.png)</label>
+                        <input type="url" class="form-control" id="cfgAccrLogo" placeholder="ncnm.png or https://.../ncnm.png">
+                        <div class="sig-preview-box" id="prevAccr"><span data-i18n="sig_preview">Signature preview</span></div>
+                    </div>
+                </div>
+
+                <hr>
+
+                <h6 class="fw-bold mb-3"><i class="fas fa-clock-rotate-left me-1 text-primary"></i> <span data-i18n="admin_validity">Validity period (years)</span></h6>
+                <input type="number" min="1" max="20" class="form-control" id="cfgValidYears" placeholder="3">
+                <div class="form-text small" data-i18n="admin_validity_hint">Certificates older than this show as "expired". Leave blank for no expiry.</div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal" data-i18n="cancel">Cancel</button>
+                <button class="btn btn-primary rounded-pill px-4 fw-bold" onclick="saveAdminSettings()"><i class="fas fa-save me-1"></i> <span data-i18n="save">Save settings</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast-soft"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, collection, query, where, getDocs, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+/* ---------- FIREBASE ---------- */
+const firebaseConfig = {
+    apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+    authDomain: "bahohealthzone-6b910.firebaseapp.com",
+    projectId: "bahohealthzone-6b910",
+    storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+    messagingSenderId: "932152774042",
+    appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+const CERTS = "cpd_certificates";
+const MODULES = "cpd_modules";
+const MEMBERS = "quiz-profile";
+const SETTINGS_DOC = doc(db, "cpd_settings", "global");
+const ADMIN_EMAIL = "rupaaime@gmail.com";
+
+/* ---------- DEFAULT SETTINGS (fallback if Firestore not configured) ---------- */
+const DEFAULT_SETTINGS = {
+    directorName: "Dr. Aimable R.",
+    directorTitle: "CPD Director, Baho Health Hub",
+    directorSignatureUrl: "", // leave empty to use script fallback
+    accreditation: {
+        name: "NCNM",
+        role: "Accreditation Body",
+        logoUrl: "ncnm.png"     // put ncnm.png in project root or use full URL
+    },
+    validityYears: null
+};
+
+/* ---------- STATE ---------- */
+let settings = { ...DEFAULT_SETTINGS };
+let cert = null;
+let certModule = null;
+let certTeacher = null;
+let isAdmin = false;
+let currentLang = localStorage.getItem('baho_lang') || 'en';
+
+/* ---------- HELPERS ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => { const d = document.createElement('div'); d.textContent = s==null?'':String(s); return d.innerHTML; };
+function toast(msg){
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function fmtDateLong(ts){
+    try {
+        const d = ts?.toDate ? ts.toDate() : (ts?.seconds ? new Date(ts.seconds*1000) : (ts instanceof Date ? ts : new Date()));
+        return d.toLocaleDateString(undefined, { year:'numeric', month:'long', day:'numeric' });
+    } catch { return '—'; }
+}
+function normalizeCertId(raw){
+    if (!raw) return '';
+    return raw.trim().toUpperCase().replace(/\s+/g, '');
+}
+function verifyBaseUrl(){
+    const u = new URL(location.href);
+    u.search = '';
+    u.hash = '';
+    return u.toString();
+}
+function buildVerifyUrl(certId){
+    return verifyBaseUrl() + '?id=' + encodeURIComponent(certId);
+}
+
+/* ---------- THEME ---------- */
+window.toggleDark = () => {
+    const dark = document.body.classList.toggle('dark-mode');
+    localStorage.setItem('baho_dark', dark?'1':'0');
+    const i = $('darkBtn').querySelector('i');
+    i.className = dark ? 'fas fa-sun' : 'fas fa-moon';
+};
+if (localStorage.getItem('baho_dark') === '1') {
+    document.body.classList.add('dark-mode');
+    setTimeout(()=>{ const i = $('darkBtn').querySelector('i'); if(i) i.className='fas fa-sun'; },0);
+}
+
+/* ---------- LANGUAGE ---------- */
+const I18N = {
+    en: {
+        hero_eyebrow:"Authenticity Verification",
+        hero_title:"Verify a Baho CPD Certificate",
+        hero_body:"Enter the certificate ID printed on the document, or scan its QR code, to confirm it is genuine.",
+        search_ph:"e.g. BAHO-CPD-2026-123456",
+        search_btn:"Verify",
+        loading:"Verifying certificate…",
+        loading_body:"Checking the Baho registry.",
+        empty_title:"No certificate loaded",
+        empty_body:"Enter a certificate ID above to begin verification. Every genuine Baho CPD certificate has a unique ID in the format BAHO-CPD-YYYY-XXXXXX.",
+        invalid_title:"Certificate not found",
+        invalid_body:"We could not find any certificate with this ID in the Baho registry. Please double-check the ID, or contact the issuing teacher.",
+        try_again:"Try another ID",
+        contact:"Contact support",
+        verify_another:"Verify another",
+        share:"Share",
+        print:"Print / Save PDF",
+        valid_title:"Certificate Verified",
+        valid_body:"This certificate is genuine and was issued by Baho Health Hub.",
+        expired_title:"Certificate Expired",
+        expired_body:"This certificate is genuine but has passed its validity period.",
+        admin_title:"Certificate Settings",
+        admin_hint:"These settings apply to all certificates issued on Baho. Use full image URLs (e.g. your hosted ncnm.png).",
+        admin_director:"CPD Director (signature)",
+        admin_accred:"Accreditation body / company",
+        admin_validity:"Validity period (years)",
+        admin_validity_hint:"Certificates older than this show as \"expired\". Leave blank for no expiry.",
+        lbl_name:"Name", lbl_title:"Title", lbl_role:"Role label",
+        lbl_sig_url:"Signature image URL", lbl_logo_url:"Logo image URL (e.g. ncnm.png)",
+        sig_preview:"Signature preview",
+        cancel:"Cancel", save:"Save settings",
+        saved:"Settings saved", link_copied:"Verification link copied!",
+        cert_of:"Certificate of Completion",
+        cpd_full:"Rwanda · Continuing Professional Development",
+        this_certifies:"This is to certify that",
+        has_completed:"has successfully completed the CPD module",
+        score:"Score", passing:"Passing", category:"Category", hours:"Hours",
+        teacher_sig:"CPD Provider", director_sig:"CPD Director", accred_sig:"Accreditation",
+        cert_id:"Certificate ID", issued:"Issued", verified_by:"Verified by Baho Health Hub",
+        scan_to_verify:"Scan to verify",
+        not_found_title:"We couldn't find that certificate."
+    },
+    rw: {
+        hero_eyebrow:"Kwemeza Ukuri kw'Icyemezo",
+        hero_title:"Emeza Icyemezo cya CPD cya Baho",
+        hero_body:"Shyiramo nimero y'icyemezo iri ku rupapuro, cyangwa ukoreshe QR code, kugira wemeze ko ari icy'ukuri.",
+        search_ph:"urugero BAHO-CPD-2026-123456",
+        search_btn:"Emeza",
+        loading:"Turimo kwemeza icyemezo…",
+        loading_body:"Turi kureba mu bubiko bwa Baho.",
+        empty_title:"Nta cyemezo cyashyizweho",
+        empty_body:"Shyiramo nimero y'icyemezo hejuru gutangira kwemeza. Buri cyemezo nyakuri cya Baho CPD kigira nimero yihariye mu buryo bwa BAHO-CPD-YYYY-XXXXXX.",
+        invalid_title:"Icyemezo nticyabonetse",
+        invalid_body:"Nta cyemezo twabonye kiri muri Baho. Reba neza nimero, cyangwa uvugane n'umwarimu wakitanze.",
+        try_again:"Gerageza indi nimero",
+        contact:"Vugana n'ubufasha",
+        verify_another:"Emeza ikindi",
+        share:"Sangiza",
+        print:"Funga / Bika PDF",
+        valid_title:"Icyemezo Cyemejwe",
+        valid_body:"Iki cyemezo ni icy'ukuri kandi cyatanzwe na Baho Health Hub.",
+        expired_title:"Icyemezo Cyarangiye",
+        expired_body:"Iki cyemezo ni icy'ukuri ariko igihe cyacyo cyarangiye.",
+        admin_title:"Igenamiterere y'Ibyemezo",
+        admin_hint:"Iyi genamiterere ikoreshwa ku byemezo byose bya Baho. Koresha URL yuzuye y'ifoto (urugero ncnm.png).",
+        admin_director:"Umuyobozi wa CPD (umukono)",
+        admin_accred:"Ikigo cyemeza / sosiyete",
+        admin_validity:"Igihe cy'ubuzima (imyaka)",
+        admin_validity_hint:"Ibyemezo birenze igihe bigaragara nk'\"byarangiye\". Siga ubusa niba nta gihe.",
+        lbl_name:"Izina", lbl_title:"Umwanya", lbl_role:"Uruhare",
+        lbl_sig_url:"URL y'ifoto y'umukono", lbl_logo_url:"URL ya logo (urugero ncnm.png)",
+        sig_preview:"Reba umukono",
+        cancel:"Reka", save:"Bika",
+        saved:"Byabitswe", link_copied:"Umuyoboro wo kwemeza wakoporowe!",
+        cert_of:"Icyemezo cyo Kurangiza",
+        cpd_full:"U Rwanda · Amahugurwa y'Abakozi b'Ubuzima",
+        this_certifies:"Iki cyemezo cyemeza ko",
+        has_completed:"yarangije neza module ya CPD",
+        score:"Amanota", passing:"Asabwa", category:"Icyiciro", hours:"Amasaha",
+        teacher_sig:"Umuhuguzi wa CPD", director_sig:"Umuyobozi wa CPD", accred_sig:"Ikigo Cyemeza",
+        cert_id:"Nimero y'Icyemezo", issued:"Yatanzwe", verified_by:"Byemejwe na Baho Health Hub",
+        scan_to_verify:"Sikana kugira wemeze",
+        not_found_title:"Ntitwabashije kubona icyo cyemezo."
+    },
+    fr: {
+        hero_eyebrow:"Vérification d'Authenticité",
+        hero_title:"Vérifier un Certificat CPD Baho",
+        hero_body:"Saisissez l'ID du certificat imprimé sur le document, ou scannez son QR code, pour confirmer son authenticité.",
+        search_ph:"ex. BAHO-CPD-2026-123456",
+        search_btn:"Vérifier",
+        loading:"Vérification du certificat…",
+        loading_body:"Consultation du registre Baho.",
+        empty_title:"Aucun certificat chargé",
+        empty_body:"Saisissez un ID de certificat ci-dessus pour lancer la vérification. Chaque certificat CPD Baho authentique possède un ID unique au format BAHO-CPD-YYYY-XXXXXX.",
+        invalid_title:"Certificat introuvable",
+        invalid_body:"Nous n'avons trouvé aucun certificat avec cet ID. Vérifiez l'ID ou contactez le formateur émetteur.",
+        try_again:"Essayer un autre ID",
+        contact:"Contacter le support",
+        verify_another:"Vérifier un autre",
+        share:"Partager",
+        print:"Imprimer / PDF",
+        valid_title:"Certificat Vérifié",
+        valid_body:"Ce certificat est authentique et a été délivré par Baho Health Hub.",
+        expired_title:"Certificat Expiré",
+        expired_body:"Ce certificat est authentique mais a dépassé sa période de validité.",
+        admin_title:"Paramètres des Certificats",
+        admin_hint:"Ces paramètres s'appliquent à tous les certificats Baho. Utilisez des URLs complètes (ex. ncnm.png).",
+        admin_director:"Directeur CPD (signature)",
+        admin_accred:"Organisme d'accréditation",
+        admin_validity:"Période de validité (années)",
+        admin_validity_hint:"Les certificats plus anciens s'affichent comme \"expirés\". Laisser vide pour aucune expiration.",
+        lbl_name:"Nom", lbl_title:"Fonction", lbl_role:"Rôle",
+        lbl_sig_url:"URL de la signature", lbl_logo_url:"URL du logo (ex. ncnm.png)",
+        sig_preview:"Aperçu de la signature",
+        cancel:"Annuler", save:"Enregistrer",
+        saved:"Paramètres enregistrés", link_copied:"Lien de vérification copié !",
+        cert_of:"Certificat de Réussite",
+        cpd_full:"Rwanda · Développement Professionnel Continu",
+        this_certifies:"Ceci certifie que",
+        has_completed:"a complété avec succès le module CPD",
+        score:"Score", passing:"Réussite", category:"Catégorie", hours:"Heures",
+        teacher_sig:"Formateur CPD", director_sig:"Directeur CPD", accred_sig:"Accréditation",
+        cert_id:"ID du Certificat", issued:"Délivré le", verified_by:"Vérifié par Baho Health Hub",
+        scan_to_verify:"Scannez pour vérifier",
+        not_found_title:"Ce certificat n'a pas été trouvé."
+    }
+};
+function t(k){ return (I18N[currentLang] && I18N[currentLang][k]) || I18N.en[k] || ''; }
+window.switchLang = (lang) => {
+    currentLang = I18N[lang] ? lang : 'en';
+    localStorage.setItem('baho_lang', lang);
+    document.querySelectorAll('.vn-lang button').forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
+    applyI18N();
+    if (cert) renderCertificate();
+};
+function applyI18N(){
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
+}
+document.querySelectorAll('.vn-lang button').forEach(b => b.classList.toggle('active', b.dataset.lang===currentLang));
+
+/* ---------- STATE HELPERS ---------- */
+function showState(name){
+    ['stateLoading','stateEmpty','stateInvalid','stateResult'].forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        el.classList.toggle('hidden', id !== ('state' + name.charAt(0).toUpperCase() + name.slice(1)));
+    });
+}
+
+/* ---------- SEARCH ---------- */
+window.searchNow = async () => {
+    const raw = $('certInput').value.trim();
+    if (!raw) { toast(t('empty_body')); return; }
+    // Allow pasting a full verification URL — extract ?id= param
+    let id = raw;
+    try {
+        if (raw.includes('?') && raw.toLowerCase().includes('id=')) {
+            const u = new URL(raw);
+            id = u.searchParams.get('id') || raw;
+        }
+    } catch {}
+    await verifyCertificate(normalizeCertId(id));
+};
+
+window.clearSearch = () => {
+    $('certInput').value = '';
+    cert = certModule = certTeacher = null;
+    // clean URL
+    const u = new URL(location.href);
+    u.search = '';
+    history.replaceState(null, '', u.toString());
+    showState('empty');
+};
+
+/* ---------- LOAD SETTINGS ---------- */
+async function loadSettings(){
+    try {
+        const snap = await getDoc(SETTINGS_DOC);
+        if (snap.exists()) {
+            const d = snap.data() || {};
+            settings = {
+                directorName: d.directorName || DEFAULT_SETTINGS.directorName,
+                directorTitle: d.directorTitle || DEFAULT_SETTINGS.directorTitle,
+                directorSignatureUrl: d.directorSignatureUrl || '',
+                accreditation: {
+                    name: d.accreditation?.name || DEFAULT_SETTINGS.accreditation.name,
+                    role: d.accreditation?.role || DEFAULT_SETTINGS.accreditation.role,
+                    logoUrl: d.accreditation?.logoUrl || DEFAULT_SETTINGS.accreditation.logoUrl
+                },
+                validityYears: d.validityYears || null
+            };
+        }
+    } catch(e) { /* keep defaults */ }
+}
+
+/* ---------- VERIFY CERTIFICATE ---------- */
+async function verifyCertificate(certId){
+    if (!certId) { showState('empty'); return; }
+
+    showState('loading');
+    $('certInput').value = certId;
+
+    // Update URL so this page is shareable
+    const u = new URL(location.href);
+    u.searchParams.set('id', certId);
+    history.replaceState(null, '', u.toString());
+
+    try {
+        // Query by certificateNumber (case-insensitive compare done client-side since Firestore is case-sensitive)
+        const q = query(collection(db, CERTS), where("certificateNumber", "==", certId), limit(1));
+        let snap = await getDocs(q);
+
+        // Fallback: try with original case if not found
+        if (snap.empty) {
+            const q2 = query(collection(db, CERTS), where("certificateNumber", "==", certId.toUpperCase()), limit(1));
+            snap = await getDocs(q2);
+        }
+
+        if (snap.empty) {
+            cert = null;
+            showState('invalid');
+            return;
+        }
+
+        const d = snap.docs[0];
+        cert = { id: d.id, ...d.data() };
+
+        // Load module and teacher in parallel
+        const [modSnap, teacherSnap] = await Promise.all([
+            cert.moduleId ? getDoc(doc(db, MODULES, cert.moduleId)) : Promise.resolve(null),
+            cert.teacherEmail ? getDoc(doc(db, MEMBERS, cert.teacherEmail)) : Promise.resolve(null)
+        ]);
+        certModule = modSnap && modSnap.exists() ? modSnap.data() : null;
+        certTeacher = teacherSnap && teacherSnap.exists() ? teacherSnap.data() : null;
+
+        renderCertificate();
+        showState('result');
+    } catch(e) {
+        console.error('[verify]', e);
+        Swal.fire('Error', 'Could not verify certificate: ' + e.message, 'error');
+        showState('empty');
+    }
+}
+
+/* ---------- RENDER CERTIFICATE ---------- */
+function renderCertificate(){
+    if (!cert) return;
+
+    // Compute expiry
+    let expired = false;
+    if (settings.validityYears) {
+        const issued = cert.issuedAt?.toDate ? cert.issuedAt.toDate()
+            : (cert.issuedAt?.seconds ? new Date(cert.issuedAt.seconds*1000) : null);
+        if (issued) {
+            const exp = new Date(issued);
+            exp.setFullYear(exp.getFullYear() + settings.validityYears);
+            if (exp.getTime() < Date.now()) expired = true;
+        }
+    }
+
+    // Banner
+    const banner = $('resultBanner');
+    banner.className = 'vn-banner ' + (expired ? 'expired' : 'valid');
+    banner.querySelector('.bn-icon').innerHTML = expired ? '<i class="fas fa-clock"></i>' : '<i class="fas fa-check"></i>';
+    $('resultBannerText').innerHTML = expired
+        ? `<div>${t('expired_title')}</div><small>${t('expired_body')}</small>`
+        : `<div>${t('valid_title')}</div><small>${t('valid_body')}</small>`;
+
+    // Certificate meta
+    const userName = cert.userName || cert.userEmail || 'Member';
+    const moduleTitle = cert.moduleTitle || certModule?.title || 'CPD Module';
+    const category = cert.moduleCategory || certModule?.category || 'Health';
+    const hours = certModule?.estimatedHours || '—';
+    const score = cert.score ?? '—';
+    const passScore = cert.passingScore ?? certModule?.passingScore ?? 70;
+    const certNum = cert.certificateNumber || '—';
+    const issueDate = fmtDateLong(cert.issuedAt);
+
+    const teacherName = cert.teacherName || certTeacher?.name || 'Baho Health Hub';
+    const teacherSigUrl = certTeacher?.hubSignature || certTeacher?.signatureUrl || '';
+    const teacherVerified = certTeacher?.cpdProvider === true;
+
+    const directorName = settings.directorName || 'Baho Health Hub';
+    const directorTitle = settings.directorTitle || 'CPD Director';
+    const directorSigUrl = settings.directorSignatureUrl || '';
+
+    const accrName = settings.accreditation?.name || 'NCNM';
+    const accrRole = settings.accreditation?.role || 'Accreditation Body';
+    const accrLogo = settings.accreditation?.logoUrl || 'ncnm.png';
+
+    // Signature rendering helpers
+    const sigImageOrScript = (url, name) => {
+        if (url) {
+            // Use image with fallback to script if image fails
+            return `<img class="sig-image" src="${esc(url)}" alt="" onerror="this.style.display='none'; this.nextElementSibling && (this.nextElementSibling.style.display='flex');">
+                    <div class="sig-script" style="display:none;">${esc(name.split(' ').slice(0,2).join(' ') || name)}</div>`;
+        }
+        return `<div class="sig-script">${esc(name.split(' ').slice(0,2).join(' ') || name)}</div>`;
+    };
+
+    const verifyUrl = buildVerifyUrl(certNum);
+    const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=0&data=' + encodeURIComponent(verifyUrl);
+
+    $('certInner').innerHTML = `
+        <!-- Brand row -->
+        <div class="cert-top">
+            <div class="cert-brand-row">
+                <img src="icons/icon-192.png" alt="" class="cert-brand-logo" onerror="this.style.display='none'">
+                <div>
+                    <div class="cert-brand-name">Baho Health Hub</div>
+                    <div class="cert-brand-tag">${esc(t('verified_by'))}</div>
+                </div>
+            </div>
+            <div class="cert-verify-chip ${expired?'expired':''}" style="display:inline-flex; align-items:center; gap:8px;">
+                <i class="fas ${expired?'fa-clock':'fa-circle-check'}"></i>
+                ${expired ? t('expired_title') : t('valid_title')}
+            </div>
+        </div>
+
+        <!-- Title -->
+        <div class="cert-title-block">
+            <div class="cert-eyebrow">${esc(t('cpd_full'))}</div>
+            <h1 class="cert-main-title">${esc(t('cert_of'))}</h1>
+            <div class="cert-sub-title">Continuing Professional Development</div>
+            <div class="cert-rule"></div>
+        </div>
+
+        <!-- Body -->
+        <div class="cert-body">
+            <div class="cert-to">${esc(t('this_certifies'))}</div>
+            <div class="cert-recipient">${esc(userName)}</div>
+            <div class="cert-has">${esc(t('has_completed'))}</div>
+            <div class="cert-module">${esc(moduleTitle)}</div>
+            <div class="cert-descr">${esc(cert.teacherName ? `Under the guidance of ${cert.teacherName}.` : '')}</div>
+        </div>
+
+        <!-- Stats -->
+        <div class="cert-stats">
+            <div class="cert-stat"><div class="lbl">${esc(t('score'))}</div><div class="val">${score}%</div></div>
+            <div class="cert-stat"><div class="lbl">${esc(t('passing'))}</div><div class="val">${passScore}%</div></div>
+            <div class="cert-stat"><div class="lbl">${esc(t('category'))}</div><div class="val">${esc(category)}</div></div>
+            <div class="cert-stat"><div class="lbl">${esc(t('hours'))}</div><div class="val">${esc(hours)}</div></div>
+        </div>
+
+        <!-- Signatures -->
+        <div class="cert-sigs">
+            <div class="sig-block">
+                ${sigImageOrScript(teacherSigUrl, teacherName)}
+                <div class="sig-line"></div>
+                <div class="sig-name">${esc(teacherName)}</div>
+                <div class="sig-role">${esc(t('teacher_sig'))}${teacherVerified ? ' · <i class="fas fa-circle-check" style="color:#1d9bf0;"></i>' : ''}</div>
+            </div>
+
+            <div class="sig-block">
+                ${sigImageOrScript(directorSigUrl, directorName)}
+                <div class="sig-line"></div>
+                <div class="sig-name">${esc(directorName)}</div>
+                <div class="sig-role">${esc(directorTitle)}</div>
+            </div>
+
+            <div class="sig-block accreditation">
+                ${accrLogo
+                    ? `<img class="sig-image" src="${esc(accrLogo)}" alt="" onerror="this.style.display='none'; this.parentElement.querySelector('.sig-script') && (this.parentElement.querySelector('.sig-script').style.display='flex');">
+                       <div class="sig-script" style="display:none;">${esc(accrName)}</div>`
+                    : `<div class="sig-script">${esc(accrName)}</div>`}
+                <div class="sig-line"></div>
+                <div class="sig-name">${esc(accrName)}</div>
+                <div class="sig-role">${esc(accrRole)}</div>
+            </div>
+        </div>
+
+        <!-- Gold seal -->
+        <div class="cert-seal-wrap">
+            <div class="cert-seal">
+                <div class="seal-inner"><i class="fas fa-award"></i></div>
+                <small>OFFICIAL SEAL</small>
+            </div>
+        </div>
+
+        <!-- Bottom meta + QR -->
+        <div class="cert-bottom">
+            <div class="cert-meta-line">
+                <div><b>${esc(t('cert_id'))}:</b> <span class="id-mono">${esc(certNum)}</span></div>
+                <div><b>${esc(t('issued'))}:</b> ${esc(issueDate)}</div>
+                ${settings.validityYears ? `<div><b>Validity:</b> ${settings.validityYears} year${settings.validityYears===1?'':'s'} ${expired?'· EXPIRED':''}</div>` : ''}
+                <div style="margin-top:6px; font-size:9.5px;">${esc(verifyUrl)}</div>
+            </div>
+            <div class="cert-qr">
+                <img src="${qrUrl}" alt="QR">
+                <div class="qr-lbl">${esc(t('scan_to_verify'))}</div>
+            </div>
+        </div>
+    `;
+}
+
+/* ---------- PRINT ---------- */
+window.printCertificate = () => {
+    window.print();
+};
+
+/* ---------- SHARE ---------- */
+window.shareCertificate = async () => {
+    if (!cert) return;
+    const url = buildVerifyUrl(cert.certificateNumber);
+    const text = `🎓 Baho CPD Certificate — ${cert.certificateNumber}\nModule: ${cert.moduleTitle}\nRecipient: ${cert.userName || cert.userEmail}\nVerify: ${url}`;
+    if (navigator.share) {
+        try { await navigator.share({ title: 'Baho CPD Certificate', text, url }); return; } catch {}
+    }
+    try {
+        await navigator.clipboard.writeText(url);
+        toast(t('link_copied'));
+    } catch {
+        // Fallback: prompt WhatsApp
+        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    }
+};
+
+/* ---------- ADMIN SETTINGS ---------- */
+function openAdminSettings(){
+    $('cfgDirectorName').value = settings.directorName || '';
+    $('cfgDirectorTitle').value = settings.directorTitle || '';
+    $('cfgDirectorSig').value = settings.directorSignatureUrl || '';
+    $('cfgAccrName').value = settings.accreditation?.name || '';
+    $('cfgAccrRole').value = settings.accreditation?.role || '';
+    $('cfgAccrLogo').value = settings.accreditation?.logoUrl || '';
+    $('cfgValidYears').value = settings.validityYears || '';
+    updateSigPreviews();
+    new bootstrap.Modal($('adminModal')).show();
+}
+window.openAdminSettings = openAdminSettings;
+
+function updateSigPreviews(){
+    const ds = $('cfgDirectorSig').value.trim();
+    const al = $('cfgAccrLogo').value.trim();
+    $('prevDirectorSig').innerHTML = ds ? `<img src="${esc(ds)}" onerror="this.parentElement.innerHTML='<span>Image failed to load</span>';">` : '<span>Signature preview</span>';
+    $('prevAccr').innerHTML = al ? `<img src="${esc(al)}" onerror="this.parentElement.innerHTML='<span>Image failed to load</span>';">` : '<span>Signature preview</span>';
+}
+['cfgDirectorSig','cfgAccrLogo'].forEach(id => {
+    document.addEventListener('input', (e) => {
+        if (e.target.id === id) updateSigPreviews();
+    });
+});
+
+window.saveAdminSettings = async () => {
+    const payload = {
+        directorName: $('cfgDirectorName').value.trim(),
+        directorTitle: $('cfgDirectorTitle').value.trim(),
+        directorSignatureUrl: $('cfgDirectorSig').value.trim(),
+        accreditation: {
+            name: $('cfgAccrName').value.trim() || 'NCNM',
+            role: $('cfgAccrRole').value.trim() || 'Accreditation Body',
+            logoUrl: $('cfgAccrLogo').value.trim() || 'ncnm.png'
+        },
+        validityYears: parseInt($('cfgValidYears').value) || null,
+        updatedAt: new Date().toISOString()
+    };
+    try {
+        await setDoc(SETTINGS_DOC, payload, { merge: true });
+        settings = { ...settings, ...payload };
+        bootstrap.Modal.getInstance($('adminModal'))?.hide();
+        toast(t('saved'));
+        // Re-render if a cert is showing
+        if (cert) renderCertificate();
+    } catch(e) {
+        Swal.fire('Error', e.message, 'error');
+    }
+};
+
+/* ---------- AUTH (admin detection) ---------- */
+onAuthStateChanged(auth, (user) => {
+    isAdmin = !!(user && user.email === ADMIN_EMAIL);
+    $('adminBtn').classList.toggle('hidden', !isAdmin);
+});
+
+/* ---------- BOOT ---------- */
+async function boot(){
+    applyI18N();
+    await loadSettings();
+    // Auto-verify if ?id= is present in URL
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id');
+    if (id) {
+        $('certInput').value = id;
+        await verifyCertificate(normalizeCertId(id));
+    } else {
+        showState('empty');
+    }
+}
+boot();
+</script>
+</body>
+</html>
