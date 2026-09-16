@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baho Studio | Professional Content Engine</title>
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#0062ff">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Newsreader:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<style>
+:root {
+    --primary: #0062ff; --primary-dark: #004ecc;
+    --cpd: #a855f7; --cpd-dark: #7c3aed;
+    --gold: #ffc107; --green: #10b981; --red: #ef4444; --amber: #f59e0b; --teal: #14b8a6;
+    --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc;
+    --text-main: #0f172a; --muted: #64748b; --border: #e2e8f0;
+    --shadow: 0 8px 24px rgba(15,23,42,0.06);
+    --shadow-lg: 0 20px 48px rgba(15,23,42,0.12);
+}
+body.dark-mode {
+    --bg: #0b0f17; --surface: #131722; --surface-2: #1c2130;
+    --text-main: #f1f5f9; --muted: #94a3b8; --border: rgba(255,255,255,0.08);
+    --shadow: 0 8px 24px rgba(0,0,0,0.4);
+    --shadow-lg: 0 20px 48px rgba(0,0,0,0.6);
+}
+* { box-sizing: border-box; }
+body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text-main); margin: 0; transition: background .25s, color .25s;
+}
+a { text-decoration: none; color: inherit; }
+button { font-family: inherit; }
+
+/* ============ LOADING SCREEN ============ */
+.loading-screen {
+    position: fixed; inset: 0; background: var(--surface); z-index: 999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.loading-screen .spin {
+    width: 44px; height: 44px; border: 4px solid var(--border); border-top-color: var(--primary);
+    border-radius: 50%; animation: spin 0.9s linear infinite; margin-bottom: 16px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============ ACCESS GATE ============ */
+.access-gate {
+    display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #7c3aed 100%);
+    position: relative; overflow: hidden;
+}
+.access-gate::before {
+    content: ''; position: absolute; top: -40%; right: -15%; width: 60%; height: 200%;
+    background: radial-gradient(circle, rgba(168,85,247,0.35), transparent 60%); pointer-events: none;
+}
+.access-gate::after {
+    content: ''; position: absolute; bottom: -40%; left: -10%; width: 55%; height: 140%;
+    background: radial-gradient(circle, rgba(255,193,7,0.18), transparent 60%); pointer-events: none;
+}
+.access-card {
+    background: var(--surface); border-radius: 24px; padding: 36px 30px;
+    max-width: 440px; width: 100%; box-shadow: 0 32px 80px rgba(0,0,0,0.3);
+    position: relative; z-index: 1; border: 1px solid var(--border);
+    text-align: center;
+}
+.access-card .icon {
+    width: 72px; height: 72px; border-radius: 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; margin: 0 auto 18px;
+}
+.access-card h1 {
+    font-size: 1.25rem; font-weight: 900; font-style: italic;
+    margin: 0 0 6px; letter-spacing: -.01em; color: var(--text-main);
+}
+.access-card p {
+    font-size: 13.5px; color: var(--muted); line-height: 1.6; margin: 0 0 20px;
+}
+.access-card .btn-primary {
+    width: 100%; border-radius: 14px; padding: 13px; font-weight: 900;
+    font-size: 13.5px; background: var(--primary); border: none;
+}
+.access-card .btn-primary:hover { background: var(--primary-dark); }
+.access-card .btn-outline {
+    width: 100%; border-radius: 14px; padding: 12px; font-weight: 800;
+    font-size: 13px; background: transparent;
+    border: 1.5px solid var(--border); color: var(--text-main); margin-top: 8px;
+}
+.access-card .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+.access-card .gate-login-form {
+    text-align: left; margin-bottom: 16px;
+}
+.access-card .gate-login-form input {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 16px; font-size: 14px;
+    font-weight: 600; color: var(--text-main); margin-bottom: 10px;
+    font-family: inherit; outline: none;
+}
+.access-card .gate-login-form input:focus {
+    background: var(--surface); border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0,98,255,0.12);
+}
+
+/* ============ STUDIO ============ */
+.editor-container {
+    max-width: 1300px; margin: 18px auto; background: var(--surface);
+    border-radius: 24px; box-shadow: var(--shadow-lg);
+    min-height: calc(100vh - 36px); display: flex; flex-direction: column;
+    overflow: hidden; border: 1px solid var(--border);
+}
+@media (max-width: 900px) { .editor-container { margin: 0; border-radius: 0; min-height: 100vh; } }
+
+.studio-header {
+    position: sticky; top: 0; z-index: 90;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 10px;
+    align-items: center; justify-content: space-between;
+}
+.studio-header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.studio-logo { width: 36px; height: 36px; border-radius: 11px; }
+.studio-title {
+    font-weight: 900; font-style: italic; font-size: 14.5px;
+    color: var(--text-main); letter-spacing: -.02em;
+}
+.studio-title span { color: var(--primary); }
+.studio-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn-studio {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 16px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text-main);
+    font-weight: 800; font-size: 12px; cursor: pointer; transition: .2s;
+    white-space: nowrap;
+}
+.btn-studio:hover { border-color: var(--primary); color: var(--primary); }
+.btn-studio.primary {
+    background: var(--primary); color: #fff; border-color: var(--primary);
+    box-shadow: 0 6px 16px rgba(0,98,255,0.3);
+}
+.btn-studio.primary:hover {
+    background: var(--primary-dark); border-color: var(--primary-dark); color: #fff;
+    transform: translateY(-1px);
+}
+.btn-studio.icon-only {
+    width: 36px; height: 36px; padding: 0; justify-content: center;
+}
+.btn-studio.warning { color: var(--red); border-color: rgba(239,68,68,0.3); }
+.btn-studio.warning:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+.save-status {
+    font-size: 10.5px; font-weight: 900; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--green); opacity: 0; transition: .3s;
+    padding: 4px 10px; border-radius: 50px; background: rgba(16,185,129,0.1);
+}
+.save-status.show { opacity: 1; }
+
+/* ============ TOOLBAR ============ */
+.word-toolbar {
+    position: sticky; top: 60px; z-index: 88;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 6px;
+    align-items: center; overflow-x: auto; scrollbar-width: none;
+}
+.word-toolbar::-webkit-scrollbar { display: none; }
+.t-group {
+    display: flex; gap: 2px; padding-right: 8px; margin-right: 4px;
+    border-right: 1.5px solid var(--border); flex-shrink: 0;
+}
+.t-group:last-child { border-right: none; }
+.t-btn {
+    width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border: 1px solid transparent;
+    background: transparent; color: var(--text-main);
+    transition: .15s; font-size: 13px; flex-shrink: 0;
+}
+.t-btn:hover { background: var(--surface-2); color: var(--primary); border-color: var(--border); }
+.t-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.t-btn.text-danger { color: var(--red); }
+.t-btn.text-danger:hover { background: rgba(239,68,68,0.1); }
+.t-btn.text-warning { color: var(--gold); }
+.t-btn.text-warning:hover { background: rgba(255,193,7,0.15); }
+
+.t-select {
+    height: 34px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text-main);
+    font-size: 12px; font-weight: 700; padding: 0 10px;
+    cursor: pointer; outline: none; font-family: inherit;
+    flex-shrink: 0;
+}
+.t-select:focus { border-color: var(--primary); }
+.t-color {
+    width: 34px; height: 34px; border-radius: 8px;
+    border: 1px solid var(--border); cursor: pointer;
+    background: var(--surface-2); padding: 2px; flex-shrink: 0;
+}
+.t-color::-webkit-color-swatch-wrapper { padding: 0; }
+.t-color::-webkit-color-swatch { border: none; border-radius: 6px; }
+
+/* ============ EDITOR AREA ============ */
+.editor-main { flex: 1; overflow-y: auto; padding: 0; }
+.editor-inner {
+    max-width: 880px; margin: 0 auto; padding: 28px 24px 40px;
+}
+@media (max-width: 768px) { .editor-inner { padding: 20px 16px 30px; } }
+
+.post-type-wrap {
+    background: var(--surface-2); border-radius: 14px; padding: 4px;
+    display: flex; gap: 4px; margin-bottom: 20px;
+    border: 1px solid var(--border);
+}
+.post-type-opt {
+    flex: 1; text-align: center; padding: 10px 14px;
+    border-radius: 10px; font-size: 12.5px; font-weight: 800;
+    cursor: pointer; color: var(--muted); transition: .2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.post-type-opt:hover:not(.active) { color: var(--text-main); }
+.post-type-opt.active {
+    background: var(--surface); color: var(--primary);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.post-title-input {
+    width: 100%; border: none; outline: none; background: transparent;
+    font-family: 'Newsreader', serif; font-size: 2rem; font-weight: 800;
+    color: var(--text-main); padding: 4px 0; margin-bottom: 8px;
+    letter-spacing: -.02em; line-height: 1.2;
+}
+@media (max-width: 768px) { .post-title-input { font-size: 1.5rem; } }
+.post-title-input::placeholder { color: var(--muted); opacity: .5; font-weight: 600; }
+
+.post-meta-row {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;
+    align-items: flex-start;
+}
+.post-meta-block { flex: 1; min-width: 200px; }
+.post-meta-block label {
+    font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--muted); display: block; margin-bottom: 5px;
+}
+.post-meta-input, .post-meta-select {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 14px;
+    font-size: 13px; font-weight: 600; color: var(--text-main);
+    font-family: inherit; outline: none; transition: .2s;
+}
+.post-meta-input:focus, .post-meta-select:focus {
+    background: var(--surface); border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0,98,255,0.12);
+}
+
+/* Featured image */
+.featured-img-row {
+    display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px;
+}
+.featured-img-preview {
+    width: 78px; height: 78px; border-radius: 14px; object-fit: cover;
+    background: var(--surface-2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 24px; flex-shrink: 0; overflow: hidden;
+}
+.featured-img-preview img { width: 100%; height: 100%; object-fit: cover; }
+.featured-img-fields { flex: 1; min-width: 0; }
+.featured-img-fields input {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 14px;
+    font-size: 13px; font-weight: 600; color: var(--text-main);
+    font-family: inherit; outline: none; margin-bottom: 6px;
+}
+.featured-img-fields input:focus { background: var(--surface); border-color: var(--primary); }
+.gallery-pick-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 6px 12px; font-size: 11.5px;
+    font-weight: 800; color: var(--primary); cursor: pointer; transition: .2s;
+    display: inline-flex; align-items: center; gap: 5px;
+}
+.gallery-pick-btn:hover { background: rgba(0,98,255,0.08); border-color: var(--primary); }
+
+/* Editor canvas */
+.editor-canvas {
+    min-height: 420px; outline: none; padding: 8px 0;
+    font-size: 15.5px; line-height: 1.85; color: var(--text-main);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.editor-canvas:empty::before {
+    content: "Start writing your story here… (or pick a template from the toolbar)";
+    color: var(--muted); font-style: italic; opacity: .55; font-weight: 500;
+}
+.editor-canvas h1, .editor-canvas h2, .editor-canvas h3 {
+    font-family: 'Newsreader', serif; font-weight: 800;
+    color: var(--text-main); letter-spacing: -.01em;
+    margin: 22px 0 10px; line-height: 1.3;
+}
+.editor-canvas h1 { font-size: 1.9rem; }
+.editor-canvas h2 { font-size: 1.55rem; }
+.editor-canvas h3 { font-size: 1.3rem; }
+.editor-canvas p { margin: 0 0 14px; }
+.editor-canvas blockquote {
+    border-left: 4px solid var(--primary);
+    padding: 4px 0 4px 18px; margin: 16px 0;
+    color: var(--muted); font-style: italic;
+    background: var(--surface-2); border-radius: 0 8px 8px 0;
+}
+.editor-canvas ul, .editor-canvas ol { padding-left: 24px; margin: 0 0 14px; }
+.editor-canvas li { margin-bottom: 4px; }
+.editor-canvas a { color: var(--primary); font-weight: 700; }
+.editor-canvas iframe {
+    width: 100%; height: 380px; border-radius: 16px;
+    margin: 18px 0; border: none; background: #000;
+}
+.editor-canvas img { max-width: 100%; border-radius: 14px; margin: 10px 0; }
+.editor-canvas hr {
+    border: none; height: 1px; background: var(--border);
+    margin: 26px 0;
+}
+.editor-canvas table {
+    width: 100%; border-collapse: collapse; margin: 16px 0;
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+}
+.editor-canvas table th, .editor-canvas table td {
+    border: 1px solid var(--border); padding: 10px 14px;
+    font-size: 13.5px; text-align: left;
+}
+.editor-canvas table th { background: var(--surface-2); font-weight: 900; }
+.editor-canvas code {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 2px 8px;
+    font-family: ui-monospace, monospace; font-size: 13px;
+    color: var(--red);
+}
+.editor-canvas pre {
+    background: #0f172a; color: #e2e8f0; border-radius: 12px;
+    padding: 16px 20px; overflow-x: auto;
+    font-family: ui-monospace, monospace; font-size: 13px;
+    line-height: 1.6; margin: 16px 0;
+}
+.editor-canvas a.pdf-link {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(239,68,68,0.08); color: var(--red);
+    padding: 10px 20px; border-radius: 12px;
+    font-weight: 800; text-decoration: none;
+    margin: 10px 0; border: 1px dashed rgba(239,68,68,0.4);
+}
+
+/* Author card */
+.author-card {
+    background: var(--surface-2); border-radius: 16px;
+    padding: 14px 18px; display: flex; gap: 14px; align-items: flex-start;
+    border: 1px solid var(--border); margin-top: 30px;
+}
+.author-card img {
+    width: 52px; height: 52px; border-radius: 50%;
+    object-fit: cover; flex-shrink: 0;
+    border: 2px solid var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.author-card-info { flex: 1; min-width: 0; }
+.author-card-name {
+    font-weight: 900; font-size: 14px; margin: 0 0 3px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    color: var(--text-main);
+}
+.author-role-badge {
+    font-size: 9.5px; padding: 3px 9px; border-radius: 50px;
+    font-weight: 900; letter-spacing: .08em; text-transform: uppercase;
+    background: linear-gradient(135deg, var(--cpd), var(--cpd-dark));
+    color: #fff;
+}
+.author-role-badge.partner { background: linear-gradient(135deg, #0d9488, #14b8a6); }
+.author-role-badge.admin { background: linear-gradient(135deg, #dc2626, #991b1b); }
+.author-role-badge.content_creator { background: linear-gradient(135deg, #d97706, #f59e0b); }
+.author-role-badge.health_pro { background: linear-gradient(135deg, #0062ff, #0046b8); }
+.author-role-badge.facility { background: linear-gradient(135deg, #0d9488, #14b8a6); }
+.author-role-badge.job_poster { background: linear-gradient(135deg, #059669, #10b981); }
+.author-role-badge.finance_partner { background: linear-gradient(135deg, #6d28d9, #8b5cf6); }
+
+.author-bio-input {
+    width: 100%; border: none; background: transparent;
+    font-size: 12.5px; color: var(--muted);
+    font-weight: 600; font-family: inherit; outline: none;
+    resize: none; padding: 2px 0; line-height: 1.5;
+}
+.author-bio-input::placeholder { color: var(--muted); opacity: .6; }
+.verified-toggle {
+    display: flex; align-items: center; gap: 6px; margin-top: 6px;
+    font-size: 11px; font-weight: 800; color: var(--muted);
+    cursor: pointer; user-select: none;
+}
+.verified-toggle input { accent-color: var(--primary); cursor: pointer; }
+
+/* ============ FLOATING STATS PANEL ============ */
+.stats-float {
+    position: fixed; bottom: 24px; right: 24px; z-index: 1060;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; box-shadow: var(--shadow-lg);
+    padding: 12px 16px; display: flex; gap: 16px; flex-wrap: wrap;
+    align-items: center; transition: .3s;
+    max-width: calc(100vw - 48px);
+}
+.stats-float.collapsed .stats-item { display: none; }
+.stats-float.collapsed { padding: 10px; }
+.stats-item {
+    text-align: center; min-width: 60px;
+}
+.stats-item .num {
+    font-weight: 900; font-size: 15px; color: var(--text-main); line-height: 1;
+}
+.stats-item .lbl {
+    font-size: 9px; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--muted); font-weight: 800; margin-top: 3px;
+}
+.stats-toggle {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text-main); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0; transition: .2s;
+}
+.stats-toggle:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+@media (max-width: 640px) { .stats-float { bottom: 90px; right: 16px; } }
+
+/* ============ EMOJI PICKER ============ */
+.emoji-picker {
+    display: none; position: fixed;
+    background: var(--surface); border-radius: 16px;
+    box-shadow: var(--shadow-lg); border: 1px solid var(--border);
+    width: 300px; z-index: 2000; padding: 14px;
+}
+.emoji-picker.open { display: block; }
+.emoji-search {
+    width: 100%; padding: 8px 12px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--surface-2);
+    font-size: 12.5px; color: var(--text-main); outline: none;
+    font-family: inherit; margin-bottom: 10px;
+}
+.emoji-search:focus { border-color: var(--primary); }
+.emoji-cats { display: flex; gap: 4px; margin-bottom: 10px; overflow-x: auto; }
+.emoji-cat-btn {
+    border: none; background: transparent; padding: 4px 8px;
+    border-radius: 8px; font-size: 14px; cursor: pointer;
+    flex-shrink: 0;
+}
+.emoji-cat-btn.active { background: var(--surface-2); }
+.emoji-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;
+    max-height: 180px; overflow-y: auto;
+}
+.emoji-btn {
+    font-size: 20px; padding: 5px; cursor: pointer;
+    text-align: center; border-radius: 8px;
+    transition: .15s; border: none; background: transparent;
+}
+.emoji-btn:hover { background: var(--surface-2); }
+
+/* ============ TEMPLATES / DRAFTS POPOVER ============ */
+.popover-panel {
+    display: none; position: fixed;
+    background: var(--surface); border-radius: 16px;
+    box-shadow: var(--shadow-lg); border: 1px solid var(--border);
+    width: 320px; max-height: 70vh; overflow-y: auto;
+    z-index: 2000; padding: 8px;
+}
+.popover-panel.open { display: block; }
+.popover-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 12px 14px; border-radius: 12px;
+    cursor: pointer; transition: .15s;
+}
+.popover-item:hover { background: var(--surface-2); }
+.popover-item .icon-wrap {
+    width: 38px; height: 38px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+}
+.popover-item .info { flex: 1; min-width: 0; }
+.popover-item .title {
+    font-weight: 800; font-size: 13px; margin: 0 0 3px;
+    color: var(--text-main);
+}
+.popover-item .desc {
+    font-size: 11.5px; color: var(--muted); margin: 0;
+    line-height: 1.4;
+}
+.popover-item .del-btn {
+    background: transparent; border: none; color: var(--muted);
+    cursor: pointer; padding: 4px; border-radius: 8px;
+    transition: .15s;
+}
+.popover-item .del-btn:hover { color: var(--red); background: rgba(239,68,68,0.08); }
+.popover-header {
+    padding: 8px 12px 10px; font-size: 10.5px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: .12em;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+}
+.popover-empty {
+    padding: 24px 16px; text-align: center;
+    color: var(--muted); font-size: 13px;
+}
+
+/* ============ PREVIEW MODAL ============ */
+.preview-modal {
+    display: none; position: fixed; inset: 0; z-index: 3000;
+    background: rgba(15,23,42,0.9); padding: 20px;
+    overflow-y: auto; backdrop-filter: blur(6px);
+}
+.preview-modal.open { display: block; }
+.preview-controls {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.preview-device-btn {
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.28);
+    color: #fff; padding: 8px 16px; border-radius: 50px;
+    font-size: 12px; font-weight: 800; cursor: pointer; transition: .2s;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.preview-device-btn.active { background: #fff; color: var(--text-main); border-color: #fff; }
+.preview-frame {
+    background: #fff; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+    margin: 0 auto; transition: max-width .3s;
+    max-width: 880px;
+}
+.preview-frame.mobile { max-width: 400px; }
+.preview-frame.tablet { max-width: 680px; }
+.preview-img {
+    width: 100%; height: 260px; object-fit: cover;
+    background: linear-gradient(135deg, var(--primary), var(--cpd-dark));
+    display: block;
+}
+.preview-body { padding: 28px 32px 34px; }
+.preview-cat {
+    display: inline-block; padding: 4px 12px; border-radius: 50px;
+    background: rgba(0,98,255,0.1); color: var(--primary);
+    font-size: 10.5px; font-weight: 900; letter-spacing: .08em;
+    text-transform: uppercase; margin-bottom: 12px;
+}
+.preview-title {
+    font-family: 'Newsreader', serif; font-weight: 800;
+    font-size: 1.9rem; line-height: 1.2; margin: 0 0 12px;
+    color: #0f172a;
+}
+.preview-excerpt {
+    font-size: 14.5px; color: #64748b; font-style: italic;
+    line-height: 1.6; margin-bottom: 20px;
+}
+.preview-body-inner {
+    font-size: 15.5px; line-height: 1.85; color: #334155;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.preview-body-inner img { max-width: 100%; border-radius: 14px; }
+.preview-body-inner blockquote {
+    border-left: 4px solid var(--primary); padding-left: 18px;
+    font-style: italic; color: #64748b; margin: 16px 0;
+}
+.preview-body-inner iframe { width: 100%; height: 380px; border-radius: 16px; border: none; }
+.preview-body-inner table { width: 100%; border-collapse: collapse; }
+.preview-body-inner table th, .preview-body-inner table td {
+    border: 1px solid #e2e8f0; padding: 10px; text-align: left;
+}
+.preview-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 22px; }
+.preview-tag {
+    background: #f1f5f9; color: #475569; padding: 4px 12px;
+    border-radius: 50px; font-size: 11.5px; font-weight: 800;
+}
+
+/* SEO preview (Google style) */
+.seo-box {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 16px 18px; margin-top: 20px; font-family: arial, sans-serif;
+}
+.seo-box .seo-url {
+    font-size: 12px; color: #202124; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 6px;
+}
+.seo-box .seo-url i { color: #5f6368; font-size: 14px; }
+.seo-box .seo-title {
+    font-size: 20px; color: #1a0dab; font-weight: 400;
+    line-height: 1.3; margin-bottom: 4px; cursor: pointer;
+}
+.seo-box .seo-title:hover { text-decoration: underline; }
+.seo-box .seo-desc {
+    font-size: 14px; color: #4d5156; line-height: 1.55;
+}
+
+/* ============ TOAST ============ */
+.toast-soft {
+    position: fixed; bottom: 100px; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--text-main); color: var(--surface);
+    padding: 12px 22px; border-radius: 50px;
+    font-weight: 700; font-size: 13px; z-index: 9999;
+    opacity: 0; transition: .35s; pointer-events: none;
+    box-shadow: var(--shadow-lg); max-width: 90vw; text-align: center;
+}
+.toast-soft.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* Focus mode */
+body.focus-mode .word-toolbar,
+body.focus-mode .stats-float { display: none !important; }
+body.focus-mode .editor-inner { max-width: 720px; }
+
+/* Shortcuts modal */
+.shortcut-row {
+    display: flex; justify-content: space-between;
+    padding: 9px 0; border-bottom: 1px solid #f1f5f9;
+    font-size: 13px;
+}
+.shortcut-row:last-child { border-bottom: none; }
+.shortcut-keys {
+    display: flex; gap: 4px;
+}
+.shortcut-keys kbd {
+    background: #f1f5f9; border: 1px solid #e2e8f0;
+    border-radius: 6px; padding: 2px 8px;
+    font-family: ui-monospace, monospace; font-size: 11px;
+    font-weight: 700; color: #0f172a;
+}
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ============ LOADING ============ -->
+<div class="loading-screen" id="loadingScreen">
+    <div class="spin"></div>
+    <p style="color:var(--muted); font-weight:700; font-size:13px;">Checking your access…</p>
+</div>
+
+<!-- ============ ACCESS GATE (role-based) ============ -->
+<div class="access-gate hidden" id="accessGate">
+    <div class="access-card" id="accessCard">
+        <!-- Rendered dynamically -->
+    </div>
+</div>
+
+<!-- ============ STUDIO ============ -->
+<div class="editor-container hidden" id="studio">
+
+    <!-- ============ HEADER ============ -->
+    <header class="studio-header">
+        <div class="studio-header-left">
+            <a href="feed.html" class="btn-studio icon-only" title="Back to Feed">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            <img src="icons/icon-192.png" class="studio-logo" alt="" onerror="this.style.display='none'">
+            <div>
+                <div class="studio-title">Baho <span>Studio</span></div>
+                <div style="font-size:9.5px; font-weight:800; letter-spacing:.14em; color:var(--muted); text-transform:uppercase;">Content Engine</div>
+            </div>
+        </div>
+        <div class="studio-actions">
+            <span class="save-status" id="saveStatus">Saved</span>
+            <button class="btn-studio icon-only" onclick="openDrafts()" title="My Drafts">
+                <i class="fas fa-folder-open"></i>
+            </button>
+            <button class="btn-studio icon-only" onclick="toggleFocusMode()" title="Focus mode">
+                <i class="fas fa-eye"></i>
+            </button>
+            <button class="btn-studio icon-only" onclick="openShortcuts()" title="Keyboard shortcuts">
+                <i class="fas fa-keyboard"></i>
+            </button>
+            <button class="btn-studio" onclick="togglePreview()">
+                <i class="fas fa-eye"></i> Preview
+            </button>
+            <button class="btn-studio primary" id="btnPublish" onclick="publishPost()">
+                <i class="fas fa-paper-plane"></i> Publish
+            </button>
+        </div>
+    </header>
+
+    <!-- ============ TOOLBAR ============ -->
+    <div class="word-toolbar" id="toolbar">
+        <!-- Text style -->
+        <div class="t-group">
+            <select class="t-select" onchange="exec('formatBlock', this.value); this.selectedIndex=0;">
+                <option value="">Style</option>
+                <option value="p">Paragraph</option>
+                <option value="h1">Heading 1</option>
+                <option value="h2">Heading 2</option>
+                <option value="h3">Heading 3</option>
+                <option value="blockquote">Quote</option>
+                <option value="pre">Code block</option>
+            </select>
+        </div>
+        <!-- Font size -->
+        <div class="t-group">
+            <select class="t-select" onchange="exec('fontSize', this.value); this.selectedIndex=0;">
+                <option value="">Size</option>
+                <option value="2">Small</option>
+                <option value="3">Normal</option>
+                <option value="4">Large</option>
+                <option value="5">Huge</option>
+                <option value="6">Super</option>
+            </select>
+        </div>
+        <!-- Basic formatting -->
+        <div class="t-group">
+            <button class="t-btn" onclick="exec('bold')" title="Bold (Ctrl+B)"><i class="fas fa-bold"></i></button>
+            <button class="t-btn" onclick="exec('italic')" title="Italic (Ctrl+I)"><i class="fas fa-italic"></i></button>
+            <button class="t-btn" onclick="exec('underline')" title="Underline (Ctrl+U)"><i class="fas fa-underline"></i></button>
+            <button class="t-btn" onclick="exec('strikeThrough')" title="Strikethrough"><i class="fas fa-strikethrough"></i></button>
+            <button class="t-btn" onclick="exec('superscript')" title="Superscript"><i class="fas fa-superscript"></i></button>
+            <button class="t-btn" onclick="exec('subscript')" title="Subscript"><i class="fas fa-subscript"></i></button>
+        </div>
+        <!-- Alignment -->
+        <div class="t-group">
+            <button class="t-btn" onclick="exec('justifyLeft')" title="Align left"><i class="fas fa-align-left"></i></button>
+            <button class="t-btn" onclick="exec('justifyCenter')" title="Align center"><i class="fas fa-align-center"></i></button>
+            <button class="t-btn" onclick="exec('justifyRight')" title="Align right"><i class="fas fa-align-right"></i></button>
+            <button class="t-btn" onclick="exec('justifyFull')" title="Justify"><i class="fas fa-align-justify"></i></button>
+        </div>
+        <!-- Lists -->
+        <div class="t-group">
+            <button class="t-btn" onclick="exec('insertUnorderedList')" title="Bullet list"><i class="fas fa-list-ul"></i></button>
+            <button class="t-btn" onclick="exec('insertOrderedList')" title="Numbered list"><i class="fas fa-list-ol"></i></button>
+            <button class="t-btn" onclick="exec('insertHorizontalRule')" title="Divider"><i class="fas fa-minus"></i></button>
+        </div>
+        <!-- Insert -->
+        <div class="t-group">
+            <button class="t-btn" onclick="insertLink()" title="Insert link (Ctrl+K)"><i class="fas fa-link"></i></button>
+            <button class="t-btn" onclick="insertVideo()" title="Embed YouTube"><i class="fab fa-youtube" style="color:var(--red);"></i></button>
+            <button class="t-btn" onclick="insertImage()" title="Insert image"><i class="fas fa-image" style="color:var(--primary);"></i></button>
+            <button class="t-btn" onclick="insertPDF()" title="Insert PDF link"><i class="fas fa-file-pdf" style="color:var(--amber);"></i></button>
+            <button class="t-btn" onclick="insertTable()" title="Insert table"><i class="fas fa-table"></i></button>
+            <button class="t-btn" onclick="exec('insertHTML','<code>code</code>&nbsp;')" title="Inline code"><i class="fas fa-code"></i></button>
+        </div>
+        <!-- Emoji -->
+        <div class="t-group">
+            <button class="t-btn" id="emojiTrigger" onclick="toggleEmoji()" title="Emoji"><i class="far fa-smile text-warning"></i></button>
+        </div>
+        <!-- Templates -->
+        <div class="t-group">
+            <button class="t-btn" onclick="openTemplates()" title="Insert template"><i class="fas fa-file-lines" style="color:var(--cpd);"></i></button>
+        </div>
+        <!-- Undo / Redo / Clear -->
+        <div class="t-group">
+            <button class="t-btn" onclick="exec('undo')" title="Undo"><i class="fas fa-rotate-left"></i></button>
+            <button class="t-btn" onclick="exec('redo')" title="Redo"><i class="fas fa-rotate-right"></i></button>
+            <button class="t-btn text-danger" onclick="exec('removeFormat')" title="Clear formatting"><i class="fas fa-eraser"></i></button>
+        </div>
+        <!-- Color -->
+        <div class="t-group">
+            <input type="color" class="t-color" onchange="exec('foreColor', this.value)" title="Text color">
+        </div>
+        <!-- Copy tools -->
+        <div class="t-group">
+            <button class="t-btn" onclick="copyAsHTML()" title="Copy as HTML"><i class="fas fa-code"></i></button>
+            <button class="t-btn" onclick="copyAsText()" title="Copy as plain text"><i class="fas fa-copy"></i></button>
+        </div>
+    </div>
+
+    <!-- ============ EDITOR MAIN ============ -->
+    <main class="editor-main">
+        <div class="editor-inner">
+
+            <!-- Post type -->
+            <div class="post-type-wrap" id="postTypeWrap">
+                <div class="post-type-opt active" data-type="health_education">
+                    <i class="fas fa-book-medical"></i> Health Article
+                </div>
+                <div class="post-type-opt" data-type="posts">
+                    <i class="fas fa-comments"></i> Community Post
+                </div>
+            </div>
+
+            <!-- Title -->
+            <input type="text" id="postTitle" class="post-title-input" placeholder="Your article title…" maxlength="140" autocomplete="off">
+
+            <!-- Featured image -->
+            <div class="featured-img-row">
+                <div class="featured-img-preview" id="imgPreview">
+                    <i class="fas fa-image"></i>
+                </div>
+                <div class="featured-img-fields">
+                    <input type="text" id="imgUrl" placeholder="Featured image URL…" autocomplete="off">
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button class="gallery-pick-btn" onclick="openGallery()">
+                            <i class="fas fa-images"></i> Pick from gallery
+                        </button>
+                        <button class="gallery-pick-btn" onclick="clearImage()">
+                            <i class="fas fa-times"></i> Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category + Tags -->
+            <div class="post-meta-row">
+                <div class="post-meta-block">
+                    <label>Category</label>
+                    <select id="postCategory" class="post-meta-select">
+                        <option value="General Health">General Health</option>
+                        <option value="Mental Wellness">Mental Wellness</option>
+                        <option value="Nutritional Science">Nutritional Science</option>
+                        <option value="Medical News">Medical News</option>
+                        <option value="Nursing">Nursing</option>
+                        <option value="Midwifery">Midwifery</option>
+                        <option value="Pharmacy">Pharmacy</option>
+                        <option value="Public Health">Public Health</option>
+                        <option value="CPD">CPD</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="post-meta-block">
+                    <label>Tags <span style="text-transform:none; letter-spacing:0; opacity:.7;">(comma-separated)</span></label>
+                    <input type="text" id="postTags" class="post-meta-input" placeholder="health, nutrition, tips" autocomplete="off">
+                </div>
+            </div>
+
+            <!-- Excerpt -->
+            <div class="post-meta-row">
+                <div class="post-meta-block" style="flex:1 1 100%;">
+                    <label style="display:flex; justify-content:space-between; align-items:center;">
+                        <span>Short summary</span>
+                        <button type="button" onclick="autoExcerpt()" style="background:transparent; border:none; color:var(--primary); font-size:10.5px; font-weight:900; cursor:pointer; letter-spacing:.1em; text-transform:uppercase;">
+                            <i class="fas fa-wand-magic-sparkles"></i> Auto-generate
+                        </button>
+                    </label>
+                    <textarea id="postExcerpt" class="post-meta-input" rows="2" placeholder="A clean 1–2 sentence summary readers see first…" maxlength="180"></textarea>
+                </div>
+            </div>
+
+            <!-- Editor -->
+            <div id="editorCanvas" class="editor-canvas" contenteditable="true" spellcheck="true"></div>
+
+            <!-- Author card -->
+            <div class="author-card">
+                <img id="authorImg" src="https://ui-avatars.com/api/?name=B&background=0062ff&color=fff" alt="">
+                <div class="author-card-info">
+                    <div class="author-card-name">
+                        <span id="authorName">Baho Writer</span>
+                        <span class="author-role-badge" id="authorRoleBadge">Writer</span>
+                    </div>
+                    <textarea id="authorBio" class="author-bio-input" rows="2" placeholder="Short professional bio (optional — defaults to your profile bio)…"></textarea>
+                    <label class="verified-toggle" id="verifiedToggleWrap">
+                        <input type="checkbox" id="verifiedToggle">
+                        <i class="fas fa-circle-check"></i> Mark as verified author
+                    </label>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<!-- ============ FLOATING STATS ============ -->
+<div class="stats-float hidden" id="statsFloat">
+    <div class="stats-item">
+        <div class="num" id="statWords">0</div>
+        <div class="lbl">Words</div>
+    </div>
+    <div class="stats-item">
+        <div class="num" id="statChars">0</div>
+        <div class="lbl">Chars</div>
+    </div>
+    <div class="stats-item">
+        <div class="num" id="statRead">0m</div>
+        <div class="lbl">Read</div>
+    </div>
+    <button class="stats-toggle" onclick="this.parentElement.classList.toggle('collapsed')" title="Toggle">
+        <i class="fas fa-chart-simple"></i>
+    </button>
+</div>
+
+<!-- ============ EMOJI PICKER ============ -->
+<div class="emoji-picker" id="emojiPicker">
+    <input type="text" class="emoji-search" id="emojiSearch" placeholder="Search emoji…" oninput="filterEmojis(this.value)">
+    <div class="emoji-cats" id="emojiCats"></div>
+    <div class="emoji-grid" id="emojiGrid"></div>
+</div>
+
+<!-- ============ TEMPLATES PANEL ============ -->
+<div class="popover-panel" id="templatesPanel">
+    <div class="popover-header">Templates</div>
+    <div id="templatesList"></div>
+</div>
+
+<!-- ============ DRAFTS PANEL ============ -->
+<div class="popover-panel" id="draftsPanel">
+    <div class="popover-header">My Drafts</div>
+    <div id="draftsList"></div>
+</div>
+
+<!-- ============ PREVIEW MODAL ============ -->
+<div class="preview-modal" id="previewModal">
+    <div class="preview-controls">
+        <button class="preview-device-btn active" data-size="desktop" onclick="setPreviewSize('desktop')"><i class="fas fa-desktop"></i> Desktop</button>
+        <button class="preview-device-btn" data-size="tablet" onclick="setPreviewSize('tablet')"><i class="fas fa-tablet"></i> Tablet</button>
+        <button class="preview-device-btn" data-size="mobile" onclick="setPreviewSize('mobile')"><i class="fas fa-mobile"></i> Mobile</button>
+        <button class="preview-device-btn" onclick="togglePreview()" style="background:rgba(239,68,68,0.9); border-color:transparent;"><i class="fas fa-times"></i> Close</button>
+    </div>
+    <div class="preview-frame" id="previewFrame">
+        <img id="previewImg" class="preview-img" src="" alt="">
+        <div class="preview-body">
+            <span class="preview-cat" id="previewCat">Category</span>
+            <h1 class="preview-title" id="previewTitle">Your title…</h1>
+            <p class="preview-excerpt" id="previewExcerpt"></p>
+            <div class="preview-body-inner" id="previewBody"></div>
+            <div class="preview-tags" id="previewTags"></div>
+            <div class="seo-box">
+                <div class="seo-url">
+                    <i class="fas fa-globe"></i>
+                    bahohealthzone.pages.dev › feed
+                </div>
+                <div class="seo-title" id="seoTitle"></div>
+                <div class="seo-desc" id="seoDesc"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ GALLERY MODAL ============ -->
+<div class="modal fade" id="galleryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content" style="border-radius:20px; border:none; background:var(--surface);">
+            <div class="modal-header" style="border-bottom:1px solid var(--border);">
+                <h5 class="modal-title fw-bold"><i class="fas fa-images me-2 text-primary"></i>Pick an image</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" class="form-control mb-3" id="gallerySearch" placeholder="Search by caption…" style="border-radius:12px; background:var(--surface-2); border:1px solid var(--border); color:var(--text-main);">
+                <div id="galleryGrid" class="row g-2" style="max-height:60vh; overflow-y:auto;">
+                    <div class="col-12 text-center py-5">
+                        <div class="spinner-border text-primary"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast-soft"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, doc, getDoc, updateDoc, collection, addDoc, getDocs, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+    authDomain: "bahohealthzone-6b910.firebaseapp.com",
+    projectId: "bahohealthzone-6b910",
+    storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+    messagingSenderId: "932152774042",
+    appId: "1:932152774042:web:8b4bb34584d9b28dffbfbe23".replace('bfbe23','be23') // fix typo if any
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const ADMIN_EMAIL = 'rupaaime@gmail.com';
+const MEMBERS_COLLECTION = 'quiz-profile';
+const WHATSAPP_ADMIN = '250780382909';
+const DRAFTS_KEY = 'baho_studio_drafts_v2';
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let userEmail = null;
+let userProfile = null;
+let currentPostType = 'health_education';
+let editId = null;
+let editCol = 'health_education';
+let isDirty = false;
+let autosaveTimer = null;
+let galleryItems = [];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => { const d = document.createElement('div'); d.textContent = s==null?'':String(s); return d.innerHTML; };
+
+/* ============================================================
+   WRITER AUTHORIZATION — same rules as feed.html
+   ============================================================ */
+function userCanWrite(profile, email){
+    if (!profile || !email) return false;
+    if (email === ADMIN_EMAIL) return true;
+    if (profile.status !== 'approved') return false;
+    if (profile.canWrite === true) return true;
+    if (profile.cpdProvider === true) return true;
+    if (profile.role === 'partner') return true;
+    if (Array.isArray(profile.roles) && profile.roles.length > 0) {
+        const allowed = ['content_creator','health_pro','facility','job_poster','finance_partner','cpd_teacher'];
+        return profile.roles.some(r => allowed.includes(r));
+    }
+    return false;
+}
+
+function writerRoleKey(profile){
+    if (!profile) return 'member';
+    if (profile.email === ADMIN_EMAIL) return 'admin';
+    if (profile.cpdProvider === true) return 'cpd_teacher';
+    if (Array.isArray(profile.roles) && profile.roles.length) {
+        const priority = ['content_creator','health_pro','facility','job_poster','finance_partner','cpd_teacher'];
+        const r = profile.roles.find(x => priority.includes(x));
+        if (r) return r;
+    }
+    if (profile.role === 'partner') return 'partner';
+    return 'member';
+}
+
+function writerRoleLabel(profile){
+    const key = writerRoleKey(profile);
+    return {
+        admin: 'Administrator',
+        cpd_teacher: 'CPD Teacher',
+        content_creator: 'Content Creator',
+        health_pro: 'Health Professional',
+        facility: 'Health Facility',
+        job_poster: 'Employer',
+        finance_partner: 'Finance Partner',
+        partner: 'Partner',
+        member: 'Writer'
+    }[key] || 'Writer';
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+init();
+
+async function init(){
+    // Read the URL params first
+    const params = new URLSearchParams(location.search);
+    editId = params.get('edit');
+    editCol = params.get('col') || 'health_education';
+
+    // Dark mode
+    if (localStorage.getItem('baho_dark') === '1') document.body.classList.add('dark-mode');
+
+    // Real session
+    userEmail = (localStorage.getItem('userEmail') || '').toLowerCase().trim();
+
+    if (!userEmail) {
+        showGate('login');
+        return;
+    }
+
+    try {
+        const snap = await getDoc(doc(db, MEMBERS_COLLECTION, userEmail));
+        userProfile = snap.exists() ? { email: userEmail, ...snap.data() } : null;
+    } catch(e) {
+        console.warn('[studio] profile load failed', e);
+        userProfile = null;
+    }
+
+    if (!userProfile) {
+        showGate('login');
+        return;
+    }
+
+    if (userProfile.status !== 'approved') {
+        showGate('pending');
+        return;
+    }
+
+    if (!userCanWrite(userProfile, userEmail)) {
+        showGate('no_role');
+        return;
+    }
+
+    showStudio();
+}
+
+/* ============================================================
+   ACCESS GATE
+   ============================================================ */
+function showGate(state){
+    $('loadingScreen').classList.add('hidden');
+    $('studio').classList.add('hidden');
+    $('statsFloat').classList.add('hidden');
+    $('accessGate').classList.remove('hidden');
+    const card = $('accessCard');
+
+    if (state === 'login') {
+        card.innerHTML = `
+            <div class="icon" style="background:rgba(0,98,255,0.12); color:var(--primary);">
+                <i class="fas fa-pen-fancy"></i>
+            </div>
+            <h1>Sign in to write</h1>
+            <p>Baho Studio lets verified Baho writers publish articles to the Feed. Please log in or create an account to continue.</p>
+            <a href="quiz-reg.html" class="btn btn-primary" style="display:block;">
+                <i class="fas fa-user-plus me-1"></i> Register / Login
+            </a>
+            <a href="feed.html" class="btn-outline" style="display:block; text-decoration:none;">
+                <i class="fas fa-arrow-left me-1"></i> Back to Feed
+            </a>
+        `;
+    } else if (state === 'pending') {
+        card.innerHTML = `
+            <div class="icon" style="background:rgba(245,158,11,0.15); color:#b45309;">
+                <i class="fas fa-hourglass-half"></i>
+            </div>
+            <h1>Account pending</h1>
+            <p>Your account is awaiting admin approval. Once approved, you'll be able to write and publish on Baho Studio.</p>
+            <a href="https://wa.me/${WHATSAPP_ADMIN}" target="_blank" class="btn btn-primary" style="display:block; text-decoration:none;">
+                <i class="fab fa-whatsapp me-1"></i> Contact Admin
+            </a>
+            <a href="feed.html" class="btn-outline" style="display:block; text-decoration:none;">
+                <i class="fas fa-arrow-left me-1"></i> Back to Feed
+            </a>
+        `;
+    } else if (state === 'no_role') {
+        card.innerHTML = `
+            <div class="icon" style="background:linear-gradient(135deg,var(--cpd),var(--cpd-dark)); color:#fff;">
+                <i class="fas fa-user-tie"></i>
+            </div>
+            <h1>Become a Baho writer</h1>
+            <p>Publishing is available to verified partners, health professionals, CPD teachers, and content creators.</p>
+            <a href="apply-partner.html" class="btn btn-primary" style="display:block; text-decoration:none;">
+                <i class="fas fa-user-tie me-1"></i> Apply as Partner
+            </a>
+            <a href="apply-partner.html#cpd" class="btn-outline" style="display:block; text-decoration:none;">
+                <i class="fas fa-chalkboard-user me-1"></i> Apply as CPD Teacher
+            </a>
+            <a href="feed.html" class="btn-outline" style="display:block; text-decoration:none;">
+                <i class="fas fa-arrow-left me-1"></i> Back to Feed
+            </a>
+        `;
+    }
+}
+
+/* ============================================================
+   STUDIO
+   ============================================================ */
+function showStudio(){
+    $('loadingScreen').classList.add('hidden');
+    $('accessGate').classList.add('hidden');
+    $('studio').classList.remove('hidden');
+    $('statsFloat').classList.remove('hidden');
+
+    // Author card defaults
+    const nm = userProfile.name || userEmail.split('@')[0];
+    $('authorName').textContent = nm;
+    $('authorImg').src = userProfile.hubPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(nm)}&background=0062ff&color=fff`;
+    const badge = $('authorRoleBadge');
+    badge.className = 'author-role-badge ' + writerRoleKey(userProfile);
+    badge.textContent = writerRoleLabel(userProfile);
+    if (userProfile.bio || userProfile.hubBio) {
+        $('authorBio').value = userProfile.hubBio || userProfile.bio || '';
+    }
+    // Verified toggle only for admin / already-verified users
+    if (userEmail !== ADMIN_EMAIL && userProfile.verifiedBadge !== true) {
+        $('verifiedToggleWrap').style.display = 'none';
+    } else {
+        $('verifiedToggle').checked = userProfile.verifiedBadge === true;
+    }
+
+    // Post type selectors
+    document.querySelectorAll('.post-type-opt').forEach(el => {
+        el.addEventListener('click', () => {
+            document.querySelectorAll('.post-type-opt').forEach(x => x.classList.remove('active'));
+            el.classList.add('active');
+            currentPostType = el.dataset.type;
+            markDirty();
+        });
+    });
+
+    // Image preview
+    $('imgUrl').addEventListener('input', updateImagePreview);
+
+    // Word count on input
+    const canvas = $('editorCanvas');
+    ['input', 'keyup', 'blur'].forEach(evt => canvas.addEventListener(evt, markDirty));
+    ['postTitle', 'postCategory', 'postTags', 'postExcerpt', 'authorBio'].forEach(id => {
+        $(id).addEventListener('input', markDirty);
+    });
+
+    // Load edit / draft
+    if (editId) {
+        $('postTypeWrap').classList.add('hidden');
+        loadPost(editId, editCol);
+    } else {
+        restoreLatestDraft();
+    }
+
+    buildEmojiPicker();
+    buildTemplatesPanel();
+    buildDraftsPanel();
+    attachShortcuts();
+
+    updateStats();
+    window.addEventListener('beforeunload', (e) => {
+        if (isDirty && !editId) {
+            saveDraft(true);
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+function toast(msg){
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ============================================================
+   EDITOR COMMANDS
+   ============================================================ */
+window.exec = function(cmd, val = null){
+    $('editorCanvas').focus();
+    document.execCommand(cmd, false, val);
+    markDirty();
+};
+
+window.insertLink = function(){
+    const url = prompt('Link URL (https://…):');
+    if (url) exec('createLink', url);
+};
+
+window.insertVideo = function(){
+    const url = prompt('YouTube URL:');
+    if (!url) return;
+    const id = url.split('v=')[1]?.split('&')[0] || url.split('/').pop();
+    exec('insertHTML', `<div style="position:relative;padding-bottom:56.25%;height:0;margin:18px 0;border-radius:16px;overflow:hidden;">
+        <iframe src="https://www.youtube.com/embed/${id}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:none;" allowfullscreen></iframe>
+    </div><p><br></p>`);
+};
+
+window.insertImage = function(){
+    const url = prompt('Image URL:');
+    if (!url) return;
+    const cap = prompt('Caption (optional):') || '';
+    exec('insertHTML', `<figure style="margin:16px 0;text-align:center;">
+        <img src="${url}" style="max-width:100%;border-radius:14px;">
+        ${cap ? `<figcaption style="font-size:12px;color:var(--muted);margin-top:8px;font-style:italic;">${cap}</figcaption>` : ''}
+    </figure>`);
+};
+
+window.insertPDF = function(){
+    const url = prompt('PDF / document URL:');
+    if (!url) return;
+    const name = prompt('File name:') || 'Document';
+    exec('insertHTML', `<a href="${url}" target="_blank" class="pdf-link"><i class="fas fa-file-pdf"></i> ${name}</a><p><br></p>`);
+};
+
+window.insertTable = function(){
+    let html = '<table>';
+    for (let r = 0; r < 3; r++) {
+        html += '<tr>';
+        for (let c = 0; c < 3; c++) {
+            html += r === 0 ? '<th>Header</th>' : '<td>Cell</td>';
+        }
+        html += '</tr>';
+    }
+    html += '</table><p><br></p>';
+    exec('insertHTML', html);
+};
+
+/* ============================================================
+   EMOJI PICKER
+   ============================================================ */
+const EMOJI_DATA = {
+    'Health': ['🩺','💊','🏥','💉','🧬','🧠','❤️','💚','🫀','🫁','🦷','🦴','🧪','🔬','💪','🧘','🥗','🥦','🍎','💧'],
+    'Smileys': ['😀','😂','😍','😎','🤔','🥳','😴','😌','🤗','🙌','👍','✌️','🤝','👏','💪','🙏','😅','😊','😉','🤩'],
+    'Nature': ['🌿','🌱','🌸','🌺','🌻','🌞','🌙','⭐','✨','⚡','🔥','💧','🌈','❄️','🍃','🌊'],
+    'Objects': ['📌','📎','📝','📖','📚','🎓','🏆','🎯','💡','⏰','📅','📢','🔔','🔗','⬆️','⬇️','➡️','⬅️','✅','❌'],
+    'Symbols': ['❤️','💔','💙','💚','💛','🧡','💜','🖤','🤍','🤎','♻️','✔️','⚕️','⚛️','☮️','☯️','⚡','☀️','🌤️','⭐']
+};
+
+function buildEmojiPicker(){
+    const cats = $('emojiCats');
+    cats.innerHTML = Object.keys(EMOJI_DATA).map((c, i) =>
+        `<button class="emoji-cat-btn ${i === 0 ? 'active' : ''}" onclick="showEmojiCat('${c}', this)">${c}</button>`
+    ).join('');
+    showEmojiCat('Health');
+}
+
+window.showEmojiCat = function(cat, btn){
+    document.querySelectorAll('.emoji-cat-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const list = EMOJI_DATA[cat] || [];
+    $('emojiGrid').innerHTML = list.map(e => `<button class="emoji-btn" onclick="insertEmoji('${e}')">${e}</button>`).join('');
+};
+
+window.insertEmoji = function(e){
+    exec('insertText', e);
+    $('emojiPicker').classList.remove('open');
+};
+
+window.toggleEmoji = function(){
+    const picker = $('emojiPicker');
+    if (picker.classList.contains('open')) {
+        picker.classList.remove('open');
+        return;
+    }
+    const trigger = $('emojiTrigger').getBoundingClientRect();
+    picker.style.top = (trigger.bottom + 8) + 'px';
+    picker.style.left = Math.min(trigger.left, window.innerWidth - 320) + 'px';
+    picker.classList.add('open');
+};
+
+window.filterEmojis = function(q){
+    const ql = q.trim().toLowerCase();
+    if (!ql) { buildEmojiPicker(); return; }
+    const matches = new Set();
+    Object.values(EMOJI_DATA).forEach(list => list.forEach(e => matches.add(e)));
+    // Only matching letters — just filter by checking the emoji's description is not available, so filter as-is
+    $('emojiGrid').innerHTML = [...matches].slice(0, 60).map(e => `<button class="emoji-btn" onclick="insertEmoji('${e}')">${e}</button>`).join('');
+};
+
+/* ============================================================
+   TEMPLATES
+   ============================================================ */
+const TEMPLATES = [
+    {
+        key: 'health_article',
+        title: 'Health Article',
+        desc: 'Intro · Why it matters · Key points · Takeaway',
+        icon: 'fa-book-medical',
+        color: '#0062ff',
+        html: `
+            <p><em>Open with a hook — a stat, a question, or a short story that grabs attention.</em></p>
+            <h2>Why this matters</h2>
+            <p>Explain the "so what" — who is affected, why now, and what changes if we ignore it.</p>
+            <h2>Key points</h2>
+            <ul>
+                <li><strong>Point 1</strong> — 1–2 sentences of support.</li>
+                <li><strong>Point 2</strong> — 1–2 sentences of support.</li>
+                <li><strong>Point 3</strong> — 1–2 sentences of support.</li>
+            </ul>
+            <h2>What you can do</h2>
+            <p>Give 2–3 concrete, actionable steps a reader can take today.</p>
+            <blockquote>One clear takeaway sentence that stays with the reader.</blockquote>
+            <p><em>Close with a call to action — comment, share, or reach out.</em></p>
+        `
+    },
+    {
+        key: 'research',
+        title: 'Research Summary',
+        desc: 'Question · Method · Findings · Implications',
+        icon: 'fa-flask',
+        color: '#a855f7',
+        html: `
+            <p><strong>Research question:</strong> [one sentence]</p>
+            <h2>Background</h2>
+            <p>What is already known, and what gap does this study fill?</p>
+            <h2>Method</h2>
+            <p>Who was studied, how many, over what period, and using which tools.</p>
+            <h2>Key findings</h2>
+            <ul>
+                <li>Finding 1</li>
+                <li>Finding 2</li>
+                <li>Finding 3</li>
+            </ul>
+            <h2>Implications for practice</h2>
+            <p>What should Rwandan health workers change or consider based on this?</p>
+            <p><em>Link the source study below.</em></p>
+        `
+    },
+    {
+        key: 'case_study',
+        title: 'Case Study',
+        desc: 'Presentation · Assessment · Intervention · Outcome',
+        icon: 'fa-user-doctor',
+        color: '#10b981',
+        html: `
+            <h2>Presentation</h2>
+            <p>Age, sex, chief complaint, and key history.</p>
+            <h2>Assessment</h2>
+            <p>Vitals, exams, and relevant investigations.</p>
+            <h2>Intervention</h2>
+            <p>What was done, by whom, and with what rationale.</p>
+            <h2>Outcome</h2>
+            <p>Short and long-term results — include numbers where possible.</p>
+            <h2>Lessons learned</h2>
+            <ul>
+                <li>Take-home 1</li>
+                <li>Take-home 2</li>
+            </ul>
+        `
+    },
+    {
+        key: 'list',
+        title: 'List Post',
+        desc: 'Numbered list of tips, habits, or steps',
+        icon: 'fa-list-ol',
+        color: '#f59e0b',
+        html: `
+            <p><em>Intro paragraph — what this list is about and why it matters.</em></p>
+            <h2>1. First point</h2>
+            <p>Explain it in 1–3 sentences.</p>
+            <h2>2. Second point</h2>
+            <p>Explain it in 1–3 sentences.</p>
+            <h2>3. Third point</h2>
+            <p>Explain it in 1–3 sentences.</p>
+            <h2>4. Fourth point</h2>
+            <p>Explain it in 1–3 sentences.</p>
+            <h2>5. Fifth point</h2>
+            <p>Explain it in 1–3 sentences.</p>
+        `
+    },
+    {
+        key: 'newsletter',
+        title: 'Newsletter',
+        desc: 'This week · What\'s new · Coming up',
+        icon: 'fa-envelope-open-text',
+        color: '#14b8a6',
+        html: `
+            <p><em>Muraho and welcome! Here's what's happening this week on Baho.</em></p>
+            <h2>This week's highlight</h2>
+            <p>One key update readers should know.</p>
+            <h2>What's new</h2>
+            <ul>
+                <li>Update 1</li>
+                <li>Update 2</li>
+                <li>Update 3</li>
+            </ul>
+            <h2>Coming up</h2>
+            <p>Next events, deadlines, or content to look forward to.</p>
+            <p><em>Thank you for reading — reply or comment to share your thoughts.</em></p>
+        `
+    },
+    {
+        key: 'cpd_lesson',
+        title: 'CPD Lesson',
+        desc: 'Learning objectives · Content · Quiz prompts',
+        icon: 'fa-chalkboard-user',
+        color: '#a855f7',
+        html: `
+            <h2>Learning objectives</h2>
+            <ul>
+                <li>By the end, learners can…</li>
+                <li>Learners can identify…</li>
+                <li>Learners can apply…</li>
+            </ul>
+            <h2>Introduction</h2>
+            <p>Brief framing of the topic and its clinical relevance.</p>
+            <h2>Core content</h2>
+            <h3>Sub-topic 1</h3>
+            <p>Explain with examples.</p>
+            <h3>Sub-topic 2</h3>
+            <p>Explain with examples.</p>
+            <h2>Practice question</h2>
+            <blockquote>A quick question to test understanding — answer revealed below.</blockquote>
+            <h2>Summary</h2>
+            <p>Wrap up the key ideas in 2–3 sentences.</p>
+        `
+    }
+];
+
+function buildTemplatesPanel(){
+    $('templatesList').innerHTML = TEMPLATES.map(t => `
+        <div class="popover-item" onclick="insertTemplate('${t.key}')">
+            <div class="icon-wrap" style="background:${t.color}15; color:${t.color};">
+                <i class="fas ${t.icon}"></i>
+            </div>
+            <div class="info">
+                <div class="title">${t.title}</div>
+                <div class="desc">${t.desc}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+window.openTemplates = function(){
+    const panel = $('templatesPanel');
+    const btn = event.target.closest('.t-btn').getBoundingClientRect();
+    panel.style.top = (btn.bottom + 8) + 'px';
+    panel.style.left = Math.min(btn.left - 100, window.innerWidth - 340) + 'px';
+    panel.classList.toggle('open');
+    $('draftsPanel').classList.remove('open');
+    $('emojiPicker').classList.remove('open');
+};
+
+window.insertTemplate = function(key){
+    const t = TEMPLATES.find(x => x.key === key);
+    if (!t) return;
+    const canvas = $('editorCanvas');
+    if (canvas.innerHTML.trim() && !confirm('Replace current content with this template?')) return;
+    canvas.innerHTML = t.html;
+    $('templatesPanel').classList.remove('open');
+    markDirty();
+    toast('Template inserted');
+};
+
+/* ============================================================
+   DRAFTS
+   ============================================================ */
+function getDrafts(){
+    try { return JSON.parse(localStorage.getItem(DRAFTS_KEY) || '[]'); } catch { return []; }
+}
+function setDrafts(list){
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(list.slice(0, 5)));
+}
+
+function saveDraft(silent){
+    const payload = collectPayload();
+    if (!payload.title && !payload.contentHtml) return;
+    const drafts = getDrafts();
+    const existingIdx = drafts.findIndex(d => d.key === payload.key);
+    const draft = {
+        key: payload.key || 'd_' + Date.now(),
+        title: payload.title || 'Untitled',
+        excerpt: payload.excerpt,
+        savedAt: Date.now(),
+        data: payload
+    };
+    if (existingIdx >= 0) drafts.splice(existingIdx, 1);
+    drafts.unshift(draft);
+    setDrafts(drafts);
+    if (!silent) {
+        const s = $('saveStatus');
+        s.classList.add('show');
+        clearTimeout(s._t);
+        s._t = setTimeout(() => s.classList.remove('show'), 1800);
+    }
+    buildDraftsPanel();
+}
+
+function restoreLatestDraft(){
+    const drafts = getDrafts();
+    if (!drafts.length) return;
+    const latest = drafts[0];
+    // Only auto-restore if not stale (fresh within 30 days)
+    if (Date.now() - latest.savedAt > 30 * 86400000) return;
+    applyPayload(latest.data);
+    toast('Restored your last draft');
+}
+
+window.openDrafts = function(){
+    buildDraftsPanel();
+    const panel = $('draftsPanel');
+    const btn = event.target.closest('.btn-studio').getBoundingClientRect();
+    panel.style.top = (btn.bottom + 8) + 'px';
+    panel.style.left = Math.min(btn.left - 100, window.innerWidth - 340) + 'px';
+    panel.classList.toggle('open');
+    $('templatesPanel').classList.remove('open');
+    $('emojiPicker').classList.remove('open');
+};
+
+function buildDraftsPanel(){
+    const list = $('draftsList');
+    const drafts = getDrafts();
+    if (!drafts.length) {
+        list.innerHTML = `<div class="popover-empty">No saved drafts yet.</div>`;
+        return;
+    }
+    list.innerHTML = drafts.map(d => `
+        <div class="popover-item">
+            <div class="icon-wrap" style="background:rgba(0,98,255,0.1); color:var(--primary);">
+                <i class="fas fa-file-lines"></i>
+            </div>
+            <div class="info" onclick="loadDraft('${d.key}')" style="cursor:pointer;">
+                <div class="title">${esc(d.title).slice(0, 40)}${d.title.length > 40 ? '…' : ''}</div>
+                <div class="desc">${new Date(d.savedAt).toLocaleString()}</div>
+            </div>
+            <button class="del-btn" onclick="deleteDraft('${d.key}')" title="Delete">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    `).join('');
+}
+
+window.loadDraft = function(key){
+    const d = getDrafts().find(x => x.key === key);
+    if (!d) return;
+    applyPayload(d.data);
+    $('draftsPanel').classList.remove('open');
+    toast('Draft loaded');
+};
+
+window.deleteDraft = function(key){
+    const drafts = getDrafts().filter(d => d.key !== key);
+    setDrafts(drafts);
+    buildDraftsPanel();
+};
+
+/* ============================================================
+   COLLECT / APPLY PAYLOAD
+   ============================================================ */
+function collectPayload(){
+    return {
+        key: currentDraftKey,
+        title: $('postTitle').value.trim(),
+        contentHtml: $('editorCanvas').innerHTML,
+        category: $('postCategory').value,
+        image: $('imgUrl').value.trim(),
+        excerpt: $('postExcerpt').value.trim(),
+        tagsRaw: $('postTags').value.trim(),
+        bio: $('authorBio').value.trim(),
+        verified: $('verifiedToggle')?.checked || false,
+        postType: currentPostType
+    };
+}
+
+let currentDraftKey = 'd_' + Date.now();
+
+function applyPayload(d){
+    if (!d) return;
+    currentDraftKey = d.key || currentDraftKey;
+    $('postTitle').value = d.title || '';
+    $('editorCanvas').innerHTML = d.contentHtml || '';
+    $('postCategory').value = d.category || 'General Health';
+    $('imgUrl').value = d.image || '';
+    $('postExcerpt').value = d.excerpt || '';
+    $('postTags').value = d.tagsRaw || '';
+    if (d.bio !== undefined) $('authorBio').value = d.bio || '';
+    if (d.verified !== undefined && $('verifiedToggle')) $('verifiedToggle').checked = d.verified;
+    if (d.postType) {
+        currentPostType = d.postType;
+        document.querySelectorAll('.post-type-opt').forEach(x => {
+            x.classList.toggle('active', x.dataset.type === d.postType);
+        });
+    }
+    updateImagePreview();
+    updateStats();
+}
+
+/* ============================================================
+   AUTOSAVE
+   ============================================================ */
+function markDirty(){
+    isDirty = true;
+    updateStats();
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => {
+        if (!editId) saveDraft(true);
+    }, 1500);
+}
+
+/* ============================================================
+   STATS
+   ============================================================ */
+function updateStats(){
+    const text = $('editorCanvas').innerText || '';
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const chars = text.length;
+    const readMin = Math.max(1, Math.round(words / 200));
+    $('statWords').textContent = words;
+    $('statChars').textContent = chars;
+    $('statRead').textContent = readMin + 'm';
+}
+
+/* ============================================================
+   IMAGE
+   ============================================================ */
+function updateImagePreview(){
+    const url = $('imgUrl').value.trim();
+    const prev = $('imgPreview');
+    if (url) {
+        prev.innerHTML = `<img src="${esc(url)}" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-image\\'></i>'">`;
+    } else {
+        prev.innerHTML = `<i class="fas fa-image"></i>`;
+    }
+}
+
+window.clearImage = function(){
+    $('imgUrl').value = '';
+    updateImagePreview();
+    markDirty();
+};
+
+/* ============================================================
+   GALLERY PICKER
+   ============================================================ */
+window.openGallery = async function(){
+    const modal = new bootstrap.Modal($('galleryModal'));
+    modal.show();
+    if (galleryItems.length === 0) {
+        try {
+            const snap = await getDocs(query(collection(db, 'gallery'), orderBy('createdAt', 'desc'), limit(30)));
+            galleryItems = snap.docs.map(d => d.data());
+        } catch(e) {
+            galleryItems = [];
+        }
+    }
+    renderGallery(galleryItems);
+};
+
+function renderGallery(items){
+    const grid = $('galleryGrid');
+    if (!items.length) {
+        grid.innerHTML = `<div class="col-12 text-center py-5" style="color:var(--muted);">
+            <i class="fas fa-images" style="font-size:36px; opacity:.4; display:block; margin-bottom:12px;"></i>
+            <p style="font-weight:700;">No images in the gallery yet.</p>
+            <small>Paste any image URL manually in the featured image field.</small>
+        </div>`;
+        return;
+    }
+    grid.innerHTML = items.map((item, i) => `
+        <div class="col-4 col-md-3">
+            <div style="cursor:pointer;border-radius:12px;overflow:hidden;aspect-ratio:1;background:var(--surface-2);" onclick="pickGalleryImage(${i})">
+                <img src="${esc(item.image)}" style="width:100%;height:100%;object-fit:cover;" onerror="this.src='https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=200'">
+            </div>
+        </div>
+    `).join('');
+}
+
+window.pickGalleryImage = function(idx){
+    const item = galleryItems[idx];
+    if (!item) return;
+    $('imgUrl').value = item.image;
+    updateImagePreview();
+    bootstrap.Modal.getInstance($('galleryModal')).hide();
+    markDirty();
+    toast('Image selected');
+};
+
+$('gallerySearch').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    const filtered = galleryItems.filter(it => (it.caption || '').toLowerCase().includes(q));
+    renderGallery(filtered);
+});
+
+/* ============================================================
+   AUTO EXCERPT / AUTO TAGS
+   ============================================================ */
+window.autoExcerpt = function(){
+    const text = $('editorCanvas').innerText.trim();
+    if (!text) { toast('Write some content first'); return; }
+    let sentence = text.split(/(?<=[.!?])\s+/)[0] || text.slice(0, 160);
+    if (sentence.length > 160) sentence = sentence.slice(0, 157) + '…';
+    $('postExcerpt').value = sentence;
+    markDirty();
+    toast('Excerpt generated');
+};
+
+/* ============================================================
+   COPY TOOLS
+   ============================================================ */
+window.copyAsHTML = function(){
+    const html = $('editorCanvas').innerHTML;
+    navigator.clipboard.writeText(html).then(() => toast('HTML copied'));
+};
+window.copyAsText = function(){
+    const text = $('editorCanvas').innerText;
+    navigator.clipboard.writeText(text).then(() => toast('Text copied'));
+};
+
+/* ============================================================
+   FOCUS MODE
+   ============================================================ */
+window.toggleFocusMode = function(){
+    document.body.classList.toggle('focus-mode');
+    const isFocus = document.body.classList.contains('focus-mode');
+    toast(isFocus ? 'Focus mode ON — click the eye again to exit' : 'Focus mode off');
+};
+
+/* ============================================================
+   PREVIEW
+   ============================================================ */
+window.togglePreview = function(){
+    const modal = $('previewModal');
+    if (modal.classList.contains('open')) {
+        modal.classList.remove('open');
+        return;
+    }
+    const title = $('postTitle').value.trim() || 'Your title…';
+    const cat = $('postCategory').value;
+    const excerpt = $('postExcerpt').value.trim();
+    const img = $('imgUrl').value.trim() || 'https://images.unsplash.com/photo-1505751172107-5739a00943b5?auto=format&fit=crop&w=800';
+    const body = $('editorCanvas').innerHTML;
+    const tags = $('postTags').value.split(',').map(t => t.trim()).filter(Boolean);
+
+    $('previewTitle').textContent = title;
+    $('previewCat').textContent = cat;
+    $('previewExcerpt').textContent = excerpt;
+    $('previewImg').src = img;
+    $('previewBody').innerHTML = body;
+    $('previewTags').innerHTML = tags.map(t => `<span class="preview-tag">#${esc(t)}</span>`).join('');
+
+    // SEO preview
+    const seoTitle = title.length > 60 ? title.slice(0, 57) + '…' : title;
+    const seoDesc = excerpt || ($('editorCanvas').innerText.trim().slice(0, 155) + '…');
+    $('seoTitle').textContent = seoTitle;
+    $('seoDesc').textContent = seoDesc;
+
+    modal.classList.add('open');
+};
+
+window.setPreviewSize = function(size){
+    const frame = $('previewFrame');
+    frame.className = 'preview-frame ' + (size === 'desktop' ? '' : size);
+    document.querySelectorAll('.preview-device-btn[data-size]').forEach(b => {
+        b.classList.toggle('active', b.dataset.size === size);
+    });
+};
+
+/* ============================================================
+   KEYBOARD SHORTCUTS
+   ============================================================ */
+function attachShortcuts(){
+    document.addEventListener('keydown', (e) => {
+        const ctrl = e.ctrlKey || e.metaKey;
+
+        if (ctrl && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            saveDraft(false);
+            toast('Draft saved');
+            return;
+        }
+        if (ctrl && e.key === 'Enter') {
+            e.preventDefault();
+            publishPost();
+            return;
+        }
+        if (ctrl && e.key.toLowerCase() === 'p') {
+            e.preventDefault();
+            togglePreview();
+            return;
+        }
+        if (ctrl && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            insertLink();
+            return;
+        }
+        if (e.key === 'Escape') {
+            if ($('previewModal').classList.contains('open')) togglePreview();
+            if ($('emojiPicker').classList.contains('open')) $('emojiPicker').classList.remove('open');
+            if ($('templatesPanel').classList.contains('open')) $('templatesPanel').classList.remove('open');
+            if ($('draftsPanel').classList.contains('open')) $('draftsPanel').classList.remove('open');
+        }
+    });
+}
+
+window.openShortcuts = function(){
+    Swal.fire({
+        title: 'Keyboard Shortcuts',
+        html: `
+            <div style="text-align:left;">
+                <div class="shortcut-row"><span>Save draft</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>S</kbd></span></div>
+                <div class="shortcut-row"><span>Publish</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>Enter</kbd></span></div>
+                <div class="shortcut-row"><span>Preview</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>P</kbd></span></div>
+                <div class="shortcut-row"><span>Insert link</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>K</kbd></span></div>
+                <div class="shortcut-row"><span>Bold</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>B</kbd></span></div>
+                <div class="shortcut-row"><span>Italic</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>I</kbd></span></div>
+                <div class="shortcut-row"><span>Underline</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>U</kbd></span></div>
+                <div class="shortcut-row"><span>Undo</span><span class="shortcut-keys"><kbd>Ctrl</kbd><kbd>Z</kbd></span></div>
+                <div class="shortcut-row"><span>Close panels</span><span class="shortcut-keys"><kbd>Esc</kbd></span></div>
+            </div>`,
+        confirmButtonText: 'Got it',
+        confirmButtonColor: '#0062ff'
+    });
+};
+
+/* ============================================================
+   LOAD POST (edit mode)
+   ============================================================ */
+async function loadPost(id, col){
+    try {
+        const snap = await getDoc(doc(db, col, id));
+        if (!snap.exists()) { toast('Post not found'); return; }
+        const d = snap.data();
+        $('postTitle').value = d.title || '';
+        $('editorCanvas').innerHTML = d.content || '';
+        $('postCategory').value = d.category || 'General Health';
+        $('imgUrl').value = d.image || '';
+        $('postExcerpt').value = d.description || d.excerpt || '';
+        $('postTags').value = Array.isArray(d.tags) ? d.tags.join(', ') : (d.tags || '');
+        $('authorBio').value = d.bio || '';
+        updateImagePreview();
+        updateStats();
+        $('btnPublish').innerHTML = '<i class="fas fa-check"></i> Update';
+    } catch(e) {
+        console.warn('[studio] load failed', e);
+        toast('Could not load post');
+    }
+}
+
+/* ============================================================
+   PUBLISH
+   ============================================================ */
+window.publishPost = async function(){
+    const title = $('postTitle').value.trim();
+    const contentHtml = $('editorCanvas').innerHTML;
+    const contentText = $('editorCanvas').innerText.trim();
+
+    if (!title) { toast('Add a title first'); return; }
+    if (contentText.length < 20) { toast('Write at least 20 characters'); return; }
+
+    // Ask: publish now or schedule?
+    const choice = await Swal.fire({
+        title: 'Publish this article?',
+        html: `
+            <p style="font-size:13px;color:#64748b;margin:0 0 16px;line-height:1.55;">Your article will appear on the Feed immediately.</p>
+            <label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#64748b;text-align:left;margin-bottom:6px;">Schedule for later (optional)</label>
+            <input type="datetime-local" id="scheduleInput" class="swal2-input" style="margin:0;font-size:13px;">
+        `,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Publish Now',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#0062ff',
+        preConfirm: () => {
+            const sched = document.getElementById('scheduleInput')?.value;
+            return { scheduledFor: sched ? new Date(sched).toISOString() : null };
+        }
+    });
+    if (!choice.isConfirmed) return;
+
+    const btn = $('btnPublish');
+    btn.disabled = true;
+    const originalHTML = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Publishing…';
+
+    const tags = $('postTags').value.split(',').map(t => t.trim()).filter(Boolean);
+    const payload = {
+        title,
+        content: contentHtml,
+        description: $('postExcerpt').value.trim(),
+        category: $('postCategory').value,
+        image: $('imgUrl').value.trim(),
+        tags,
+        bio: $('authorBio').value.trim(),
+        editedAt: serverTimestamp()
+    };
+    if (choice.value?.scheduledFor) payload.scheduledFor = choice.value.scheduledFor;
+
+    const targetCol = editId ? editCol : currentPostType;
+
+    try {
+        if (editId) {
+            await updateDoc(doc(db, targetCol, editId), payload);
+            toast('Updated ✓');
+        } else {
+            const isVerified = (userEmail === ADMIN_EMAIL) || $('verifiedToggle')?.checked === true;
+            await addDoc(collection(db, targetCol), {
+                ...payload,
+                userId: userEmail,
+                authorId: userEmail,
+                authorName: userProfile.name || userEmail.split('@')[0],
+                authorPhoto: userProfile.hubPhoto || '',
+                authorRole: writerRoleKey(userProfile),
+                isVerified,
+                isPro: false,
+                views: 0,
+                likes: 0,
+                likedBy: [],
+                createdAt: serverTimestamp()
+            });
+            // Clear local drafts on successful publish
+            localStorage.removeItem(DRAFTS_KEY);
+            buildDraftsPanel();
+            isDirty = false;
+            toast('Published ✓');
+        }
+        setTimeout(() => { location.href = 'feed.html'; }, 700);
+    } catch(e) {
+        console.error(e);
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+        Swal.fire('Error', e.message || 'Could not publish', 'error');
+    }
+};
+
+/* ============================================================
+   CLOSE POPOVERS ON OUTSIDE CLICK
+   ============================================================ */
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('#emojiPicker') && !e.target.closest('#emojiTrigger')) {
+        $('emojiPicker').classList.remove('open');
+    }
+    if (!e.target.closest('#templatesPanel') && !e.target.closest('[onclick*="openTemplates"]')) {
+        $('templatesPanel').classList.remove('open');
+    }
+    if (!e.target.closest('#draftsPanel') && !e.target.closest('[onclick*="openDrafts"]')) {
+        $('draftsPanel').classList.remove('open');
+    }
+});
+</script>
+</body>
+</html>
