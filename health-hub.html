@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health Hub | Baho Health Hub</title>
+
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0062ff">
+<meta name="description" content="Baho Health Hub — Rwanda's digital health directory. Find doctors, hospitals, clinics, pharmacies, gyms, CPD teachers and more.">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<style>
+:root {
+    --primary:#0062ff; --primary-dark:#0046b8;
+    --cpd:#a855f7; --cpd-dark:#7c3aed;
+    --gold:#ffc107; --green:#10b981; --red:#ef4444; --amber:#f59e0b; --teal:#14b8a6;
+    --bg:#f4f7fb; --surface:#fff; --surface-2:#f1f5f9;
+    --text:#0f172a; --muted:#64748b; --border:rgba(15,23,42,0.08);
+    --shadow:0 8px 24px rgba(15,23,42,0.06);
+    --shadow-lg:0 20px 48px rgba(15,23,42,0.12);
+}
+body.dark-mode {
+    --bg:#0b0f17; --surface:#131722; --surface-2:#1c2130;
+    --text:#f1f5f9; --muted:#94a3b8; --border:rgba(255,255,255,0.08);
+    --shadow:0 8px 24px rgba(0,0,0,0.4);
+    --shadow-lg:0 20px 48px rgba(0,0,0,0.6);
+}
+* { box-sizing:border-box; }
+body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+    transition:background .3s, color .3s; overflow-x:hidden;
+    padding-bottom:76px;
+}
+@media (min-width:992px){ body{ padding-bottom:0; } }
+a { text-decoration:none; color:inherit; }
+img { max-width:100%; display:block; }
+button { font-family:inherit; }
+
+/* ============ TOP BAR ============ */
+.hh-topbar {
+    position:sticky; top:0; z-index:100;
+    background:rgba(255,255,255,0.9); backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border); padding:11px 16px;
+}
+body.dark-mode .hh-topbar { background:rgba(11,15,23,0.9); }
+@media (min-width:768px){ .hh-topbar{ padding:12px 28px; } }
+.hh-topbar-inner { display:flex; justify-content:space-between; align-items:center; gap:10px; max-width:1240px; margin:0 auto; }
+.hh-topbar-left { display:flex; align-items:center; gap:10px; min-width:0; }
+.hh-back {
+    width:38px; height:38px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text); transition:.2s; flex-shrink:0;
+}
+.hh-back:hover { background:var(--primary); color:#fff; border-color:var(--primary); }
+.hh-logo { width:36px; height:36px; border-radius:11px; box-shadow:0 4px 12px rgba(0,98,255,0.2); }
+.hh-brand-title { font-weight:900; font-style:italic; font-size:1rem; color:var(--primary); line-height:1; }
+.hh-brand-sub { font-size:9.5px; font-weight:800; letter-spacing:.14em; color:var(--muted); text-transform:uppercase; margin-top:2px; }
+.hh-right { display:flex; align-items:center; gap:8px; }
+.hh-icon-btn {
+    width:38px; height:38px; border-radius:50%; background:var(--surface-2); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; color:var(--text); cursor:pointer; transition:.2s;
+    font-size:14px; flex-shrink:0;
+}
+.hh-icon-btn:hover { background:var(--primary); color:#fff; border-color:var(--primary); }
+.hh-icon-btn.cpd { color:var(--cpd); }
+.hh-icon-btn.cpd:hover { background:var(--cpd); color:#fff; border-color:var(--cpd); }
+.hh-icon-btn.teacher { color:var(--cpd); }
+.hh-icon-btn.teacher:hover { background:var(--cpd); color:#fff; border-color:var(--cpd); }
+.hh-icon-btn.admin { color:var(--red); }
+.hh-icon-btn.admin:hover { background:var(--red); color:#fff; border-color:var(--red); }
+.hh-lang { display:flex; gap:2px; background:var(--surface-2); border:1px solid var(--border); border-radius:50px; padding:3px; }
+.hh-lang button { border:none; background:transparent; padding:5px 10px; border-radius:50px; font-weight:800; font-size:10px; cursor:pointer; color:var(--muted); }
+.hh-lang button.active { background:var(--primary); color:#fff; }
+.hh-avatar {
+    width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+    color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:14px; cursor:pointer;
+    flex-shrink:0;
+}
+.hh-avatar.teacher { background:linear-gradient(135deg,var(--cpd),var(--cpd-dark)); }
+
+/* ============ HERO ============ */
+.hh-hero {
+    position:relative; overflow:hidden; color:#fff;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #7c3aed 100%);
+    padding:34px 20px 92px; border-radius:0 0 34px 34px;
+}
+@media (min-width:768px){ .hh-hero{ padding:48px 40px 110px; } }
+.hh-hero::before {
+    content:''; position:absolute; top:-45%; right:-15%; width:60%; height:200%;
+    background: radial-gradient(circle, rgba(168,85,247,0.35), transparent 60%); pointer-events:none;
+}
+.hh-hero::after {
+    content:''; position:absolute; bottom:-40%; left:-10%; width:55%; height:140%;
+    background: radial-gradient(circle, rgba(255,193,7,0.18), transparent 60%); pointer-events:none;
+}
+.hh-hero-inner { max-width:1240px; margin:0 auto; position:relative; z-index:1; text-align:center; }
+.hh-hero-eyebrow {
+    display:inline-flex; align-items:center; gap:8px;
+    background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.28);
+    border-radius:50px; padding:6px 14px;
+    font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.14em;
+    margin-bottom:14px;
+}
+.hh-hero h1 {
+    font-size:1.7rem; font-weight:900; font-style:italic; margin:0 0 8px;
+    letter-spacing:-.02em; line-height:1.15;
+}
+@media (min-width:768px){ .hh-hero h1{ font-size:2.4rem; } }
+.hh-hero p { font-size:13.5px; opacity:.92; max-width:560px; margin:0 auto 22px; line-height:1.55; }
+
+/* Hero search */
+.hh-search {
+    max-width:600px; margin:0 auto;
+    display:flex; align-items:center; gap:10px;
+    background:rgba(255,255,255,0.96); border-radius:16px;
+    padding:6px 6px 6px 18px;
+    box-shadow: 0 20px 48px rgba(0,0,0,0.25);
+}
+.hh-search i.search-icon { color:var(--muted); font-size:14px; }
+.hh-search input {
+    flex:1; border:none; outline:none; background:transparent;
+    font-family:inherit; font-weight:600; font-size:14px; color:#0f172a;
+    padding: 10px 0;
+}
+.hh-search input::placeholder { color:#94a3b8; font-weight:500; }
+.hh-search-btn {
+    border:none; background:var(--primary); color:#fff; font-weight:800; font-size:13px;
+    padding:11px 20px; border-radius:12px; cursor:pointer; transition:.2s;
+}
+.hh-search-btn:hover { background:var(--primary-dark); }
+
+/* ============ SMART BANNER ============ */
+.hh-banner-wrap {
+    max-width:1240px; margin:-56px auto 0; padding:0 16px;
+    position:relative; z-index:5;
+}
+@media (min-width:768px){ .hh-banner-wrap{ padding:0 28px; } }
+.hh-banner-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:22px; box-shadow:var(--shadow-lg);
+    padding:18px 22px; display:flex; gap:16px; align-items:center; flex-wrap:wrap;
+    border-left:5px solid var(--primary);
+}
+.hh-banner-card.pending { border-left-color:var(--amber); }
+.hh-banner-card.partner { border-left-color:var(--cpd); }
+.hh-banner-card.admin { border-left-color:var(--red); }
+.hh-banner-card.student { border-left-color:var(--primary); }
+.hh-banner-icon {
+    width:48px; height:48px; border-radius:15px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:20px; flex-shrink:0;
+}
+.hh-banner-body { flex:1; min-width:200px; }
+.hh-banner-body h5 { margin:0 0 3px; font-weight:900; font-size:14.5px; }
+.hh-banner-body p { margin:0; font-size:12.5px; color:var(--muted); line-height:1.5; }
+.hh-banner-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.hh-banner-btn {
+    display:inline-flex; align-items:center; gap:7px;
+    padding:10px 18px; border-radius:50px;
+    font-weight:800; font-size:12.5px;
+    cursor:pointer; border:none; transition:.2s;
+    text-decoration:none;
+}
+.hh-banner-btn.primary { background:var(--primary); color:#fff; }
+.hh-banner-btn.primary:hover { background:var(--primary-dark); transform:translateY(-2px); box-shadow:0 8px 20px rgba(0,98,255,0.3); color:#fff; }
+.hh-banner-btn.cpd { background:var(--cpd); color:#fff; }
+.hh-banner-btn.cpd:hover { background:var(--cpd-dark); transform:translateY(-2px); box-shadow:0 8px 20px rgba(168,85,247,0.3); color:#fff; }
+.hh-banner-btn.amber { background:var(--amber); color:#fff; }
+.hh-banner-btn.amber:hover { background:#d97706; transform:translateY(-2px); color:#fff; }
+.hh-banner-btn.ghost {
+    background:var(--surface); color:var(--text); border:1px solid var(--border);
+}
+.hh-banner-btn.ghost:hover { border-color:var(--primary); color:var(--primary); }
+
+/* ============ SECTION HEAD ============ */
+.hh-section-head {
+    max-width:1240px; margin:0 auto; padding:26px 16px 10px;
+    display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+}
+@media (min-width:768px){ .hh-section-head{ padding:30px 28px 12px; } }
+.hh-section-head h2 {
+    font-size:1.05rem; font-weight:900; font-style:italic; margin:0;
+    text-transform:uppercase; letter-spacing:-.01em;
+    display:flex; align-items:center; gap:10px;
+}
+.hh-section-head h2 .bar { width:5px; height:20px; border-radius:4px; background:var(--primary); }
+.hh-section-head h2 .bar.cpd { background:var(--cpd); }
+.hh-section-head small { color:var(--muted); font-size:12px; font-weight:600; }
+.hh-section-link { color:var(--primary); font-weight:800; font-size:12px; }
+
+/* ============ CATEGORY CHIPS ============ */
+.hh-cat-scroll {
+    max-width:1240px; margin:0 auto; padding:0 16px 6px;
+    display:flex; gap:10px; overflow-x:auto; scrollbar-width:none;
+}
+@media (min-width:768px){ .hh-cat-scroll{ padding:0 28px 6px; } }
+.hh-cat-scroll::-webkit-scrollbar { display:none; }
+.hh-cat {
+    flex-shrink:0; display:flex; align-items:center; gap:8px;
+    background:var(--surface); border:1px solid var(--border); border-radius:50px;
+    padding:10px 16px; font-size:12.5px; font-weight:800; color:var(--text);
+    cursor:pointer; transition:.2s; white-space:nowrap;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+}
+.hh-cat:hover { transform:translateY(-2px); border-color:var(--primary); color:var(--primary); }
+.hh-cat.active {
+    background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+    color:#fff; border-color:var(--primary);
+    box-shadow: 0 8px 20px rgba(0,98,255,0.25);
+}
+.hh-cat.active i { color:#fff; }
+.hh-cat i { font-size:13px; color:var(--primary); }
+.hh-cat.cpd i { color:var(--cpd); }
+.hh-cat.cpd.active {
+    background:linear-gradient(135deg,var(--cpd),var(--cpd-dark));
+    border-color:var(--cpd);
+    box-shadow: 0 8px 20px rgba(168,85,247,0.25);
+}
+
+/* ============ LISTINGS GRID ============ */
+.hh-grid {
+    max-width:1240px; margin:0 auto; padding:8px 16px 40px;
+    display:grid; grid-template-columns:repeat(2, 1fr); gap:14px;
+}
+@media (min-width:768px){ .hh-grid{ padding:8px 28px 40px; grid-template-columns:repeat(3,1fr); gap:16px; } }
+@media (min-width:1100px){ .hh-grid{ grid-template-columns:repeat(4,1fr); } }
+
+.hh-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:22px;
+    overflow:hidden; transition:.3s; cursor:pointer; position:relative;
+    box-shadow: var(--shadow);
+    display:flex; flex-direction:column;
+}
+.hh-card:hover {
+    transform:translateY(-6px);
+    border-color:rgba(0,98,255,0.3);
+    box-shadow: 0 20px 40px rgba(0,98,255,0.12);
+}
+.hh-card.cpd-card:hover {
+    border-color:rgba(168,85,247,0.4);
+    box-shadow: 0 20px 40px rgba(168,85,247,0.15);
+}
+
+.hh-card-img {
+    height:150px; background-size:cover; background-position:center;
+    position:relative; overflow:hidden;
+    background-color:#e2e8f0;
+}
+.hh-card-img::after {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(to top, rgba(0,0,0,0.5), transparent 55%);
+}
+.hh-verified {
+    position:absolute; top:10px; left:10px; z-index:2;
+    background:rgba(255,255,255,0.95); color:var(--primary);
+    padding:4px 10px; border-radius:50px; font-size:10px; font-weight:800;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    display:inline-flex; align-items:center; gap:4px;
+}
+.hh-status-pill {
+    position:absolute; top:10px; right:10px; z-index:2;
+    font-size:9.5px; padding:4px 10px; border-radius:50px;
+    font-weight:800; color:#fff; letter-spacing:.05em; text-transform:uppercase;
+}
+.hh-status-pill.available { background:var(--green); }
+.hh-status-pill.busy { background:var(--amber); }
+.hh-status-pill.offline { background:var(--red); }
+.hh-role-tag {
+    position:absolute; bottom:10px; left:10px; z-index:2;
+    background:rgba(0,0,0,0.55); color:#fff;
+    padding:3px 9px; border-radius:50px; font-size:9px; font-weight:800;
+    letter-spacing:.08em; text-transform:uppercase;
+    backdrop-filter:blur(6px);
+}
+.hh-role-tag.cpd { background:rgba(168,85,247,0.85); }
+.hh-role-tag.health_pro { background:rgba(239,68,68,0.85); }
+.hh-role-tag.facility { background:rgba(20,184,166,0.85); }
+.hh-role-tag.job_poster { background:rgba(16,185,129,0.85); }
+.hh-role-tag.creator { background:rgba(245,158,11,0.85); }
+.hh-role-tag.finance { background:rgba(139,92,246,0.85); }
+
+.hh-card-body {
+    padding:14px 16px 16px; flex:1;
+    display:flex; flex-direction:column; gap:6px;
+}
+.hh-card-name {
+    font-weight:900; font-size:14px; margin:0;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    color:var(--text);
+}
+.hh-card-loc {
+    font-size:11.5px; color:var(--muted); margin:0;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    display:flex; align-items:center; gap:5px; font-weight:600;
+}
+.hh-card-bio {
+    font-size:11px; color:var(--muted); margin:0;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+    overflow:hidden; line-height:1.4;
+    min-height:1.7em;
+}
+.hh-card-roles {
+    display:flex; flex-wrap:wrap; gap:4px; margin-top:2px;
+}
+.hh-role-chip {
+    font-size:9px; font-weight:800; padding:3px 8px;
+    border-radius:50px; letter-spacing:.04em;
+}
+.hh-role-chip.cpd_teacher { background:rgba(168,85,247,0.15); color:var(--cpd); }
+.hh-role-chip.health_pro { background:rgba(239,68,68,0.12); color:var(--red); }
+.hh-role-chip.facility { background:rgba(20,184,166,0.12); color:var(--teal); }
+.hh-role-chip.job_poster { background:rgba(16,185,129,0.12); color:var(--green); }
+.hh-role-chip.content_creator { background:rgba(245,158,11,0.12); color:var(--amber); }
+.hh-role-chip.finance_partner { background:rgba(139,92,246,0.12); color:#8b5cf6; }
+
+.hh-card-footer {
+    margin-top:auto; padding-top:12px;
+    border-top:1px dashed var(--border);
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+}
+.hh-price {
+    color:var(--gold); font-weight:900; font-size:13px;
+    white-space:nowrap;
+}
+.hh-book-btn {
+    background:var(--primary); color:#fff; border:none;
+    border-radius:50px; padding:7px 14px;
+    font-size:11px; font-weight:800;
+    cursor:pointer; transition:.2s; white-space:nowrap;
+    display:inline-flex; align-items:center; gap:5px;
+}
+.hh-book-btn:hover { background:var(--primary-dark); transform:translateY(-1px); }
+.hh-book-btn.cpd { background:var(--cpd); }
+.hh-book-btn.cpd:hover { background:var(--cpd-dark); }
+
+/* ============ EMPTY / LOADING ============ */
+.hh-empty {
+    grid-column: 1/-1;
+    background:var(--surface); border:1px dashed var(--border); border-radius:22px;
+    padding:52px 24px; text-align:center;
+}
+.hh-empty i { font-size:44px; color:var(--muted); opacity:.4; margin-bottom:14px; }
+.hh-empty h5 { font-weight:800; margin:0 0 8px; font-size:1.05rem; }
+.hh-empty p { color:var(--muted); font-size:13px; margin:0 0 18px; line-height:1.55; }
+.hh-empty .btn { border-radius:50px; font-weight:800; padding:10px 24px; font-size:12.5px; }
+
+.hh-skeleton {
+    background:linear-gradient(90deg, var(--surface-2) 25%, var(--border) 37%, var(--surface-2) 63%);
+    background-size:400% 100%; animation: shimmer 1.4s ease infinite;
+    border-radius:22px; height:280px;
+}
+@keyframes shimmer { 0%{background-position:100% 50%;} 100%{background-position:0 50%;} }
+
+/* ============ FEATURED CPD TEACHERS ============ */
+.hh-featured-cpd {
+    max-width:1240px; margin:0 auto; padding:0 16px 8px;
+}
+@media (min-width:768px){ .hh-featured-cpd{ padding:0 28px 8px; } }
+.hh-featured-scroll {
+    display:flex; gap:14px; overflow-x:auto; padding:6px 2px 12px;
+    scrollbar-width:none;
+}
+.hh-featured-scroll::-webkit-scrollbar { display:none; }
+.hh-featured-card {
+    flex:0 0 260px; background:linear-gradient(135deg, #0f172a, #1e3a8a, #7c3aed);
+    color:#fff; border-radius:22px; padding:20px; cursor:pointer;
+    transition:.25s; position:relative; overflow:hidden;
+    box-shadow: 0 12px 30px rgba(124,58,237,0.25);
+}
+.hh-featured-card::before {
+    content:''; position:absolute; top:-50%; right:-20%; width:70%; height:200%;
+    background:radial-gradient(circle, rgba(255,193,7,0.2), transparent 60%); pointer-events:none;
+}
+.hh-featured-card:hover { transform:translateY(-5px); box-shadow: 0 20px 40px rgba(124,58,237,0.35); }
+.hh-featured-inner { position:relative; z-index:1; }
+.hh-featured-avatar {
+    width:52px; height:52px; border-radius:50%;
+    background:rgba(255,255,255,0.2); border:2px solid rgba(255,255,255,0.4);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:900; font-size:18px; margin-bottom:12px;
+    overflow:hidden;
+}
+.hh-featured-avatar img { width:100%; height:100%; object-fit:cover; }
+.hh-featured-name { font-weight:900; font-size:14.5px; margin:0 0 3px; }
+.hh-featured-role { font-size:11px; opacity:.9; margin:0 0 10px; }
+.hh-featured-badge {
+    display:inline-flex; align-items:center; gap:5px;
+    background:var(--gold); color:#78350f;
+    font-weight:900; font-size:9.5px; letter-spacing:.08em;
+    padding:4px 10px; border-radius:50px; text-transform:uppercase;
+}
+.hh-featured-stats {
+    display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;
+}
+.hh-featured-stat {
+    background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.25);
+    border-radius:50px; padding:3px 10px;
+    font-size:10px; font-weight:800;
+}
+
+/* ============ MOBILE BOTTOM NAV ============ */
+.hh-bottom-nav {
+    position:fixed; bottom:0; left:0; right:0;
+    background:var(--surface); border-top:1px solid var(--border);
+    display:flex; justify-content:space-around; z-index:1040;
+    padding:8px 0 6px; box-shadow:0 -4px 20px rgba(0,0,0,0.06);
+}
+@media (min-width:992px){ .hh-bottom-nav{ display:none; } }
+.hh-bottom-nav a {
+    flex:1; text-align:center; color:var(--muted); text-decoration:none;
+    font-size:10px; font-weight:700; padding:4px 2px;
+}
+.hh-bottom-nav a i { display:block; font-size:18px; margin-bottom:3px; }
+.hh-bottom-nav a.active { color:var(--primary); }
+
+/* ============ FOOTER ============ */
+.hh-footer {
+    text-align:center; padding:44px 20px 30px; color:var(--muted); font-size:11.5px;
+    border-top:1px solid var(--border); margin-top:40px;
+}
+.hh-footer .fh { font-weight:900; color:var(--primary); font-style:italic; font-size:1rem; margin-bottom:8px; }
+
+/* ============ BOOKING MODAL ============ */
+.booking-modal .modal-content {
+    border-radius:22px; border:none; background:var(--surface); color:var(--text);
+}
+.booking-modal .modal-header {
+    border-bottom:1px solid var(--border); padding:18px 22px;
+}
+.booking-modal .modal-title { font-weight:900; font-size:15px; }
+.booking-modal .modal-body { padding:22px; }
+.booking-modal .form-label {
+    font-size:11px; font-weight:800; text-transform:uppercase;
+    letter-spacing:.08em; color:var(--muted);
+}
+.booking-modal .form-control {
+    background:var(--surface-2); border:1px solid var(--border);
+    color:var(--text); border-radius:12px; padding:11px 14px;
+    font-weight:600; font-size:13.5px;
+}
+.booking-modal .form-control:focus {
+    background:var(--surface); border-color:var(--primary);
+    color:var(--text); box-shadow:0 0 0 3px rgba(0,98,255,0.12);
+}
+.booking-modal .btn-cancel {
+    background:var(--surface-2); color:var(--text); border:none;
+    padding:10px 20px; border-radius:12px; font-weight:800; font-size:12.5px;
+}
+.booking-modal .btn-submit {
+    background:var(--primary); color:#fff; border:none;
+    padding:10px 24px; border-radius:12px; font-weight:900; font-size:12.5px;
+}
+.booking-modal .btn-submit:hover { background:var(--primary-dark); }
+
+/* ============ TOAST ============ */
+.hh-toast {
+    position:fixed; bottom:86px; left:50%; transform:translateX(-50%) translateY(100px);
+    background:var(--text); color:var(--bg); padding:12px 22px; border-radius:50px;
+    font-weight:700; font-size:12.5px; z-index:9999; opacity:0; transition:.35s;
+    pointer-events:none; max-width:90%; text-align:center;
+    box-shadow: var(--shadow-lg);
+}
+.hh-toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+
+.hidden { display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<nav class="hh-topbar">
+    <div class="hh-topbar-inner">
+        <div class="hh-topbar-left">
+            <button class="hh-back" onclick="location.href='index.html'" title="Home">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <img src="icons/icon-192.png" class="hh-logo" alt="" onerror="this.style.background='#0062ff'">
+            <div>
+                <div class="hh-brand-title">Health Hub</div>
+                <div class="hh-brand-sub">Digital Directory</div>
+            </div>
+        </div>
+        <div class="hh-right">
+            <a href="cpd-dashboard.html" class="hh-icon-btn cpd hidden" id="cpdShortcut" title="CPD Learning Hub">
+                <i class="fas fa-graduation-cap"></i>
+            </a>
+            <a href="cpd-teacher.html" class="hh-icon-btn teacher hidden" id="teacherShortcut" title="Teacher Panel">
+                <i class="fas fa-chalkboard-user"></i>
+            </a>
+            <a href="cpd-admin.html" class="hh-icon-btn admin hidden" id="adminShortcut" title="CPD Master Admin">
+                <i class="fas fa-shield-halved"></i>
+            </a>
+            <div class="hh-lang">
+                <button data-lang="en" onclick="switchLanguage('en')" class="active">EN</button>
+                <button data-lang="rw" onclick="switchLanguage('rw')">RW</button>
+                <button data-lang="fr" onclick="switchLanguage('fr')">FR</button>
+            </div>
+            <button class="hh-icon-btn" id="darkToggle" onclick="toggleDarkMode()" title="Toggle theme">
+                <i class="fas fa-moon"></i>
+            </button>
+            <a href="profile.html" class="hh-avatar hidden" id="userAvatar" title="My Profile">M</a>
+        </div>
+    </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<section class="hh-hero">
+    <div class="hh-hero-inner">
+        <span class="hh-hero-eyebrow">
+            <i class="fas fa-earth-africa"></i>
+            <span data-i18n="hero_eyebrow">Open to Everyone · Free Directory</span>
+        </span>
+        <h1 data-i18n="hero_title">Your Digital Health Directory</h1>
+        <p data-i18n="hero_sub">Find verified doctors, hospitals, clinics, pharmacies, gyms — and now CPD teachers too. Book an appointment in one tap.</p>
+
+        <div class="hh-search">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" id="hubSearch" placeholder="Search hospitals, doctors, pharmacies..." data-i18n-ph="search_ph" oninput="renderListings()">
+            <button class="hh-search-btn" onclick="renderListings()">
+                <i class="fas fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- ============ SMART BANNER ============ -->
+<div class="hh-banner-wrap" id="bannerWrap">
+    <div class="hh-banner-card student">
+        <div class="hh-banner-icon" style="background:rgba(0,98,255,0.12); color:var(--primary);">
+            <i class="fas fa-spinner fa-spin"></i>
+        </div>
+        <div class="hh-banner-body">
+            <h5 data-i18n="banner_loading">Loading your status…</h5>
+            <p data-i18n="banner_loading_body">Please wait a moment.</p>
+        </div>
+    </div>
+</div>
+
+<!-- ============ FEATURED CPD TEACHERS ============ -->
+<section class="hh-featured-cpd hidden" id="featuredCpdSection">
+    <div class="hh-section-head" style="padding-left:0; padding-right:0;">
+        <h2>
+            <span class="bar cpd"></span>
+            <span data-i18n="featured_cpd_title">Featured CPD Teachers</span>
+        </h2>
+        <a href="cpd-dashboard.html" class="hh-section-link" data-i18n="view_all">View all →</a>
+    </div>
+    <div class="hh-featured-scroll" id="featuredCpdRow">
+        <!-- Rendered by JS -->
+    </div>
+</section>
+
+<!-- ============ CATEGORIES ============ -->
+<div class="hh-section-head">
+    <h2>
+        <span class="bar"></span>
+        <span data-i18n="browse_title">Browse by category</span>
+    </h2>
+    <small id="resultsCount" data-i18n="results_loading">Loading…</small>
+</div>
+
+<div class="hh-cat-scroll" id="catContainer">
+    <div class="hh-cat active" data-type="all"><i class="fas fa-th-large"></i> <span data-i18n="cat_all">All</span></div>
+    <div class="hh-cat" data-type="doctor"><i class="fas fa-user-md"></i> <span data-i18n="cat_doctors">Doctors</span></div>
+    <div class="hh-cat" data-type="hospital"><i class="fas fa-hospital"></i> <span data-i18n="cat_hospitals">Hospitals</span></div>
+    <div class="hh-cat" data-type="clinic"><i class="fas fa-clinic-medical"></i> <span data-i18n="cat_clinics">Clinics</span></div>
+    <div class="hh-cat" data-type="pharmacy"><i class="fas fa-pills"></i> <span data-i18n="cat_pharmacy">Pharmacy</span></div>
+    <div class="hh-cat" data-type="gym"><i class="fas fa-dumbbell"></i> <span data-i18n="cat_gym">Gym</span></div>
+    <div class="hh-cat" data-type="shop"><i class="fas fa-shopping-basket"></i> <span data-i18n="cat_shops">Shops</span></div>
+    <div class="hh-cat" data-type="lab"><i class="fas fa-flask"></i> <span data-i18n="cat_lab">Laboratory</span></div>
+    <div class="hh-cat cpd" data-type="cpd_teacher"><i class="fas fa-graduation-cap"></i> <span data-i18n="cat_cpd">CPD Teachers</span></div>
+    <div class="hh-cat" data-type="job_poster"><i class="fas fa-briefcase"></i> <span data-i18n="cat_jobs">Employers</span></div>
+    <div class="hh-cat" data-type="content_creator"><i class="fas fa-pen-fancy"></i> <span data-i18n="cat_creator">Creators</span></div>
+    <div class="hh-cat" data-type="finance_partner"><i class="fas fa-coins"></i> <span data-i18n="cat_finance">Finance</span></div>
+</div>
+
+<!-- ============ LISTINGS GRID ============ -->
+<div class="hh-grid" id="hubListings">
+    <div class="hh-skeleton"></div>
+    <div class="hh-skeleton"></div>
+    <div class="hh-skeleton"></div>
+    <div class="hh-skeleton"></div>
+</div>
+
+<!-- ============ FOOTER ============ -->
+<footer class="hh-footer">
+    <div class="fh">Baho Health Hub</div>
+    <p style="margin:0 0 12px;" data-i18n="footer_line">Rwanda's trusted digital health directory.</p>
+    <p style="margin:0;">&copy; <span id="year"></span> Baho Health Zone — <span data-i18n="footer_rights">All rights reserved.</span></p>
+</footer>
+
+<!-- ============ MOBILE BOTTOM NAV ============ -->
+<nav class="hh-bottom-nav">
+    <a href="index.html"><i class="fas fa-house"></i> <span data-i18n="nav_home">Home</span></a>
+    <a href="education-hub.html"><i class="fas fa-graduation-cap"></i> <span data-i18n="nav_hub">Hub</span></a>
+    <a href="health-hub.html" class="active"><i class="fas fa-user-md"></i> <span data-i18n="nav_directory">Directory</span></a>
+    <a href="community.html"><i class="fas fa-comments"></i> <span data-i18n="nav_chat">Chat</span></a>
+    <a href="profile.html"><i class="fas fa-user"></i> <span data-i18n="nav_me">Me</span></a>
+</nav>
+
+<!-- ============ BOOKING MODAL ============ -->
+<div class="modal fade booking-modal" id="bookingModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-calendar-check me-2 text-primary"></i>
+                    <span data-i18n="booking_title">Book Appointment</span>
+                </h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="bookingForm">
+                    <input type="hidden" id="bookingProviderId">
+                    <input type="hidden" id="bookingProviderName">
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label" data-i18n="lbl_name">Full Name</label>
+                            <input type="text" class="form-control" id="bookingName" placeholder="Your name" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" data-i18n="lbl_phone">Phone</label>
+                            <input type="tel" class="form-control" id="bookingPhone" placeholder="078..." required>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label" data-i18n="lbl_email">Email <span class="text-muted fw-normal">(optional)</span></label>
+                            <input type="email" class="form-control" id="bookingEmail" placeholder="you@example.com">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" data-i18n="lbl_address">Address</label>
+                            <input type="text" class="form-control" id="bookingAddress" placeholder="District, Sector...">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" data-i18n="lbl_datetime">Date &amp; Time</label>
+                        <input type="text" class="form-control" id="bookingDateTime" placeholder="Select date and time" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" data-i18n="lbl_reason">Reason for Visit</label>
+                        <textarea class="form-control" id="bookingReason" rows="3" placeholder="Describe your symptoms or purpose..." required></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn-cancel" data-bs-dismiss="modal" data-i18n="btn_cancel">Cancel</button>
+                        <button type="submit" class="btn-submit" data-i18n="btn_confirm">Confirm Booking</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="hh-toast"></div>
+
+<script>
+/* ============================================================
+   THEME
+   ============================================================ */
+function toggleDarkMode(){
+    const dark = document.body.classList.toggle('dark-mode');
+    localStorage.setItem('baho_dark', dark ? '1' : '0');
+    const i = document.getElementById('darkToggle').querySelector('i');
+    i.className = dark ? 'fas fa-sun' : 'fas fa-moon';
+}
+if (localStorage.getItem('baho_dark') === '1') {
+    document.body.classList.add('dark-mode');
+    document.addEventListener('DOMContentLoaded', () => {
+        const i = document.getElementById('darkToggle')?.querySelector('i');
+        if (i) i.className = 'fas fa-sun';
+    });
+}
+
+/* ============================================================
+   LANGUAGE
+   ============================================================ */
+const I18N = {
+    en: {
+        hero_eyebrow:"Open to Everyone · Free Directory",
+        hero_title:"Your Digital Health Directory",
+        hero_sub:"Find verified doctors, hospitals, clinics, pharmacies, gyms — and now CPD teachers too. Book an appointment in one tap.",
+        search_ph:"Search hospitals, doctors, pharmacies...",
+        featured_cpd_title:"Featured CPD Teachers",
+        view_all:"View all →",
+        browse_title:"Browse by category",
+        results_loading:"Loading…",
+        results_count:(n)=>`${n} result${n===1?'':'s'}`,
+        cat_all:"All", cat_doctors:"Doctors", cat_hospitals:"Hospitals", cat_clinics:"Clinics",
+        cat_pharmacy:"Pharmacy", cat_gym:"Gym", cat_shops:"Shops", cat_lab:"Laboratory",
+        cat_cpd:"CPD Teachers", cat_jobs:"Employers", cat_creator:"Creators", cat_finance:"Finance",
+        empty_title:"No results found",
+        empty_body:"Try a different category or search term. We're adding new partners every week.",
+        empty_cta:"Become a Partner",
+        btn_book:"Book", btn_view_cpd:"View CPD", consult_free:"Consult Free",
+        verified:"Verified",
+        status_available:"Available", status_busy:"Busy", status_offline:"Offline",
+        banner_loading:"Loading your status…",
+        banner_loading_body:"Please wait a moment.",
+        banner_admin_title:"Admin Portal",
+        banner_admin_body:"Manage users, partners, CPD and content.",
+        banner_admin_btn:"Admin Panel",
+        banner_teacher_title:"Welcome back, teacher",
+        banner_teacher_body:"You're a verified CPD Teacher. Manage your modules and students.",
+        banner_teacher_btn:"Teacher Panel",
+        banner_partner_title:"Welcome, Partner",
+        banner_partner_body:"Your listing is live in the Health Hub directory.",
+        banner_partner_btn:"My Listing",
+        banner_pending_title:"Application Pending",
+        banner_pending_body:"Admin is reviewing your application. You'll hear back on WhatsApp soon.",
+        banner_pending_btn:"Contact Admin",
+        banner_student_title:"Want to become a Partner?",
+        banner_student_body:"Register as a specialist, facility, CPD teacher, or employer — and get listed in this directory.",
+        banner_student_btn:"Apply Now",
+        banner_guest_title:"Want to become a Partner?",
+        banner_guest_body:"Register as a specialist or facility — Admin reviews and approves every application.",
+        banner_guest_btn:"Apply Now",
+        banner_login_btn:"Login",
+        footer_line:"Rwanda's trusted digital health directory.",
+        footer_rights:"All rights reserved.",
+        nav_home:"Home", nav_hub:"Hub", nav_directory:"Directory", nav_chat:"Chat", nav_me:"Me",
+        booking_title:"Book Appointment",
+        lbl_name:"Full Name", lbl_phone:"Phone", lbl_email:"Email", lbl_address:"Address",
+        lbl_datetime:"Date & Time", lbl_reason:"Reason for Visit",
+        btn_cancel:"Cancel", btn_confirm:"Confirm Booking",
+        booking_success:"Request sent successfully. The provider will reach out to confirm.",
+        booking_error_required:"Please fill in your name, phone, date & time, and reason.",
+        booking_error:"Something went wrong. Please try again.",
+        toast_need_login:"Please login to book an appointment"
+    },
+    rw: {
+        hero_eyebrow:"Kuri Bose · Urutonde Ubuntu",
+        hero_title:"Urutonde rwawe rw'Ubuzima",
+        hero_sub:"Shakisha abaganga bemejwe, ibitaro, ivuriro, farumasi, gym — na barimu ba CPD. Saba guhurira mu kanya.",
+        search_ph:"Shakisha ibitaro, abaganga, farumasi...",
+        featured_cpd_title:"Abarimu ba CPD Bakomeye",
+        view_all:"Reba bose →",
+        browse_title:"Shakisha mu byiciro",
+        results_loading:"Turashakisha…",
+        results_count:(n)=>`Ibisubizo ${n}`,
+        cat_all:"Byose", cat_doctors:"Abaganga", cat_hospitals:"Ibitaro", cat_clinics:"Ivuriro",
+        cat_pharmacy:"Farumasi", cat_gym:"Gym", cat_shops:"Amaduka", cat_lab:"Laboratoire",
+        cat_cpd:"Abarimu CPD", cat_jobs:"Abakoresha", cat_creator:"Abanditsi", cat_finance:"Finance",
+        empty_title:"Nta bisubizo byabonetse",
+        empty_body:"Gerageza ubundi bwoko cyangwa ijambo. Twongeraho abafatanyabikorwa buri cyumweru.",
+        empty_cta:"Ba Umufatanyabikorwa",
+        btn_book:"Saba", btn_view_cpd:"Reba CPD", consult_free:"Ubuntu",
+        verified:"Yemejwe",
+        status_available:"Arahari", status_busy:"Ahuze", status_offline:"Ntahari",
+        banner_loading:"Turashakisha…",
+        banner_loading_body:"Tegereza gato.",
+        banner_admin_title:"Ikibaho cy'Umuyobozi",
+        banner_admin_body:"Cunga abakoresha, abafatanyabikorwa, CPD n'ibirimo.",
+        banner_admin_btn:"Ikibaho cy'Admin",
+        banner_teacher_title:"Murakaza neza, mwarimu",
+        banner_teacher_body:"Uri Umwarimu wa CPD wemejwe. Cunga modules n'abanyeshuri.",
+        banner_teacher_btn:"Ikibaho cy'Umwarimu",
+        banner_partner_title:"Murakaza neza, Mufatanyabikorwa",
+        banner_partner_body:"Urutonde rwawe ruri ku Health Hub.",
+        banner_partner_btn:"Urutonde rwanjye",
+        banner_pending_title:"Ubusabe Buri mu Isuzuma",
+        banner_pending_body:"Admin arasuzuma ubusabe bwawe. Azakuvugisha kuri WhatsApp vuba.",
+        banner_pending_btn:"Vugana na Admin",
+        banner_student_title:"Ushaka kuba Umufatanyabikorwa?",
+        banner_student_body:"Iyandikishe nk'inzobere, ikigo, umwarimu wa CPD, cyangwa umukoresha — hanyuma winjire ku rutonde.",
+        banner_student_btn:"Saba Ubu",
+        banner_guest_title:"Ushaka kuba Umufatanyabikorwa?",
+        banner_guest_body:"Iyandikishe nk'inzobere cyangwa ikigo — Admin asuzuma kandi yemere buri busabe.",
+        banner_guest_btn:"Saba Ubu",
+        banner_login_btn:"Injira",
+        footer_line:"Urutonde rw'ubuzima rwizewe rw'u Rwanda.",
+        footer_rights:"Uburenganzira bwose burafitwe.",
+        nav_home:"Ahabanza", nav_hub:"Hub", nav_directory:"Urutonde", nav_chat:"Chat", nav_me:"Jye",
+        booking_title:"Saba Guhurira",
+        lbl_name:"Amazina yombi", lbl_phone:"Telefone", lbl_email:"Email", lbl_address:"Aderesi",
+        lbl_datetime:"Itariki n'Igihe", lbl_reason:"Impamvu yo Gusura",
+        btn_cancel:"Reka", btn_confirm:"Emeza Ubusabe",
+        booking_success:"Ubusabe bwoherejwe neza. Umufatanyabikorwa azakuvugisha.",
+        booking_error_required:"Uzuza amazina, telefone, itariki n'igihe, n'impamvu.",
+        booking_error:"Hari ikibazo. Ongera ugerageze.",
+        toast_need_login:"Injira mbere yo gusaba guhurira"
+    },
+    fr: {
+        hero_eyebrow:"Ouvert à tous · Annuaire gratuit",
+        hero_title:"Votre Annuaire de Santé Numérique",
+        hero_sub:"Trouvez des médecins, hôpitaux, cliniques, pharmacies, salles de sport — et maintenant des formateurs CPD. Prenez rendez-vous en un clic.",
+        search_ph:"Rechercher hôpitaux, médecins, pharmacies...",
+        featured_cpd_title:"Formateurs CPD en Vedette",
+        view_all:"Tout voir →",
+        browse_title:"Parcourir par catégorie",
+        results_loading:"Chargement…",
+        results_count:(n)=>`${n} résultat${n===1?'':'s'}`,
+        cat_all:"Tous", cat_doctors:"Médecins", cat_hospitals:"Hôpitaux", cat_clinics:"Cliniques",
+        cat_pharmacy:"Pharmacie", cat_gym:"Salle de Sport", cat_shops:"Boutiques", cat_lab:"Laboratoire",
+        cat_cpd:"Formateurs CPD", cat_jobs:"Employeurs", cat_creator:"Créateurs", cat_finance:"Finance",
+        empty_title:"Aucun résultat",
+        empty_body:"Essayez une autre catégorie ou un autre terme. Nous ajoutons de nouveaux partenaires chaque semaine.",
+        empty_cta:"Devenir Partenaire",
+        btn_book:"Réserver", btn_view_cpd:"Voir CPD", consult_free:"Consultation gratuite",
+        verified:"Vérifié",
+        status_available:"Disponible", status_busy:"Occupé", status_offline:"Hors ligne",
+        banner_loading:"Chargement de votre statut…",
+        banner_loading_body:"Veuillez patienter.",
+        banner_admin_title:"Portail Admin",
+        banner_admin_body:"Gérez les utilisateurs, partenaires, CPD et contenu.",
+        banner_admin_btn:"Panneau Admin",
+        banner_teacher_title:"Bon retour, formateur",
+        banner_teacher_body:"Vous êtes un Formateur CPD vérifié. Gérez vos modules.",
+        banner_teacher_btn:"Espace Formateur",
+        banner_partner_title:"Bienvenue, Partenaire",
+        banner_partner_body:"Votre annonce est en ligne dans l'annuaire Health Hub.",
+        banner_partner_btn:"Mon Annonce",
+        banner_pending_title:"Candidature en Attente",
+        banner_pending_body:"L'Admin examine votre candidature. Vous serez contacté bientôt.",
+        banner_pending_btn:"Contacter l'Admin",
+        banner_student_title:"Devenir Partenaire ?",
+        banner_student_body:"Inscrivez-vous comme spécialiste, établissement, formateur CPD ou employeur.",
+        banner_student_btn:"Postuler",
+        banner_guest_title:"Devenir Partenaire ?",
+        banner_guest_body:"Inscrivez-vous comme spécialiste ou établissement — l'Admin approuve chaque candidature.",
+        banner_guest_btn:"Postuler",
+        banner_login_btn:"Connexion",
+        footer_line:"L'annuaire de santé numérique de confiance au Rwanda.",
+        footer_rights:"Tous droits réservés.",
+        nav_home:"Accueil", nav_hub:"Hub", nav_directory:"Annuaire", nav_chat:"Chat", nav_me:"Moi",
+        booking_title:"Prendre Rendez-vous",
+        lbl_name:"Nom complet", lbl_phone:"Téléphone", lbl_email:"Email", lbl_address:"Adresse",
+        lbl_datetime:"Date & Heure", lbl_reason:"Motif de la visite",
+        btn_cancel:"Annuler", btn_confirm:"Confirmer",
+        booking_success:"Demande envoyée. Le prestataire vous contactera.",
+        booking_error_required:"Veuillez remplir nom, téléphone, date & heure, et motif.",
+        booking_error:"Une erreur est survenue.",
+        toast_need_login:"Veuillez vous connecter pour réserver"
+    }
+};
+let currentLang = localStorage.getItem('baho_lang') || 'en';
+function t(k, arg){ const v = (I18N[currentLang] && I18N[currentLang][k]) || I18N.en[k] || ''; return typeof v === 'function' ? v(arg) : v; }
+window.switchLanguage = (lang) => {
+    if (!I18N[lang]) lang = 'en';
+    currentLang = lang;
+    localStorage.setItem('baho_lang', lang);
+    document.documentElement.setAttribute('lang', lang);
+    document.querySelectorAll('.hh-lang button').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+    applyI18N();
+    renderListings();
+    renderSmartBanner();
+};
+function applyI18N(){
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const v = t(el.getAttribute('data-i18n'));
+        if (v && typeof v === 'string') el.textContent = v;
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+        el.placeholder = t(el.getAttribute('data-i18n-ph'));
+    });
+}
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, onSnapshot, doc, addDoc, serverTimestamp, query, where, getDocs, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+    authDomain: "bahohealthzone-6b910.firebaseapp.com",
+    projectId: "bahohealthzone-6b910",
+    storageBucket: "bahohealthzone-6b910.appspot.com",
+    messagingSenderId: "932152774042",
+    appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+};
+
+const app  = initializeApp(firebaseConfig);
+const db   = getFirestore(app);
+const auth = getAuth(app);
+
+const MEMBERS = "quiz-profile";
+const CPD_MODULES = "cpd_modules";
+const ADMIN_EMAIL = "rupaaime@gmail.com";
+const WHATSAPP_ADMIN = "250780382909";
+
+/* ============ STATE ============ */
+let currentCategory = 'all';
+let allListings = [];
+let cpdTeachers = [];
+let bookingFlatpickr = null;
+let memberProfile = null;
+let isFirebaseAdmin = false;
+let userEmail = null;
+
+/* ============ HELPERS ============ */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => { const d = document.createElement('div'); d.textContent = s==null?'':String(s); return d.innerHTML; };
+const normEmail = (e) => (e||'').toString().trim().toLowerCase();
+const initials = (n) => (n||'U').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+
+function toast(msg){
+    const el = $('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('show'), 2400);
+}
+
+/* ============ ROLE DETECTION ============ */
+function detectRoles(profile){
+    if (!profile) return { primary: 'guest', roles: [] };
+    const email = profile.email || userEmail;
+    const isAdmin = email === ADMIN_EMAIL || auth.currentUser?.email === ADMIN_EMAIL;
+
+    const roles = [];
+    if (isAdmin) roles.push('admin');
+    if (profile.cpdProvider === true) roles.push('cpd_teacher');
+    if (Array.isArray(profile.roles)) profile.roles.forEach(r => { if (!roles.includes(r)) roles.push(r); });
+    if (profile.role === 'partner' && !roles.includes('health_pro') && !roles.includes('facility')) roles.push('health_pro');
+
+    let primary = 'student';
+    if (isAdmin) primary = 'admin';
+    else if (roles.includes('cpd_teacher')) primary = 'cpd_teacher';
+    else if (roles.some(r => ['health_pro','facility','job_poster','content_creator','finance_partner'].includes(r))) primary = 'partner';
+    else if (roles.length === 0) primary = 'apply';
+    return { primary, roles };
+}
+
+/* ============ SMART BANNER ============ */
+function renderSmartBanner(){
+    const wrap = $('bannerWrap');
+    if (!wrap) return;
+
+    const isApprovedPartner = memberProfile && (
+        memberProfile.role === 'partner' ||
+        (Array.isArray(memberProfile.roles) && memberProfile.roles.length > 0)
+    );
+    const isPending = memberProfile && !isApprovedPartner && memberProfile.status !== 'approved';
+    const isTeacher = memberProfile?.cpdProvider === true;
+    const email = localStorage.getItem('userEmail');
+
+    let cardCls = 'student';
+    let iconBg = 'rgba(0,98,255,0.12)';
+    let iconColor = 'var(--primary)';
+    let icon = 'fa-user-tie';
+    let title = t('banner_guest_title');
+    let body = t('banner_guest_body');
+    let actions = `<a href="apply-partner.html" class="hh-banner-btn primary"><i class="fas fa-paper-plane"></i> ${t('banner_guest_btn')}</a>`;
+
+    if (isFirebaseAdmin) {
+        cardCls = 'admin'; iconBg = 'rgba(239,68,68,0.12)'; iconColor = 'var(--red)'; icon = 'fa-shield-halved';
+        title = t('banner_admin_title'); body = t('banner_admin_body');
+        actions = `
+            <a href="cpd-admin.html" class="hh-banner-btn primary"><i class="fas fa-rocket"></i> ${t('banner_admin_btn')}</a>
+            <a href="admin-quiz.html" class="hh-banner-btn ghost"><i class="fas fa-sliders"></i> Admin Quiz</a>`;
+    } else if (isTeacher) {
+        cardCls = 'partner'; iconBg = 'rgba(168,85,247,0.12)'; iconColor = 'var(--cpd)'; icon = 'fa-chalkboard-user';
+        title = t('banner_teacher_title'); body = t('banner_teacher_body');
+        actions = `
+            <a href="cpd-teacher.html" class="hh-banner-btn cpd"><i class="fas fa-sliders"></i> ${t('banner_teacher_btn')}</a>
+            <a href="cpd-dashboard.html" class="hh-banner-btn ghost"><i class="fas fa-book-open"></i> CPD</a>`;
+    } else if (isApprovedPartner) {
+        cardCls = 'partner'; iconBg = 'rgba(20,184,166,0.12)'; iconColor = 'var(--teal)'; icon = 'fa-store';
+        title = t('banner_partner_title'); body = t('banner_partner_body');
+        actions = `
+            <a href="profile.html" class="hh-banner-btn primary"><i class="fas fa-user-cog"></i> ${t('banner_partner_btn')}</a>`;
+    } else if (memberProfile && memberProfile.status === 'approved') {
+        cardCls = 'student'; iconBg = 'rgba(0,98,255,0.12)'; iconColor = 'var(--primary)'; icon = 'fa-user-tie';
+        title = t('banner_student_title'); body = t('banner_student_body');
+        actions = `<a href="apply-partner.html" class="hh-banner-btn primary"><i class="fas fa-paper-plane"></i> ${t('banner_student_btn')}</a>`;
+    } else if (isPending) {
+        cardCls = 'pending'; iconBg = 'rgba(245,158,11,0.15)'; iconColor = 'var(--amber)'; icon = 'fa-hourglass-half';
+        title = t('banner_pending_title'); body = t('banner_pending_body');
+        actions = `<a href="https://wa.me/${WHATSAPP_ADMIN}" target="_blank" class="hh-banner-btn amber"><i class="fab fa-whatsapp"></i> ${t('banner_pending_btn')}</a>`;
+    } else if (!email) {
+        cardCls = 'student'; iconBg = 'rgba(0,98,255,0.12)'; iconColor = 'var(--primary)'; icon = 'fa-user-tie';
+        title = t('banner_guest_title'); body = t('banner_guest_body');
+        actions = `
+            <a href="quiz-reg.html" class="hh-banner-btn ghost"><i class="fas fa-sign-in-alt"></i> ${t('banner_login_btn')}</a>
+            <a href="apply-partner.html" class="hh-banner-btn primary"><i class="fas fa-paper-plane"></i> ${t('banner_guest_btn')}</a>`;
+    }
+
+    wrap.innerHTML = `
+        <div class="hh-banner-card ${cardCls}">
+            <div class="hh-banner-icon" style="background:${iconBg}; color:${iconColor};">
+                <i class="fas ${icon}"></i>
+            </div>
+            <div class="hh-banner-body">
+                <h5>${esc(title)}</h5>
+                <p>${esc(body)}</p>
+            </div>
+            <div class="hh-banner-actions">${actions}</div>
+        </div>`;
+}
+
+/* ============ TOP-BAR SHORTCUTS ============ */
+function revealRoleShortcuts(){
+    const { primary, roles } = detectRoles(memberProfile);
+    $('cpdShortcut')?.classList.add('hidden');
+    $('teacherShortcut')?.classList.add('hidden');
+    $('adminShortcut')?.classList.add('hidden');
+
+    if (!userEmail) return;
+    $('cpdShortcut')?.classList.remove('hidden');
+
+    if (roles.includes('cpd_teacher')) $('teacherShortcut')?.classList.remove('hidden');
+    if (roles.includes('admin')) $('adminShortcut')?.classList.remove('hidden');
+}
+
+/* ============ AVATAR ============ */
+function updateAvatar(){
+    const av = $('userAvatar');
+    if (!av) return;
+    if (!userEmail || !memberProfile) { av.classList.add('hidden'); return; }
+    av.classList.remove('hidden');
+    const nm = memberProfile.name || userEmail.split('@')[0];
+    av.textContent = initials(nm);
+    if (memberProfile.cpdProvider === true) av.classList.add('teacher');
+    else av.classList.remove('teacher');
+}
+
+/* ============ LOAD MEMBER ============ */
+userEmail = normEmail(localStorage.getItem('userEmail'));
+if (userEmail) {
+    onSnapshot(doc(db, MEMBERS, userEmail), (snap) => {
+        memberProfile = snap.exists() ? { email: userEmail, ...snap.data() } : null;
+        renderSmartBanner();
+        revealRoleShortcuts();
+        updateAvatar();
+    });
+} else {
+    renderSmartBanner();
+}
+
+onAuthStateChanged(auth, (user) => {
+    isFirebaseAdmin = !!(user && user.email === ADMIN_EMAIL);
+    renderSmartBanner();
+    revealRoleShortcuts();
+});
+
+/* ============ LISTINGS ============ */
+function loadHubContent(){
+    onSnapshot(collection(db, MEMBERS), (snap) => {
+        allListings = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .filter(item => item.status === 'approved' && (
+                item.role === 'partner' ||
+                item.cpdProvider === true ||
+                (Array.isArray(item.roles) && item.roles.length > 0)
+            ));
+        renderListings();
+        renderFeaturedCpd();
+    }, (err) => {
+        console.warn('[Health Hub] listings failed', err);
+        renderListings();
+    });
+}
+loadHubContent();
+
+/* ============ RENDER: FEATURED CPD TEACHERS ============ */
+function renderFeaturedCpd(){
+    const section = $('featuredCpdSection');
+    const row = $('featuredCpdRow');
+    if (!section || !row) return;
+
+    const teachers = allListings.filter(u => u.cpdProvider === true);
+    if (!teachers.length) { section.classList.add('hidden'); return; }
+    section.classList.remove('hidden');
+
+    row.innerHTML = teachers.slice(0, 8).map(u => {
+        const nm = u.name || u.email.split('@')[0];
+        const photo = u.hubPhoto || u.photoURL || '';
+        const modCount = (u.cpdModuleCount || 0);
+        return `
+        <div class="hh-featured-card" onclick="location.href='profile.html?email=${encodeURIComponent(u.email)}'">
+            <div class="hh-featured-inner">
+                <div class="hh-featured-avatar">
+                    ${photo
+                        ? `<img src="${esc(photo)}" alt="" onerror="this.parentElement.innerHTML='${initials(nm)}'">`
+                        : initials(nm)}
+                </div>
+                <h6 class="hh-featured-name">${esc(nm)}</h6>
+                <p class="hh-featured-role">${esc(u.hubBio || u.specialty || 'CPD Teacher')}</p>
+                <span class="hh-featured-badge"><i class="fas fa-chalkboard-user"></i> CPD Teacher</span>
+                <div class="hh-featured-stats">
+                    ${modCount ? `<span class="hh-featured-stat"><i class="fas fa-book me-1"></i>${modCount} modules</span>` : ''}
+                    <span class="hh-featured-stat"><i class="fas fa-circle-check me-1"></i>Verified</span>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+/* ============ RENDER: LISTINGS ============ */
+function getPrimaryRoleTag(item){
+    if (item.cpdProvider === true) return { cls:'cpd', label:'CPD Teacher' };
+    if (Array.isArray(item.roles) && item.roles.length) {
+        const map = {
+            health_pro:'Health Pro', facility:'Facility', cpd_teacher:'CPD Teacher',
+            job_poster:'Employer', content_creator:'Creator', finance_partner:'Finance'
+        };
+        const r = item.roles[0];
+        return { cls:r, label: map[r] || r };
+    }
+    if (item.role === 'partner') return { cls:'health_pro', label:'Partner' };
+    return { cls:'health_pro', label:'Provider' };
+}
+
+function getRoleChips(item){
+    const chips = [];
+    if (item.cpdProvider === true) chips.push({ cls:'cpd_teacher', label:'CPD Teacher' });
+    if (Array.isArray(item.roles)) {
+        item.roles.forEach(r => {
+            if (r === 'cpd_teacher' && item.cpdProvider === true) return; // already added
+            const map = {
+                health_pro:'Health Pro', facility:'Facility', cpd_teacher:'CPD Teacher',
+                job_poster:'Employer', content_creator:'Creator', finance_partner:'Finance'
+            };
+            if (map[r]) chips.push({ cls:r, label: map[r] });
+        });
+    }
+    return chips.slice(0, 3);
+}
+
+function renderListings(){
+    const container = $('hubListings');
+    if (!container) return;
+
+    const search = ($('hubSearch')?.value || '').toLowerCase();
+
+    let filtered = allListings.filter(item => {
+        const name = (item.hubServiceName || item.name || '').toLowerCase();
+        const bio = (item.hubBio || item.specialty || '').toLowerCase();
+        const matchesSearch = !search || name.includes(search) || bio.includes(search);
+
+        let matchesCategory = true;
+        if (currentCategory !== 'all') {
+            if (currentCategory === 'cpd_teacher') {
+                matchesCategory = item.cpdProvider === true || (Array.isArray(item.roles) && item.roles.includes('cpd_teacher'));
+            } else if (['job_poster','content_creator','finance_partner'].includes(currentCategory)) {
+                matchesCategory = Array.isArray(item.roles) && item.roles.includes(currentCategory);
+            } else {
+                matchesCategory = (item.hubCategory || '').toLowerCase() === currentCategory.toLowerCase();
+            }
+        }
+        return matchesSearch && matchesCategory;
+    });
+
+    // Update count
+    $('resultsCount').textContent = t('results_count', filtered.length);
+
+    if (!filtered.length) {
+        container.innerHTML = `
+            <div class="hh-empty">
+                <i class="fas fa-search"></i>
+                <h5>${esc(t('empty_title'))}</h5>
+                <p>${esc(t('empty_body'))}</p>
+                <a href="apply-partner.html" class="btn btn-primary" style="color:#fff;">
+                    <i class="fas fa-user-plus me-1"></i> ${esc(t('empty_cta'))}
+                </a>
+            </div>`;
+        return;
+    }
+
+    container.innerHTML = filtered.map(item => {
+        const nameDisplay = item.hubServiceName || item.name || 'Health Provider';
+        const imgUrl = item.hubPhoto || item.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(nameDisplay)}&background=0062ff&color=fff&size=200`;
+        const status = item.hubStatus || 'Available';
+        const statusCls = status === 'Available' ? 'available' : status === 'Busy' ? 'busy' : 'offline';
+        const price = item.hubPrice ? parseInt(item.hubPrice).toLocaleString() + ' RWF' : t('consult_free');
+
+        const roleTag = getPrimaryRoleTag(item);
+        const roleChips = getRoleChips(item);
+
+        const isCpd = roleTag.cls === 'cpd' || roleTag.cls === 'cpd_teacher';
+        const cardCls = isCpd ? 'hh-card cpd-card' : 'hh-card';
+
+        const bookBtn = isCpd
+            ? `<button class="hh-book-btn cpd" onclick="event.stopPropagation(); location.href='cpd-dashboard.html'">
+                    <i class="fas fa-graduation-cap"></i> ${esc(t('btn_view_cpd'))}
+               </button>`
+            : `<button class="hh-book-btn" onclick="event.stopPropagation(); openBookingModal('${esc(item.id)}', '${esc(nameDisplay.replace(/'/g,"\\'"))}')">
+                    <i class="fas fa-calendar-check"></i> ${esc(t('btn_book'))}
+               </button>`;
+
+        return `
+        <div class="${cardCls}" onclick="openPartnerProfile('${esc(item.id)}')">
+            <div class="hh-card-img" style="background-image:url('${esc(imgUrl)}');">
+                ${item.isVerified ? `<div class="hh-verified"><i class="fas fa-check-circle"></i> ${esc(t('verified'))}</div>` : ''}
+                <div class="hh-status-pill ${statusCls}">${esc(status === 'Available' ? t('status_available') : status === 'Busy' ? t('status_busy') : t('status_offline'))}</div>
+                <div class="hh-role-tag ${roleTag.cls}">${esc(roleTag.label)}</div>
+            </div>
+            <div class="hh-card-body">
+                <h6 class="hh-card-name">${esc(nameDisplay)}</h6>
+                <p class="hh-card-loc"><i class="fas fa-map-marker-alt"></i> ${esc(item.hubLocation || item.address || 'Rwanda')}</p>
+                ${item.hubBio || item.specialty ? `<p class="hh-card-bio">${esc(item.hubBio || item.specialty)}</p>` : '<p class="hh-card-bio"></p>'}
+                ${roleChips.length ? `<div class="hh-card-roles">${roleChips.map(c => `<span class="hh-role-chip ${c.cls}">${esc(c.label)}</span>`).join('')}</div>` : ''}
+                <div class="hh-card-footer">
+                    <span class="hh-price">${price}</span>
+                    ${bookBtn}
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+/* ============ NAVIGATION ============ */
+window.openPartnerProfile = (email) => {
+    window.location.href = `profile.html?email=${encodeURIComponent(email)}`;
+};
+
+/* ============ CATEGORY CLICKS ============ */
+document.querySelectorAll('.hh-cat').forEach(el => {
+    el.addEventListener('click', () => {
+        document.querySelectorAll('.hh-cat').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+        currentCategory = el.dataset.type;
+        renderListings();
+    });
+});
+
+/* ============ BOOKING MODAL ============ */
+window.openBookingModal = (providerId, providerName) => {
+    // Optional: require login for booking
+    const email = localStorage.getItem('userEmail');
+    if (!email) {
+        Swal.fire({
+            title: t('banner_login_btn'),
+            text: t('toast_need_login'),
+            icon: 'info',
+            showCancelButton: true,
+            confirmButtonText: t('banner_login_btn')
+        }).then(r => { if (r.isConfirmed) location.href = 'quiz-reg.html'; });
+        return;
+    }
+
+    $('bookingProviderId').value = providerId;
+    $('bookingProviderName').value = providerName;
+    $('bookingName').value = memberProfile?.name || '';
+    $('bookingEmail').value = memberProfile?.email || email || '';
+    $('bookingPhone').value = memberProfile?.phone || '';
+
+    new bootstrap.Modal($('bookingModal')).show();
+
+    if (window.flatpickr) {
+        if (bookingFlatpickr) bookingFlatpickr.destroy();
+        bookingFlatpickr = flatpickr("#bookingDateTime", {
+            enableTime: true,
+            dateFormat: "Y-m-d H:i",
+            minDate: "today",
+            time_24hr: true
+        });
+    }
+};
+
+/* ============ BOOKING SUBMIT ============ */
+const bookingForm = $('bookingForm');
+if (bookingForm) {
+    bookingForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = $('bookingName').value.trim();
+        const phone = $('bookingPhone').value.trim();
+        const email = $('bookingEmail').value.trim();
+        const address = $('bookingAddress').value.trim();
+        const dateTime = $('bookingDateTime').value;
+        const reason = $('bookingReason').value.trim();
+
+        if (!name || !phone || !dateTime || !reason) {
+            return Swal.fire('Error', t('booking_error_required'), 'error');
+        }
+
+        try {
+            await addDoc(collection(db, "appointments"), {
+                contactName: name,
+                contactPhone: phone,
+                contactEmail: email || null,
+                contactAddress: address || null,
+                providerId: $('bookingProviderId').value,
+                providerName: $('bookingProviderName').value,
+                dateTime: dateTime,
+                reason: reason,
+                status: "pending",
+                createdAt: serverTimestamp()
+            });
+
+            Swal.fire('Success!', t('booking_success'), 'success').then(() => {
+                const modal = bootstrap.Modal.getInstance($('bookingModal'));
+                if (modal) modal.hide();
+                bookingForm.reset();
+            });
+        } catch (err) {
+            console.error(err);
+            Swal.fire('Error', t('booking_error'), 'error');
+        }
+    });
+}
+
+/* ============ MISC ============ */
+$('year').textContent = new Date().getFullYear();
+document.querySelectorAll('.hh-lang button').forEach(b => b.classList.toggle('active', b.dataset.lang === currentLang));
+
+applyI18N();
+
+/* Cross-tab sync */
+window.addEventListener('storage', (e) => {
+    if (e.key === 'userEmail') {
+        userEmail = normEmail(e.newValue);
+        if (userEmail) {
+            onSnapshot(doc(db, MEMBERS, userEmail), (snap) => {
+                memberProfile = snap.exists() ? { email: userEmail, ...snap.data() } : null;
+                renderSmartBanner();
+                revealRoleShortcuts();
+                updateAvatar();
+            });
+        } else {
+            memberProfile = null;
+            renderSmartBanner();
+            revealRoleShortcuts();
+            updateAvatar();
+        }
+    }
+    if (e.key === 'baho_lang') switchLanguage(e.newValue);
+});
+</script>
+
+</body>
+</html>
