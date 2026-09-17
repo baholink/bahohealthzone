@@ -128,7 +128,6 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
 .ai-search-btn:hover { transform:translateY(-1px); box-shadow:0 12px 24px rgba(168,85,247,0.4); }
 .ai-search-btn:disabled { opacity:.6; cursor:not-allowed; transform:none; }
 
-/* Suggestion chips inside hero */
 .ai-suggest {
     margin-top:16px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;
 }
@@ -147,7 +146,7 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
 }
 @media (min-width:768px){ .ai-main{ padding:0 28px 40px; } }
 
-/* ============ STATUS / SUMMARY CARD ============ */
+/* ============ STATUS CARD ============ */
 .ai-status {
     background:var(--surface); border:1px solid var(--border);
     border-radius:22px; box-shadow:var(--shadow-lg);
@@ -161,6 +160,8 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
     font-size:22px; flex-shrink:0;
     box-shadow: 0 12px 28px rgba(168,85,247,0.28);
 }
+.ai-status-icon.warn { background:linear-gradient(135deg,#f59e0b,#d97706); box-shadow:0 12px 28px rgba(245,158,11,0.28); }
+.ai-status-icon.good { background:linear-gradient(135deg,#10b981,#059669); box-shadow:0 12px 28px rgba(16,185,129,0.28); }
 .ai-status-body { flex:1; min-width:200px; }
 .ai-status-title {
     font-size:14.5px; font-weight:900; margin:0 0 5px;
@@ -174,7 +175,21 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
 .ai-status-sub { font-size:12.5px; color:var(--muted); margin:0; line-height:1.55; }
 .ai-status-sub strong { color:var(--text); font-weight:800; }
 
-/* Stat chips */
+/* Interpreted key tokens */
+.ai-tokens {
+    display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; align-items:center;
+}
+.ai-tokens-label { font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-right:4px; }
+.ai-token-chip {
+    background:linear-gradient(135deg,rgba(168,85,247,0.12),rgba(0,98,255,0.08));
+    border:1px solid rgba(168,85,247,0.25);
+    color:var(--ai); font-weight:800; font-size:11.5px;
+    padding:4px 11px; border-radius:50px;
+    cursor:pointer; transition:.2s;
+}
+.ai-token-chip:hover { background:var(--ai); color:#fff; }
+
+/* Stats */
 .ai-stats { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
 .ai-stat-chip {
     background:var(--surface-2); border:1px solid var(--border);
@@ -184,13 +199,8 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
     color:var(--text);
 }
 .ai-stat-chip i { font-size:11px; }
-.ai-stat-chip.blue { background:rgba(0,98,255,0.1); color:var(--primary); border-color:rgba(0,98,255,0.2); }
-.ai-stat-chip.purple { background:rgba(168,85,247,0.1); color:var(--ai); border-color:rgba(168,85,247,0.2); }
-.ai-stat-chip.green { background:rgba(16,185,129,0.1); color:var(--green); border-color:rgba(16,185,129,0.2); }
-.ai-stat-chip.amber { background:rgba(245,158,11,0.1); color:var(--amber); border-color:rgba(245,158,11,0.2); }
-.ai-stat-chip.gold { background:rgba(255,193,7,0.12); color:#b45309; border-color:rgba(255,193,7,0.3); }
 
-/* Action buttons on status */
+/* Actions */
 .ai-status-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
 .ai-btn {
     display:inline-flex; align-items:center; gap:7px;
@@ -204,7 +214,7 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
 .ai-btn.ghost { background:var(--surface-2); color:var(--text); border:1px solid var(--border); }
 .ai-btn.ghost:hover { border-color:var(--ai); color:var(--ai); }
 
-/* ============ SOURCE FILTER STRIP ============ */
+/* ============ FILTER STRIP ============ */
 .ai-filter-strip {
     display:flex; gap:8px; overflow-x:auto; padding:6px 2px 8px;
     scrollbar-width:none; margin-bottom:14px;
@@ -228,18 +238,24 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
     font-size:10px; padding:1px 7px; border-radius:50px; font-weight:800;
 }
 
-/* ============ RESULT CARDS ============ */
+/* ============ RESULT CARDS (FIXED) ============ */
 .ai-results { display:flex; flex-direction:column; gap:12px; }
+
 .ai-result {
     background:var(--surface); border:1px solid var(--border);
-    border-radius:18px; padding:16px 18px; display:flex; gap:14px;
+    border-radius:18px; padding:16px 18px 16px 22px;
+    display:flex; gap:14px; align-items:flex-start;
     cursor:pointer; transition:.25s;
     box-shadow: var(--shadow);
-    position:relative; overflow:hidden;
+    position:relative;
+    overflow:hidden;
+    word-wrap:break-word;
+    overflow-wrap:break-word;
 }
 .ai-result::before {
     content:''; position:absolute; left:0; top:0; bottom:0; width:4px;
     background:var(--primary); transition:width .2s;
+    border-radius:18px 0 0 18px;
 }
 .ai-result:hover {
     transform:translateY(-3px);
@@ -248,29 +264,41 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
 }
 .ai-result:hover::before { width:6px; }
 
+.ai-result.is-page { background:linear-gradient(135deg, rgba(168,85,247,0.04), rgba(0,98,255,0.03)); }
+.ai-result.is-page::before { background:linear-gradient(180deg,var(--ai),var(--primary)); }
+
+.ai-result.is-blog::before { background:linear-gradient(180deg,#dc2626,#ef4444); }
+.ai-result.is-learned::before { background:linear-gradient(180deg,#f59e0b,#fbbf24); }
+
 .ai-result-icon {
     width:46px; height:46px; border-radius:14px;
     display:flex; align-items:center; justify-content:center;
     font-size:18px; flex-shrink:0;
 }
-.ai-result-body { flex:1; min-width:0; }
+.ai-result-body { flex:1; min-width:0; overflow:hidden; }
 .ai-result-top {
     display:flex; justify-content:space-between; gap:10px;
-    align-items:baseline; flex-wrap:wrap; margin-bottom:4px;
+    align-items:flex-start; flex-wrap:wrap; margin-bottom:6px;
 }
 .ai-result-title {
     font-weight:900; font-size:14px; margin:0;
-    line-height:1.3;
+    line-height:1.35;
+    flex:1; min-width:0;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+    overflow:hidden;
+    word-break:break-word;
 }
 .ai-result-source {
     font-size:10px; font-weight:800; letter-spacing:.06em;
     text-transform:uppercase; padding:3px 9px; border-radius:50px;
-    white-space:nowrap;
+    white-space:nowrap; flex-shrink:0;
 }
 .ai-result-snippet {
     font-size:12.5px; color:var(--muted); line-height:1.55; margin:6px 0 0;
     display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical;
     overflow:hidden;
+    word-break:break-word;
+    overflow-wrap:break-word;
 }
 .ai-result-snippet mark {
     background: rgba(255,193,7,0.35); color:var(--text);
@@ -280,24 +308,142 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
     display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;
     font-size:11px; color:var(--muted); font-weight:700;
 }
-.ai-result-meta span { display:inline-flex; align-items:center; gap:4px; }
+.ai-result-meta span {
+    display:inline-flex; align-items:center; gap:4px;
+    max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
 .ai-result-arrow {
     align-self:center; color:var(--muted); font-size:14px;
     transition:.2s; flex-shrink:0;
 }
 .ai-result:hover .ai-result-arrow { color:var(--ai); transform:translateX(4px); }
 
+/* Blog preview badge on card */
+.ai-result-badge {
+    display:inline-flex; align-items:center; gap:4px;
+    font-size:10px; font-weight:800; padding:2px 8px;
+    border-radius:50px; margin-left:6px;
+}
+.ai-result-badge.read {
+    background:rgba(16,185,129,0.12); color:var(--green);
+}
+
+/* ============ "DID YOU MEAN" ============ */
+.ai-didyoumean {
+    background:linear-gradient(135deg, rgba(168,85,247,0.08), rgba(0,98,255,0.04));
+    border:1px solid rgba(168,85,247,0.2);
+    border-radius:16px; padding:14px 18px; margin-bottom:16px;
+    display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap;
+}
+.ai-didyoumean-icon {
+    width:38px; height:38px; border-radius:12px;
+    background:linear-gradient(135deg,var(--ai),var(--ai-dark));
+    color:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:16px; flex-shrink:0;
+}
+.ai-didyoumean-body { flex:1; min-width:200px; }
+.ai-didyoumean-title { font-weight:900; font-size:13px; margin:0 0 4px; }
+.ai-didyoumean-sub { font-size:12px; color:var(--muted); margin:0 0 10px; line-height:1.5; }
+.ai-didyoumean-chips { display:flex; gap:6px; flex-wrap:wrap; }
+.ai-dym-chip {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:50px; padding:6px 13px; font-weight:800; font-size:11.5px;
+    cursor:pointer; transition:.2s; color:var(--text);
+    display:inline-flex; align-items:center; gap:6px;
+}
+.ai-dym-chip:hover { background:var(--ai); color:#fff; border-color:var(--ai); }
+
+/* ============ LEARNED / PENDING NOTICE ============ */
+.ai-learned-notice {
+    background:linear-gradient(135deg, rgba(245,158,11,0.1), rgba(255,193,7,0.05));
+    border:1px solid rgba(245,158,11,0.28);
+    border-radius:18px; padding:18px 22px; margin-bottom:18px;
+    display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;
+}
+.ai-learned-icon {
+    width:44px; height:44px; border-radius:14px;
+    background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; flex-shrink:0;
+}
+.ai-learned-body { flex:1; min-width:220px; }
+.ai-learned-title { font-weight:900; font-size:13.5px; margin:0 0 5px; }
+.ai-learned-sub { font-size:12.5px; color:var(--muted); margin:0; line-height:1.55; }
+.ai-learned-sub strong { color:var(--text); font-weight:800; }
+
+/* ============ MODAL PREVIEW ============ */
+.ai-preview-modal {
+    position:fixed; inset:0; background:rgba(15,23,42,0.72);
+    display:none; align-items:flex-start; justify-content:center;
+    z-index:9998; padding:24px 16px; overflow-y:auto;
+    backdrop-filter: blur(4px);
+}
+.ai-preview-modal.show { display:flex; }
+.ai-preview-content {
+    background:var(--surface); border-radius:22px;
+    max-width:720px; width:100%; position:relative;
+    padding:26px 28px; margin:auto;
+    box-shadow: var(--shadow-lg);
+    animation: modalSlide .3s ease;
+}
+@keyframes modalSlide {
+    from { transform:translateY(20px); opacity:0; }
+    to { transform:translateY(0); opacity:1; }
+}
+.ai-preview-close {
+    position:absolute; top:14px; right:14px;
+    width:36px; height:36px; border-radius:50%;
+    background:var(--surface-2); border:1px solid var(--border);
+    color:var(--text); cursor:pointer; font-size:14px;
+    display:flex; align-items:center; justify-content:center;
+    transition:.2s;
+}
+.ai-preview-close:hover { background:var(--red); color:#fff; border-color:var(--red); }
+.ai-preview-cat {
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:10.5px; font-weight:800; text-transform:uppercase;
+    letter-spacing:.06em; padding:4px 11px; border-radius:50px;
+    margin-bottom:12px;
+}
+.ai-preview-title {
+    font-size:1.3rem; font-weight:900; margin:0 0 14px;
+    line-height:1.3; letter-spacing:-.01em;
+    padding-right:40px;
+}
+.ai-preview-cover {
+    width:100%; max-height:280px; object-fit:cover;
+    border-radius:14px; margin-bottom:16px;
+    background:var(--surface-2);
+}
+.ai-preview-meta {
+    display:flex; gap:14px; flex-wrap:wrap;
+    font-size:11.5px; color:var(--muted); font-weight:700;
+    margin-bottom:16px; padding-bottom:14px;
+    border-bottom:1px solid var(--border);
+}
+.ai-preview-meta span { display:inline-flex; align-items:center; gap:5px; }
+.ai-preview-body {
+    font-size:13.5px; line-height:1.75; color:var(--text);
+    word-break:break-word;
+}
+.ai-preview-body p { margin:0 0 12px; }
+.ai-preview-body h1, .ai-preview-body h2, .ai-preview-body h3 {
+    font-size:1.05rem; font-weight:900; margin:20px 0 8px;
+}
+.ai-preview-actions {
+    display:flex; gap:10px; margin-top:22px; flex-wrap:wrap;
+    padding-top:18px; border-top:1px solid var(--border);
+}
+
 /* ============ EMPTY / LOADING ============ */
 .ai-empty {
     background:var(--surface); border:1px dashed var(--border); border-radius:22px;
-    padding:60px 24px; text-align:center;
+    padding:56px 24px; text-align:center;
 }
 .ai-empty i { font-size:52px; color:var(--muted); opacity:.35; margin-bottom:16px; }
 .ai-empty h5 { font-weight:900; margin:0 0 8px; font-size:1.05rem; }
 .ai-empty p { color:var(--muted); font-size:13px; margin:0 0 20px; line-height:1.6; max-width:420px; margin-left:auto; margin-right:auto; }
-.ai-empty .ai-suggest-inline {
-    display:flex; gap:8px; flex-wrap:wrap; justify-content:center;
-}
+.ai-empty .ai-suggest-inline { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
 .ai-empty .ai-suggest-inline button {
     background:var(--surface-2); border:1px solid var(--border);
     border-radius:50px; padding:8px 14px; font-weight:800; font-size:12px;
@@ -312,20 +458,21 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
 .ai-loading .spinner {
     width:52px; height:52px; border:4px solid var(--surface-2);
     border-top-color:var(--ai); border-radius:50%;
-    animation: spin .9s linear infinite;
-    margin:0 auto 18px;
+    animation: spin .9s linear infinite; margin:0 auto 18px;
 }
 @keyframes spin { to { transform:rotate(360deg); } }
 .ai-loading h5 { font-weight:800; margin:0 0 4px; font-size:15px; }
 .ai-loading p { color:var(--muted); font-size:12.5px; margin:0; }
-
-/* Skeleton */
-.skel-line {
-    background:linear-gradient(90deg, var(--surface-2) 25%, var(--border) 37%, var(--surface-2) 63%);
-    background-size:400% 100%; animation: shimmer 1.4s ease infinite;
-    border-radius:8px; height:12px;
+.ai-loading .thinking-dots {
+    display:inline-flex; gap:4px; margin-top:12px;
 }
-@keyframes shimmer { 0%{background-position:100% 50%;} 100%{background-position:0 50%;} }
+.ai-loading .thinking-dots span {
+    width:8px; height:8px; border-radius:50%; background:var(--ai);
+    animation: bounce 1.2s infinite ease-in-out;
+}
+.ai-loading .thinking-dots span:nth-child(2) { animation-delay: .15s; }
+.ai-loading .thinking-dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce { 0%,80%,100% { transform:scale(0.5); opacity:.4; } 40% { transform:scale(1); opacity:1; } }
 
 /* ============ RECENT SEARCHES ============ */
 .ai-recent {
@@ -418,8 +565,6 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
 
 <!-- ============ MAIN ============ -->
 <main class="ai-main">
-
-    <!-- Results area -->
     <div id="resultsArea">
         <div class="ai-empty">
             <i class="fas fa-wand-magic-sparkles"></i>
@@ -428,19 +573,27 @@ body.dark-mode .ai-topbar { background:rgba(11,15,23,0.9); }
         </div>
     </div>
 
-    <!-- Recent searches -->
     <div class="ai-recent hidden" id="recentWrap">
         <h6><i class="fas fa-clock-rotate-left"></i> <span data-i18n="recent">Recent searches</span></h6>
         <div class="ai-recent-row" id="recentRow"></div>
     </div>
-
 </main>
+
+<!-- ============ MODAL PREVIEW ============ -->
+<div class="ai-preview-modal" id="previewModal" onclick="if(event.target===this) closePreview()">
+    <div class="ai-preview-content">
+        <button class="ai-preview-close" onclick="closePreview()">
+            <i class="fas fa-times"></i>
+        </button>
+        <div id="previewBody"></div>
+    </div>
+</div>
 
 <div id="toast" class="ai-toast"></div>
 
 <script>
 /* ============================================================
-   THEME
+   THEME + UTILITIES
    ============================================================ */
 function toggleDark(){
     const dark = document.body.classList.toggle('dark-mode');
@@ -455,7 +608,6 @@ if (localStorage.getItem('baho_dark') === '1') {
         if (i) i.className = 'fas fa-sun';
     });
 }
-
 function toast(msg){
     const el = document.getElementById('toast');
     el.textContent = msg; el.classList.add('show');
@@ -467,7 +619,7 @@ function goBack(){
 }
 
 /* ============================================================
-   LANGUAGE
+   MULTI-LANGUAGE TRANSLATIONS
    ============================================================ */
 const I18N = {
     en: {
@@ -478,18 +630,38 @@ const I18N = {
         empty_title:"Ask Baho AI",
         empty_body:"Type a word or phrase above. I'll search all our collections and show you where it appears.",
         recent:"Recent searches",
-        found_in:(n)=>`Found your words in ${n} place${n===1?'':'s'}`,
-        no_match:"No direct match",
-        no_match_body:(q)=>`I couldn't find "${q}" in our collections. Try a shorter keyword, or browse the suggestions below.`,
-        searching:"Searching everywhere…",
-        searching_body:"Scanning blog, CPD, doctors, quizzes, jobs and more.",
-        result_count:(n)=>`${n} result${n===1?'':'s'}`,
-        open:"Open",
-        searched_for:"You searched for",
-        suggestions:"Try one of these",
-        filter_all:"All",
         recent_clear:"Clear recent",
-        copy_ok:"Copied!"
+        filter_all:"All",
+        filter_pages:"Pages",
+        searching:"Searching everywhere…",
+        searching_body:"Scanning blog, CPD, doctors, quizzes, jobs, films, pages and more.",
+        searched_for:"You searched for",
+        found_in:(n)=>`Found ${n} place${n===1?'':'s'} matching your words`,
+        no_match:"Nothing found yet",
+        no_match_body:(q)=>`I couldn't find "${q}" right now. I've saved your question — we're working on adding it soon!`,
+        long_query_title:"I read your question as:",
+        long_query_sub:"Searching with these key words. Tap any word to search just that.",
+        short_query_title:"Did you mean…?",
+        short_query_sub:"Your search was very short. Try one of these fuller searches:",
+        key_tokens:"Key words I picked up",
+        preparing_title:"Coming soon — we're preparing this!",
+        preparing_body:(q)=>`Your question "${q}" is saved. Our team is working on adding relevant content. Check back soon — you'll be the first to know!`,
+        also_asked:"Others also asked",
+        open:"Open",
+        read_here:"Read here",
+        open_full:"Open full page",
+        close:"Close",
+        view_profile:"View profile",
+        search_again:"Search again",
+        clear:"Clear",
+        clear_results:"Clear results",
+        copied:"Copied to clipboard",
+        saved_learning:"Your question has been saved. We'll add it soon!",
+        type_first:"Please type something first",
+        too_short:"Try at least 2 letters",
+        results_found:(n)=>`${n} result${n===1?'':'s'} found`,
+        nothing_in_cat:"Nothing in this category",
+        community_insight:"Based on questions from the Baho community"
     },
     rw: {
         eyebrow:"Baza icyo ari cyo cyose · Shakisha hirya no hino",
@@ -499,18 +671,38 @@ const I18N = {
         empty_title:"Baza Baho AI",
         empty_body:"Andika ijambo cyangwa interuro hejuru. Nzakushakira mu bubiko bwose nkwereke aho biboneka.",
         recent:"Ibishakishwa vuba",
-        found_in:(n)=>`Nabonye amagambo yawe ahantu ${n}`,
-        no_match:"Nta gisubizo kiboneye",
-        no_match_body:(q)=>`Ntabashije kubona "${q}" mu bubiko bwacu. Gerageza ijambo rito, cyangwa ureba ibitekerezo hepfo.`,
-        searching:"Turashakisha hirya no hino…",
-        searching_body:"Turi gushakisha mu nyandiko, CPD, abaganga, ibizamini, akazi n'ibindi.",
-        result_count:(n)=>`Ibisubizo ${n}`,
-        open:"Fungura",
-        searched_for:"Washakishije",
-        suggestions:"Gerageza kimwe muri ibi",
-        filter_all:"Byose",
         recent_clear:"Siba ibishakishwa",
-        copy_ok:"Byakoporowe!"
+        filter_all:"Byose",
+        filter_pages:"Amapaji",
+        searching:"Turashakisha hirya no hino…",
+        searching_body:"Turi gushakisha mu nyandiko, CPD, abaganga, ibizamini, akazi, filimi, pages n'ibindi.",
+        searched_for:"Washakishije",
+        found_in:(n)=>`Nabonye ahantu ${n} hahuye n'amagambo yawe`,
+        no_match:"Nta cyabonetse ubu",
+        no_match_body:(q)=>`Ntabashije kubona "${q}" ubu. Ikibazo cyawe narabitse — turashakisha kubyongeraho vuba!`,
+        long_query_title:"Ngerageza gusobanukirwa ikibazo cyawe nka:",
+        long_query_sub:"Ndashakisha n'amagambo akomeye. Kanda ijambo kugira ngo ushakishe ryo.",
+        short_query_title:"Washakaga kuvuga…?",
+        short_query_sub:"Ijambo ryawe ni rito. Gerageza kimwe muri ibi:",
+        key_tokens:"Amagambo akomeye nafashe",
+        preparing_title:"Biraza vuba — turimo kubitegura!",
+        preparing_body:(q)=>`Ikibazo cyawe "${q}" narabitse. Itsinda ryacu ririmo kwongeraho ibisubizo. Uze uyisubire vuba — uzaba uwambere kumenya!`,
+        also_asked:"Abandi nabo babajije",
+        open:"Fungura",
+        read_here:"Soma hano",
+        open_full:"Fungura paji yuzuye",
+        close:"Funga",
+        view_profile:"Reba umwirondoro",
+        search_again:"Ongera ushakishe",
+        clear:"Siba",
+        clear_results:"Siba ibisubizo",
+        copied:"Byakoporowe",
+        saved_learning:"Ikibazo cyawe narabitse. Tuzakongeraho vuba!",
+        type_first:"Banza wandike ikintu",
+        too_short:"Gerageza nibura inyuguti 2",
+        results_found:(n)=>`Ibisubizo ${n} byabonetse`,
+        nothing_in_cat:"Nta kintu muri iki cyiciro",
+        community_insight:"Bishingiye ku bibazo by'abaturage ba Baho"
     },
     fr: {
         eyebrow:"Demandez n'importe quoi · Cherchez partout",
@@ -518,20 +710,40 @@ const I18N = {
         subtitle:"Baho AI cherche partout dans Baho Health Hub — articles, modules CPD, médecins, quiz, emplois, films, certificats et plus.",
         search:"Rechercher",
         empty_title:"Demandez à Baho AI",
-        empty_body:"Tapez un mot ou une phrase. Je chercherai dans toutes nos collections et vous montrerai où il apparaît.",
+        empty_body:"Tapez un mot ou une phrase. Je chercherai dans toutes nos collections.",
         recent:"Recherches récentes",
-        found_in:(n)=>`Trouvé dans ${n} endroit${n===1?'':'s'}`,
-        no_match:"Aucune correspondance",
-        no_match_body:(q)=>`Je n'ai pas trouvé "${q}" dans nos collections. Essayez un mot-clé plus court.`,
-        searching:"Recherche partout…",
-        searching_body:"Analyse des articles, CPD, médecins, quiz, emplois…",
-        result_count:(n)=>`${n} résultat${n===1?'':'s'}`,
-        open:"Ouvrir",
-        searched_for:"Vous avez cherché",
-        suggestions:"Essayez ceci",
+        recent_clear:"Effacer",
         filter_all:"Tout",
-        recent_clear:"Effacer les récentes",
-        copy_ok:"Copié !"
+        filter_pages:"Pages",
+        searching:"Recherche partout…",
+        searching_body:"Analyse des articles, CPD, médecins, quiz, emplois, pages…",
+        searched_for:"Vous avez cherché",
+        found_in:(n)=>`${n} endroit${n===1?'':'s'} trouvé${n===1?'':'s'}`,
+        no_match:"Rien trouvé pour le moment",
+        no_match_body:(q)=>`Je n'ai pas trouvé "${q}". J'ai enregistré votre question — nous travaillons dessus !`,
+        long_query_title:"J'ai compris votre question comme :",
+        long_query_sub:"Recherche avec ces mots-clés. Touchez un mot pour rechercher.",
+        short_query_title:"Vouliez-vous dire…?",
+        short_query_sub:"Votre recherche est très courte. Essayez une de ces recherches :",
+        key_tokens:"Mots-clés retenus",
+        preparing_title:"Bientôt disponible — en préparation !",
+        preparing_body:(q)=>`Votre question "${q}" est enregistrée. Notre équipe travaille pour ajouter du contenu. Revenez bientôt !`,
+        also_asked:"D'autres ont aussi demandé",
+        open:"Ouvrir",
+        read_here:"Lire ici",
+        open_full:"Ouvrir la page",
+        close:"Fermer",
+        view_profile:"Voir le profil",
+        search_again:"Rechercher encore",
+        clear:"Effacer",
+        clear_results:"Effacer les résultats",
+        copied:"Copié",
+        saved_learning:"Votre question est enregistrée. Nous l'ajouterons bientôt !",
+        type_first:"Tapez quelque chose d'abord",
+        too_short:"Au moins 2 lettres",
+        results_found:(n)=>`${n} résultat${n===1?'':'s'}`,
+        nothing_in_cat:"Rien dans cette catégorie",
+        community_insight:"Basé sur les questions de la communauté Baho"
     }
 };
 let currentLang = localStorage.getItem('baho_lang') || 'en';
@@ -548,9 +760,220 @@ function applyI18N(){
 applyI18N();
 </script>
 
+<script>
+/* ============================================================
+   ✅✅✅  CONFIGURATION — EDIT HERE  ✅✅✅
+   ============================================================
+
+   IBINTU USHOBORA KONGERAHO (Things you can add):
+
+   1. SITE_INDEX   → Amapaji mashya (New static pages)
+   2. COLLECTIONS  → Ububiko bushya bwa Firestore (New collections)
+   3. STOPWORDS    → Amagambo asanzwe (Common words to ignore)
+
+   ============================================================ */
+
+/* ============================================================
+   1️⃣  SITE_INDEX — AMAPAJI YOSE (ALL STATIC PAGES)
+   ------------------------------------------------------------
+   ▶️ GUKUBAHO PAJI NSHYA:
+      { title:'Page Name', desc:'Short description', url:'page.html',
+        icon:'fa-icon', color:'#hexcode', tier:'public',
+        keywords:'keyword1 keyword2 keyword3' }
+
+   • tier: 'public' | 'approved' | 'driving'
+   • icon: any FontAwesome class name (fa-home, fa-user, etc.)
+   • keywords: space-separated words for search matching
+   ============================================================ */
+window.SITE_INDEX = [
+    { title:'Home', desc:'Baho Health Hub home page', url:'index.html', icon:'fa-home', color:'#0062ff', tier:'public', keywords:'home ahabanza accueil start' },
+    { title:'CPD Learning Hub', desc:'Earn CPD certificates from verified teachers', url:'cpd-dashboard.html', icon:'fa-graduation-cap', color:'#a855f7', tier:'public', keywords:'cpd learning certificate module course teacher kwiga' },
+    { title:'CPD Teacher Panel', desc:'Create modules, lessons, and quizzes', url:'cpd-teacher.html', icon:'fa-chalkboard-user', color:'#a855f7', tier:'public', keywords:'cpd teacher panel create module lessons quiz umwarimu' },
+    { title:'CPD Master Admin', desc:'Manage CPD users, teachers, modules, certificates', url:'cpd-admin.html', icon:'fa-shield-halved', color:'#dc2626', tier:'public', keywords:'cpd admin master control ubuyobozi' },
+    { title:'Verify a CPD Certificate', desc:'Check CPD certificate authenticity', url:'cpd-certificates.html', icon:'fa-certificate', color:'#d4af37', tier:'public', keywords:'cpd certificate verify icyemezo' },
+    { title:'Baho AI', desc:'Smart search across every collection', url:'bahoai.html', icon:'fa-wand-magic-sparkles', color:'#a855f7', tier:'public', keywords:'ai search find everything ask baza shakisha' },
+    { title:'Baho E-Services', desc:'NCNM, Irembo, Mifotra, RURA portals', url:'eservices.html', icon:'fa-cubes', color:'#0f172a', tier:'public', keywords:'eservices portals ncnm irembo mifotra rura' },
+    { title:'Quiz Center', desc:'NCNM exam quizzes & videos', url:'quiz-center.html', icon:'fa-pen', color:'#0062ff', tier:'approved', keywords:'quiz exam ncnm test nursing midwife ikizamini' },
+    { title:'Education Hub', desc:'Video lessons, library, care plans', url:'education-hub.html', icon:'fa-graduation-cap', color:'#0062ff', tier:'approved', keywords:'education learn lessons videos library uburezi kwiga' },
+    { title:'Library', desc:'Health library resources', url:'library.html', icon:'fa-book-open', color:'#16a34a', tier:'approved', keywords:'library books articles isomero' },
+    { title:'Driving School', desc:'Traffic rules quiz & driving lessons', url:'baho_driving_index.html', icon:'fa-car', color:'#fd7e14', tier:'driving', keywords:'driving amategeko umuhanda traffic license ubwubatsi' },
+    { title:'Health Directory', desc:'Hospitals, doctors, pharmacies', url:'health-hub.html', icon:'fa-user-md', color:'#198754', tier:'public', keywords:'health hub doctor hospital pharmacy clinic partners abaganga' },
+    { title:'Health Jobs', desc:'Real opportunities in health', url:'jobs.html', icon:'fa-briefcase', color:'#d97706', tier:'public', keywords:'jobs careers work employment health akazi imirimo' },
+    { title:'Medical Tools', desc:'BMI, dosage & more calculators', url:'tools.html', icon:'fa-tools', color:'#0288d1', tier:'public', keywords:'tools bmi calculator dosage ibikoresho' },
+    { title:'Health Blog', desc:'Free articles, open to everyone', url:'feed.html', icon:'fa-newspaper', color:'#6c757d', tier:'public', keywords:'blog feed news articles inyandiko amakuru' },
+    { title:'Become a Partner', desc:'Apply as doctor, clinic, or teacher', url:'apply-partner.html', icon:'fa-user-shield', color:'#dc3545', tier:'public', keywords:'partner apply provider doctor clinic umufatanyabikorwa' },
+    { title:'Donate', desc:'Support free access', url:'donate.html', icon:'fa-heart', color:'#28a745', tier:'public', keywords:'donate support donation tanga inkunga' },
+    { title:'Baho Chat', desc:'Join the Baho community', url:'community.html', icon:'fa-comments', color:'#0062ff', tier:'public', keywords:'chat community message group vugana itsinda' },
+    { title:'Notifications', desc:'Your latest updates', url:'notification.html', icon:'fa-bell', color:'#dc3545', tier:'public', keywords:'notification alerts imenyesha' },
+    { title:'Videos & Lessons', desc:'Health education videos', url:'videos.html', icon:'fa-circle-play', color:'#0062ff', tier:'public', keywords:'videos lessons health amasomo' },
+    { title:'Baho Films', desc:'Movies, series & trailers', url:'baho-films.html', icon:'fa-film', color:'#ffc107', tier:'public', keywords:'films movies series filimi' },
+    { title:'Baho Social', desc:'Health professionals community', url:'bsc.html', icon:'fa-hand-holding-medical', color:'#0d9488', tier:'public', keywords:'social community professionals' },
+    { title:'Baho Finance', desc:'Loans, savings, investments', url:'baho-finance-index.html', icon:'fa-hand-holding-usd', color:'#f59e0b', tier:'public', keywords:'finance loans savings imari inguzanyo' },
+    { title:'Business Record', desc:'Track income, expenses', url:'business-record.html', icon:'fa-chart-line', color:'#10b981', tier:'public', keywords:'business record cash book ubucuruzi' },
+    { title:'About Us', desc:'Learn about Baho', url:'aboutus.html', icon:'fa-info-circle', color:'#0062ff', tier:'public', keywords:'about us mission vision turi' },
+    { title:'FAQ', desc:'Frequently asked questions', url:'faq.html', icon:'fa-question-circle', color:'#0288d1', tier:'public', keywords:'faq questions help ibibazo' },
+    { title:'Contact Us', desc:'Reach the Baho team', url:'contact.html', icon:'fa-envelope', color:'#dc3545', tier:'public', keywords:'contact email support twandikire' },
+    { title:'Profile', desc:'Your profile and settings', url:'profile.html', icon:'fa-user-cog', color:'#0062ff', tier:'public', keywords:'profile settings umwirondoro' },
+    { title:'Login / Register', desc:'Sign in or create account', url:'quiz-reg.html', icon:'fa-user', color:'#0062ff', tier:'public', keywords:'login register account injira kwiyandikisha' },
+    { title:'Privacy Policy', desc:'How we protect your data', url:'privacy.html', icon:'fa-shield-halved', color:'#64748b', tier:'public', keywords:'privacy policy data ibanga' },
+    { title:'Terms of Service', desc:'Rules for using Baho', url:'terms.html', icon:'fa-file-contract', color:'#64748b', tier:'public', keywords:'terms service rules amabwiriza' }
+];
+
+/* ============================================================
+   2️⃣  COLLECTIONS — FIRESTORE COLLECTIONS TO SEARCH
+   ------------------------------------------------------------
+   ▶️ GUKUBAHO COLLECTION NSHYA:
+      {
+        name:'collection_name',      // Firestore collection name
+        label:'Display Name',         // shown on cards
+        icon:'fa-icon',
+        color:'#hexcode',
+        bg:'rgba(0,0,0,0.1)',        // card background
+        fields:['title','content'],   // fields to search in
+        titleField:'title',           // which field is the main title
+        limit:60,                     // how many docs to fetch
+        filter:(d)=>d.active===true,  // OPTIONAL: filter docs
+        linkFn:(d)=>`page.html?id=${d.id}` // how to open the item
+      }
+   ============================================================ */
+const COLLECTIONS = [
+    {
+        /* Blog — opens in a MODAL PREVIEW (no broken links) */
+        name: 'health_education', label: 'Blog', icon: 'fa-newspaper',
+        color: '#dc2626', bg: 'rgba(220,38,38,0.12)',
+        fields: ['title','content','description','category'],
+        titleField: 'title', limit: 60,
+        isBlog: true,  /* ⭐ Special flag: preview in modal */
+        linkFn: (d) => `details.html?id=${d.id}&col=health_education`
+    },
+    {
+        name: 'library', label: 'Library', icon: 'fa-book-medical',
+        color: '#16a34a', bg: 'rgba(22,163,74,0.12)',
+        fields: ['title','description','category'],
+        titleField: 'title', limit: 60,
+        isBlog: true,
+        linkFn: (d) => d.link || 'library.html'
+    },
+    {
+        name: 'videos', label: 'Video', icon: 'fa-play-circle',
+        color: '#0062ff', bg: 'rgba(0,98,255,0.12)',
+        fields: ['title','description','category'],
+        titleField: 'title', limit: 50,
+        linkFn: () => 'videos.html'
+    },
+    {
+        name: 'cpd_modules', label: 'CPD Module', icon: 'fa-graduation-cap',
+        color: '#a855f7', bg: 'rgba(168,85,247,0.12)',
+        fields: ['title','description','category','teacherName'],
+        titleField: 'title', limit: 50,
+        linkFn: (d) => `cpd-module.html?id=${d.id}`
+    },
+    {
+        name: 'jobs', label: 'Job', icon: 'fa-briefcase',
+        color: '#d97706', bg: 'rgba(217,119,6,0.12)',
+        fields: ['title','description','hospitalName','location','type'],
+        titleField: 'title', limit: 50,
+        linkFn: () => 'jobs.html'
+    },
+    {
+        name: 'quiz_sheets', label: 'Quiz', icon: 'fa-file-signature',
+        color: '#0062ff', bg: 'rgba(0,98,255,0.12)',
+        fields: ['title'],
+        titleField: 'title', limit: 40,
+        linkFn: (d) => d.url ? `quiz_engine.html?sheet=${encodeURIComponent(d.url)}` : 'quiz-center.html'
+    },
+    {
+        name: 'posts', label: 'Community Post', icon: 'fa-comments',
+        color: '#0d9488', bg: 'rgba(13,148,136,0.12)',
+        fields: ['content','title'],
+        titleField: 'content', limit: 60,
+        isBlog: true,
+        linkFn: () => 'community.html'
+    },
+    {
+        name: 'announcements', label: 'Announcement', icon: 'fa-bullhorn',
+        color: '#f59e0b', bg: 'rgba(245,158,11,0.12)',
+        fields: ['text','title'],
+        titleField: 'text', limit: 40,
+        linkFn: () => 'notification.html'
+    },
+    {
+        name: 'movies', label: 'Film', icon: 'fa-film',
+        color: '#ffc107', bg: 'rgba(255,193,7,0.15)',
+        fields: ['title','description','category'],
+        titleField: 'title', limit: 40,
+        linkFn: () => 'baho-films.html'
+    },
+    {
+        name: 'cpd_certificates', label: 'Certificate', icon: 'fa-certificate',
+        color: '#d4af37', bg: 'rgba(212,175,55,0.15)',
+        fields: ['certificateNumber','userName','moduleTitle','teacherName'],
+        titleField: 'moduleTitle', limit: 30,
+        linkFn: (d) => `cpd-certificates.html?id=${encodeURIComponent(d.certificateNumber || '')}`
+    },
+    {
+        name: 'quiz-profile', label: 'Partner', icon: 'fa-user-md',
+        color: '#10b981', bg: 'rgba(16,185,129,0.12)',
+        fields: ['name','hubServiceName','hubBio','specialty','hubCategory','email'],
+        titleField: 'hubServiceName', limit: 80,
+        filter: (d) => d.status === 'approved',
+        linkFn: (d) => `profile.html?email=${encodeURIComponent(d.id)}`
+    }
+    /* ⭐ KONGERAHO COLLECTION NSHYA HANO (ADD NEW COLLECTION HERE):
+    {
+        name:'your_collection', label:'Your Label', icon:'fa-star',
+        color:'#xxxxxx', bg:'rgba(0,0,0,0.1)',
+        fields:['title','description'],
+        titleField:'title', limit:50,
+        linkFn:(d)=>`your-page.html?id=${d.id}`
+    }
+    */
+];
+
+/* ============================================================
+   3️⃣  STOPWORDS — COMMON WORDS TO IGNORE IN LONG QUESTIONS
+   ------------------------------------------------------------
+   ▶️ GUKUBAHO: just add more words to the array.
+   These help Baho AI find the KEY words in a long question.
+   ============================================================ */
+const STOPWORDS = {
+    en: new Set(['the','a','an','is','are','was','were','be','been','being','have','has','had',
+        'do','does','did','will','would','shall','should','may','might','must','can','could',
+        'of','in','on','at','to','for','with','by','from','up','about','into','through',
+        'during','before','after','above','below','between','under','again','further',
+        'then','once','here','there','when','where','why','how','all','any','both','each',
+        'few','more','most','other','some','such','no','nor','not','only','own','same',
+        'so','than','too','very','just','now','i','me','my','myself','we','our','ours',
+        'you','your','yours','he','him','his','she','her','hers','it','its','they','them',
+        'their','what','which','who','whom','this','that','these','those','am','want',
+        'need','looking','help','please','know','tell','show','find','get','give','make',
+        'let','say','said','something','anything','everything','someone','anyone','would',
+        'like','could','should','please','thanks','thank','ok','okay','hey','hi','hello']),
+    rw: new Set(['kandi','cyangwa','ariko','noneho','nk','ku','kwa','muri','kuri','na',
+        'cyane','gusa','byose','wese','wose','iyi','aya','cyi','kuki','iki','ubwo','kuko',
+        'niba','ahari','hari','kuba','bite','niko','nkaho','mbese','ese','sha','murakoze',
+        'muraho','bite','yego','oya','nawe','njyewe','wewe','twebwe','bo','we','cya','cyo',
+        'rya','ryo','ki','byo','zi','zo','mu','ku','i','a','ya','yo','wu','wa','wo']),
+    fr: new Set(['le','la','les','un','une','des','du','de','et','ou','mais','donc','or',
+        'ni','car','que','qui','quoi','dont','où','je','tu','il','elle','nous','vous','ils',
+        'elles','me','te','se','moi','toi','soi','ce','cet','cette','ces','mon','ton','son',
+        'ma','ta','sa','mes','tes','ses','notre','votre','leur','nos','vos','leurs','est',
+        'sont','être','avoir','fait','faire','va','vais','peux','peut','veux','veut','pour',
+        'par','sur','dans','avec','sans','sous','vers','chez','entre','voici','voila',
+        'bonjour','salut','merci','svp','stp','sil','vous','plaît'])
+};
+
+/* ============================================================
+   END OF CONFIG
+   ============================================================ */
+</script>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, collection, getDocs, limit, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import {
+    getFirestore, collection, getDocs, limit, query,
+    addDoc, serverTimestamp, orderBy, where
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
@@ -560,147 +983,19 @@ const firebaseConfig = {
     messagingSenderId: "932152774042",
     appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
 };
-
 const app = initializeApp(firebaseConfig);
 const db  = getFirestore(app);
 
 /* ============================================================
-   SEARCHABLE COLLECTIONS
-   Add or edit these to change what Baho AI can find.
+   AI MEMORY COLLECTIONS
+   ------------------------------------------------------------
+   • baho_ai_conversations → every successful search (learning pool)
+   • baho_ai_learnings     → questions we couldn't answer (backlog)
    ============================================================ */
-const COLLECTIONS = [
-    {
-        name: 'health_education',
-        label: 'Blog',
-        icon: 'fa-newspaper',
-        color: '#dc2626',
-        bg: 'rgba(220,38,38,0.12)',
-        fields: ['title','content','description','category'],
-        titleField: 'title',
-        limit: 60,
-        linkFn: (d) => `details.html?id=${d.id}&col=health_education`
-    },
-    {
-        name: 'library',
-        label: 'Library',
-        icon: 'fa-book-medical',
-        color: '#16a34a',
-        bg: 'rgba(22,163,74,0.12)',
-        fields: ['title','description','category'],
-        titleField: 'title',
-        limit: 60,
-        linkFn: (d) => d.link || 'library.html'
-    },
-    {
-        name: 'videos',
-        label: 'Video',
-        icon: 'fa-play-circle',
-        color: '#0062ff',
-        bg: 'rgba(0,98,255,0.12)',
-        fields: ['title','description','category'],
-        titleField: 'title',
-        limit: 50,
-        linkFn: (d) => 'videos.html'
-    },
-    {
-        name: 'cpd_modules',
-        label: 'CPD Module',
-        icon: 'fa-graduation-cap',
-        color: '#a855f7',
-        bg: 'rgba(168,85,247,0.12)',
-        fields: ['title','description','category','teacherName'],
-        titleField: 'title',
-        limit: 50,
-        linkFn: (d) => `cpd-module.html?id=${d.id}`
-    },
-    {
-        name: 'jobs',
-        label: 'Job',
-        icon: 'fa-briefcase',
-        color: '#d97706',
-        bg: 'rgba(217,119,6,0.12)',
-        fields: ['title','description','hospitalName','location','type'],
-        titleField: 'title',
-        limit: 50,
-        linkFn: (d) => 'jobs.html'
-    },
-    {
-        name: 'quiz_sheets',
-        label: 'Quiz',
-        icon: 'fa-file-signature',
-        color: '#0062ff',
-        bg: 'rgba(0,98,255,0.12)',
-        fields: ['title'],
-        titleField: 'title',
-        limit: 40,
-        linkFn: (d) => d.url ? `quiz_engine.html?sheet=${encodeURIComponent(d.url)}` : 'quiz-center.html'
-    },
-    {
-        name: 'posts',
-        label: 'Community Post',
-        icon: 'fa-comments',
-        color: '#0d9488',
-        bg: 'rgba(13,148,136,0.12)',
-        fields: ['content','title'],
-        titleField: 'content',
-        limit: 60,
-        linkFn: (d) => 'community.html'
-    },
-    {
-        name: 'announcements',
-        label: 'Announcement',
-        icon: 'fa-bullhorn',
-        color: '#f59e0b',
-        bg: 'rgba(245,158,11,0.12)',
-        fields: ['text','title'],
-        titleField: 'text',
-        limit: 40,
-        linkFn: (d) => 'notification.html'
-    },
-    {
-        name: 'movies',
-        label: 'Film',
-        icon: 'fa-film',
-        color: '#ffc107',
-        bg: 'rgba(255,193,7,0.15)',
-        fields: ['title','description','category'],
-        titleField: 'title',
-        limit: 40,
-        linkFn: (d) => 'baho-films.html'
-    },
-    {
-        name: 'cpd_certificates',
-        label: 'Certificate',
-        icon: 'fa-certificate',
-        color: '#d4af37',
-        bg: 'rgba(212,175,55,0.15)',
-        fields: ['certificateNumber','userName','moduleTitle','teacherName'],
-        titleField: 'moduleTitle',
-        limit: 30,
-        linkFn: (d) => `cpd-certificates.html?id=${encodeURIComponent(d.certificateNumber || '')}`
-    },
-    {
-        name: 'quiz-profile',
-        label: 'Partner',
-        icon: 'fa-user-md',
-        color: '#10b981',
-        bg: 'rgba(16,185,129,0.12)',
-        fields: ['name','hubServiceName','hubBio','specialty','hubCategory','email'],
-        titleField: 'hubServiceName',
-        limit: 80,
-        filter: (d) => d.status === 'approved',
-        linkFn: (d) => `profile.html?email=${encodeURIComponent(d.id)}`
-    }
-];
+const COL_CONVERSATIONS = 'baho_ai_conversations';
+const COL_LEARNINGS     = 'baho_ai_learnings';
 
-/* ============================================================
-   SUGGESTIONS
-   ============================================================ */
-const SUGGESTIONS = {
-    en: ['malaria', 'CPD nursing', 'nurse jobs', 'doctors in Kigali', 'first aid', 'mental health', 'pharmacy', 'CPR'],
-    rw: ['malariya', 'CPD ubuvuzi', 'akazi ka nurse', 'abaganga i Kigali', 'ubutabazi', 'ubuzima bwo mu mutwe', 'farumasi'],
-    fr: ['paludisme', 'CPD infirmier', 'emplois infirmier', 'médecins Kigali', 'premiers secours', 'santé mentale']
-};
+let userEmail = (localStorage.getItem('userEmail') || '').trim().toLowerCase() || null;
 
 /* ============================================================
    STATE
@@ -708,28 +1003,149 @@ const SUGGESTIONS = {
 let allResults = [];
 let currentFilter = 'all';
 let lastQuery = '';
+let lastAnalysis = null;
 
-/* ============================================================
-   HELPERS
-   ============================================================ */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => { const d = document.createElement('div'); d.textContent = s==null?'':String(s); return d.innerHTML; };
-const normText = (s) => String(s||'').toLowerCase();
+const normText = (s) => String(s||'').toLowerCase().trim();
 
-function tokenize(q){
-    return normText(q).split(/\s+/).filter(w => w.length >= 2);
+/* Pick random item from array (for varied responses) */
+const pickRandom = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+/* ============================================================
+   RESPONSE TEMPLATES — variety to avoid repetition
+   ------------------------------------------------------------
+   ▶️ GUKUBAHO: just add more strings to any array.
+   ============================================================ */
+const TEMPLATES = {
+    found_result: {
+        en: [
+            (n) => `Found ${n} match${n===1?'':'es'} for you.`,
+            (n) => `Here ${n===1?'is':'are'} ${n} result${n===1?'':'s'}.`,
+            (n) => `Great! I've got ${n} match${n===1?'':'es'}.`,
+            (n) => `${n} result${n===1?'':'s'} came up.`
+        ],
+        rw: [
+            (n) => `Nabonye ibisubizo ${n} bikwiye.`,
+            (n) => `Dore ibisubizo ${n} nabonye.`,
+            (n) => `Byiza! Mfite ibisubizo ${n}.`,
+            (n) => `Hari ibisubizo ${n} byagaragaye.`
+        ],
+        fr: [
+            (n) => `J'ai trouvé ${n} résultat${n===1?'':'s'}.`,
+            (n) => `Voici ${n} résultat${n===1?'':'s'}.`,
+            (n) => `Bonne nouvelle ! ${n} correspondance${n===1?'':'s'}.`
+        ]
+    },
+    no_result: {
+        en: [
+            (q) => `"${q}" isn't in our library yet — but I've saved your question.`,
+            (q) => `I don't have "${q}" right now. I've noted it for our team.`,
+            (q) => `"${q}" — coming soon! I've stored this so we can add it.`,
+            (q) => `No luck with "${q}" yet, but your question is on our radar.`
+        ],
+        rw: [
+            (q) => `"${q}" ntiraboneka ubu — ariko ikibazo cyawe narabitse.`,
+            (q) => `Nta "${q}" mfite ubu. Nabisubiye itsinda ryacu.`,
+            (q) => `"${q}" — biraza vuba! Narabitse kugira ngo tubyongereho.`,
+            (q) => `Nta byabonetse kuri "${q}" ubu, ariko ikibazo cyawe kiri ku rutonde.`
+        ],
+        fr: [
+            (q) => `"${q}" n'est pas encore dans notre bibliothèque — question enregistrée.`,
+            (q) => `Je n'ai pas "${q}" pour le moment. Noté pour l'équipe.`,
+            (q) => `"${q}" — bientôt ! J'ai sauvegardé cette question.`
+        ]
+    },
+    long_query: {
+        en: [
+            () => `Your question was detailed — I extracted the key words.`,
+            () => `Long question detected. Here are the key words I'm focusing on:`,
+            () => `I understood your question as follows:`
+        ],
+        rw: [
+            () => `Ikibazo cyawe kirekire — nafashe amagambo akomeye.`,
+            () => `Nabonye ikibazo kirekire. Dore amagambo akomeye nkoresha:`,
+            () => `Ngerageza gusobanukirwa ikibazo cyawe nka:`
+        ],
+        fr: [
+            () => `Votre question était détaillée — j'ai extrait les mots-clés.`,
+            () => `Question longue détectée. Voici les mots-clés :`,
+            () => `J'ai compris votre question comme suit :`
+        ]
+    },
+    short_query: {
+        en: [
+            (q) => `"${q}" is short — maybe you meant one of these?`,
+            (q) => `Quick question, quick answer. Did you mean one of these?`,
+            (q) => `Try a fuller version of "${q}":`
+        ],
+        rw: [
+            (q) => `"${q}" ni ngufi — wenda washatse kimwe muri ibi?`,
+            (q) => `Ikibazo kigufi, igisubizo kigufi. Washakaga kimwe muri ibi?`,
+            (q) => `Gerageza verisiyo ndende ya "${q}":`
+        ],
+        fr: [
+            (q) => `"${q}" est court — vouliez-vous dire l'un de ces ?`,
+            (q) => `Question courte. Vouliez-vous dire :`,
+            (q) => `Essayez une version plus longue de "${q}" :`
+        ]
+    }
+};
+
+function tt(templateKey, ...args) {
+    const arr = TEMPLATES[templateKey]?.[currentLang] || TEMPLATES[templateKey]?.en || [];
+    if (!arr.length) return '';
+    return pickRandom(arr)(...args);
 }
 
-function extractSnippet(text, tokens, maxLen = 220){
+/* ============================================================
+   QUERY ANALYSIS
+   ============================================================ */
+function analyzeQuery(raw) {
+    const cleaned = normText(raw);
+    const words = cleaned.split(/\s+/).filter(w => w.length >= 1);
+    const isLong = words.length >= 5;
+    const isShort = words.length <= 2;
+
+    const sw = STOPWORDS[currentLang] || STOPWORDS.en;
+    const keyTokens = words.filter(w => w.length >= 3 && !sw.has(w));
+
+    return {
+        raw,
+        cleaned,
+        words,
+        isLong,
+        isShort,
+        allTokens: words.filter(w => w.length >= 2),
+        keyTokens: keyTokens.length ? keyTokens : words.filter(w => w.length >= 3),
+        empty: words.length === 0
+    };
+}
+
+/* ============================================================
+   SCORING
+   ============================================================ */
+function scoreMatch(item, tokens, fields) {
+    let score = 0;
+    const pool = fields.map(f => normText(item[f])).join(' ');
+    for (const tk of tokens) {
+        if (pool.includes(tk)) {
+            score += 1;
+            const title = normText(item[fields[0]] || '');
+            if (title.includes(tk)) score += 3;
+        }
+    }
+    return score;
+}
+
+function extractSnippet(text, tokens, maxLen = 220) {
     if (!text) return '';
     const lower = normText(text);
-    // Find first token that matches
     let firstIdx = -1, firstToken = '';
     for (const tk of tokens) {
         const idx = lower.indexOf(tk);
         if (idx !== -1 && (firstIdx === -1 || idx < firstIdx)) {
-            firstIdx = idx;
-            firstToken = tk;
+            firstIdx = idx; firstToken = tk;
         }
     }
     if (firstIdx === -1) {
@@ -738,7 +1154,6 @@ function extractSnippet(text, tokens, maxLen = 220){
     const start = Math.max(0, firstIdx - 70);
     const end = Math.min(text.length, firstIdx + firstToken.length + 130);
     let snippet = (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
-    // Highlight all tokens
     tokens.forEach(tk => {
         const re = new RegExp(`(${tk.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
         snippet = snippet.replace(re, '<mark>$1</mark>');
@@ -746,93 +1161,48 @@ function extractSnippet(text, tokens, maxLen = 220){
     return snippet;
 }
 
-function scoreMatch(item, tokens, fields){
-    let score = 0;
-    const pool = fields.map(f => normText(item[f])).join(' ');
-    for (const tk of tokens) {
-        if (pool.includes(tk)) {
-            score += 1;
-            // Bonus: exact word boundary in title
-            const title = normText(item[fields[0]] || '');
-            if (title.includes(tk)) score += 2;
-        }
-    }
-    return score;
+/* ============================================================
+   STATIC PAGES SEARCH
+   ============================================================ */
+function searchStaticPages(tokens, rawQuery) {
+    const results = [];
+    const siteIndex = window.SITE_INDEX || [];
+
+    siteIndex.forEach(page => {
+        const haystack = normText([page.title, page.desc, page.keywords].join(' '));
+        let score = 0, hits = 0;
+
+        tokens.forEach(tk => {
+            if (haystack.includes(tk)) {
+                hits++;
+                score += 1;
+                if (normText(page.title).includes(tk)) score += 3;
+                if (normText(page.desc).includes(tk)) score += 2;
+            }
+        });
+        if (hits === 0) return;
+        if (normText(page.title).includes(normText(rawQuery))) score += 5;
+
+        results.push({
+            collection: '__page__', label: t('filter_pages'),
+            icon: page.icon, color: page.color, bg: page.color + '22',
+            score, title: page.title, raw: page,
+            snippet: extractSnippet(page.desc + ' · ' + (page.keywords || ''), tokens),
+            link: page.url, isPage: true,
+            meta: [
+                { icon:'fa-link', text: page.url },
+                ...(page.tier === 'approved' ? [{ icon:'fa-lock', text:'Members' }] : []),
+                ...(page.tier === 'driving' ? [{ icon:'fa-car', text:'Driving' }] : [])
+            ]
+        });
+    });
+    return results;
 }
 
 /* ============================================================
-   MAIN SEARCH
+   BUILD META
    ============================================================ */
-window.runSearch = async function(){
-    const raw = $('aiQuery').value.trim();
-    if (!raw) { toast('Type something first'); return; }
-
-    const tokens = tokenize(raw);
-    if (!tokens.length) { toast('Type at least 2 letters'); return; }
-
-    lastQuery = raw;
-    saveRecentSearch(raw);
-
-    // Show loading
-    $('resultsArea').innerHTML = `
-        <div class="ai-loading">
-            <div class="spinner"></div>
-            <h5>${esc(t('searching'))}</h5>
-            <p>${esc(t('searching_body'))}</p>
-        </div>`;
-
-    allResults = [];
-
-    // Fetch each collection in parallel
-    const fetches = COLLECTIONS.map(async (cfg) => {
-        try {
-            const q = query(collection(db, cfg.name), limit(cfg.limit));
-            const snap = await getDocs(q);
-            const items = [];
-            snap.forEach(d => {
-                const data = { id: d.id, ...d.data() };
-                if (cfg.filter && !cfg.filter(data)) return;
-                const score = scoreMatch(data, tokens, cfg.fields);
-                if (score > 0) {
-                    items.push({
-                        collection: cfg.name,
-                        label: cfg.label,
-                        icon: cfg.icon,
-                        color: cfg.color,
-                        bg: cfg.bg,
-                        score,
-                        title: data[cfg.titleField] || data.title || data.name || data.hubServiceName || '(Untitled)',
-                        raw: data,
-                        snippet: extractSnippet(
-                            cfg.fields.map(f => data[f]).filter(Boolean).join(' · '),
-                            tokens
-                        ),
-                        link: cfg.linkFn(data),
-                        meta: buildMeta(cfg.name, data)
-                    });
-                }
-            });
-            return items;
-        } catch (e) {
-            console.warn('[BahoAI] failed to scan', cfg.name, e.message);
-            return [];
-        }
-    });
-
-    const results = await Promise.all(fetches);
-    results.forEach(arr => allResults.push(...arr));
-
-    // Sort by score desc, then by recency if available
-    allResults.sort((a, b) => b.score - a.score);
-
-    currentFilter = 'all';
-    renderResults(raw, tokens);
-};
-
-/* ============================================================
-   BUILD META PER SOURCE
-   ============================================================ */
-function buildMeta(collection, d){
+function buildMeta(collection, d) {
     const meta = [];
     if (collection === 'cpd_modules') {
         if (d.teacherName) meta.push({ icon:'fa-user-tie', text: d.teacherName });
@@ -845,59 +1215,230 @@ function buildMeta(collection, d){
     } else if (collection === 'quiz-profile') {
         if (d.hubCategory) meta.push({ icon:'fa-tag', text: d.hubCategory });
         if (d.hubLocation) meta.push({ icon:'fa-map-marker-alt', text: d.hubLocation });
-        if (d.isVerified) meta.push({ icon:'fa-circle-check', text: 'Verified' });
+    } else if (collection === 'health_education' || collection === 'library') {
+        if (d.category) meta.push({ icon:'fa-tag', text: d.category });
+        if (d.author || d.authorName) meta.push({ icon:'fa-user', text: d.author || d.authorName });
+    } else if (collection === 'movies') {
+        if (d.category) meta.push({ icon:'fa-tag', text: d.category });
     } else if (collection === 'cpd_certificates') {
         if (d.userName) meta.push({ icon:'fa-user', text: d.userName });
         if (d.teacherName) meta.push({ icon:'fa-user-tie', text: d.teacherName });
-        if (d.score !== undefined) meta.push({ icon:'fa-percent', text: `${d.score}%` });
-    } else if (collection === 'health_education') {
-        if (d.category) meta.push({ icon:'fa-tag', text: d.category });
-    } else if (collection === 'library') {
-        if (d.category) meta.push({ icon:'fa-tag', text: d.category });
-    } else if (collection === 'movies') {
-        if (d.category) meta.push({ icon:'fa-tag', text: d.category });
     }
     return meta;
 }
 
 /* ============================================================
-   RENDER
+   AI MEMORY — save + lookup
    ============================================================ */
-function renderResults(query, tokens){
-    const area = $('resultsArea');
-
-    if (!allResults.length) {
-        const suggestions = SUGGESTIONS[currentLang] || SUGGESTIONS.en;
-        area.innerHTML = `
-            <div class="ai-status">
-                <div class="ai-status-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706);">
-                    <i class="fas fa-circle-question"></i>
-                </div>
-                <div class="ai-status-body">
-                    <h4 class="ai-status-title">${esc(t('no_match'))}</h4>
-                    <p class="ai-status-sub">${esc(t('no_match_body', query))}</p>
-                </div>
-            </div>
-            <div class="ai-empty">
-                <i class="fas fa-lightbulb"></i>
-                <h5>${esc(t('suggestions'))}</h5>
-                <div class="ai-suggest-inline" id="emptySuggestions"></div>
-            </div>`;
-        const wrap = $('emptySuggestions');
-        suggestions.forEach(s => {
-            const b = document.createElement('button');
-            b.textContent = s;
-            b.onclick = () => { $('aiQuery').value = s; runSearch(); };
-            wrap.appendChild(b);
+async function saveConversation(query, tokens, results, lang) {
+    try {
+        await addDoc(collection(db, COL_CONVERSATIONS), {
+            userEmail: userEmail || 'anonymous',
+            query, tokens, lang,
+            resultCount: results.length,
+            topResults: results.slice(0, 3).map(r => ({
+                title: r.title, collection: r.collection, link: r.link
+            })),
+            createdAt: serverTimestamp()
         });
+    } catch (e) { console.warn('Save conversation failed:', e.message); }
+}
+
+async function saveLearning(query, tokens, lang) {
+    try {
+        await addDoc(collection(db, COL_LEARNINGS), {
+            query, tokens, lang,
+            askedBy: userEmail || 'anonymous',
+            status: 'pending',
+            createdAt: serverTimestamp()
+        });
+    } catch (e) { console.warn('Save learning failed:', e.message); }
+}
+
+/**
+ * Find past similar questions from community
+ * Uses simple token overlap scoring
+ */
+async function findSimilarPast(tokens) {
+    try {
+        const snap = await getDocs(query(collection(db, COL_CONVERSATIONS), limit(60)));
+        const matches = [];
+        snap.forEach(d => {
+            const data = d.data();
+            const pastTokens = (data.tokens || []).map(x => normText(x));
+            const overlap = tokens.filter(tk => pastTokens.includes(tk)).length;
+            if (overlap >= 1 && data.query && data.query.toLowerCase() !== lastQuery.toLowerCase()) {
+                matches.push({ id: d.id, ...data, overlap });
+            }
+        });
+        // Deduplicate by query
+        const seen = new Set();
+        return matches
+            .sort((a, b) => b.overlap - a.overlap)
+            .filter(m => {
+                const k = m.query.toLowerCase();
+                if (seen.has(k)) return false;
+                seen.add(k);
+                return true;
+            })
+            .slice(0, 4);
+    } catch (e) {
+        console.warn('findSimilarPast failed:', e.message);
+        return [];
+    }
+}
+
+/**
+ * Find pending learnings (what people asked but we haven't answered)
+ */
+async function findSimilarLearnings(tokens) {
+    try {
+        const snap = await getDocs(query(collection(db, COL_LEARNINGS), limit(50)));
+        let count = 0;
+        snap.forEach(d => {
+            const data = d.data();
+            const pastTokens = (data.tokens || []).map(x => normText(x));
+            const overlap = tokens.filter(tk => pastTokens.includes(tk)).length;
+            if (overlap >= 1) count++;
+        });
+        return count;
+    } catch (e) { return 0; }
+}
+
+/* ============================================================
+   MAIN SEARCH
+   ============================================================ */
+window.runSearch = async function () {
+    const raw = $('aiQuery').value.trim();
+    if (!raw) { toast(t('type_first')); return; }
+
+    const analysis = analyzeQuery(raw);
+    if (analysis.empty || analysis.allTokens.length === 0) {
+        toast(t('too_short')); return;
+    }
+    lastQuery = raw;
+    lastAnalysis = analysis;
+    saveRecentSearch(raw);
+
+    // Animated loading
+    $('resultsArea').innerHTML = `
+        <div class="ai-loading">
+            <div class="spinner"></div>
+            <h5>${esc(t('searching'))}</h5>
+            <p>${esc(t('searching_body'))}</p>
+            <div class="thinking-dots"><span></span><span></span><span></span></div>
+        </div>`;
+
+    // Use keyTokens for long queries (better precision), allTokens for short
+    const searchTokens = analysis.isLong ? analysis.keyTokens : analysis.allTokens;
+    allResults = [];
+
+    // 1) Static pages
+    allResults.push(...searchStaticPages(searchTokens, raw));
+
+    // 2) Firestore collections in parallel
+    const fetches = COLLECTIONS.map(async (cfg) => {
+        try {
+            const q = query(collection(db, cfg.name), limit(cfg.limit || 50));
+            const snap = await getDocs(q);
+            const items = [];
+            snap.forEach(d => {
+                const data = { id: d.id, ...d.data() };
+                if (cfg.filter && !cfg.filter(data)) return;
+                const score = scoreMatch(data, searchTokens, cfg.fields);
+                if (score > 0) {
+                    items.push({
+                        collection: cfg.name,
+                        label: cfg.label,
+                        icon: cfg.icon,
+                        color: cfg.color,
+                        bg: cfg.bg,
+                        score,
+                        title: data[cfg.titleField] || data.title || data.name || data.hubServiceName || '(Untitled)',
+                        raw: data,
+                        snippet: extractSnippet(
+                            cfg.fields.map(f => data[f]).filter(Boolean).join(' · '),
+                            searchTokens
+                        ),
+                        link: cfg.linkFn(data),
+                        isBlog: cfg.isBlog === true,
+                        meta: buildMeta(cfg.name, data)
+                    });
+                }
+            });
+            return items;
+        } catch (e) {
+            console.warn('[BahoAI] scan failed:', cfg.name, e.message);
+            return [];
+        }
+    });
+
+    const results = await Promise.all(fetches);
+    results.forEach(arr => allResults.push(...arr));
+    allResults.sort((a, b) => b.score - a.score);
+
+    // 3) Look up memory
+    let similarPast = [];
+    let pendingCount = 0;
+    if (allResults.length === 0) {
+        [similarPast, pendingCount] = await Promise.all([
+            findSimilarPast(searchTokens),
+            findSimilarLearnings(searchTokens)
+        ]);
+    }
+
+    currentFilter = 'all';
+    renderResults(raw, analysis, similarPast, pendingCount);
+
+    // 4) Save to memory
+    if (allResults.length > 0) {
+        saveConversation(raw, searchTokens, allResults, currentLang);
+    } else {
+        saveLearning(raw, searchTokens, currentLang);
+    }
+};
+
+/* ============================================================
+   RENDER RESULTS
+   ============================================================ */
+function renderResults(query, analysis, similarPast, pendingCount) {
+    const area = $('resultsArea');
+    const searchTokens = analysis.isLong ? analysis.keyTokens : analysis.allTokens;
+
+    // ---- NO RESULTS ----
+    if (!allResults.length) {
+        area.innerHTML = renderNoResults(query, analysis, similarPast, pendingCount);
         return;
     }
 
-    // Group counts
+    // ---- HAS RESULTS ----
     const counts = {};
     allResults.forEach(r => { counts[r.collection] = (counts[r.collection] || 0) + 1; });
 
-    const totalLabel = t('found_in', allResults.length);
+    const orderedCollections = [];
+    if (counts['__page__']) orderedCollections.push('__page__');
+    Object.keys(counts).forEach(k => { if (k !== '__page__' && counts[k]) orderedCollections.push(k); });
+
+    // Long query interpretation banner
+    const longQueryBanner = analysis.isLong ? `
+        <div class="ai-didyoumean">
+            <div class="ai-didyoumean-icon"><i class="fas fa-brain"></i></div>
+            <div class="ai-didyoumean-body">
+                <h5 class="ai-didyoumean-title">${esc(tt('long_query'))}</h5>
+                <p class="ai-didyoumean-sub">${esc(t('long_query_sub'))}</p>
+                <div class="ai-didyoumean-chips">
+                    ${analysis.keyTokens.map(tk => `
+                        <button class="ai-dym-chip" onclick="quickSearch('${esc(tk).replace(/'/g,"\\'")}')">
+                            <i class="fas fa-search"></i> ${esc(tk)}
+                        </button>`).join('')}
+                </div>
+            </div>
+        </div>` : '';
+
+    // Short query "did you mean" suggestions
+    const didYouMeanHtml = analysis.isShort ? renderDidYouMean(analysis) : '';
+
+    // Filter strip
     const filtersHtml = `
         <div class="ai-filter-strip" id="filterStrip">
             <button class="ai-filter active" data-filter="all">
@@ -905,8 +1446,16 @@ function renderResults(query, tokens){
                 <span>${esc(t('filter_all'))}</span>
                 <span class="filter-count">${allResults.length}</span>
             </button>
-            ${Object.entries(counts).map(([col, n]) => {
-                const cfg = COLLECTIONS.find(c => c.name === col);
+            ${orderedCollections.map(col => {
+                const n = counts[col];
+                if (col === '__page__') {
+                    return `<button class="ai-filter" data-filter="__page__">
+                        <i class="fas fa-file-lines" style="color:var(--ai);"></i>
+                        <span>${esc(t('filter_pages'))}</span>
+                        <span class="filter-count">${n}</span>
+                    </button>`;
+                }
+                const cfg = COLLECTIONS.find(c => c.id === col) || COLLECTIONS.find(c => c.name === col);
                 if (!cfg) return '';
                 return `<button class="ai-filter" data-filter="${col}">
                     <i class="fas ${cfg.icon}" style="color:${cfg.color};"></i>
@@ -916,39 +1465,47 @@ function renderResults(query, tokens){
             }).join('')}
         </div>`;
 
+    // Summary status
     const statusHtml = `
         <div class="ai-status">
-            <div class="ai-status-icon">
-                <i class="fas fa-wand-magic-sparkles"></i>
-            </div>
+            <div class="ai-status-icon good"><i class="fas fa-wand-magic-sparkles"></i></div>
             <div class="ai-status-body">
                 <h4 class="ai-status-title">
-                    <span>${esc(totalLabel)}</span>
+                    <span>${esc(tt('found_result', allResults.length))}</span>
                     <span class="badge-count">${allResults.length}</span>
                 </h4>
                 <p class="ai-status-sub">${esc(t('searched_for'))}: <strong>"${esc(query)}"</strong></p>
                 <div class="ai-stats">
-                    ${Object.entries(counts).slice(0,8).map(([col, n]) => {
+                    ${orderedCollections.slice(0, 8).map(col => {
+                        const n = counts[col];
+                        if (col === '__page__') {
+                            return `<span class="ai-stat-chip">
+                                <i class="fas fa-file-lines" style="color:var(--ai);"></i>
+                                ${n} ${esc(t('filter_pages'))}
+                            </span>`;
+                        }
                         const cfg = COLLECTIONS.find(c => c.name === col);
                         if (!cfg) return '';
                         return `<span class="ai-stat-chip">
                             <i class="fas ${cfg.icon}" style="color:${cfg.color};"></i>
-                            ${n} ${esc(cfg.label)}${n>1?'s':''}
+                            ${n} ${esc(cfg.label)}${n > 1 ? 's' : ''}
                         </span>`;
                     }).join('')}
                 </div>
                 <div class="ai-status-actions">
                     <button class="ai-btn ghost" onclick="clearResults()">
-                        <i class="fas fa-eraser"></i> Clear
+                        <i class="fas fa-eraser"></i> ${esc(t('clear'))}
                     </button>
                     <button class="ai-btn primary" onclick="askAgain()">
-                        <i class="fas fa-rotate"></i> Search again
+                        <i class="fas fa-rotate"></i> ${esc(t('search_again'))}
                     </button>
                 </div>
             </div>
         </div>`;
 
     const resultsHtml = `
+        ${longQueryBanner}
+        ${didYouMeanHtml}
         ${filtersHtml}
         <div class="ai-results" id="resultsList">
             ${allResults.slice(0, 60).map((r, i) => resultCard(r, i)).join('')}
@@ -956,7 +1513,7 @@ function renderResults(query, tokens){
 
     area.innerHTML = statusHtml + resultsHtml;
 
-    // Wire filter strip
+    // Wire up filter strip
     $('filterStrip').querySelectorAll('.ai-filter').forEach(btn => {
         btn.onclick = () => {
             $('filterStrip').querySelectorAll('.ai-filter').forEach(b => b.classList.remove('active'));
@@ -967,23 +1524,135 @@ function renderResults(query, tokens){
     });
 }
 
-function applyFilter(){
-    const list = $('resultsList');
-    if (!list) return;
-    const shown = currentFilter === 'all'
-        ? allResults
-        : allResults.filter(r => r.collection === currentFilter);
+/* ============================================================
+   "DID YOU MEAN" for short queries
+   ============================================================ */
+function renderDidYouMean(analysis) {
+    // Build suggestions by combining the query with common suffixes
+    const q = analysis.raw;
+    const suggestions = [];
 
-    if (!shown.length) {
-        list.innerHTML = `<div class="ai-empty"><i class="fas fa-search"></i><h5>Nothing in this category</h5></div>`;
-        return;
+    // Find related site index items
+    const siteIndex = window.SITE_INDEX || [];
+    const related = siteIndex
+        .filter(p => {
+            const hay = normText([p.title, p.keywords].join(' '));
+            return analysis.allTokens.some(tk => hay.includes(tk));
+        })
+        .slice(0, 5)
+        .map(p => ({ label: p.title, query: p.title }));
+
+    suggestions.push(...related);
+
+    if (!suggestions.length) {
+        // Generic expansions based on language
+        const expansions = {
+            en: [`${q} guide`, `${q} tutorial`, `about ${q}`, `${q} explained`],
+            rw: [`${q} amabwiriza`, `kuri ${q}`, `${q} bisobanura iki`],
+            fr: [`guide ${q}`, `à propos de ${q}`, `${q} expliqué`]
+        };
+        (expansions[currentLang] || expansions.en).forEach(s =>
+            suggestions.push({ label: s, query: s })
+        );
     }
-    list.innerHTML = shown.slice(0, 60).map((r, i) => resultCard(r, i)).join('');
+
+    return `
+        <div class="ai-didyoumean">
+            <div class="ai-didyoumean-icon"><i class="fas fa-lightbulb"></i></div>
+            <div class="ai-didyoumean-body">
+                <h5 class="ai-didyoumean-title">${esc(tt('short_query', q))}</h5>
+                <p class="ai-didyoumean-sub">${esc(t('short_query_sub'))}</p>
+                <div class="ai-didyoumean-chips">
+                    ${suggestions.slice(0, 6).map(s => `
+                        <button class="ai-dym-chip" onclick="quickSearch('${esc(s.query).replace(/'/g,"\\'")}')">
+                            <i class="fas fa-arrow-right"></i> ${esc(s.label)}
+                        </button>`).join('')}
+                </div>
+            </div>
+        </div>`;
 }
 
-function resultCard(r, i){
+/* ============================================================
+   NO RESULTS PAGE
+   ============================================================ */
+function renderNoResults(query, analysis, similarPast, pendingCount) {
+    const suggestions = SUGGESTIONS[currentLang] || SUGGESTIONS.en;
+    const keyTokens = analysis.keyTokens.length ? analysis.keyTokens : analysis.allTokens;
+
+    // Community insight
+    let communityHtml = '';
+    if (similarPast.length > 0 || pendingCount > 0) {
+        communityHtml = `
+            <div class="ai-learned-notice">
+                <div class="ai-learned-icon"><i class="fas fa-users"></i></div>
+                <div class="ai-learned-body">
+                    <h5 class="ai-learned-title">${esc(t('community_insight'))}</h5>
+                    <p class="ai-learned-sub">
+                        ${pendingCount > 0 ? `<strong>${pendingCount}</strong> ${esc(t('preparing_body', '').split('—')[0].trim().toLowerCase())} ` : ''}
+                        ${similarPast.length > 0 ? `Others also asked: ${similarPast.slice(0, 3).map(s => `"${esc(s.query)}"`).join(', ')}.` : ''}
+                    </p>
+                </div>
+            </div>`;
+    }
+
+    // Long query — show key tokens to try
+    const tokensHtml = analysis.isLong ? `
+        <div class="ai-didyoumean">
+            <div class="ai-didyoumean-icon"><i class="fas fa-filter"></i></div>
+            <div class="ai-didyoumean-body">
+                <h5 class="ai-didyoumean-title">${esc(t('key_tokens'))}</h5>
+                <p class="ai-didyoumean-sub">${esc(t('long_query_sub'))}</p>
+                <div class="ai-didyoumean-chips">
+                    ${keyTokens.slice(0, 6).map(tk => `
+                        <button class="ai-dym-chip" onclick="quickSearch('${esc(tk).replace(/'/g,"\\'")}')">
+                            <i class="fas fa-search"></i> ${esc(tk)}
+                        </button>`).join('')}
+                </div>
+            </div>
+        </div>` : '';
+
     return `
-    <div class="ai-result" data-idx="${i}" onclick="window.openResult(${i})" style="--src-color:${r.color};">
+        <div class="ai-status">
+            <div class="ai-status-icon warn"><i class="fas fa-hourglass-half"></i></div>
+            <div class="ai-status-body">
+                <h4 class="ai-status-title">${esc(t('preparing_title'))}</h4>
+                <p class="ai-status-sub">${esc(tt('no_result', query))}</p>
+                <div class="ai-status-actions">
+                    <button class="ai-btn ghost" onclick="clearResults()">
+                        <i class="fas fa-eraser"></i> ${esc(t('clear'))}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        ${communityHtml}
+        ${tokensHtml}
+
+        <div class="ai-empty" style="margin-top:8px;">
+            <i class="fas fa-lightbulb"></i>
+            <h5>${esc(t('preparing_body', query))}</h5>
+            <p style="margin-bottom:22px;">${esc(t('short_query_sub'))}</p>
+            <div class="ai-suggest-inline" id="emptySuggestions"></div>
+        </div>`;
+}
+
+function wireEmptySuggestions() {
+    const wrap = $('emptySuggestions');
+    if (!wrap) return;
+    const suggestions = SUGGESTIONS[currentLang] || SUGGESTIONS.en;
+    wrap.innerHTML = suggestions.slice(0, 6).map(s =>
+        `<button onclick="quickSearch('${esc(s).replace(/'/g,"\\'")}')">${esc(s)}</button>`
+    ).join('');
+}
+
+/* ============================================================
+   RESULT CARD
+   ============================================================ */
+function resultCard(r, i) {
+    const isBlog = r.isBlog === true;
+    return `
+    <div class="ai-result ${r.isPage ? 'is-page' : ''} ${isBlog ? 'is-blog' : ''}"
+         data-idx="${i}" onclick="window.openResult(${i})">
         <div class="ai-result-icon" style="background:${r.bg}; color:${r.color};">
             <i class="fas ${r.icon}"></i>
         </div>
@@ -998,6 +1667,7 @@ function resultCard(r, i){
             ${r.meta && r.meta.length ? `
             <div class="ai-result-meta">
                 ${r.meta.map(m => `<span><i class="fas ${m.icon}"></i> ${esc(m.text)}</span>`).join('')}
+                ${isBlog ? `<span class="ai-result-badge read"><i class="fas fa-book-open"></i> ${esc(t('read_here'))}</span>` : ''}
             </div>` : ''}
         </div>
         <i class="fas fa-chevron-right ai-result-arrow"></i>
@@ -1005,21 +1675,95 @@ function resultCard(r, i){
 }
 
 /* ============================================================
-   OPEN RESULT (filter-aware index)
+   OPEN RESULT (blog → modal, others → navigate)
    ============================================================ */
-window.openResult = function(idx){
+window.openResult = function (idx) {
     const shown = currentFilter === 'all'
         ? allResults
         : allResults.filter(r => r.collection === currentFilter);
     const r = shown[idx];
     if (!r) return;
+
+    // Blogs and posts preview in modal
+    if (r.isBlog) {
+        openPreview(r);
+        return;
+    }
     if (r.link) window.location.href = r.link;
 };
 
 /* ============================================================
+   PREVIEW MODAL
+   ============================================================ */
+window.openPreview = function (r) {
+    const body = $('previewBody');
+    const d = r.raw || {};
+    const cover = d.image || d.coverImage || d.imageUrl || d.thumbnail || '';
+    const content = d.content || d.description || d.excerpt || d.summary || d.body || '';
+    const author = d.author || d.authorName || '';
+    const date = d.createdAt?.seconds
+        ? new Date(d.createdAt.seconds * 1000).toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' })
+        : '';
+    const views = d.views || 0;
+
+    body.innerHTML = `
+        <span class="ai-preview-cat" style="background:${r.bg}; color:${r.color};">
+            <i class="fas ${r.icon}"></i> ${esc(r.label)}
+        </span>
+        <h2 class="ai-preview-title">${esc(r.title)}</h2>
+
+        ${cover ? `<img class="ai-preview-cover" src="${esc(cover)}" alt="" onerror="this.style.display='none'">` : ''}
+
+        <div class="ai-preview-meta">
+            ${author ? `<span><i class="fas fa-user"></i> ${esc(author)}</span>` : ''}
+            ${date ? `<span><i class="fas fa-calendar"></i> ${esc(date)}</span>` : ''}
+            ${views ? `<span><i class="fas fa-eye"></i> ${views}</span>` : ''}
+        </div>
+
+        <div class="ai-preview-body">
+            ${content ? `<p>${esc(content).replace(/\n/g, '</p><p>')}</p>` : `<p style="color:var(--muted);">${esc(t('preparing_body', r.title))}</p>`}
+        </div>
+
+        <div class="ai-preview-actions">
+            ${r.link ? `<a href="${esc(r.link)}" class="ai-btn primary"><i class="fas fa-external-link-alt"></i> ${esc(t('open_full'))}</a>` : ''}
+            <button class="ai-btn ghost" onclick="closePreview()">
+                <i class="fas fa-times"></i> ${esc(t('close'))}
+            </button>
+        </div>
+    `;
+    $('previewModal').classList.add('show');
+    document.body.style.overflow = 'hidden';
+};
+
+window.closePreview = function () {
+    $('previewModal').classList.remove('show');
+    document.body.style.overflow = '';
+};
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closePreview();
+});
+
+/* ============================================================
+   FILTER
+   ============================================================ */
+function applyFilter() {
+    const list = $('resultsList');
+    if (!list) return;
+    const shown = currentFilter === 'all'
+        ? allResults
+        : allResults.filter(r => r.collection === currentFilter);
+    if (!shown.length) {
+        list.innerHTML = `<div class="ai-empty"><i class="fas fa-search"></i><h5>${esc(t('nothing_in_cat'))}</h5></div>`;
+        return;
+    }
+    list.innerHTML = shown.slice(0, 60).map((r, i) => resultCard(r, i)).join('');
+}
+
+/* ============================================================
    CLEAR / ASK AGAIN
    ============================================================ */
-window.clearResults = function(){
+window.clearResults = function () {
     $('aiQuery').value = '';
     $('resultsArea').innerHTML = `
         <div class="ai-empty">
@@ -1029,17 +1773,32 @@ window.clearResults = function(){
         </div>`;
     $('aiQuery').focus();
 };
+window.askAgain = function () { $('aiQuery').focus(); $('aiQuery').select(); };
 
-window.askAgain = function(){
-    $('aiQuery').focus();
-    $('aiQuery').select();
+/* ============================================================
+   SUGGESTIONS
+   ============================================================ */
+const SUGGESTIONS = {
+    en: ['malaria', 'CPD nursing', 'nurse jobs', 'doctors in Kigali', 'first aid', 'driving school', 'quiz', 'donate'],
+    rw: ['malariya', 'CPD ubuvuzi', 'akazi ka nurse', 'abaganga i Kigali', 'ubutabazi', 'ishuri ry\'ubwubatsi', 'ikizamini', 'tanga'],
+    fr: ['paludisme', 'CPD infirmier', 'emplois infirmier', 'médecins Kigali', 'premiers secours', 'auto-école', 'quiz', 'faire un don']
 };
+
+function renderSuggestions() {
+    const list = SUGGESTIONS[currentLang] || SUGGESTIONS.en;
+    const wrap = $('suggestionChips');
+    if (!wrap) return;
+    wrap.innerHTML = list.slice(0, 8).map(s =>
+        `<button type="button" class="ai-suggest-chip" onclick="quickSearch('${esc(s).replace(/'/g,"\\'")}')">
+            <i class="fas fa-search"></i> ${esc(s)}
+        </button>`).join('');
+}
 
 /* ============================================================
    RECENT SEARCHES
    ============================================================ */
 const RECENT_KEY = 'baho_ai_recent';
-function saveRecentSearch(q){
+function saveRecentSearch(q) {
     try {
         let arr = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
         arr = arr.filter(x => x.toLowerCase() !== q.toLowerCase());
@@ -1047,12 +1806,13 @@ function saveRecentSearch(q){
         arr = arr.slice(0, 6);
         localStorage.setItem(RECENT_KEY, JSON.stringify(arr));
         renderRecent();
-    } catch(e) {}
+    } catch (e) {}
 }
-function renderRecent(){
+function renderRecent() {
     const arr = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
     const wrap = $('recentWrap');
-    const row  = $('recentRow');
+    const row = $('recentRow');
+    if (!wrap || !row) return;
     if (!arr.length) { wrap.classList.add('hidden'); return; }
     wrap.classList.remove('hidden');
     row.innerHTML = arr.map(q => `
@@ -1067,26 +1827,14 @@ window.quickSearch = (q) => { $('aiQuery').value = q; runSearch(); };
 window.clearRecent = () => { localStorage.removeItem(RECENT_KEY); renderRecent(); };
 
 /* ============================================================
-   SUGGESTION CHIPS (hero)
-   ============================================================ */
-function renderSuggestions(){
-    const list = SUGGESTIONS[currentLang] || SUGGESTIONS.en;
-    const wrap = $('suggestionChips');
-    wrap.innerHTML = list.slice(0,6).map(s =>
-        `<button type="button" class="ai-suggest-chip" onclick="quickSearch('${esc(s).replace(/'/g,"\\'")}')">
-            <i class="fas fa-search"></i> ${esc(s)}
-        </button>`).join('');
-}
-
-/* ============================================================
    URL QUERY PARAM
    ============================================================ */
-function readUrlQuery(){
+function readUrlQuery() {
     const params = new URLSearchParams(location.search);
     const q = params.get('q');
     if (q) {
         $('aiQuery').value = q;
-        setTimeout(() => runSearch(), 100);
+        setTimeout(() => runSearch(), 150);
     }
 }
 
@@ -1097,13 +1845,24 @@ renderSuggestions();
 renderRecent();
 readUrlQuery();
 
-// Allow Enter key
 document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && document.activeElement?.id === 'aiQuery') {
         e.preventDefault();
         runSearch();
     }
 });
+
+// Patch: wire empty suggestions after no-results render
+const _origRender = renderResults;
+window.renderResults = renderResults;
+// Observe the results area and wire suggestions after render
+const obs = new MutationObserver(() => {
+    if ($('emptySuggestions') && !$('emptySuggestions')._wired) {
+        wireEmptySuggestions();
+        $('emptySuggestions')._wired = true;
+    }
+});
+obs.observe(document.getElementById('resultsArea'), { childList: true, subtree: true });
 </script>
 
 </body>
