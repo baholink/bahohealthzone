@@ -1790,6 +1790,53 @@ function loadHomeVideos() {
     }, () => { row.innerHTML = '<p style="color:var(--gray); font-size:12px;">Lessons coming soon.</p>'; });
 }
 
+/* ============ BLOG CARDS ============ */
+function renderBlogCards(container, snap) {
+    container.innerHTML = "";
+    if (snap.empty) {
+        container.innerHTML = `<div class="col-12 text-center text-muted py-3">${t('blogComingSoon')}</div>`;
+        return;
+    }
+    snap.forEach(docSnap => {
+        const post = docSnap.data();
+        const excerpt = (post.description || post.content || "").substring(0, 90) + "...";
+        const href = `details.html?id=${docSnap.id}&col=health_education`;
+        container.innerHTML += `
+            <div class="col-6 col-md-6">
+                <a href="${href}" class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden blog-card-link" style="text-decoration:none;">
+                    <img src="${post.image || 'https://images.unsplash.com/photo-1505751172107-5739a00943b5?auto=format&fit=crop&w=400'}" class="card-img-top" style="height:140px; object-fit:cover;">
+                    <div class="card-body">
+                        <span class="badge mb-2" style="background:rgba(0,98,255,0.12); color:#0062ff; font-size:10px;">${post.category || t('blogDefaultCategory')}</span>
+                        <h6 class="fw-bold" style="color:var(--text);">${post.title}</h6>
+                        <p class="small mb-3 d-none d-sm-block" style="color:var(--muted);">${excerpt}</p>
+                        <span class="btn btn-sm btn-link p-0 fw-bold text-decoration-none">${t('blogReadMore')}</span>
+                    </div>
+                </a>
+            </div>`;
+    });
+}
+
+function loadBlogs() {
+    const latestContainer = document.getElementById("blog-feed-latest");
+    const popularContainer = document.getElementById("blog-feed-popular");
+    if (!latestContainer && !popularContainer) return;
+
+    if (latestContainer) {
+        const qLatest = query(collection(db, "health_education"), orderBy("createdAt", "desc"), limit(4));
+        onSnapshot(qLatest, (snap) => renderBlogCards(latestContainer, snap), () => {
+            latestContainer.innerHTML = `<div class="col-12 text-center text-muted py-3">${t('blogComingSoon')}</div>`;
+        });
+    }
+
+    if (popularContainer) {
+        const qPopular = query(collection(db, "health_education"), orderBy("views", "desc"), limit(4));
+        onSnapshot(qPopular, (snap) => renderBlogCards(popularContainer, snap), () => {
+            const qFallback = query(collection(db, "health_education"), orderBy("createdAt", "desc"), limit(4));
+            onSnapshot(qFallback, (snap) => renderBlogCards(popularContainer, snap));
+        });
+    }
+}
+    
 /* ============ HOT FILMS ============ */
 function loadHotFilms() {
     const row = $('hotFilmsRow');
