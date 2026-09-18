@@ -3,129 +3,512 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Post/Edit Job | Baho-H-Zone</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>Post a Job | Baho Health Hub</title>
+
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <meta name="theme-color" content="#0062ff">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
     <style>
-        :root { --primary: #0062ff; --bg: #f0f4f8; --verified: #00c853; }
-        body { background-color: var(--bg); font-family: 'Inter', sans-serif; padding-bottom: 50px; margin: 0; }
+        :root {
+            --primary: #0062ff; --primary-dark: #004ecc;
+            --green: #10b981; --gold: #fbbf24; --red: #ef4444; --cpd: #a855f7; --amber: #f59e0b;
+            --bg: #f4f7fb; --surface: #ffffff; --surface-2: #f1f5f9;
+            --text-main: #0f172a; --text-muted: #64748b;
+            --border-soft: rgba(15,23,42,0.08);
+            --shadow: 0 8px 24px rgba(15,23,42,0.06);
+            --shadow-lg: 0 20px 48px rgba(15,23,42,0.12);
+        }
+        body.dark-mode {
+            --bg: #0b0f17; --surface: #131722; --surface-2: #1c2130;
+            --text-main: #f1f5f9; --text-muted: #94a3b8;
+            --border-soft: rgba(255,255,255,0.08);
+            --shadow: 0 8px 24px rgba(0,0,0,0.4);
+            --shadow-lg: 0 20px 48px rgba(0,0,0,0.6);
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: var(--bg); font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            color: var(--text-main); margin: 0; padding-bottom: 100px;
+            transition: background .25s, color .25s; overflow-x: hidden;
+        }
+        a { text-decoration: none; color: inherit; }
 
-        .form-card { background: white; border-radius: 30px; padding: 30px; margin-top: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.08); }
-        .form-control, .form-select { border-radius: 12px; padding: 14px; border: 1.5px solid #eef2f6; margin-bottom: 18px; background: #f8fafc; font-size: 15px; }
-        .form-control:focus { background: white; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(0,98,255,0.1); }
+        /* ============ HEADER ============ */
+        .pj-header {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(255,255,255,0.9); backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-soft); padding: 12px 16px;
+        }
+        body.dark-mode .pj-header { background: rgba(11,15,23,0.9); }
+        @media (min-width: 768px) { .pj-header { padding: 14px 28px; } }
+        .pj-header-inner {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 10px; max-width: 1100px; margin: 0 auto;
+        }
+        .pj-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .back-btn {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: var(--surface-2); border: 1px solid var(--border-soft);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--text-main); transition: .2s; flex-shrink: 0;
+        }
+        .back-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .pj-brand-title { font-weight: 900; font-style: italic; font-size: 1rem; color: var(--primary); line-height: 1; }
+        .pj-brand-sub { font-size: 9.5px; font-weight: 800; letter-spacing: .14em; color: var(--text-muted); text-transform: uppercase; margin-top: 2px; }
+        .icon-btn {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: var(--surface-2); border: 1px solid var(--border-soft);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-main); cursor: pointer; transition: .2s; flex-shrink: 0;
+        }
+        .icon-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-        .btn-post { background: var(--primary); color: white; border-radius: 18px; padding: 18px; width: 100%; border: none; font-weight: 800; font-size: 16px; margin-top: 10px; transition: 0.3s; }
-        .btn-post:disabled { opacity: .6; }
+        /* ============ HERO ============ */
+        .pj-hero {
+            position: relative; overflow: hidden; color: #fff;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #7c3aed 100%);
+            padding: 34px 20px 84px;
+            border-radius: 0 0 32px 32px;
+        }
+        @media (min-width: 768px) { .pj-hero { padding: 46px 40px 100px; } }
+        .pj-hero::before {
+            content: ''; position: absolute; top: -45%; right: -15%;
+            width: 60%; height: 200%;
+            background: radial-gradient(circle, rgba(168,85,247,0.35), transparent 60%);
+            pointer-events: none;
+        }
+        .pj-hero::after {
+            content: ''; position: absolute; bottom: -40%; left: -10%;
+            width: 55%; height: 140%;
+            background: radial-gradient(circle, rgba(255,193,7,0.18), transparent 60%);
+            pointer-events: none;
+        }
+        .pj-hero-inner { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; text-align: center; }
+        .pj-hero-eyebrow {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.28);
+            border-radius: 50px; padding: 6px 14px;
+            font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+            letter-spacing: .14em; margin-bottom: 14px;
+        }
+        .pj-hero h1 {
+            font-size: 1.7rem; font-weight: 900; font-style: italic;
+            margin: 0 0 8px; letter-spacing: -.02em; line-height: 1.15;
+        }
+        @media (min-width: 768px) { .pj-hero h1 { font-size: 2.3rem; } }
+        .pj-hero p { font-size: 13.5px; opacity: .92; max-width: 560px; margin: 0 auto; line-height: 1.55; }
 
-        .label-custom { font-weight: 700; font-size: 11px; color: #64748b; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px; display: block; }
-        .section-title { border-left: 4px solid var(--primary); padding-left: 12px; margin-bottom: 20px; color: #1e293b; font-weight: 800; margin-top: 25px; }
+        /* ============ LAYOUT ============ */
+        .pj-wrap {
+            max-width: 1100px; margin: -52px auto 0; padding: 0 16px;
+            position: relative; z-index: 2;
+        }
+        @media (min-width: 768px) { .pj-wrap { padding: 0 28px; } }
 
-        .v-info { background: #e0f2fe; padding: 15px; border-radius: 15px; display: flex; align-items: center; margin-bottom: 20px; border: 1px solid #bae6fd; }
-        .v-info i { font-size: 24px; color: var(--primary); margin-right: 12px; }
-        .v-info small { color: #0369a1; font-weight: 600; line-height: 1.3; }
-        .method-box { background: #f1f5f9; border-radius: 15px; padding: 15px; margin-bottom: 20px; border: 1px dashed #cbd5e1; }
+        .pj-layout {
+            display: grid; grid-template-columns: 1fr; gap: 22px;
+        }
+        @media (min-width: 992px) {
+            .pj-layout { grid-template-columns: 1.5fr 1fr; align-items: start; }
+        }
 
-        .gate-card { background: white; border-radius: 28px; padding: 40px 30px; max-width: 420px; margin: 60px auto; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.1); }
+        /* ============ FORM CARD ============ */
+        .pj-card {
+            background: var(--surface); border: 1px solid var(--border-soft);
+            border-radius: 24px; box-shadow: var(--shadow-lg);
+            padding: 24px 22px; position: relative;
+        }
+        @media (min-width: 768px) { .pj-card { padding: 28px; } }
 
-        .applicant-item { background: #f8fafc; border-radius: 14px; padding: 12px 16px; margin-bottom: 8px; }
-        .my-job-item { background: white; border: 1px solid #eef2f6; border-radius: 16px; padding: 14px; margin-bottom: 10px; cursor: pointer; }
-        .my-job-item:hover { border-color: var(--primary); }
+        .pj-section-title {
+            font-size: 11px; font-weight: 900; text-transform: uppercase;
+            letter-spacing: .12em; color: var(--text-muted);
+            margin: 22px 0 12px; display: flex; align-items: center; gap: 8px;
+        }
+        .pj-section-title:first-child { margin-top: 0; }
+        .pj-section-title i { color: var(--primary); }
+
+        .pj-field { margin-bottom: 16px; }
+        .pj-label {
+            font-size: 11px; font-weight: 800; text-transform: uppercase;
+            letter-spacing: .08em; color: var(--text-muted);
+            margin-bottom: 6px; display: block;
+        }
+        .pj-label .req { color: var(--red); margin-left: 3px; }
+        .pj-input, .pj-select, .pj-textarea {
+            width: 100%; background: var(--surface-2);
+            border: 1px solid var(--border-soft); border-radius: 14px;
+            padding: 12px 16px; font-size: 14px; font-weight: 600;
+            color: var(--text-main); font-family: inherit; outline: none;
+            transition: .2s;
+        }
+        .pj-input::placeholder, .pj-textarea::placeholder { color: var(--text-muted); font-weight: 500; }
+        .pj-input:focus, .pj-select:focus, .pj-textarea:focus {
+            background: var(--surface); border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0,98,255,0.12);
+        }
+        .pj-textarea { resize: vertical; min-height: 120px; line-height: 1.6; }
+        .pj-hint { font-size: 11px; color: var(--text-muted); margin-top: 5px; font-weight: 600; line-height: 1.5; }
+
+        .pj-row { display: grid; grid-template-columns: 1fr; gap: 14px; }
+        @media (min-width: 600px) { .pj-row { grid-template-columns: 1fr 1fr; } }
+
+        /* Cover preview */
+        .pj-cover-preview {
+            width: 100%; height: 130px; border-radius: 14px;
+            background: var(--surface-2);
+            border: 2px dashed var(--border-soft);
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; position: relative; margin-top: 8px;
+        }
+        .pj-cover-preview img { width: 100%; height: 100%; object-fit: cover; }
+        .pj-cover-preview .ph {
+            color: var(--text-muted); font-size: 12px; font-weight: 700; text-align: center;
+        }
+        .pj-cover-preview .ph i { font-size: 28px; margin-bottom: 6px; display: block; opacity: .5; }
+
+        /* Admin toggle */
+        .pj-switch-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 16px; background: rgba(251,191,36,0.08);
+            border: 1px solid rgba(251,191,36,0.3);
+            border-radius: 14px; margin-bottom: 16px;
+        }
+        .pj-switch-row .lbl-block { flex: 1; min-width: 0; }
+        .pj-switch-row .lbl-title { font-weight: 900; font-size: 13px; color: var(--text-main); display: flex; align-items: center; gap: 6px; }
+        .pj-switch-row .lbl-title i { color: var(--gold); }
+        .pj-switch-row .lbl-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; }
+        .pj-switch-row input[type="checkbox"] {
+            width: 48px; height: 26px; appearance: none;
+            background: var(--surface-2); border-radius: 50px;
+            position: relative; cursor: pointer; outline: none;
+            border: 1px solid var(--border-soft); transition: .25s; flex-shrink: 0;
+        }
+        .pj-switch-row input[type="checkbox"]::before {
+            content: ''; position: absolute; top: 3px; left: 3px;
+            width: 18px; height: 18px; border-radius: 50%;
+            background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            transition: .25s;
+        }
+        .pj-switch-row input[type="checkbox"]:checked { background: linear-gradient(135deg, var(--gold), #f59e0b); border-color: var(--gold); }
+        .pj-switch-row input[type="checkbox"]:checked::before { transform: translateX(22px); }
+
+        /* Submit */
+        .pj-submit {
+            width: 100%; border: none; cursor: pointer;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff; padding: 16px; border-radius: 16px;
+            font-weight: 900; font-size: 14.5px;
+            transition: .25s; margin-top: 22px;
+            box-shadow: 0 12px 28px rgba(0,98,255,0.28);
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .pj-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0,98,255,0.4); }
+        .pj-submit:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+        .pj-submit .spinner {
+            width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,0.4);
+            border-top-color: #fff; border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ============ PREVIEW PANEL ============ */
+        .pj-preview-wrap {
+            position: sticky; top: 90px;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .pj-preview-head {
+            font-size: 10.5px; font-weight: 900; text-transform: uppercase;
+            letter-spacing: .14em; color: var(--text-muted);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .pj-preview-head i { color: var(--primary); }
+
+        .pj-preview-card {
+            background: var(--surface); border: 1px solid var(--border-soft);
+            border-radius: 22px; padding: 20px 22px;
+            box-shadow: var(--shadow-lg); pointer-events: none;
+        }
+        .pj-preview-card.is-verified {
+            border: 2px solid rgba(16,185,129,0.3);
+            background: linear-gradient(135deg, var(--surface) 0%, rgba(16,185,129,0.04) 100%);
+        }
+        .pj-preview-logo {
+            width: 54px; height: 54px; border-radius: 16px;
+            object-fit: cover; background: var(--surface-2);
+            border: 1px solid var(--border-soft);
+        }
+        .pj-preview-tag {
+            font-size: 10.5px; padding: 5px 12px;
+            border-radius: 11px; background: var(--surface-2);
+            color: var(--text-muted); font-weight: 800;
+            display: inline-flex; align-items: center; gap: 4px;
+        }
+        .pj-preview-official {
+            background: linear-gradient(135deg, var(--green), #047857);
+            color: #fff; font-size: 9px; padding: 3px 9px;
+            border-radius: 6px; font-weight: 900; letter-spacing: .5px;
+            text-transform: uppercase;
+        }
+
+        .pj-preview-tip {
+            background: rgba(0,98,255,0.06); border: 1px solid rgba(0,98,255,0.2);
+            border-radius: 14px; padding: 14px 16px;
+            font-size: 12px; line-height: 1.65; color: var(--text-main);
+            display: flex; gap: 10px; align-items: flex-start;
+        }
+        .pj-preview-tip i { color: var(--primary); font-size: 16px; margin-top: 1px; flex-shrink: 0; }
+
+        /* ============ GATE ============ */
+        .pj-gate {
+            max-width: 480px; margin: 40px auto 0; padding: 0 16px;
+        }
+        .pj-gate-inner {
+            background: var(--surface); border: 1px dashed var(--border-soft);
+            border-radius: 24px; padding: 48px 28px; text-align: center;
+            box-shadow: var(--shadow);
+        }
+        .pj-gate-inner .gate-icon {
+            width: 76px; height: 76px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff; display: flex; align-items: center; justify-content: center;
+            font-size: 30px; margin: 0 auto 20px;
+            box-shadow: 0 12px 30px rgba(0,98,255,0.3);
+        }
+        .pj-gate-inner h4 { font-weight: 900; font-size: 1.2rem; margin: 0 0 8px; }
+        .pj-gate-inner p { color: var(--text-muted); font-size: 13.5px; line-height: 1.65; margin: 0 0 22px; max-width: 380px; margin-left: auto; margin-right: auto; }
+
+        .btn-primary-pj {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff; border: none; padding: 13px 26px;
+            border-radius: 50px; font-weight: 900; font-size: 13.5px;
+            cursor: pointer; transition: .2s; display: inline-flex;
+            align-items: center; gap: 8px;
+        }
+        .btn-primary-pj:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,98,255,0.35); color: #fff; }
+        .btn-ghost-pj {
+            background: var(--surface-2); color: var(--text-main);
+            border: 1px solid var(--border-soft); padding: 12px 24px;
+            border-radius: 50px; font-weight: 800; font-size: 13px;
+            cursor: pointer; transition: .2s; display: inline-flex;
+            align-items: center; gap: 8px;
+        }
+        .btn-ghost-pj:hover { border-color: var(--primary); color: var(--primary); }
+
+        .hidden { display: none !important; }
+
+        /* Loading */
+        .pj-loading {
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; padding: 60px 20px; gap: 16px;
+            color: var(--text-muted);
+        }
+        .pj-loading .spinner-lg {
+            width: 44px; height: 44px;
+            border: 4px solid var(--surface-2);
+            border-top-color: var(--primary);
+            border-radius: 50%; animation: spin .9s linear infinite;
+        }
+        .pj-loading p { font-size: 13px; font-weight: 700; }
     </style>
 </head>
 <body>
-    <div class="container" id="gate-container" style="display:none;">
-        <div class="gate-card">
-            <i class="fas fa-lock fa-2x text-primary mb-3"></i>
-            <h5 class="fw-bold mb-2" id="gate-title">Partners Only</h5>
-            <p class="text-muted small mb-4" id="gate-text">Posting jobs is limited to approved Baho Health Hub partners.</p>
-            <button class="btn btn-primary w-100 rounded-pill fw-bold mb-2" id="gate-btn">Login / Register</button>
-            <a href="jobs.html" class="text-muted small text-decoration-none">← Back to Jobs</a>
-        </div>
-    </div>
 
-    <div class="container" id="form-container" style="display:none;">
-        <div class="d-flex align-items-center mt-4 px-2">
-            <a href="jobs.html" class="text-dark bg-white rounded-circle shadow-sm p-2 me-3" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;text-decoration:none;"><i class="fas fa-chevron-left"></i></a>
-            <div>
-                <h4 class="mb-0 fw-bold" id="page-title">Post a Job</h4>
-                <p class="text-muted small mb-0">Fill in the details for the medical vacancy</p>
-            </div>
-        </div>
-
-        <div class="form-card mx-1">
-            <div id="v-status-box"></div>
-            <h6 class="section-title" style="margin-top:0;">1. Basic Info</h6>
-
-            <label class="label-custom">Job Title *</label>
-            <input type="text" id="job-title" class="form-control" placeholder="e.g. Registered Nurse" required>
-            <label class="label-custom">Hospital / Organization *</label>
-            <input type="text" id="hospital-name" class="form-control" placeholder="e.g. King Faisal Hospital" required>
-            <div class="row">
-                <div class="col-6">
-                    <label class="label-custom">Location</label>
-                    <input type="text" id="location" class="form-control" placeholder="e.g. Kigali">
-                </div>
-                <div class="col-6">
-                    <label class="label-custom">Job Type</label>
-                    <select id="job-type" class="form-select">
-                        <option value="Full-time">Full-time</option>
-                        <option value="Part-time">Part-time</option>
-                        <option value="Contract">Contract</option>
-                        <option value="Internship">Internship</option>
-                        <option value="Volunteer">Volunteer</option>
-                    </select>
+    <!-- ============ HEADER ============ -->
+    <header class="pj-header">
+        <div class="pj-header-inner">
+            <div class="pj-header-left">
+                <button class="back-btn" onclick="history.back()" title="Back">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <div>
+                    <div class="pj-brand-title" id="headerTitle">Post a Job</div>
+                    <div class="pj-brand-sub">Baho Health Hub</div>
                 </div>
             </div>
-
-            <h6 class="section-title">2. Application Method</h6>
-            <div class="method-box">
-                <label class="label-custom">Where should they apply? *</label>
-                <select id="app-method" class="form-select" onchange="toggleExternalLink()">
-                    <option value="baho">Apply via Baho App (Chat & Profile)</option>
-                    <option value="external">Apply via External Link (Website)</option>
-                    <option value="both">Both (Baho & Website)</option>
-                </select>
-                <div id="external-link-container" style="display: none; margin-top: 15px;">
-                    <label class="label-custom">Official Application Link *</label>
-                    <input type="url" id="external-link" class="form-control" placeholder="https://hospital.com/careers/job123" required>
-                </div>
-            </div>
-
-            <h6 class="section-title">3. Requirements & More</h6>
-            <div class="row">
-                <div class="col-6">
-                    <label class="label-custom">Salary (Optional)</label>
-                    <input type="text" id="salary" class="form-control" placeholder="e.g. 400k - 600k">
-                </div>
-                <div class="col-6">
-                    <label class="label-custom">Deadline</label>
-                    <input type="date" id="deadline" class="form-control">
-                </div>
-            </div>
-            <label class="label-custom">Experience Needed (Optional)</label>
-            <input type="text" id="experience" class="form-control" placeholder="e.g. 2+ Years">
-            <label class="label-custom">Logo or Hospital Image URL</label>
-            <input type="text" id="image-url" class="form-control" placeholder="Paste image link here...">
-            <label class="label-custom">Description & Responsibilities *</label>
-            <textarea id="description" class="form-control" rows="8" placeholder="List all duties, requirements, and benefits..." required></textarea>
-            <button class="btn-post" id="publish-btn">
-                <i class="fas fa-check-circle me-2"></i> <span id="btn-text">Publish Now</span>
+            <button class="icon-btn" id="darkToggle" onclick="toggleDark()" title="Theme">
+                <i class="fas fa-moon"></i>
             </button>
         </div>
+    </header>
 
-        <!-- My Postings & Applicants — only relevant once you've published something -->
-        <div class="form-card mx-1 mt-3" id="my-postings-card" style="display:none;">
-            <h6 class="section-title" style="margin-top:0;">My Job Postings & Applicants</h6>
-            <div id="my-postings-list"></div>
+    <!-- ============ HERO ============ -->
+    <section class="pj-hero" id="heroSection">
+        <div class="pj-hero-inner">
+            <span class="pj-hero-eyebrow">
+                <i class="fas fa-briefcase"></i>
+                <span id="heroEyebrow">Verified Employers Only</span>
+            </span>
+            <h1 id="heroTitle">Reach Rwanda's Best Health Professionals</h1>
+            <p id="heroSub">Publish your job opening on Baho Health Hub and reach thousands of nurses, midwives, doctors, pharmacists and lab technicians.</p>
         </div>
-    </div>
+    </section>
+
+    <!-- ============ MAIN ============ -->
+    <main class="pj-wrap">
+
+        <!-- LOADING -->
+        <div id="loadingState" class="pj-loading">
+            <div class="spinner-lg"></div>
+            <p>Checking your access...</p>
+        </div>
+
+        <!-- GATE (not authorized) -->
+        <div id="gateState" class="pj-gate hidden">
+            <div class="pj-gate-inner">
+                <div class="gate-icon"><i class="fas fa-briefcase"></i></div>
+                <h4 id="gateTitle">Become a Job Creator</h4>
+                <p id="gateBody">Only verified employers, health facilities, and approved job posters can publish jobs on Baho Health Hub.</p>
+                <div id="gateActions" style="display:flex;flex-direction:column;gap:10px;align-items:center;"></div>
+            </div>
+        </div>
+
+        <!-- FORM (authorized) -->
+        <div id="formState" class="pj-layout hidden">
+
+            <!-- LEFT: Form -->
+            <div class="pj-card">
+                <form id="jobForm" novalidate>
+
+                    <div class="pj-section-title"><i class="fas fa-briefcase"></i> Job Details</div>
+
+                    <div class="pj-field">
+                        <label class="pj-label" for="fTitle">Job Title<span class="req">*</span></label>
+                        <input type="text" id="fTitle" class="pj-input" placeholder="e.g. Registered Nurse — ICU" maxlength="120" required>
+                    </div>
+
+                    <div class="pj-field">
+                        <label class="pj-label" for="fHospital">Hospital / Facility / Company<span class="req">*</span></label>
+                        <input type="text" id="fHospital" class="pj-input" placeholder="e.g. King Faisal Hospital" maxlength="120" required>
+                    </div>
+
+                    <div class="pj-row">
+                        <div class="pj-field">
+                            <label class="pj-label" for="fType">Employment Type<span class="req">*</span></label>
+                            <select id="fType" class="pj-select" required>
+                                <option value="">Choose...</option>
+                                <option value="Full-time">Full-time</option>
+                                <option value="Part-time">Part-time</option>
+                                <option value="Internship">Internship</option>
+                                <option value="Volunteer">Volunteer</option>
+                                <option value="Contract">Contract</option>
+                            </select>
+                        </div>
+                        <div class="pj-field">
+                            <label class="pj-label" for="fLocation">Location<span class="req">*</span></label>
+                            <input type="text" id="fLocation" class="pj-input" placeholder="e.g. Kigali, Nyarugenge" maxlength="100" required>
+                        </div>
+                    </div>
+
+                    <div class="pj-row">
+                        <div class="pj-field">
+                            <label class="pj-label" for="fSalary">Salary</label>
+                            <input type="text" id="fSalary" class="pj-input" placeholder="e.g. Negotiable / 500,000 RWF" maxlength="80">
+                            <div class="pj-hint">Leave blank to show "Negotiable"</div>
+                        </div>
+                        <div class="pj-field">
+                            <label class="pj-label" for="fDeadline">Application Deadline</label>
+                            <input type="date" id="fDeadline" class="pj-input">
+                            <div class="pj-hint">After this date, the job moves to Archived automatically</div>
+                        </div>
+                    </div>
+
+                    <div class="pj-section-title"><i class="fas fa-align-left"></i> Description</div>
+
+                    <div class="pj-field">
+                        <label class="pj-label" for="fDescription">Job Description<span class="req">*</span></label>
+                        <textarea id="fDescription" class="pj-textarea" placeholder="Describe the role, requirements, qualifications, and responsibilities..." maxlength="2000" required></textarea>
+                        <div class="pj-hint"><span id="descCount">0</span> / 2000 characters</div>
+                    </div>
+
+                    <div class="pj-section-title"><i class="fas fa-image"></i> Cover Image</div>
+
+                    <div class="pj-field">
+                        <label class="pj-label" for="fImage">Image URL</label>
+                        <input type="url" id="fImage" class="pj-input" placeholder="https://... (optional)">
+                        <div class="pj-hint">A logo or facility photo. Leave blank to use initials.</div>
+                        <div class="pj-cover-preview" id="coverPreview">
+                            <div class="ph"><i class="fas fa-image"></i> Cover preview</div>
+                        </div>
+                    </div>
+
+                    <!-- Admin-only official toggle -->
+                    <div class="pj-switch-row hidden" id="officialRow">
+                        <div class="lbl-block">
+                            <div class="lbl-title"><i class="fas fa-crown"></i> Mark as Official</div>
+                            <div class="lbl-sub">Admin-only: adds the green OFFICIAL badge on the job card</div>
+                        </div>
+                        <input type="checkbox" id="fVerified">
+                    </div>
+
+                    <button type="submit" class="pj-submit" id="submitBtn">
+                        <i class="fas fa-paper-plane"></i>
+                        <span id="submitBtnLabel">Publish Job</span>
+                    </button>
+
+                </form>
+            </div>
+
+            <!-- RIGHT: Live Preview -->
+            <div class="pj-preview-wrap">
+                <div class="pj-preview-head">
+                    <i class="fas fa-eye"></i> Live Preview
+                </div>
+
+                <div class="pj-preview-card" id="previewCard">
+                    <div class="d-flex align-items-center mb-3">
+                        <img id="pvLogo" class="pj-preview-logo me-3" src="https://ui-avatars.com/api/?name=Baho&background=0062ff&color=fff" alt="">
+                        <div class="min-w-0 flex-grow-1">
+                            <div class="fw-bold h6 mb-0 d-flex align-items-center gap-1 flex-wrap" style="color:var(--text-main);">
+                                <span class="text-truncate" id="pvTitle">Job Title</span>
+                                <span class="pj-preview-official hidden" id="pvOfficial">OFFICIAL</span>
+                            </div>
+                            <div class="small fw-bold" style="color:var(--primary);" id="pvHospital">Hospital Name</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 flex-wrap mb-3">
+                        <span class="pj-preview-tag"><i class="fas fa-map-marker-alt" style="color:var(--red);"></i><span id="pvLocation">Rwanda</span></span>
+                        <span class="pj-preview-tag"><i class="fas fa-clock" style="color:var(--primary);"></i><span id="pvType">Full-time</span></span>
+                        <span class="pj-preview-tag"><i class="fas fa-money-bill-wave" style="color:var(--green);"></i><span id="pvSalary">Negotiable</span></span>
+                        <span class="pj-preview-tag hidden" id="pvDeadlineTag"><i class="fas fa-hourglass-end" style="color:var(--gold);"></i><span id="pvDeadline">—</span></span>
+                    </div>
+
+                    <p class="small mb-0" style="color:var(--text-muted); line-height:1.6; max-height:110px; overflow:hidden;" id="pvDescription">
+                        Your job description will appear here as you type...
+                    </p>
+                </div>
+
+                <div class="pj-preview-tip">
+                    <i class="fas fa-lightbulb"></i>
+                    <div>
+                        <b>Tip:</b> Jobs with a clear title, salary, and deadline get 3× more applications. Add a location so candidates know the commute.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getFirestore, collection, addDoc, onSnapshot, query, where, doc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import {
+            getFirestore, doc, getDoc, setDoc, addDoc, updateDoc,
+            collection, serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
+        /* ============================================================
+           FIREBASE
+           ============================================================ */
         const firebaseConfig = {
             apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
             authDomain: "bahohealthzone-6b910.firebaseapp.com",
@@ -136,192 +519,401 @@
         };
 
         const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
         const auth = getAuth(app);
+        const db = getFirestore(app);
+
         const MEMBERS_COLLECTION = "quiz-profile";
+        const JOBS_COLLECTION = "jobs";
         const ADMIN_EMAIL = "rupaaime@gmail.com";
+        const WHATSAPP_ADMIN = "250780382909";
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const editId = urlParams.get('edit');
+        /* ============================================================
+           STATE
+           ============================================================ */
+        let memberProfile = null;
+        let isFirebaseAdmin = false;
+        let isAuthorized = false;
+        let editJobId = null;
+        let existingJob = null;
+        let currentUserEmail = (localStorage.getItem('userEmail') || '').toLowerCase().trim();
 
-        let memberProfile = null, isFirebaseAdmin = false;
-        const savedEmail = localStorage.getItem('userEmail');
+        const params = new URLSearchParams(window.location.search);
+        editJobId = params.get('edit') || null;
 
-        // ---------- ACCESS: approved quiz-profile partner, or Admin ----------
-        function canPost() {
-            return isFirebaseAdmin || !!(memberProfile && memberProfile.status === 'approved' && memberProfile.role === 'partner');
+        /* ============================================================
+           THEME
+           ============================================================ */
+        window.toggleDark = () => {
+            const dark = document.body.classList.toggle('dark-mode');
+            localStorage.setItem('baho_dark', dark ? '1' : '0');
+            document.querySelectorAll('#darkToggle i').forEach(i => i.className = dark ? 'fas fa-sun' : 'fas fa-moon');
+        };
+        if (localStorage.getItem('baho_dark') === '1') {
+            document.body.classList.add('dark-mode');
+            document.addEventListener('DOMContentLoaded', () => {
+                document.querySelectorAll('#darkToggle i').forEach(i => i.className = 'fas fa-sun');
+            });
         }
 
-        function applyGate() {
-            const gate = document.getElementById('gate-container');
-            const form = document.getElementById('form-container');
+        /* ============================================================
+           HELPERS
+           ============================================================ */
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
 
-            if (canPost()) {
-                gate.style.display = 'none';
-                form.style.display = 'block';
-                showVerifiedStatus();
-                if (editId) prepareEditMode(editId);
-                loadMyPostings();
+        function showLoading() {
+            $('loadingState').classList.remove('hidden');
+            $('gateState').classList.add('hidden');
+            $('formState').classList.add('hidden');
+        }
+        function showGate() {
+            $('loadingState').classList.add('hidden');
+            $('gateState').classList.remove('hidden');
+            $('formState').classList.add('hidden');
+        }
+        function showForm() {
+            $('loadingState').classList.add('hidden');
+            $('gateState').classList.add('hidden');
+            $('formState').classList.remove('hidden');
+        }
+
+        /* ============================================================
+           AUTHORIZATION (same as jobs.html)
+           ============================================================ */
+        function checkAuthorization() {
+            if (isFirebaseAdmin) return true;
+            if (!memberProfile) return false;
+            if (memberProfile.status !== 'approved') return false;
+            if (memberProfile.jobCreator === true) return true;
+            if (Array.isArray(memberProfile.roles) && memberProfile.roles.includes('job_poster')) return true;
+            if (memberProfile.role === 'partner') return true;
+            return false;
+        }
+
+        /* ============================================================
+           GATE UI
+           ============================================================ */
+        function renderGate() {
+            // 3 scenarios — same style as jobs.html FAB prompt
+            const gateTitle = $('gateTitle');
+            const gateBody = $('gateBody');
+            const gateActions = $('gateActions');
+
+            if (!currentUserEmail) {
+                gateTitle.textContent = 'Sign in to post jobs';
+                gateBody.textContent = 'You need a Baho account to publish job openings. Register or sign in to continue.';
+                gateActions.innerHTML = `
+                    <button class="btn-primary-pj" onclick="location.href='quiz-reg.html'">
+                        <i class="fas fa-user-plus"></i> Register / Sign in
+                    </button>
+                    <button class="btn-ghost-pj" onclick="location.href='jobs.html'">
+                        <i class="fas fa-arrow-left"></i> Back to Jobs
+                    </button>`;
                 return;
             }
 
-            gate.style.display = 'block';
-            form.style.display = 'none';
-            const title = document.getElementById('gate-title');
-            const text = document.getElementById('gate-text');
-            const btn = document.getElementById('gate-btn');
-
-            if (!savedEmail) {
-                title.innerText = 'Partners Only';
-                text.innerText = 'Posting jobs is limited to approved Baho Health Hub partners.';
-                btn.innerText = 'Login / Register';
-                btn.onclick = () => window.location.href = 'quiz-reg.html';
-            } else if (!memberProfile || memberProfile.role !== 'partner') {
-                title.innerText = 'Partners Only';
-                text.innerText = "Your account isn't registered as a partner yet.";
-                btn.innerText = 'Apply to Become a Partner';
-                btn.onclick = () => window.location.href = 'apply-partner.html';
-            } else {
-                title.innerText = 'Pending Approval';
-                text.innerText = 'Your partner account is awaiting Admin approval.';
-                btn.innerText = 'Contact Admin on WhatsApp';
-                btn.onclick = () => window.open('https://wa.me/250780382909', '_blank');
+            if (memberProfile && memberProfile.status !== 'approved') {
+                const waText = encodeURIComponent(`Hello Admin, my account (${currentUserEmail}) is pending approval on Baho.`);
+                gateTitle.textContent = 'Account pending approval';
+                gateBody.textContent = 'Your account is still waiting for admin approval. Once approved, you can request the Job Creator role.';
+                gateActions.innerHTML = `
+                    <a href="https://wa.me/${WHATSAPP_ADMIN}?text=${waText}" target="_blank" class="btn-primary-pj" style="text-decoration:none;">
+                        <i class="fab fa-whatsapp"></i> Contact Admin
+                    </a>
+                    <button class="btn-ghost-pj" onclick="location.href='jobs.html'">
+                        <i class="fas fa-arrow-left"></i> Back to Jobs
+                    </button>`;
+                return;
             }
+
+            // Approved but no role
+            gateTitle.textContent = 'Become a Job Creator';
+            gateBody.textContent = 'Posting jobs is available to verified employers, health facilities, and approved job posters on Baho Health Hub.';
+            gateActions.innerHTML = `
+                <button class="btn-primary-pj" onclick="location.href='apply-partner.html'">
+                    <i class="fas fa-paper-plane"></i> Apply as Job Poster
+                </button>
+                <a href="https://wa.me/${WHATSAPP_ADMIN}?text=${encodeURIComponent('Hello Admin, I would like to become a Job Creator on Baho. Email: ' + currentUserEmail)}" target="_blank" class="btn-ghost-pj" style="text-decoration:none;">
+                    <i class="fab fa-whatsapp"></i> Contact Admin
+                </a>
+                <button class="btn-ghost-pj" onclick="location.href='jobs.html'">
+                    <i class="fas fa-arrow-left"></i> Back to Jobs
+                </button>`;
         }
 
-        if (savedEmail) {
-            onSnapshot(doc(db, MEMBERS_COLLECTION, savedEmail), (snap) => { memberProfile = snap.exists() ? snap.data() : null; applyGate(); });
-        } else { applyGate(); }
-
-        onAuthStateChanged(auth, (user) => {
-            isFirebaseAdmin = !!(user && user.email === ADMIN_EMAIL);
-            applyGate();
-        });
-
-        function showVerifiedStatus() {
-            const box = document.getElementById('v-status-box');
-            box.innerHTML = `
-                <div class="v-info" style="background: #ecfdf5; border-color: #a7f3d0;">
-                    <i class="fas fa-check-circle" style="color: #059669;"></i>
-                    <small style="color: #065f46;">${isFirebaseAdmin ? "You're posting as Admin." : "You're an approved partner."} This post will be marked as <b>OFFICIAL</b>.</small>
-                </div>`;
-        }
-
-        window.toggleExternalLink = () => {
-            const method = document.getElementById('app-method').value;
-            document.getElementById('external-link-container').style.display = (method === 'external' || method === 'both') ? 'block' : 'none';
-        };
-
-        async function prepareEditMode(id) {
-            document.getElementById('page-title').innerText = "Update Job Post";
-            document.getElementById('btn-text').innerText = "Save Changes";
-            const snap = await getDoc(doc(db, "jobs", id));
-            if (snap.exists()) {
-                const d = snap.data();
-                document.getElementById('job-title').value = d.title || '';
-                document.getElementById('hospital-name').value = d.hospitalName || '';
-                document.getElementById('location').value = d.location || '';
-                document.getElementById('job-type').value = d.type || 'Full-time';
-                document.getElementById('app-method').value = d.appMethod || 'baho';
-                document.getElementById('external-link').value = d.externalLink || '';
-                document.getElementById('salary').value = d.salary || '';
-                document.getElementById('deadline').value = d.deadline || '';
-                document.getElementById('experience').value = d.experience || '';
-                document.getElementById('image-url').value = d.imageUrl || '';
-                document.getElementById('description').value = d.description || '';
-                toggleExternalLink();
-            }
-        }
-
-        document.getElementById('publish-btn').onclick = async () => {
-            const btn = document.getElementById('publish-btn');
-            const jobData = {
-                title: document.getElementById('job-title').value.trim(),
-                hospitalName: document.getElementById('hospital-name').value.trim(),
-                location: document.getElementById('location').value.trim() || 'Rwanda',
-                type: document.getElementById('job-type').value,
-                appMethod: document.getElementById('app-method').value,
-                externalLink: document.getElementById('external-link').value.trim(),
-                salary: document.getElementById('salary').value.trim(),
-                deadline: document.getElementById('deadline').value,
-                experience: document.getElementById('experience').value.trim(),
-                imageUrl: document.getElementById('image-url').value.trim() || 'https://via.placeholder.com/150',
-                description: document.getElementById('description').value.trim(),
-                jobOwnerEmail: isFirebaseAdmin ? ADMIN_EMAIL : savedEmail,
-                isVerified: true, // only approved partners/Admin can reach this page at all
-                updatedAt: serverTimestamp()
-            };
-
-            if (!jobData.title || !jobData.hospitalName || !jobData.description) return Swal.fire('Error', 'Please fill required fields!', 'error');
-            if ((jobData.appMethod === 'external' || jobData.appMethod === 'both') && !jobData.externalLink) return Swal.fire('Error', 'Please provide the external application link when selecting External or Both.', 'error');
-
-            btn.disabled = true;
-            Swal.fire({ title: 'Publishing...', didOpen: () => Swal.showLoading() });
+        /* ============================================================
+           EDIT MODE
+           ============================================================ */
+        async function loadExistingJob() {
+            if (!editJobId) return;
             try {
-                if (editId) {
-                    await updateDoc(doc(db, "jobs", editId), jobData);
-                } else {
-                    jobData.createdAt = serverTimestamp();
-                    await addDoc(collection(db, "jobs"), jobData);
+                const snap = await getDoc(doc(db, JOBS_COLLECTION, editJobId));
+                if (!snap.exists()) {
+                    await Swal.fire('Not found', 'This job could not be found.', 'error');
+                    location.href = 'jobs.html';
+                    return;
                 }
-                Swal.fire({ icon: 'success', title: 'Job Posted!', timer: 1500, showConfirmButton: false }).then(() => window.location.href = "jobs.html");
+                existingJob = { id: snap.id, ...snap.data() };
+
+                // Ownership check
+                const ownerEmail = (existingJob.jobOwnerEmail || '').toLowerCase().trim();
+                const isMine = currentUserEmail && ownerEmail === currentUserEmail;
+                if (!isFirebaseAdmin && !isMine) {
+                    await Swal.fire('Not allowed', 'You can only edit your own jobs.', 'error');
+                    location.href = 'jobs.html';
+                    return;
+                }
+
+                // Prefill the form
+                $('fTitle').value = existingJob.title || '';
+                $('fHospital').value = existingJob.hospitalName || '';
+                $('fType').value = existingJob.type || '';
+                $('fLocation').value = existingJob.location || '';
+                $('fSalary').value = existingJob.salary || '';
+                $('fDeadline').value = existingJob.deadline || '';
+                $('fDescription').value = existingJob.description || '';
+                $('fImage').value = existingJob.imageUrl || '';
+                $('fVerified').checked = existingJob.isVerified === true;
+
+                // Update UI for edit mode
+                $('headerTitle').textContent = 'Edit Job';
+                $('heroTitle').textContent = 'Update Your Job Posting';
+                $('heroSub').textContent = 'Make changes to your job listing. Candidates will see the updated version instantly.';
+                $('heroEyebrow').textContent = 'Editing Existing Job';
+                $('submitBtnLabel').textContent = 'Save Changes';
+
+                document.title = 'Edit Job | Baho Health Hub';
+
+                updatePreview();
+                updateDescriptionCount();
             } catch (e) {
-                Swal.fire('Error', e.message, 'error');
-                btn.disabled = false;
+                console.error('[post-job] edit load failed', e);
+                Swal.fire('Error', 'Could not load this job.', 'error');
+                location.href = 'jobs.html';
             }
-        };
-
-        // ---------- MY POSTINGS & APPLICANTS ----------
-        // Shows every job this partner owns, and who applied to each — reads
-        // from job_applications, which job-details.html (not built yet) would
-        // write to when someone applies "via Baho App".
-        function loadMyPostings() {
-            const ownerEmail = isFirebaseAdmin ? ADMIN_EMAIL : savedEmail;
-            if (!ownerEmail) return;
-
-            const q = query(collection(db, "jobs"), where("jobOwnerEmail", "==", ownerEmail));
-            onSnapshot(q, (snap) => {
-                const jobs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                const card = document.getElementById('my-postings-card');
-                const list = document.getElementById('my-postings-list');
-
-                if (!jobs.length) { card.style.display = 'none'; return; }
-                card.style.display = 'block';
-
-                list.innerHTML = jobs.map(j => `
-                    <div class="my-job-item" onclick="toggleApplicants('${j.id}')">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <strong class="small">${j.title}</strong>
-                            <span class="badge bg-primary-subtle text-primary" id="count-${j.id}">…</span>
-                        </div>
-                        <div id="applicants-${j.id}" class="mt-2" style="display:none;"></div>
-                    </div>`).join('');
-
-                jobs.forEach(j => watchApplicants(j.id));
-            });
         }
 
-        function watchApplicants(jobId) {
-            const q = query(collection(db, "job_applications"), where("jobId", "==", jobId));
-            onSnapshot(q, (snap) => {
-                const countEl = document.getElementById(`count-${jobId}`);
-                if (countEl) countEl.innerText = `${snap.size} applicant${snap.size === 1 ? '' : 's'}`;
-                const container = document.getElementById(`applicants-${jobId}`);
-                if (!container) return;
-                container.innerHTML = snap.docs.map(d => {
-                    const a = d.data();
-                    return `<div class="applicant-item small">
-                        <strong>${a.applicantName || 'Applicant'}</strong> — ${a.applicantEmail || a.applicantPhone || ''}
-                        ${a.message ? `<div class="text-muted mt-1">${a.message}</div>` : ''}
-                    </div>`;
-                }).join('') || `<p class="small text-muted">No applicants yet.</p>`;
-            });
+        /* ============================================================
+           LIVE PREVIEW
+           ============================================================ */
+        function updatePreview() {
+            const title = $('fTitle').value.trim() || 'Job Title';
+            const hospital = $('fHospital').value.trim() || 'Hospital Name';
+            const location = $('fLocation').value.trim() || 'Rwanda';
+            const type = $('fType').value || 'Full-time';
+            const salary = $('fSalary').value.trim() || 'Negotiable';
+            const deadline = $('fDeadline').value;
+            const description = $('fDescription').value.trim() || 'Your job description will appear here as you type...';
+            const image = $('fImage').value.trim();
+            const isVerified = $('fVerified').checked;
+
+            $('pvTitle').textContent = title;
+            $('pvHospital').textContent = hospital;
+            $('pvLocation').textContent = location;
+            $('pvType').textContent = type;
+            $('pvSalary').textContent = salary;
+            $('pvDescription').textContent = description.length > 200 ? description.slice(0, 200) + '...' : description;
+
+            // Cover / logo
+            const logoUrl = image || `https://ui-avatars.com/api/?name=${encodeURIComponent(hospital)}&background=0062ff&color=fff`;
+            $('pvLogo').src = logoUrl;
+            $('pvLogo').onerror = () => { $('pvLogo').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(hospital || 'Baho')}&background=0062ff&color=fff`; };
+
+            // Cover preview panel
+            const cover = $('coverPreview');
+            if (image) {
+                cover.innerHTML = `<img src="${esc(image)}" onerror="this.parentElement.innerHTML='<div class=&quot;ph&quot;><i class=&quot;fas fa-image&quot;></i>Image failed to load</div>'">`;
+            } else {
+                cover.innerHTML = `<div class="ph"><i class="fas fa-image"></i> Cover preview</div>`;
+            }
+
+            // Deadline tag
+            if (deadline) {
+                $('pvDeadlineTag').classList.remove('hidden');
+                $('pvDeadline').textContent = deadline;
+            } else {
+                $('pvDeadlineTag').classList.add('hidden');
+            }
+
+            // Official badge
+            $('pvOfficial').classList.toggle('hidden', !isVerified);
+            $('previewCard').classList.toggle('is-verified', isVerified);
         }
 
-        window.toggleApplicants = (jobId) => {
-            const el = document.getElementById(`applicants-${jobId}`);
-            if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
-        };
+        function updateDescriptionCount() {
+            const len = $('fDescription').value.length;
+            $('descCount').textContent = len;
+        }
+
+        /* ============================================================
+           FORM VALIDATION
+           ============================================================ */
+        function validateForm() {
+            const title = $('fTitle').value.trim();
+            const hospital = $('fHospital').value.trim();
+            const type = $('fType').value.trim();
+            const location = $('fLocation').value.trim();
+            const description = $('fDescription').value.trim();
+
+            if (!title) { Swal.fire('Missing info', 'Please enter a job title.', 'warning'); $('fTitle').focus(); return false; }
+            if (title.length < 3) { Swal.fire('Too short', 'Job title must be at least 3 characters.', 'warning'); $('fTitle').focus(); return false; }
+            if (!hospital) { Swal.fire('Missing info', 'Please enter the hospital or facility name.', 'warning'); $('fHospital').focus(); return false; }
+            if (!type) { Swal.fire('Missing info', 'Please choose an employment type.', 'warning'); $('fType').focus(); return false; }
+            if (!location) { Swal.fire('Missing info', 'Please enter a location.', 'warning'); $('fLocation').focus(); return false; }
+            if (!description) { Swal.fire('Missing info', 'Please add a job description.', 'warning'); $('fDescription').focus(); return false; }
+            if (description.length < 30) { Swal.fire('Too short', 'Description must be at least 30 characters so candidates understand the role.', 'warning'); $('fDescription').focus(); return false; }
+
+            return true;
+        }
+
+        /* ============================================================
+           SUBMIT
+           ============================================================ */
+        async function handleSubmit(e) {
+            e.preventDefault();
+            if (!validateForm()) return;
+
+            const submitBtn = $('submitBtn');
+            const submitLabel = $('submitBtnLabel');
+            const origLabel = submitLabel.textContent;
+
+            submitBtn.disabled = true;
+            submitLabel.textContent = editJobId ? 'Saving...' : 'Publishing...';
+            submitBtn.insertAdjacentHTML('afterbegin', '<div class="spinner"></div>');
+
+            try {
+                const payload = {
+                    title: $('fTitle').value.trim(),
+                    hospitalName: $('fHospital').value.trim(),
+                    type: $('fType').value.trim(),
+                    location: $('fLocation').value.trim(),
+                    salary: $('fSalary').value.trim() || 'Negotiable',
+                    deadline: $('fDeadline').value || '',
+                    description: $('fDescription').value.trim(),
+                    imageUrl: $('fImage').value.trim() || '',
+                    // only admin can flip this
+                    isVerified: isFirebaseAdmin ? $('fVerified').checked : (existingJob?.isVerified === true),
+                    jobOwnerEmail: currentUserEmail || (existingJob?.jobOwnerEmail || ''),
+                    jobOwnerName: memberProfile?.name || (existingJob?.jobOwnerName || ''),
+                    updatedAt: serverTimestamp()
+                };
+
+                if (editJobId) {
+                    await updateDoc(doc(db, JOBS_COLLECTION, editJobId), payload);
+                    await Swal.fire({
+                        icon: 'success',
+                        title: 'Job updated!',
+                        html: `<p style="font-size:13px;color:#64748b;margin:0;line-height:1.55;">Your changes are live on the jobs page.</p>`,
+                        timer: 1800,
+                        showConfirmButton: false
+                    });
+                    location.href = 'jobs.html';
+                } else {
+                    payload.likes = 0;
+                    payload.views = 0;
+                    payload.createdAt = serverTimestamp();
+                    payload.status = 'active';
+
+                    const docRef = await addDoc(collection(db, JOBS_COLLECTION), payload);
+
+                    const r = await Swal.fire({
+                        icon: 'success',
+                        title: 'Job published! 🎉',
+                        html: `<p style="font-size:13px;color:#64748b;margin:0 0 12px;line-height:1.55;">
+                            Your job is now live and visible to thousands of health professionals across Rwanda.
+                        </p>`,
+                        showCancelButton: true,
+                        confirmButtonText: 'View Job',
+                        cancelButtonText: 'Post Another',
+                        confirmButtonColor: '#0062ff'
+                    });
+
+                    if (r.isConfirmed) {
+                        location.href = `job-details.html?id=${docRef.id}`;
+                    } else if (r.dismiss === Swal.DismissReason.cancel) {
+                        // reset form for another post
+                        $('jobForm').reset();
+                        updatePreview();
+                        updateDescriptionCount();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                }
+            } catch (err) {
+                console.error('[post-job] save failed', err);
+                Swal.fire('Error', 'Could not save the job. Please try again. ' + err.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitLabel.textContent = origLabel;
+                const spinner = submitBtn.querySelector('.spinner');
+                if (spinner) spinner.remove();
+            }
+        }
+
+        /* ============================================================
+           WIRE UP EVENTS
+           ============================================================ */
+        function wireEvents() {
+            ['fTitle','fHospital','fLocation','fType','fSalary','fDeadline','fDescription','fImage','fVerified']
+                .forEach(id => {
+                    const el = $(id);
+                    if (!el) return;
+                    el.addEventListener('input', updatePreview);
+                    el.addEventListener('change', updatePreview);
+                });
+
+            $('fDescription').addEventListener('input', updateDescriptionCount);
+            $('jobForm').addEventListener('submit', handleSubmit);
+        }
+
+        /* ============================================================
+           BOOT
+           ============================================================ */
+        async function boot() {
+            showLoading();
+
+            // 1. Wait for auth state
+            const firebaseUser = await new Promise(resolve => {
+                const unsub = onAuthStateChanged(auth, (u) => { unsub(); resolve(u); });
+            });
+            isFirebaseAdmin = !!(firebaseUser && firebaseUser.email === ADMIN_EMAIL);
+
+            // 2. Load member profile
+            if (currentUserEmail) {
+                try {
+                    const snap = await getDoc(doc(db, MEMBERS_COLLECTION, currentUserEmail));
+                    memberProfile = snap.exists() ? { email: currentUserEmail, ...snap.data() } : null;
+                } catch (e) {
+                    console.warn('[post-job] profile load failed', e);
+                    memberProfile = null;
+                }
+            }
+
+            // 3. Check authorization
+            isAuthorized = checkAuthorization();
+
+            if (!isAuthorized) {
+                renderGate();
+                showGate();
+                // Change hero text to reflect gate
+                $('heroTitle').textContent = 'Post a Job';
+                $('heroSub').textContent = 'Reach thousands of Rwandan health professionals with your opening.';
+                return;
+            }
+
+            // 4. Show form
+            $('officialRow').classList.toggle('hidden', !isFirebaseAdmin);
+            showForm();
+            wireEvents();
+            updatePreview();
+            updateDescriptionCount();
+
+            // 5. Load edit job if in edit mode
+            if (editJobId) {
+                await loadExistingJob();
+            }
+        }
+
+        boot();
     </script>
 </body>
 </html>
