@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
-    <title>Reported Content • BahoHealthZone</title>
+    <title>Admin • BahoHealthZone</title>
     <link rel="icon" type="image/png" href="icons/icon-192.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <style>
@@ -15,20 +15,25 @@
         @media (min-width:768px) { .app { border-radius:20px; height:95vh; height:95dvh; max-height:95dvh; } }
 
         .top-header { background:linear-gradient(90deg,var(--purple),var(--blue)); color:white; padding:15px 20px; display:flex; align-items:center; gap:12px; flex-shrink:0; }
-        .top-header h2 { font-size:1.15rem; font-weight:700; flex:1; }
+        .top-header h2 { font-size:1.1rem; font-weight:700; flex:1; }
         .icon-round-btn { background:rgba(255,255,255,0.2); border:none; color:white; width:34px; height:34px; border-radius:50%; cursor:pointer; font-size:0.95rem; flex-shrink:0; }
-        .signout-btn { background:rgba(255,255,255,0.2); border:none; color:white; padding:6px 14px; border-radius:20px; cursor:pointer; font-size:0.82rem; }
+        .signout-btn { background:rgba(255,255,255,0.2); border:none; color:white; padding:6px 14px; border-radius:20px; cursor:pointer; font-size:0.8rem; }
 
-        /* ---------- gate screens ---------- */
-        .gate-screen { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:30px; text-align:center; gap:16px; }
-        .gate-screen i { font-size:3rem; color:var(--purple); }
-        .gate-screen h3 { font-size:1.1rem; color:#333; }
-        .gate-screen p { font-size:0.88rem; color:#777; max-width:340px; }
-        .google-btn { display:flex; align-items:center; gap:10px; background:white; border:1.5px solid #ddd; border-radius:12px; padding:12px 22px; font-size:0.95rem; font-weight:600; color:#333; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.08); }
-        .google-btn img { width:20px; height:20px; }
+        .gate-screen { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:30px; text-align:center; gap:14px; overflow-y:auto; }
+        .gate-screen i.big-icon { font-size:3rem; color:var(--purple); }
+        .gate-screen h3 { font-size:1.05rem; color:#333; }
+        .gate-screen p { font-size:0.85rem; color:#777; max-width:360px; }
+        .gate-form { width:100%; max-width:300px; display:flex; flex-direction:column; gap:10px; text-align:left; }
+        .gate-form input { padding:12px 14px; border:1.5px solid #e0e0e0; border-radius:12px; font-size:0.95rem; outline:none; }
+        .gate-form input:focus { border-color:var(--blue); }
+        .gate-form button { background:var(--purple); color:white; border:none; padding:12px; border-radius:12px; font-size:0.95rem; font-weight:700; cursor:pointer; margin-top:4px; }
+        .gate-note { font-size:0.72rem; color:#aaa; max-width:340px; }
         .loading-spinner { font-size:2rem; color:var(--purple); }
 
-        /* ---------- dashboard ---------- */
+        .main-tabs { display:flex; background:#fff; border-bottom:1px solid #eee; flex-shrink:0; }
+        .main-tab-btn { flex:1; border:none; background:none; padding:12px 0; font-weight:700; font-size:0.85rem; color:#888; cursor:pointer; border-bottom:3px solid transparent; }
+        .main-tab-btn.active { color:var(--purple); border-bottom-color:var(--purple); }
+
         .main-body { flex:1; overflow-y:auto; min-height:0; -webkit-overflow-scrolling:touch; padding-bottom:calc(20px + var(--safe-bottom)); }
         .summary-row { display:flex; gap:10px; padding:14px 16px 6px; flex-wrap:wrap; }
         .summary-chip { background:#f5f6fa; border-radius:14px; padding:8px 14px; font-size:0.82rem; font-weight:700; color:#555; }
@@ -36,8 +41,10 @@
         .filter-row { display:flex; gap:8px; padding:8px 16px 12px; }
         .filter-btn { flex:1; border:none; background:#eee; color:#666; padding:9px 0; border-radius:20px; font-size:0.82rem; font-weight:700; cursor:pointer; }
         .filter-btn.active { background:var(--purple); color:white; }
+        .search-bar { padding:10px 16px; }
+        .search-bar input { width:100%; padding:10px 14px; border:1.5px solid #eee; border-radius:20px; font-size:0.88rem; outline:none; }
 
-        .report-card { background:white; border:1px solid #eee; border-radius:16px; margin:0 16px 12px; padding:14px 16px; box-shadow:0 1px 6px rgba(0,0,0,0.05); }
+        .report-card, .entity-card { background:white; border:1px solid #eee; border-radius:16px; margin:0 16px 12px; padding:14px 16px; box-shadow:0 1px 6px rgba(0,0,0,0.05); }
         .report-top { display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap; }
         .type-badge { font-size:0.68rem; font-weight:800; text-transform:uppercase; padding:3px 9px; border-radius:10px; color:white; }
         .type-badge.message { background:var(--blue); } .type-badge.post { background:var(--green); } .type-badge.comment { background:#f59e0b; }
@@ -46,35 +53,51 @@
         .status-badge.pending { background:#fff3cd; color:#997404; }
         .status-badge.resolved_deleted { background:#fdecea; color:var(--danger); }
         .status-badge.resolved_dismissed { background:#eef7f2; color:var(--green); }
+        .status-badge.resolved_suspended { background:#e6f0ff; color:var(--blue); }
+        .suspended-badge { font-size:0.68rem; font-weight:700; padding:3px 9px; border-radius:10px; background:#fff3cd; color:#997404; }
         .report-context { font-size:0.78rem; color:#888; margin-left:auto; }
         .report-preview { background:#f5f6fa; border-radius:10px; padding:10px 12px; font-size:0.88rem; color:#333; margin-bottom:8px; white-space:pre-wrap; word-break:break-word; }
         .report-meta { font-size:0.78rem; color:#777; margin-bottom:10px; line-height:1.5; }
         .report-meta b { color:#444; }
-        .report-actions { display:flex; gap:8px; flex-wrap:wrap; }
-        .report-actions button { border:none; padding:8px 14px; border-radius:10px; font-size:0.8rem; font-weight:700; cursor:pointer; }
+        .report-actions, .entity-actions { display:flex; gap:8px; flex-wrap:wrap; }
+        .report-actions button, .entity-actions button { border:none; padding:8px 14px; border-radius:10px; font-size:0.8rem; font-weight:700; cursor:pointer; }
         .btn-view { background:#eef2ff; color:var(--blue); }
         .btn-delete { background:#fdecea; color:var(--danger); }
-        .btn-delete:disabled { background:#f2f2f2; color:#bbb; cursor:not-allowed; }
+        .btn-suspend { background:#fff3cd; color:#997404; }
+        .btn-unsuspend { background:#eef7f2; color:var(--green); }
         .btn-dismiss { background:#eef7f2; color:var(--green); }
-        .no-delete-note { font-size:0.72rem; color:#c17a00; margin-top:2px; }
         .empty-state { text-align:center; color:#999; padding:50px 20px; }
         .empty-state i { font-size:2.5rem; color:#ddd; margin-bottom:10px; display:block; }
+        .entity-name { font-weight:700; font-size:0.95rem; color:#222; margin-bottom:2px; }
+        .entity-sub { font-size:0.78rem; color:#888; margin-bottom:10px; }
+        .sub-tabs { display:flex; gap:8px; padding:10px 16px 4px; }
     </style>
 </head>
 <body>
     <div class="app">
         <div class="top-header">
             <button class="icon-round-btn" id="homeBtn" title="Home"><i class="fas fa-house"></i></button>
-            <h2>🛡️ Reported Content</h2>
+            <h2>🛡️ Admin</h2>
             <button class="signout-btn" id="signoutBtn" style="display:none;">Sign out</button>
         </div>
 
         <div id="gateWrap"></div>
 
-        <div id="dashboardWrap" style="display:none; flex:1; display:none; flex-direction:column; min-height:0;">
-            <div class="summary-row" id="summaryRow"></div>
-            <div class="filter-row" id="filterRow"></div>
-            <div class="main-body" id="reportsList"></div>
+        <div id="dashboardWrap" style="display:none; flex:1; flex-direction:column; min-height:0;">
+            <div class="main-tabs" id="mainTabs">
+                <button class="main-tab-btn active" data-tab="reports">🚩 Reports</button>
+                <button class="main-tab-btn" data-tab="manage">⚙️ Manage</button>
+            </div>
+            <div id="reportsPane" style="display:flex; flex-direction:column; min-height:0; flex:1;">
+                <div class="summary-row" id="summaryRow"></div>
+                <div class="filter-row" id="filterRow"></div>
+                <div class="main-body" id="reportsList"></div>
+            </div>
+            <div id="managePane" style="display:none; flex-direction:column; min-height:0; flex:1;">
+                <div class="sub-tabs" id="manageSubTabs"></div>
+                <div class="search-bar"><input type="text" id="manageSearch" placeholder="Search..."></div>
+                <div class="main-body" id="manageList"></div>
+            </div>
         </div>
     </div>
 
@@ -104,29 +127,47 @@
             const LANG_KEY = 'appLang';
             function getLang() { return localStorage.getItem(LANG_KEY) || 'rw'; }
             const I18N = {
-                rw: { title:'Ibitanzwe (Reports)', signInTitle:'Kwinjira kwa Admin', signInText:'Iyi paji igenewe gusa nyir\'urubuga. Injira ukoresheje konte ya Google ihuye n\'iy\'urubuga.', signInBtn:'Injira na Google',
-                    deniedTitle:'Ntibyemewe', deniedText:'Iyi konte ntabwo ariyo y\'ubuyobozi. Wowe ni: ', signOut:'Sohoka', checking:'Kureba uburenganzira...',
+                rw: { signInTitle:'Kwinjira kwa Admin', signInText:"Iyi paji igenewe gusa nyir'urubuga. Injira ukoresheje email na password byawe muri Firebase Authentication.",
+                    emailPh:'Email', passwordPh:'Password', signInBtn:'Injira', checking:'Kureba uburenganzira...',
+                    deniedTitle:'Ntibyemewe', reasonEmail:'Iyi konte ntabwo ariyo ya admin (rupaaime@gmail.com). Winjiye nka: ', reasonProfile:'Nta mwirondoro wa rupaaime@gmail.com uboneka muri quiz-profile.',
+                    reasonRole:"Umwirondoro wa rupaaime@gmail.com muri quiz-profile ntawufite uruhare rwa admin (shyiramo role:'admin' cyangwa isSuperAdmin:true kuri uwo mwirondoro muri Firestore).",
+                    signOut:'Sohoka', tryAgain:'Ongera ugerageze',
                     pending:'Zitegereje', resolved:'Zamaze gukemurwa', all:'Zose', noReports:'Nta raporo zihari muri iki cyiciro.',
-                    reportedBy:'Uwatanze raporo', reason:'Impamvu', context:'Ahantu', view:'Reba byuzuye', deleteBtn:'Siba ibyanditswe', dismissBtn:'Irengagize',
-                    cannotDeleteNote:'Ntibishoboka gusiba iri tsinda/channel butaziguye hano — Firestore rules zirabibuza (allow delete: if false). Reba ubutumwa bwanjye kugira ngo mbagire inama uko wabyongeraho niba ubishaka.',
-                    deletedToast:'Byasibwe!', dismissedToast:'Byirengagijwe', confirmDeleteTitle:'Siba iki kintu burundu?', confirmDeleteText:'Ntibishobora gusubizwa inyuma.',
-                    viewErrorNote:'Iki kintu cyasibwe cyangwa nticyabashije kuboneka.', noneYet:'Nta raporo zirahari.',
+                    reportedBy:'Uwatanze raporo', reason:'Impamvu', context:'Ahantu', view:'Reba byuzuye', deleteBtn:'Siba', dismissBtn:'Irengagize',
+                    suspendBtn:'Hagarika', unsuspendBtn:'Kuraho guhagarika', suspendAuthorBtn:'Hagarika uwanditse',
+                    deletedToast:'Byasibwe!', dismissedToast:'Byirengagijwe', suspendedToast:'Byahagaritswe', unsuspendedToast:'Byasubijwe mu bisanzwe',
+                    confirmDeleteTitle:'Siba iki kintu burundu?', confirmDeleteText:'Ntibishobora gusubizwa inyuma.',
+                    viewErrorNote:'Iki kintu cyasibwe cyangwa nticyabashije kuboneka.', suspendTitle:'Hagarika ', reasonPh:'Impamvu (si ngombwa)', day:'umunsi', days:'iminsi', untilLifted:'Kugeza nkuyikuyeho',
+                    groups:'Amatsinda', channels:'Channels', users:'Abakoresha', searchPh:'Shakisha...', noResults:'Nta bibonetse.',
+                    membersLabel:' abanyamuryango', followersLabel:' abakurikira', suspendedUntilLabel:'Byahagaritswe kugeza: ', suspendedIndefLabel:'Byahagaritswe (kugeza bikuweho)',
                 },
-                en: { title:'Reported Content', signInTitle:'Admin Sign-in', signInText:'This page is for the site owner only. Sign in with the Google account tied to the app.', signInBtn:'Sign in with Google',
-                    deniedTitle:'Access denied', deniedText:'This account is not the admin account. You are signed in as: ', signOut:'Sign out', checking:'Checking access...',
+                en: { signInTitle:'Admin Sign-in', signInText:"This page is for the site owner only. Sign in with your Firebase Authentication email and password.",
+                    emailPh:'Email', passwordPh:'Password', signInBtn:'Sign in', checking:'Checking access...',
+                    deniedTitle:'Access denied', reasonEmail:'This is not the admin account (rupaaime@gmail.com). You are signed in as: ', reasonProfile:'No quiz-profile record for rupaaime@gmail.com was found.',
+                    reasonRole:"The quiz-profile record for rupaaime@gmail.com doesn't have an admin role (set role:'admin' or isSuperAdmin:true on that document in Firestore).",
+                    signOut:'Sign out', tryAgain:'Try again',
                     pending:'Pending', resolved:'Resolved', all:'All', noReports:'No reports in this category.',
-                    reportedBy:'Reported by', reason:'Reason', context:'Context', view:'View full content', deleteBtn:'Delete content', dismissBtn:'Dismiss',
-                    cannotDeleteNote:'This group/channel cannot be deleted directly here — Firestore rules block it (allow delete: if false). See my note for how to enable that if you want it.',
-                    deletedToast:'Deleted!', dismissedToast:'Dismissed', confirmDeleteTitle:'Delete this permanently?', confirmDeleteText:'This cannot be undone.',
-                    viewErrorNote:'This item was deleted or could not be found.', noneYet:'No reports yet.',
+                    reportedBy:'Reported by', reason:'Reason', context:'Context', view:'View full content', deleteBtn:'Delete', dismissBtn:'Dismiss',
+                    suspendBtn:'Suspend', unsuspendBtn:'Lift suspension', suspendAuthorBtn:'Suspend author',
+                    deletedToast:'Deleted!', dismissedToast:'Dismissed', suspendedToast:'Suspended', unsuspendedToast:'Restored',
+                    confirmDeleteTitle:'Delete this permanently?', confirmDeleteText:'This cannot be undone.',
+                    viewErrorNote:'This item was deleted or could not be found.', suspendTitle:'Suspend ', reasonPh:'Reason (optional)', day:'day', days:'days', untilLifted:'Until I lift it',
+                    groups:'Groups', channels:'Channels', users:'Users', searchPh:'Search...', noResults:'No results.',
+                    membersLabel:' members', followersLabel:' followers', suspendedUntilLabel:'Suspended until: ', suspendedIndefLabel:'Suspended (until lifted)',
                 },
-                fr: { title:'Contenu signalé', signInTitle:'Connexion admin', signInText:"Cette page est réservée au propriétaire du site. Connectez-vous avec le compte Google lié à l'application.", signInBtn:'Se connecter avec Google',
-                    deniedTitle:'Accès refusé', deniedText:'Ce compte n\'est pas le compte administrateur. Vous êtes connecté en tant que : ', signOut:'Déconnexion', checking:"Vérification de l'accès...",
+                fr: { signInTitle:'Connexion admin', signInText:"Cette page est réservée au propriétaire du site. Connectez-vous avec votre email et mot de passe Firebase Authentication.",
+                    emailPh:'Email', passwordPh:'Mot de passe', signInBtn:'Se connecter', checking:"Vérification de l'accès...",
+                    deniedTitle:'Accès refusé', reasonEmail:"Ce n'est pas le compte admin (rupaaime@gmail.com). Vous êtes connecté en tant que : ", reasonProfile:'Aucun profil quiz-profile pour rupaaime@gmail.com.',
+                    reasonRole:"Le profil quiz-profile de rupaaime@gmail.com n'a pas de rôle admin (définissez role:'admin' ou isSuperAdmin:true sur ce document dans Firestore).",
+                    signOut:'Déconnexion', tryAgain:'Réessayer',
                     pending:'En attente', resolved:'Résolus', all:'Tous', noReports:'Aucun signalement dans cette catégorie.',
-                    reportedBy:'Signalé par', reason:'Raison', context:'Contexte', view:'Voir le contenu complet', deleteBtn:'Supprimer le contenu', dismissBtn:'Ignorer',
-                    cannotDeleteNote:"Ce groupe/cette chaîne ne peut pas être supprimé directement ici — les règles Firestore l'empêchent (allow delete: if false). Voir ma note pour l'activer si vous le souhaitez.",
-                    deletedToast:'Supprimé !', dismissedToast:'Ignoré', confirmDeleteTitle:'Supprimer définitivement ?', confirmDeleteText:'Action irréversible.',
-                    viewErrorNote:"Cet élément a été supprimé ou est introuvable.", noneYet:'Aucun signalement pour le moment.',
+                    reportedBy:'Signalé par', reason:'Raison', context:'Contexte', view:'Voir le contenu complet', deleteBtn:'Supprimer', dismissBtn:'Ignorer',
+                    suspendBtn:'Suspendre', unsuspendBtn:'Lever la suspension', suspendAuthorBtn:"Suspendre l'auteur",
+                    deletedToast:'Supprimé !', dismissedToast:'Ignoré', suspendedToast:'Suspendu', unsuspendedToast:'Restauré',
+                    confirmDeleteTitle:'Supprimer définitivement ?', confirmDeleteText:'Action irréversible.',
+                    viewErrorNote:"Cet élément a été supprimé ou est introuvable.", suspendTitle:'Suspendre ', reasonPh:'Raison (optionnel)', day:'jour', days:'jours', untilLifted:'Jusqu\u2019à ce que je la lève',
+                    groups:'Groupes', channels:'Chaînes', users:'Utilisateurs', searchPh:'Rechercher...', noResults:'Aucun résultat.',
+                    membersLabel:' membres', followersLabel:' abonnés', suspendedUntilLabel:'Suspendu jusqu\u2019au : ', suspendedIndefLabel:'Suspendu (jusqu\u2019à levée)',
                 }
             };
             function t(key) { const l = getLang(); return (I18N[l] && I18N[l][key] !== undefined) ? I18N[l][key] : (I18N.rw[key] !== undefined ? I18N.rw[key] : key); }
@@ -135,9 +176,15 @@
             const dashboardWrap = document.getElementById('dashboardWrap');
             const signoutBtn = document.getElementById('signoutBtn');
             const homeBtn = document.getElementById('homeBtn');
+            const mainTabs = document.getElementById('mainTabs');
+            const reportsPane = document.getElementById('reportsPane');
+            const managePane = document.getElementById('managePane');
             const summaryRow = document.getElementById('summaryRow');
             const filterRow = document.getElementById('filterRow');
             const reportsList = document.getElementById('reportsList');
+            const manageSubTabs = document.getElementById('manageSubTabs');
+            const manageSearch = document.getElementById('manageSearch');
+            const manageList = document.getElementById('manageList');
 
             homeBtn.addEventListener('click', () => window.location.href = COMMUNITY_URL);
             signoutBtn.addEventListener('click', () => auth.signOut());
@@ -147,7 +194,16 @@
                 if (!ts) return ''; const d = ts.toDate ? ts.toDate() : new Date(ts); const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
                 if (diffMin < 1) return 'now'; if (diffMin < 60) return diffMin + 'm'; if (diffMin < 1440) return Math.floor(diffMin / 60) + 'h'; return Math.floor(diffMin / 1440) + 'd';
             }
+            function isSuspendedNow(entity) {
+                if (!entity) return false;
+                const flag = entity.suspended === true || entity.status === 'suspended';
+                if (!flag) return false;
+                const untilMs = entity.suspendedUntil && entity.suspendedUntil.toMillis ? entity.suspendedUntil.toMillis() : null;
+                if (untilMs && Date.now() > untilMs) return false;
+                return true;
+            }
 
+            // ================= GATE (sign-in + 3-layer verification) =================
             function showGate(mode, extra) {
                 dashboardWrap.style.display = 'none'; signoutBtn.style.display = mode === 'denied' ? 'inline-block' : 'none';
                 gateWrap.style.display = 'flex'; gateWrap.style.flex = '1'; gateWrap.style.flexDirection = 'column'; gateWrap.style.minHeight = '0';
@@ -155,37 +211,71 @@
                     gateWrap.innerHTML = `<div class="gate-screen"><i class="fas fa-spinner fa-spin loading-spinner"></i><p>${escapeHtml(t('checking'))}</p></div>`;
                 } else if (mode === 'signin') {
                     gateWrap.innerHTML = `<div class="gate-screen">
-                        <i class="fas fa-shield-halved"></i>
+                        <i class="fas fa-shield-halved big-icon"></i>
                         <h3>${escapeHtml(t('signInTitle'))}</h3>
                         <p>${escapeHtml(t('signInText'))}</p>
-                        <button class="google-btn" id="googleSignInBtn"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt=""> ${escapeHtml(t('signInBtn'))}</button>
+                        <form class="gate-form" id="signInForm">
+                            <input type="email" id="signInEmail" placeholder="${escapeHtml(t('emailPh'))}" value="${escapeHtml(OWNER_EMAIL)}" autocomplete="username" required>
+                            <input type="password" id="signInPassword" placeholder="${escapeHtml(t('passwordPh'))}" autocomplete="current-password" required>
+                            <button type="submit">${escapeHtml(t('signInBtn'))}</button>
+                        </form>
+                        <p class="gate-note">Firebase Authentication → Email/Password → uwo muntu (rupaaime@gmail.com) agomba kuba yarahakoreweho konte hamwe na password, kugira ngo iyi form ikore.</p>
                     </div>`;
-                    document.getElementById('googleSignInBtn').onclick = () => {
-                        const provider = new firebase.auth.GoogleAuthProvider();
-                        auth.signInWithPopup(provider).catch(err => Swal.fire('Error', err.message, 'error'));
-                    };
+                    document.getElementById('signInForm').addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const email = document.getElementById('signInEmail').value.trim();
+                        const password = document.getElementById('signInPassword').value;
+                        try { await auth.signInWithEmailAndPassword(email, password); }
+                        catch (err) { Swal.fire('Error', err.message, 'error'); }
+                    });
                 } else if (mode === 'denied') {
                     gateWrap.innerHTML = `<div class="gate-screen">
-                        <i class="fas fa-ban" style="color:#e53935;"></i>
+                        <i class="fas fa-ban big-icon" style="color:#e53935;"></i>
                         <h3>${escapeHtml(t('deniedTitle'))}</h3>
-                        <p>${escapeHtml(t('deniedText'))}${escapeHtml(extra||'')}</p>
+                        <p>${escapeHtml(extra||'')}</p>
+                        <button class="google-btn" id="retrySignOut" style="background:#eee;border:none;padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;">${escapeHtml(t('tryAgain'))}</button>
                     </div>`;
+                    document.getElementById('retrySignOut').onclick = () => auth.signOut();
                 }
             }
 
+            // Three checks, all must pass: (1) the Firebase Auth session itself is rupaaime@gmail.com —
+            // this is what the Firestore rules' isAdmin() actually enforces; (2) that email also has a
+            // normal quiz-profile record in this app; (3) that record is explicitly flagged as admin
+            // (role:'admin' or isSuperAdmin:true), so the gate still holds even if someone else ever
+            // gets a Firebase Auth account with that email in a different project config.
+            async function verifyAdmin(user) {
+                if (user.email !== OWNER_EMAIL) return { ok: false, reason: t('reasonEmail') + user.email };
+                let profSnap;
+                try { profSnap = await db.collection('quiz-profile').doc(OWNER_EMAIL).get(); }
+                catch (e) { return { ok: false, reason: e.message }; }
+                if (!profSnap.exists) return { ok: false, reason: t('reasonProfile') };
+                const p = profSnap.data();
+                const hasRole = p.role === 'admin' || p.isSuperAdmin === true;
+                if (!hasRole) return { ok: false, reason: t('reasonRole') };
+                return { ok: true };
+            }
+
+            // ================= REPORTS TAB =================
             let currentFilter = 'pending';
             let allReports = [];
             let reportsUnsub = null;
 
             function showDashboard() {
                 gateWrap.style.display = 'none'; signoutBtn.style.display = 'inline-block';
-                dashboardWrap.style.display = 'flex';
+                dashboardWrap.style.display = 'flex'; dashboardWrap.style.flexDirection = 'column';
                 if (reportsUnsub) return;
                 reportsUnsub = db.collection('reports').orderBy('createdAt', 'desc').limit(300).onSnapshot(snap => {
                     allReports = []; snap.forEach(doc => allReports.push({ id: doc.id, ...doc.data() }));
-                    renderSummary(); renderFilters(); renderList();
+                    renderSummary(); renderFilters(); renderReportsList();
                 }, err => { reportsList.innerHTML = `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>Error (${err.code||'error'})</p></div>`; });
             }
+
+            mainTabs.querySelectorAll('.main-tab-btn').forEach(b => b.onclick = () => {
+                mainTabs.querySelectorAll('.main-tab-btn').forEach(x => x.classList.remove('active')); b.classList.add('active');
+                if (b.dataset.tab === 'reports') { reportsPane.style.display = 'flex'; managePane.style.display = 'none'; }
+                else { reportsPane.style.display = 'none'; managePane.style.display = 'flex'; managePane.style.flexDirection = 'column'; initManageTab(); }
+            });
 
             function renderSummary() {
                 const pendingCount = allReports.filter(r => r.status === 'pending').length;
@@ -194,10 +284,9 @@
             }
             function renderFilters() {
                 filterRow.innerHTML = ['pending','resolved','all'].map(f => `<button class="filter-btn ${currentFilter===f?'active':''}" data-f="${f}">${escapeHtml(t(f))}</button>`).join('');
-                filterRow.querySelectorAll('.filter-btn').forEach(b => b.onclick = () => { currentFilter = b.dataset.f; renderFilters(); renderList(); });
+                filterRow.querySelectorAll('.filter-btn').forEach(b => b.onclick = () => { currentFilter = b.dataset.f; renderFilters(); renderReportsList(); });
             }
-
-            function renderList() {
+            function renderReportsList() {
                 let items = allReports;
                 if (currentFilter === 'pending') items = items.filter(r => r.status === 'pending');
                 if (currentFilter === 'resolved') items = items.filter(r => r.status !== 'pending');
@@ -208,8 +297,9 @@
 
             function renderReportCard(r) {
                 const card = document.createElement('div'); card.className = 'report-card';
-                const statusLabel = r.status === 'pending' ? t('pending') : (r.status === 'resolved_deleted' ? t('deleteBtn') : t('dismissBtn'));
-                const canDeleteDirectly = ['message','post','comment'].includes(r.type);
+                const statusLabel = r.status === 'pending' ? t('pending') : (r.status === 'resolved_deleted' ? t('deleteBtn') : r.status === 'resolved_suspended' ? t('suspendBtn') : t('dismissBtn'));
+                const isEntity = r.type === 'group' || r.type === 'channel';
+                const isContent = ['message','post','comment'].includes(r.type);
                 card.innerHTML = `
                     <div class="report-top">
                         <span class="type-badge ${r.type}">${escapeHtml(r.type)}</span>
@@ -225,14 +315,17 @@
                     <div class="report-actions">
                         <button class="btn-view">${escapeHtml(t('view'))}</button>
                         ${r.status === 'pending' ? `
-                            <button class="btn-delete" ${canDeleteDirectly ? '' : 'disabled'}>${escapeHtml(t('deleteBtn'))}</button>
+                            <button class="btn-delete">${escapeHtml(t('deleteBtn'))}</button>
+                            ${isEntity ? `<button class="btn-suspend">${escapeHtml(t('suspendBtn'))}</button>` : ''}
+                            ${isContent ? `<button class="btn-suspend suspend-author-btn">${escapeHtml(t('suspendAuthorBtn'))}</button>` : ''}
                             <button class="btn-dismiss">${escapeHtml(t('dismissBtn'))}</button>
                         ` : ''}
                     </div>
-                    ${(r.status === 'pending' && !canDeleteDirectly) ? `<div class="no-delete-note">${escapeHtml(t('cannotDeleteNote'))}</div>` : ''}
                 `;
                 card.querySelector('.btn-view').onclick = () => viewLiveContent(r);
                 const delBtn = card.querySelector('.btn-delete'); if (delBtn) delBtn.onclick = () => deleteReportedContent(r);
+                const suspendBtn = card.querySelector('.btn-suspend:not(.suspend-author-btn)'); if (suspendBtn) suspendBtn.onclick = () => suspendEntityFromReport(r);
+                const suspendAuthorBtn = card.querySelector('.suspend-author-btn'); if (suspendAuthorBtn) suspendAuthorBtn.onclick = () => suspendAuthorFromReport(r);
                 const dismissBtn = card.querySelector('.btn-dismiss'); if (dismissBtn) dismissBtn.onclick = () => dismissReport(r);
                 return card;
             }
@@ -242,7 +335,7 @@
                     const snap = await db.doc(r.path).get();
                     if (!snap.exists) { Swal.fire({ icon:'info', text: t('viewErrorNote') }); return; }
                     const d = snap.data();
-                    const rows = Object.keys(d).filter(k => !['likes','pollOptions','quizOptions','quizAnswers','viewedBy','viewedCount'].includes(k)).map(k => {
+                    const rows = Object.keys(d).filter(k => !['likes','pollOptions','quizOptions','quizAnswers','viewedBy','viewedCount','roles','warnings'].includes(k)).map(k => {
                         let v = d[k]; if (v && v.toDate) v = v.toDate().toLocaleString();
                         if (typeof v === 'object') v = JSON.stringify(v);
                         return `<div style="margin-bottom:6px;font-size:0.85rem;"><b>${escapeHtml(k)}:</b> ${escapeHtml(String(v))}</div>`;
@@ -266,14 +359,146 @@
                 Swal.fire({ toast:true, position:'bottom', icon:'success', title: t('dismissedToast'), showConfirmButton:false, timer:1200 });
             }
 
-            document.getElementById('dashboardWrap').style.flexDirection = 'column';
+            async function suspendEntityFromReport(r) {
+                const kind = r.type; // 'group' | 'channel'
+                const id = r.path.split('/').pop();
+                const done = await promptSuspend(kind, id, r.contextLabel || id);
+                if (done) await db.collection('reports').doc(r.id).update({ status: 'resolved_suspended', resolvedBy: auth.currentUser.email, resolvedAt: FV.serverTimestamp() });
+            }
+            async function suspendAuthorFromReport(r) {
+                try {
+                    const snap = await db.doc(r.path).get();
+                    if (!snap.exists) { Swal.fire({ icon:'info', text: t('viewErrorNote') }); return; }
+                    const d = snap.data(); const email = d.authorEmail || d.senderEmail;
+                    if (!email) { Swal.fire({ icon:'info', text:'No author email on this item.' }); return; }
+                    const done = await promptSuspend('user', email, d.authorName || d.senderName || email);
+                    if (done) await db.collection('reports').doc(r.id).update({ status: 'resolved_suspended', resolvedBy: auth.currentUser.email, resolvedAt: FV.serverTimestamp() });
+                } catch (e) { Swal.fire('Error', e.message, 'error'); }
+            }
 
+            // Shared suspend prompt: pick a duration + optional reason, write the right fields for
+            // the collection (quiz-profile uses status:'suspended'; groups/channels use suspended:true).
+            async function promptSuspend(kind, id, label) {
+                const { value: formValues } = await Swal.fire({
+                    title: t('suspendTitle') + label,
+                    html: `<select id="swal-duration" class="swal2-select" style="width:80%;">
+                             <option value="1">1 ${escapeHtml(t('day'))}</option>
+                             <option value="3">3 ${escapeHtml(t('days'))}</option>
+                             <option value="7" selected>7 ${escapeHtml(t('days'))}</option>
+                             <option value="30">30 ${escapeHtml(t('days'))}</option>
+                             <option value="0">${escapeHtml(t('untilLifted'))}</option>
+                           </select>
+                           <input id="swal-reason" class="swal2-input" placeholder="${escapeHtml(t('reasonPh'))}">`,
+                    focusConfirm: false,
+                    showCancelButton: true,
+                    confirmButtonText: t('suspendBtn'),
+                    confirmButtonColor: '#997404',
+                    preConfirm: () => ({ days: document.getElementById('swal-duration').value, reason: document.getElementById('swal-reason').value })
+                });
+                if (!formValues) return false;
+                const days = parseInt(formValues.days, 10);
+                const suspendedUntil = days > 0 ? firebase.firestore.Timestamp.fromMillis(Date.now() + days * 24 * 60 * 60 * 1000) : null;
+                const collectionName = kind === 'user' ? 'quiz-profile' : (kind === 'group' ? 'groups' : 'channels');
+                const patch = kind === 'user'
+                    ? { status: 'suspended', suspendedUntil, suspendReason: formValues.reason || '', suspendedBy: auth.currentUser.email, suspendedAt: FV.serverTimestamp() }
+                    : { suspended: true, suspendedUntil, suspendReason: formValues.reason || '', suspendedBy: auth.currentUser.email, suspendedAt: FV.serverTimestamp() };
+                try {
+                    await db.collection(collectionName).doc(id).update(patch);
+                    Swal.fire({ toast:true, position:'bottom', icon:'success', title: t('suspendedToast'), showConfirmButton:false, timer:1500 });
+                    return true;
+                } catch (e) { Swal.fire('Error', e.message, 'error'); return false; }
+            }
+            async function unsuspend(kind, id) {
+                const collectionName = kind === 'user' ? 'quiz-profile' : (kind === 'group' ? 'groups' : 'channels');
+                const patch = kind === 'user'
+                    ? { status: 'approved', suspendedUntil: FV.delete(), suspendReason: FV.delete(), suspendedBy: FV.delete(), suspendedAt: FV.delete() }
+                    : { suspended: false, suspendedUntil: FV.delete(), suspendReason: FV.delete(), suspendedBy: FV.delete(), suspendedAt: FV.delete() };
+                await db.collection(collectionName).doc(id).update(patch);
+                Swal.fire({ toast:true, position:'bottom', icon:'success', title: t('unsuspendedToast'), showConfirmButton:false, timer:1200 });
+            }
+            async function deleteEntity(kind, id, label) {
+                const c = await Swal.fire({ title: t('confirmDeleteTitle'), text: label, icon:'warning', showCancelButton:true, confirmButtonColor:'#e53935' });
+                if (!c.isConfirmed) return;
+                try { await db.collection(kind === 'group' ? 'groups' : 'channels').doc(id).delete();
+                    Swal.fire({ toast:true, position:'bottom', icon:'success', title: t('deletedToast'), showConfirmButton:false, timer:1500 }); }
+                catch (e) { Swal.fire('Error', e.message, 'error'); }
+            }
+
+            // ================= MANAGE TAB (groups / channels / users) =================
+            let manageKind = 'group';
+            let manageInited = { group:false, channel:false, user:false };
+            let manageData = { group:[], channel:[], user:[] };
+            const manageUnsubs = {};
+
+            function initManageTab() {
+                manageSubTabs.innerHTML = ['group','channel','user'].map(k => `<button class="filter-btn ${manageKind===k?'active':''}" data-k="${k}">${escapeHtml(k==='group'?t('groups'):k==='channel'?t('channels'):t('users'))}</button>`).join('');
+                manageSubTabs.querySelectorAll('.filter-btn').forEach(b => b.onclick = () => { manageKind = b.dataset.k; manageSearch.value = ''; initManageTab(); loadManageData(manageKind); renderManageList(); });
+                manageSearch.placeholder = t('searchPh');
+                manageSearch.oninput = () => renderManageList();
+                loadManageData(manageKind);
+                renderManageList();
+            }
+
+            function loadManageData(kind) {
+                if (manageInited[kind]) return;
+                manageInited[kind] = true;
+                if (kind === 'group' || kind === 'channel') {
+                    const coll = kind === 'group' ? 'groups' : 'channels';
+                    manageUnsubs[kind] = db.collection(coll).onSnapshot(snap => {
+                        manageData[kind] = []; snap.forEach(doc => manageData[kind].push({ id: doc.id, ...doc.data() }));
+                        if (managePane.style.display !== 'none' && manageKind === kind) renderManageList();
+                    });
+                } else {
+                    db.collection('quiz-profile').get().then(snap => {
+                        manageData.user = []; snap.forEach(doc => { if (doc.id !== OWNER_EMAIL) manageData.user.push({ id: doc.id, ...doc.data() }); });
+                        if (managePane.style.display !== 'none' && manageKind === 'user') renderManageList();
+                    });
+                }
+            }
+
+            function renderManageList() {
+                const q = (manageSearch.value || '').toLowerCase();
+                let items = manageData[manageKind] || [];
+                if (q) items = items.filter(it => (it.name || it.id || '').toLowerCase().includes(q) || (it.id||'').toLowerCase().includes(q));
+                manageList.innerHTML = '';
+                if (items.length === 0) { manageList.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>${escapeHtml(t('noResults'))}</p></div>`; return; }
+                items.forEach(it => manageList.appendChild(renderManageCard(it)));
+            }
+
+            function renderManageCard(it) {
+                const card = document.createElement('div'); card.className = 'entity-card';
+                const kind = manageKind;
+                let subText = '';
+                if (kind === 'group') subText = `${(it.members||[]).length}${t('membersLabel')}`;
+                else if (kind === 'channel') subText = `${(it.followers||[]).length}${t('followersLabel')}`;
+                else subText = it.id;
+                const suspended = isSuspendedNow(it);
+                const untilMs = it.suspendedUntil && it.suspendedUntil.toMillis ? it.suspendedUntil.toMillis() : null;
+                const suspendedTag = suspended ? `<div><span class="suspended-badge">${untilMs ? escapeHtml(t('suspendedUntilLabel') + new Date(untilMs).toLocaleString()) : escapeHtml(t('suspendedIndefLabel'))}</span></div>` : '';
+                card.innerHTML = `
+                    <div class="entity-name">${escapeHtml(it.name || it.id)}</div>
+                    <div class="entity-sub">${escapeHtml(subText)}</div>
+                    ${suspendedTag}
+                    <div class="entity-actions" style="margin-top:8px;">
+                        ${suspended ? `<button class="btn-unsuspend">${escapeHtml(t('unsuspendBtn'))}</button>` : `<button class="btn-suspend">${escapeHtml(t('suspendBtn'))}</button>`}
+                        ${kind !== 'user' ? `<button class="btn-delete">${escapeHtml(t('deleteBtn'))}</button>` : ''}
+                    </div>`;
+                const suspBtn = card.querySelector('.btn-suspend'); if (suspBtn) suspBtn.onclick = async () => { await promptSuspend(kind, it.id, it.name || it.id); };
+                const unsuspBtn = card.querySelector('.btn-unsuspend'); if (unsuspBtn) unsuspBtn.onclick = () => unsuspend(kind, it.id);
+                const delBtn = card.querySelector('.btn-delete'); if (delBtn) delBtn.onclick = () => deleteEntity(kind, it.id, it.name || it.id);
+                return card;
+            }
+
+            // ================= INIT =================
             showGate('checking');
-            auth.onAuthStateChanged(user => {
+            auth.onAuthStateChanged(async user => {
                 if (reportsUnsub) { reportsUnsub(); reportsUnsub = null; }
+                Object.values(manageUnsubs).forEach(u => { if (u) u(); });
+                manageInited = { group:false, channel:false, user:false };
                 if (!user) { showGate('signin'); return; }
-                if (user.email !== OWNER_EMAIL) { showGate('denied', user.email); return; }
-                showDashboard();
+                showGate('checking');
+                const result = await verifyAdmin(user);
+                if (result.ok) showDashboard(); else showGate('denied', result.reason);
             });
         })();
     </script>
