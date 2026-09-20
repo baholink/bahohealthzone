@@ -1831,6 +1831,190 @@ function renderDrawerUserCard() {
     quickEl.innerHTML = quick;
 }
 
+    /* ============================================================
+   ⭐ DYNAMIC HERO BUTTON — Ihinduka bitewe na status
+   ============================================================ */
+// (Niba usanzwe ufite `auth` na `db` muri file yawe, kuraho imports hejuru ureke gukoresha byawe)
+
+const $ = (id) => document.getElementById(id);
+
+const HERO_STATES = {
+    loading: {
+        text: 'Loading...',
+        icon: 'fa-spinner fa-spin',
+        href: null,
+        msg: null
+    },
+    guest: {
+        text: 'Create Account',
+        icon: 'fa-user-plus',
+        href: 'quiz-reg.html',
+        msg: {
+            icon: 'fa-info-circle',
+            cls: 'info',
+            text: 'You need an account to access the Education Hub. Click below to create one in less than a minute.'
+        }
+    },
+    'no-account': {
+        text: 'Create Account',
+        icon: 'fa-user-plus',
+        href: 'quiz-reg.html',
+        msg: {
+            icon: 'fa-info-circle',
+            cls: 'info',
+            text: 'Your account is not yet set up. Complete your profile to continue.'
+        }
+    },
+    'needs-donation': {
+        text: 'Donate to Unlock Access',
+        icon: 'fa-heart',
+        href: 'donate.html',
+        msg: {
+            icon: 'fa-hand-holding-heart',
+            cls: 'warn',
+            text: 'Your account is active but you haven\'t donated yet. Complete a donation to unlock the Education Hub.'
+        }
+    },
+    pending: {
+        text: 'Contact Admin for Approval',
+        icon: 'fa-hourglass-half',
+        href: 'https://wa.me/250780382909?text=' + encodeURIComponent('Muraho! Nakoze donation, nsaba kwemezwa kugira ngo nbone Education Hub.'),
+        msg: {
+            icon: 'fa-clock',
+            cls: 'info',
+            text: 'Your donation is pending approval. Click below to contact the admin on WhatsApp for faster approval.'
+        }
+    },
+    approved: {
+        text: 'Open Education Hub',
+        icon: 'fa-arrow-right',
+        href: 'education-hub.html',
+        msg: {
+            icon: 'fa-check-circle',
+            cls: 'success',
+            text: 'Welcome back! Your access is active. Click below to continue learning.'
+        }
+    },
+    blocked: {
+        text: 'Contact Support',
+        icon: 'fa-circle-exclamation',
+        href: 'https://wa.me/250780382909?text=' + encodeURIComponent('Muraho! Konti yanjye yahagaritswe. Nsaba ubufasha.'),
+        msg: {
+            icon: 'fa-ban',
+            cls: 'danger',
+            text: 'Your account has been blocked. Please contact support for assistance.'
+        }
+    },
+    expired: {
+        text: 'Renew Access',
+        icon: 'fa-rotate',
+        href: 'donate.html',
+        msg: {
+            icon: 'fa-clock-rotate-left',
+            cls: 'warn',
+            text: 'Your access has expired. Make a new donation to renew your 90-day access.'
+        }
+    }
+};
+
+function applyHeroState(stateKey) {
+    const cfg = HERO_STATES[stateKey] || HERO_STATES.guest;
+    const btn = $('heroDynamicBtn');
+    const btnText = $('heroBtnText');
+    const msgBox = $('heroStatusMsg');
+    const msgIcon = $('heroStatusIcon');
+    const msgText = $('heroStatusText');
+
+    if (!btn) return;
+
+    // Button
+    btn.dataset.state = stateKey;
+    btn.innerHTML = `<i class="fas ${cfg.icon}"></i> <span id="heroBtnText">${cfg.text}</span>`;
+
+    if (cfg.href) {
+        btn.setAttribute('href', cfg.href);
+        if (cfg.href.startsWith('http')) {
+            btn.setAttribute('target', '_blank');
+            btn.setAttribute('rel', 'noopener');
+        } else {
+            btn.removeAttribute('target');
+            btn.removeAttribute('rel');
+        }
+        btn.style.pointerEvents = 'auto';
+        btn.style.opacity = '1';
+    } else {
+        btn.removeAttribute('href');
+        btn.style.pointerEvents = 'none';
+        btn.style.opacity = '0.7';
+    }
+
+    // Status message
+    if (cfg.msg && msgBox) {
+        msgBox.style.display = 'inline-flex';
+        msgBox.className = 'hero-status-msg ' + cfg.msg.cls;
+        msgIcon.className = 'fas ' + cfg.msg.icon;
+        msgText.textContent = cfg.msg.text;
+    } else if (msgBox) {
+        msgBox.style.display = 'none';
+    }
+}
+
+/* ============================================================
+   CHECK USER STATUS & UPDATE BUTTON
+   ============================================================ */
+function determineState(user, profile) {
+    if (!user) return 'guest';
+    if (!profile) return 'no-account';
+
+    const status = profile.status || 'pending';
+    const hasDonation = profile.donationCompleted === true;
+    const expiresAt = profile.expiresAt ? new Date(profile.expiresAt) : null;
+    const isExpired = status === 'approved' && expiresAt && expiresAt < new Date();
+
+    if (status === 'blocked') return 'blocked';
+    if (isExpired) return 'expired';
+    if (status === 'approved') return 'approved';
+    if (hasDonation && status === 'pending') return 'pending';
+    return 'needs-donation';
+}
+
+/* ============================================================
+   LIVE LISTENER — Ihinduka ako kanya
+   ============================================================ */
+let heroProfileUnsub = null;
+
+onAuthStateChanged(auth, (user) => {
+    // Cleanup previous listener
+    if (heroProfileUnsub) { heroProfileUnsub(); heroProfileUnsub = null; }
+
+    if (!user) {
+        applyHeroState('guest');
+        return;
+    }
+
+    applyHeroState('loading');
+
+    const email = (user.email || '').toLowerCase();
+    const userRef = doc(db, 'quiz-profile', email);
+
+    heroProfileUnsub = onSnapshot(userRef, (snap) => {
+        const profile = snap.exists() ? snap.data() : null;
+        const state = determineState(user, profile);
+        applyHeroState(state);
+    }, (err) => {
+        console.error('Hero profile listener error:', err);
+        applyHeroState('guest');
+    });
+});
+
+// Fallback niba status ya mbere itinjiye vuba
+setTimeout(() => {
+    const btn = $('heroDynamicBtn');
+    if (btn && btn.dataset.state === 'loading') {
+        applyHeroState('guest');
+    }
+}, 3000);
+    
 /* ============ ACCESS CONTROL ============ */
 window.getAccessState = (tier) => {
     tier = tier || 'approved';
