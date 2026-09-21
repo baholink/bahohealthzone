@@ -15,9 +15,30 @@
         @media (min-width:768px) { .app { border-radius:20px; height:95vh; height:95dvh; max-height:95dvh; } }
 
         .top-header { background:linear-gradient(90deg,var(--purple),var(--blue)); color:white; padding:15px 20px; display:flex; align-items:center; gap:12px; flex-shrink:0; }
-        .top-header h2 { font-size:1.1rem; font-weight:700; flex:1; }
+        .top-header h2 { font-size:1.1rem; font-weight:700; flex:1; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
         .icon-round-btn { background:rgba(255,255,255,0.2); border:none; color:white; width:34px; height:34px; border-radius:50%; cursor:pointer; font-size:0.95rem; flex-shrink:0; }
         .signout-btn { background:rgba(255,255,255,0.2); border:none; color:white; padding:6px 14px; border-radius:20px; cursor:pointer; font-size:0.8rem; }
+
+        /* ⭐ ADMIN MODE BADGE */
+        .admin-mode-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            border-radius: 50px;
+            font-size: 0.62rem;
+            font-weight: 900;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            background: rgba(255,255,255,0.25);
+            border: 1px solid rgba(255,255,255,0.4);
+            color: #fff;
+            animation: badgeFade .4s ease;
+        }
+        .admin-mode-badge.auth    { background: rgba(239,68,68,0.6);  border-color: rgba(255,255,255,0.5); }
+        .admin-mode-badge.profile { background: rgba(245,158,11,0.65); border-color: rgba(255,255,255,0.5); }
+        .admin-mode-badge.both    { background: rgba(16,185,129,0.6);  border-color: rgba(255,255,255,0.5); }
+        @keyframes badgeFade { from { opacity:0; transform:scale(.85); } to { opacity:1; transform:scale(1); } }
 
         .gate-screen { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:30px; text-align:center; gap:14px; overflow-y:auto; }
         .gate-screen i.big-icon { font-size:3rem; color:var(--purple); }
@@ -71,19 +92,41 @@
         .entity-name { font-weight:700; font-size:0.95rem; color:#222; margin-bottom:2px; }
         .entity-sub { font-size:0.78rem; color:#888; margin-bottom:10px; }
         .sub-tabs { display:flex; gap:8px; padding:10px 16px 4px; }
+
+        /* ⭐ WELCOME BANNER (mini) */
+        .welcome-banner {
+            padding: 12px 16px;
+            background: linear-gradient(135deg, #f0f4ff, #eef2ff);
+            border-bottom: 1px solid #e8eaf6;
+            font-size: 0.78rem;
+            color: #555;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .welcome-banner i { color: var(--purple); font-size: 0.9rem; }
+        .welcome-banner b { color: #333; }
     </style>
 </head>
 <body>
     <div class="app">
         <div class="top-header">
             <button class="icon-round-btn" id="homeBtn" title="Home"><i class="fas fa-house"></i></button>
-            <h2>🛡️ Admin</h2>
+            <h2>
+                <span>🛡️ Admin</span>
+                <span class="admin-mode-badge" id="adminModeBadge" style="display:none;"></span>
+            </h2>
             <button class="signout-btn" id="signoutBtn" style="display:none;">Sign out</button>
         </div>
 
         <div id="gateWrap"></div>
 
         <div id="dashboardWrap" style="display:none; flex:1; flex-direction:column; min-height:0;">
+            <div class="welcome-banner" id="welcomeBanner">
+                <i class="fas fa-circle-check"></i>
+                <span id="welcomeText">Admin signed in</span>
+            </div>
             <div class="main-tabs" id="mainTabs">
                 <button class="main-tab-btn active" data-tab="reports">🚩 Reports</button>
                 <button class="main-tab-btn" data-tab="manage">⚙️ Manage</button>
@@ -124,50 +167,87 @@
             const OWNER_EMAIL = 'rupaaime@gmail.com';
             const COMMUNITY_URL = 'community.html';
 
+            /* ⭐ ADMIN ROLE FIELDS — accepted in quiz-profile */
+            const ADMIN_ROLE_FIELDS = ['role', 'isSuperAdmin', 'isAdmin', 'adminRole', 'superAdmin'];
+
             const LANG_KEY = 'appLang';
             function getLang() { return localStorage.getItem(LANG_KEY) || 'rw'; }
+
             const I18N = {
-                rw: { signInTitle:'Kwinjira kwa Admin', signInText:"Iyi paji igenewe gusa nyir'urubuga. Injira ukoresheje email na password byawe muri Firebase Authentication.",
-                    emailPh:'Email', passwordPh:'Password', signInBtn:'Injira', checking:'Kureba uburenganzira...',
-                    deniedTitle:'Ntibyemewe', reasonEmail:'Iyi konte ntabwo ariyo ya admin (rupaaime@gmail.com). Winjiye nka: ', reasonProfile:'Nta mwirondoro wa rupaaime@gmail.com uboneka muri quiz-profile.',
-                    reasonRole:"Umwirondoro wa rupaaime@gmail.com muri quiz-profile ntawufite uruhare rwa admin (shyiramo role:'admin' cyangwa isSuperAdmin:true kuri uwo mwirondoro muri Firestore).",
+                rw: {
+                    signInTitle:'Kwinjira kwa Admin',
+                    signInText:"Iyi paji igenewe gusa nyir'urubuga. Injira ukoresheje email na password byawe muri Firebase Authentication.",
+                    emailPh:'Email', passwordPh:'Password', signInBtn:'Injira',
+                    checking:'Kureba uburenganzira...',
+                    deniedTitle:'Ntibyemewe',
+                    reasonEmail:'Iyi konte ntabwo ariyo ya admin (rupaaime@gmail.com) kandi nta ruhare rwa admin muri quiz-profile. Winjiye nka: ',
+                    reasonProfile:"Iyi konte ntabwo ari rupaaime@gmail.com kandi nta mwirondoro wa quiz-profile ufite role:'admin' cyangwa isSuperAdmin:true.",
+                    reasonRole:"Umwirondoro wa quiz-profile ntawufite uruhare rwa admin (shyiramo role:'admin' cyangwa isSuperAdmin:true kuri uwo mwirondoro muri Firestore).",
                     signOut:'Sohoka', tryAgain:'Ongera ugerageze',
                     pending:'Zitegereje', resolved:'Zamaze gukemurwa', all:'Zose', noReports:'Nta raporo zihari muri iki cyiciro.',
                     reportedBy:'Uwatanze raporo', reason:'Impamvu', context:'Ahantu', view:'Reba byuzuye', deleteBtn:'Siba', dismissBtn:'Irengagize',
                     suspendBtn:'Hagarika', unsuspendBtn:'Kuraho guhagarika', suspendAuthorBtn:'Hagarika uwanditse',
                     deletedToast:'Byasibwe!', dismissedToast:'Byirengagijwe', suspendedToast:'Byahagaritswe', unsuspendedToast:'Byasubijwe mu bisanzwe',
                     confirmDeleteTitle:'Siba iki kintu burundu?', confirmDeleteText:'Ntibishobora gusubizwa inyuma.',
-                    viewErrorNote:'Iki kintu cyasibwe cyangwa nticyabashije kuboneka.', suspendTitle:'Hagarika ', reasonPh:'Impamvu (si ngombwa)', day:'umunsi', days:'iminsi', untilLifted:'Kugeza nkuyikuyeho',
+                    viewErrorNote:'Iki kintu cyasibwe cyangwa nticyabashije kuboneka.',
+                    suspendTitle:'Hagarika ', reasonPh:'Impamvu (si ngombwa)', day:'umunsi', days:'iminsi', untilLifted:'Kugeza nkuyikuyeho',
                     groups:'Amatsinda', channels:'Channels', users:'Abakoresha', searchPh:'Shakisha...', noResults:'Nta bibonetse.',
-                    membersLabel:' abanyamuryango', followersLabel:' abakurikira', suspendedUntilLabel:'Byahagaritswe kugeza: ', suspendedIndefLabel:'Byahagaritswe (kugeza bikuweho)',
+                    membersLabel:' abanyamuryango', followersLabel:' abakurikira',
+                    suspendedUntilLabel:'Byahagaritswe kugeza: ', suspendedIndefLabel:'Byahagaritswe (kugeza bikuweho)',
+                    welcomeViaBoth:'Winjiye nka admin — byemejwe muri Firebase Auth NA quiz-profile.',
+                    welcomeViaAuth:'Winjiye nka admin — byemejwe muri Firebase Auth gusa.',
+                    welcomeViaProfile:'Winjiye nka admin — byemejwe muri quiz-profile gusa (ntabwo ari rupaaime@gmail.com).',
+                    badgeBoth:'Admin (Auth + Profile)', badgeAuth:'Admin (Auth)', badgeProfile:'Admin (Profile)',
                 },
-                en: { signInTitle:'Admin Sign-in', signInText:"This page is for the site owner only. Sign in with your Firebase Authentication email and password.",
-                    emailPh:'Email', passwordPh:'Password', signInBtn:'Sign in', checking:'Checking access...',
-                    deniedTitle:'Access denied', reasonEmail:'This is not the admin account (rupaaime@gmail.com). You are signed in as: ', reasonProfile:'No quiz-profile record for rupaaime@gmail.com was found.',
-                    reasonRole:"The quiz-profile record for rupaaime@gmail.com doesn't have an admin role (set role:'admin' or isSuperAdmin:true on that document in Firestore).",
+                en: {
+                    signInTitle:'Admin Sign-in',
+                    signInText:"This page is for the site owner only. Sign in with your Firebase Authentication email and password.",
+                    emailPh:'Email', passwordPh:'Password', signInBtn:'Sign in',
+                    checking:'Checking access...',
+                    deniedTitle:'Access denied',
+                    reasonEmail:'This is not the admin account (rupaaime@gmail.com) and no quiz-profile record grants admin role. You are signed in as: ',
+                    reasonProfile:"This account is not rupaaime@gmail.com and no quiz-profile record has role:'admin' or isSuperAdmin:true.",
+                    reasonRole:"The quiz-profile record doesn't have an admin role (set role:'admin' or isSuperAdmin:true on that document in Firestore).",
                     signOut:'Sign out', tryAgain:'Try again',
                     pending:'Pending', resolved:'Resolved', all:'All', noReports:'No reports in this category.',
                     reportedBy:'Reported by', reason:'Reason', context:'Context', view:'View full content', deleteBtn:'Delete', dismissBtn:'Dismiss',
                     suspendBtn:'Suspend', unsuspendBtn:'Lift suspension', suspendAuthorBtn:'Suspend author',
                     deletedToast:'Deleted!', dismissedToast:'Dismissed', suspendedToast:'Suspended', unsuspendedToast:'Restored',
                     confirmDeleteTitle:'Delete this permanently?', confirmDeleteText:'This cannot be undone.',
-                    viewErrorNote:'This item was deleted or could not be found.', suspendTitle:'Suspend ', reasonPh:'Reason (optional)', day:'day', days:'days', untilLifted:'Until I lift it',
+                    viewErrorNote:'This item was deleted or could not be found.',
+                    suspendTitle:'Suspend ', reasonPh:'Reason (optional)', day:'day', days:'days', untilLifted:'Until I lift it',
                     groups:'Groups', channels:'Channels', users:'Users', searchPh:'Search...', noResults:'No results.',
-                    membersLabel:' members', followersLabel:' followers', suspendedUntilLabel:'Suspended until: ', suspendedIndefLabel:'Suspended (until lifted)',
+                    membersLabel:' members', followersLabel:' followers',
+                    suspendedUntilLabel:'Suspended until: ', suspendedIndefLabel:'Suspended (until lifted)',
+                    welcomeViaBoth:'Signed in as admin — verified in Firebase Auth AND quiz-profile.',
+                    welcomeViaAuth:'Signed in as admin — verified in Firebase Auth only.',
+                    welcomeViaProfile:'Signed in as admin — verified in quiz-profile only (not rupaaime@gmail.com).',
+                    badgeBoth:'Admin (Auth + Profile)', badgeAuth:'Admin (Auth)', badgeProfile:'Admin (Profile)',
                 },
-                fr: { signInTitle:'Connexion admin', signInText:"Cette page est réservée au propriétaire du site. Connectez-vous avec votre email et mot de passe Firebase Authentication.",
-                    emailPh:'Email', passwordPh:'Mot de passe', signInBtn:'Se connecter', checking:"Vérification de l'accès...",
-                    deniedTitle:'Accès refusé', reasonEmail:"Ce n'est pas le compte admin (rupaaime@gmail.com). Vous êtes connecté en tant que : ", reasonProfile:'Aucun profil quiz-profile pour rupaaime@gmail.com.',
-                    reasonRole:"Le profil quiz-profile de rupaaime@gmail.com n'a pas de rôle admin (définissez role:'admin' ou isSuperAdmin:true sur ce document dans Firestore).",
+                fr: {
+                    signInTitle:'Connexion admin',
+                    signInText:"Cette page est réservée au propriétaire du site. Connectez-vous avec votre email et mot de passe Firebase Authentication.",
+                    emailPh:'Email', passwordPh:'Mot de passe', signInBtn:'Se connecter',
+                    checking:"Vérification de l'accès...",
+                    deniedTitle:'Accès refusé',
+                    reasonEmail:"Ce n'est pas le compte admin (rupaaime@gmail.com) et aucun profil quiz-profile n'accorde le rôle admin. Vous êtes connecté en tant que : ",
+                    reasonProfile:"Ce compte n'est pas rupaaime@gmail.com et aucun quiz-profile n'a role:'admin' ou isSuperAdmin:true.",
+                    reasonRole:"Le profil quiz-profile n'a pas de rôle admin (définissez role:'admin' ou isSuperAdmin:true sur ce document dans Firestore).",
                     signOut:'Déconnexion', tryAgain:'Réessayer',
                     pending:'En attente', resolved:'Résolus', all:'Tous', noReports:'Aucun signalement dans cette catégorie.',
                     reportedBy:'Signalé par', reason:'Raison', context:'Contexte', view:'Voir le contenu complet', deleteBtn:'Supprimer', dismissBtn:'Ignorer',
                     suspendBtn:'Suspendre', unsuspendBtn:'Lever la suspension', suspendAuthorBtn:"Suspendre l'auteur",
                     deletedToast:'Supprimé !', dismissedToast:'Ignoré', suspendedToast:'Suspendu', unsuspendedToast:'Restauré',
                     confirmDeleteTitle:'Supprimer définitivement ?', confirmDeleteText:'Action irréversible.',
-                    viewErrorNote:"Cet élément a été supprimé ou est introuvable.", suspendTitle:'Suspendre ', reasonPh:'Raison (optionnel)', day:'jour', days:'jours', untilLifted:'Jusqu\u2019à ce que je la lève',
+                    viewErrorNote:"Cet élément a été supprimé ou est introuvable.",
+                    suspendTitle:'Suspendre ', reasonPh:'Raison (optionnel)', day:'jour', days:'jours', untilLifted:"Jusqu'à ce que je la lève",
                     groups:'Groupes', channels:'Chaînes', users:'Utilisateurs', searchPh:'Rechercher...', noResults:'Aucun résultat.',
-                    membersLabel:' membres', followersLabel:' abonnés', suspendedUntilLabel:'Suspendu jusqu\u2019au : ', suspendedIndefLabel:'Suspendu (jusqu\u2019à levée)',
+                    membersLabel:' membres', followersLabel:' abonnés',
+                    suspendedUntilLabel:"Suspendu jusqu'au : ", suspendedIndefLabel:"Suspendu (jusqu'à levée)",
+                    welcomeViaBoth:"Connecté en tant qu'admin — vérifié dans Firebase Auth ET quiz-profile.",
+                    welcomeViaAuth:"Connecté en tant qu'admin — vérifié dans Firebase Auth uniquement.",
+                    welcomeViaProfile:"Connecté en tant qu'admin — vérifié dans quiz-profile uniquement (pas rupaaime@gmail.com).",
+                    badgeBoth:'Admin (Auth + Profile)', badgeAuth:'Admin (Auth)', badgeProfile:'Admin (Profile)',
                 }
             };
             function t(key) { const l = getLang(); return (I18N[l] && I18N[l][key] !== undefined) ? I18N[l][key] : (I18N.rw[key] !== undefined ? I18N.rw[key] : key); }
@@ -185,6 +265,9 @@
             const manageSubTabs = document.getElementById('manageSubTabs');
             const manageSearch = document.getElementById('manageSearch');
             const manageList = document.getElementById('manageList');
+            const adminModeBadge = document.getElementById('adminModeBadge');
+            const welcomeBanner = document.getElementById('welcomeBanner');
+            const welcomeText = document.getElementById('welcomeText');
 
             homeBtn.addEventListener('click', () => window.location.href = COMMUNITY_URL);
             signoutBtn.addEventListener('click', () => auth.signOut());
@@ -203,10 +286,84 @@
                 return true;
             }
 
-            // ================= GATE (sign-in + 3-layer verification) =================
+            /* ============================================================
+               ⭐ ADMIN DETECTION — Firebase Auth OR Quiz Profile
+               ============================================================ */
+            function profileHasAdminRole(p) {
+                if (!p) return false;
+                for (const field of ADMIN_ROLE_FIELDS) {
+                    const v = p[field];
+                    if (field === 'role') {
+                        if (typeof v === 'string' && v.toLowerCase() === 'admin') return true;
+                        if (Array.isArray(v) && v.map(x => String(x).toLowerCase()).includes('admin')) return true;
+                    } else {
+                        if (v === true) return true;
+                    }
+                }
+                return false;
+            }
+
+            async function verifyAdmin(user) {
+                const authEmail = (user && user.email || '').toLowerCase();
+                const isAuthAdmin = authEmail === OWNER_EMAIL.toLowerCase();
+
+                let profile = null;
+                let profileExists = false;
+                let profileError = null;
+                let profileEmail = authEmail; // try auth email first
+
+                // Check quiz-profile for the auth user's email
+                try {
+                    const snap = await db.collection('quiz-profile').doc(profileEmail).get();
+                    profileExists = snap.exists;
+                    if (profileExists) profile = snap.data();
+                } catch (e) {
+                    profileError = e;
+                }
+
+                // Also try OWNER_EMAIL's profile — a profile flagged as admin for OWNER_EMAIL
+                // should grant access even if the auth user is different (but we still require
+                // the person to be signed in via Firebase Auth). Uncomment if you want this.
+                // if (!profileExists && !isAuthAdmin) {
+                //     try {
+                //         const snap2 = await db.collection('quiz-profile').doc(OWNER_EMAIL).get();
+                //         if (snap2.exists && profileHasAdminRole(snap2.data())) {
+                //             return { ok:true, via:'profile', profile:snap2.data(), email:OWNER_EMAIL };
+                //         }
+                //     } catch (e) { /* ignore */ }
+                // }
+
+                const hasProfileAdmin = profileHasAdminRole(profile);
+
+                if (isAuthAdmin && hasProfileAdmin) return { ok:true, via:'both',    profile, email: profileEmail };
+                if (isAuthAdmin)                    return { ok:true, via:'auth',    profile, email: profileEmail };
+                if (hasProfileAdmin)                return { ok:true, via:'profile', profile, email: profileEmail };
+
+                // Denied — build a helpful reason
+                let reason;
+                if (!profileExists) {
+                    reason = t('reasonProfile') + (authEmail ? ` (auth: ${authEmail})` : '');
+                } else if (!hasProfileAdmin) {
+                    reason = t('reasonRole') + (authEmail ? ` (auth: ${authEmail})` : '');
+                } else {
+                    reason = t('reasonEmail') + authEmail;
+                }
+                if (profileError) reason += ` [${profileError.message}]`;
+                return { ok:false, reason };
+            }
+
+            /* ============================================================
+               GATE (sign-in + admin verification)
+               ============================================================ */
             function showGate(mode, extra) {
-                dashboardWrap.style.display = 'none'; signoutBtn.style.display = mode === 'denied' ? 'inline-block' : 'none';
-                gateWrap.style.display = 'flex'; gateWrap.style.flex = '1'; gateWrap.style.flexDirection = 'column'; gateWrap.style.minHeight = '0';
+                dashboardWrap.style.display = 'none';
+                signoutBtn.style.display = mode === 'denied' ? 'inline-block' : 'none';
+                adminModeBadge.style.display = 'none';
+                gateWrap.style.display = 'flex';
+                gateWrap.style.flex = '1';
+                gateWrap.style.flexDirection = 'column';
+                gateWrap.style.minHeight = '0';
+
                 if (mode === 'checking') {
                     gateWrap.innerHTML = `<div class="gate-screen"><i class="fas fa-spinner fa-spin loading-spinner"></i><p>${escapeHtml(t('checking'))}</p></div>`;
                 } else if (mode === 'signin') {
@@ -219,7 +376,7 @@
                             <input type="password" id="signInPassword" placeholder="${escapeHtml(t('passwordPh'))}" autocomplete="current-password" required>
                             <button type="submit">${escapeHtml(t('signInBtn'))}</button>
                         </form>
-                        <p class="gate-note">Firebase Authentication → Email/Password → uwo muntu (rupaaime@gmail.com) agomba kuba yarahakoreweho konte hamwe na password, kugira ngo iyi form ikore.</p>
+                        <p class="gate-note">Firebase Authentication → Email/Password → uwo muntu agomba kuba yarahakoreweho konte hamwe na password, cyangwa quiz-profile ye igomba kuba ifite <code>role:'admin'</code> cyangwa <code>isSuperAdmin:true</code>.</p>
                     </div>`;
                     document.getElementById('signInForm').addEventListener('submit', async (e) => {
                         e.preventDefault();
@@ -239,42 +396,62 @@
                 }
             }
 
-            // Three checks, all must pass: (1) the Firebase Auth session itself is rupaaime@gmail.com —
-            // this is what the Firestore rules' isAdmin() actually enforces; (2) that email also has a
-            // normal quiz-profile record in this app; (3) that record is explicitly flagged as admin
-            // (role:'admin' or isSuperAdmin:true), so the gate still holds even if someone else ever
-            // gets a Firebase Auth account with that email in a different project config.
-            async function verifyAdmin(user) {
-                if (user.email !== OWNER_EMAIL) return { ok: false, reason: t('reasonEmail') + user.email };
-                let profSnap;
-                try { profSnap = await db.collection('quiz-profile').doc(OWNER_EMAIL).get(); }
-                catch (e) { return { ok: false, reason: e.message }; }
-                if (!profSnap.exists) return { ok: false, reason: t('reasonProfile') };
-                const p = profSnap.data();
-                const hasRole = p.role === 'admin' || p.isSuperAdmin === true;
-                if (!hasRole) return { ok: false, reason: t('reasonRole') };
-                return { ok: true };
+            function showAdminBadge(via) {
+                if (!adminModeBadge) return;
+                adminModeBadge.style.display = 'inline-flex';
+                adminModeBadge.className = 'admin-mode-badge ' + via;
+                const label = via === 'both' ? t('badgeBoth')
+                            : via === 'auth' ? t('badgeAuth')
+                            : t('badgeProfile');
+                const icon = via === 'both' ? 'fa-shield-halved'
+                            : via === 'auth' ? 'fa-key'
+                            : 'fa-user-shield';
+                adminModeBadge.innerHTML = `<i class="fas ${icon}"></i> ${escapeHtml(label)}`;
             }
 
-            // ================= REPORTS TAB =================
+            function showWelcomeBanner(via, email) {
+                if (!welcomeBanner || !welcomeText) return;
+                welcomeBanner.style.display = 'flex';
+                const msg = via === 'both' ? t('welcomeViaBoth')
+                          : via === 'auth' ? t('welcomeViaAuth')
+                          : t('welcomeViaProfile');
+                welcomeText.innerHTML = `${escapeHtml(msg)} <b>(${escapeHtml(email)})</b>`;
+            }
+
+            /* ============================================================
+               REPORTS TAB
+               ============================================================ */
             let currentFilter = 'pending';
             let allReports = [];
             let reportsUnsub = null;
 
-            function showDashboard() {
-                gateWrap.style.display = 'none'; signoutBtn.style.display = 'inline-block';
-                dashboardWrap.style.display = 'flex'; dashboardWrap.style.flexDirection = 'column';
+            function showDashboard(via, email) {
+                gateWrap.style.display = 'none';
+                signoutBtn.style.display = 'inline-block';
+                dashboardWrap.style.display = 'flex';
+                dashboardWrap.style.flexDirection = 'column';
+                showAdminBadge(via);
+                showWelcomeBanner(via, email || '');
+
                 if (reportsUnsub) return;
                 reportsUnsub = db.collection('reports').orderBy('createdAt', 'desc').limit(300).onSnapshot(snap => {
-                    allReports = []; snap.forEach(doc => allReports.push({ id: doc.id, ...doc.data() }));
+                    allReports = [];
+                    snap.forEach(doc => allReports.push({ id: doc.id, ...doc.data() }));
                     renderSummary(); renderFilters(); renderReportsList();
-                }, err => { reportsList.innerHTML = `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>Error (${err.code||'error'})</p></div>`; });
+                }, err => {
+                    reportsList.innerHTML = `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>Error (${err.code||'error'})</p></div>`;
+                });
             }
 
             mainTabs.querySelectorAll('.main-tab-btn').forEach(b => b.onclick = () => {
-                mainTabs.querySelectorAll('.main-tab-btn').forEach(x => x.classList.remove('active')); b.classList.add('active');
-                if (b.dataset.tab === 'reports') { reportsPane.style.display = 'flex'; managePane.style.display = 'none'; }
-                else { reportsPane.style.display = 'none'; managePane.style.display = 'flex'; managePane.style.flexDirection = 'column'; initManageTab(); }
+                mainTabs.querySelectorAll('.main-tab-btn').forEach(x => x.classList.remove('active'));
+                b.classList.add('active');
+                if (b.dataset.tab === 'reports') {
+                    reportsPane.style.display = 'flex'; managePane.style.display = 'none';
+                } else {
+                    reportsPane.style.display = 'none'; managePane.style.display = 'flex';
+                    managePane.style.flexDirection = 'column'; initManageTab();
+                }
             });
 
             function renderSummary() {
@@ -291,7 +468,10 @@
                 if (currentFilter === 'pending') items = items.filter(r => r.status === 'pending');
                 if (currentFilter === 'resolved') items = items.filter(r => r.status !== 'pending');
                 reportsList.innerHTML = '';
-                if (items.length === 0) { reportsList.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>${escapeHtml(t('noReports'))}</p></div>`; return; }
+                if (items.length === 0) {
+                    reportsList.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>${escapeHtml(t('noReports'))}</p></div>`;
+                    return;
+                }
                 items.forEach(r => reportsList.appendChild(renderReportCard(r)));
             }
 
@@ -360,7 +540,7 @@
             }
 
             async function suspendEntityFromReport(r) {
-                const kind = r.type; // 'group' | 'channel'
+                const kind = r.type;
                 const id = r.path.split('/').pop();
                 const done = await promptSuspend(kind, id, r.contextLabel || id);
                 if (done) await db.collection('reports').doc(r.id).update({ status: 'resolved_suspended', resolvedBy: auth.currentUser.email, resolvedAt: FV.serverTimestamp() });
@@ -376,8 +556,6 @@
                 } catch (e) { Swal.fire('Error', e.message, 'error'); }
             }
 
-            // Shared suspend prompt: pick a duration + optional reason, write the right fields for
-            // the collection (quiz-profile uses status:'suspended'; groups/channels use suspended:true).
             async function promptSuspend(kind, id, label) {
                 const { value: formValues } = await Swal.fire({
                     title: t('suspendTitle') + label,
@@ -419,12 +597,15 @@
             async function deleteEntity(kind, id, label) {
                 const c = await Swal.fire({ title: t('confirmDeleteTitle'), text: label, icon:'warning', showCancelButton:true, confirmButtonColor:'#e53935' });
                 if (!c.isConfirmed) return;
-                try { await db.collection(kind === 'group' ? 'groups' : 'channels').doc(id).delete();
-                    Swal.fire({ toast:true, position:'bottom', icon:'success', title: t('deletedToast'), showConfirmButton:false, timer:1500 }); }
-                catch (e) { Swal.fire('Error', e.message, 'error'); }
+                try {
+                    await db.collection(kind === 'group' ? 'groups' : 'channels').doc(id).delete();
+                    Swal.fire({ toast:true, position:'bottom', icon:'success', title: t('deletedToast'), showConfirmButton:false, timer:1500 });
+                } catch (e) { Swal.fire('Error', e.message, 'error'); }
             }
 
-            // ================= MANAGE TAB (groups / channels / users) =================
+            /* ============================================================
+               MANAGE TAB
+               ============================================================ */
             let manageKind = 'group';
             let manageInited = { group:false, channel:false, user:false };
             let manageData = { group:[], channel:[], user:[] };
@@ -432,7 +613,13 @@
 
             function initManageTab() {
                 manageSubTabs.innerHTML = ['group','channel','user'].map(k => `<button class="filter-btn ${manageKind===k?'active':''}" data-k="${k}">${escapeHtml(k==='group'?t('groups'):k==='channel'?t('channels'):t('users'))}</button>`).join('');
-                manageSubTabs.querySelectorAll('.filter-btn').forEach(b => b.onclick = () => { manageKind = b.dataset.k; manageSearch.value = ''; initManageTab(); loadManageData(manageKind); renderManageList(); });
+                manageSubTabs.querySelectorAll('.filter-btn').forEach(b => b.onclick = () => {
+                    manageKind = b.dataset.k;
+                    manageSearch.value = '';
+                    initManageTab();
+                    loadManageData(manageKind);
+                    renderManageList();
+                });
                 manageSearch.placeholder = t('searchPh');
                 manageSearch.oninput = () => renderManageList();
                 loadManageData(manageKind);
@@ -445,12 +632,19 @@
                 if (kind === 'group' || kind === 'channel') {
                     const coll = kind === 'group' ? 'groups' : 'channels';
                     manageUnsubs[kind] = db.collection(coll).onSnapshot(snap => {
-                        manageData[kind] = []; snap.forEach(doc => manageData[kind].push({ id: doc.id, ...doc.data() }));
+                        manageData[kind] = [];
+                        snap.forEach(doc => manageData[kind].push({ id: doc.id, ...doc.data() }));
                         if (managePane.style.display !== 'none' && manageKind === kind) renderManageList();
                     });
                 } else {
                     db.collection('quiz-profile').get().then(snap => {
-                        manageData.user = []; snap.forEach(doc => { if (doc.id !== OWNER_EMAIL) manageData.user.push({ id: doc.id, ...doc.data() }); });
+                        manageData.user = [];
+                        snap.forEach(doc => {
+                            const d = doc.data();
+                            // Hide anyone who is admin (via role field) to avoid self-listing
+                            if (profileHasAdminRole(d)) return;
+                            manageData.user.push({ id: doc.id, ...d });
+                        });
                         if (managePane.style.display !== 'none' && manageKind === 'user') renderManageList();
                     });
                 }
@@ -461,7 +655,10 @@
                 let items = manageData[manageKind] || [];
                 if (q) items = items.filter(it => (it.name || it.id || '').toLowerCase().includes(q) || (it.id||'').toLowerCase().includes(q));
                 manageList.innerHTML = '';
-                if (items.length === 0) { manageList.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>${escapeHtml(t('noResults'))}</p></div>`; return; }
+                if (items.length === 0) {
+                    manageList.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>${escapeHtml(t('noResults'))}</p></div>`;
+                    return;
+                }
                 items.forEach(it => manageList.appendChild(renderManageCard(it)));
             }
 
@@ -489,16 +686,25 @@
                 return card;
             }
 
-            // ================= INIT =================
+            /* ============================================================
+               INIT
+               ============================================================ */
             showGate('checking');
             auth.onAuthStateChanged(async user => {
                 if (reportsUnsub) { reportsUnsub(); reportsUnsub = null; }
                 Object.values(manageUnsubs).forEach(u => { if (u) u(); });
                 manageInited = { group:false, channel:false, user:false };
+                manageData = { group:[], channel:[], user:[] };
+
                 if (!user) { showGate('signin'); return; }
+
                 showGate('checking');
                 const result = await verifyAdmin(user);
-                if (result.ok) showDashboard(); else showGate('denied', result.reason);
+                if (result.ok) {
+                    showDashboard(result.via, user.email);
+                } else {
+                    showGate('denied', result.reason);
+                }
             });
         })();
     </script>
