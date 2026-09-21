@@ -1207,6 +1207,7 @@ window.confirmSubmitQuiz = async () => {
 };
 
 async function submitQuiz(){
+    // Score
     let correct = 0;
     quiz.questions.forEach((q, i) => {
         if (quizState.answers[i] === q.correctIndex) correct++;
@@ -1217,50 +1218,92 @@ async function submitQuiz(){
     quizState.score = score;
     quizState.passed = passed;
     quizState.submitted = true;
+
     try {
-        const updates = {
+        // ============================================================
+        // ⭐ STEP 1: UPDATE ENROLLMENT FIRST (this unlocks certificate rule)
+        // ============================================================
+        const progressValue = passed
+            ? 100
+            : Math.round(((enrollment.completedLessons||[]).length / lessonList().length) * 80);
+
+        await updateDoc(doc(db, ENROLLS, enrollment.id), {
             quizScore: score,
             quizPassed: passed,
+            progress: progressValue,
             lastActivityAt: serverTimestamp()
-        };
-        if (passed) {
-            let certId = enrollment.certificateId;
-            if (!certId) {
-                const certNum = certNumber();
-                const certRef = await addDoc(collection(db, CERTS), {
-                    userEmail,
-                    userName: userProfile?.name || userEmail.split('@')[0],
-                    moduleId,
-                    moduleTitle: moduleDoc.title || '',
-                    moduleCategory: moduleDoc.category || '',
-                    teacherName: moduleDoc.teacherName || '',
-                    teacherEmail: moduleDoc.teacherEmail || '',
-                    score,
-                    passingScore: quiz.passingScore || 70,
-                    certificateNumber: certNum,
-                    issuedAt: serverTimestamp()
-                });
-                certId = certRef.id;
-                lastCertificate = {
-                    id: certId, userEmail,
-                    userName: userProfile?.name || userEmail.split('@')[0],
-                    moduleTitle: moduleDoc.title || '',
-                    teacherName: moduleDoc.teacherName || '',
-                    score, certificateNumber: certNum,
-                    issuedAt: { seconds: Date.now()/1000 }
-                };
-            }
-            updates.certificateId = certId;
-            updates.progress = 100;
-        } else {
-            updates.progress = Math.round(((enrollment.completedLessons||[]).length / lessonList().length) * 80);
+        });
+
+        // ============================================================
+        // ⭐ STEP 2: NOW create certificate (rule will now pass)
+        // ============================================================
+        if (passed && !enrollment.certificateId) {
+            const certNum = certNumber();
+            const certRef = await addDoc(collection(db, CERTS), {
+                userEmail,
+                userName: userProfile?.name || userEmail.split('@')[0],
+                moduleId,
+                moduleTitle: moduleDoc.title || '',
+                moduleCategory: moduleDoc.category || '',
+                teacherName: moduleDoc.teacherName || '',
+                teacherEmail: moduleDoc.teacherEmail || '',
+                score,
+                passingScore: quiz.passingScore || 70,
+                certificateNumber: certNum,
+                issuedAt: serverTimestamp()
+            });
+            
+            lastCertificate = {
+                id: certRef.id,
+                userEmail,
+                userName: userProfile?.name || userEmail.split('@')[0],
+                moduleTitle: moduleDoc.title || '',
+                teacherName: moduleDoc.teacherName || '',
+                score,
+                certificateNumber: certNum,
+                issuedAt: { seconds: Date.now()/1000 }
+            };
+            
+            // ============================================================
+            // ⭐ STEP 3: Save certificateId back to enrollment
+            // ============================================================
+            await updateDoc(doc(db, ENROLLS, enrollment.id), {
+                certificateId: certRef.id
+            });
         }
-        await updateDoc(doc(db, ENROLLS, enrollment.id), updates);
+
         viewState = 'quiz-result';
         renderApp();
         window.scrollTo({ top: 0, behavior:'smooth' });
     } catch(e){
-        Swal.fire('Error', e.message, 'error');
+        console.error('[submitQuiz] Error:', {
+            code: e.code,
+            message: e.message,
+            userEmail,
+            enrollmentId: enrollment?.id,
+            moduleId
+        });
+        Swal.fire({
+            icon: 'error',
+            title: 'Could not submit quiz',
+            html: `<div style="font-size:13px; text-align:left; line-height:1.6;">
+                <p style="margin:0 0 8px;"><b>Error:</b> ${esc(e.message)}</p>
+                ${e.code === 'permission-denied' ? `
+                    <div style="background:rgba(239,68,68,0.08); border-radius:10px; padding:10px 12px; font-size:12px;">
+                        <b>Possible causes:</b><br>
+                        • Your account is not approved<br>
+                        • Enrollment doesn't exist yet<br>
+                        • Missing quiz data
+                    </div>
+                ` : ''}
+            </div>`,
+            confirmButtonText: 'Contact Admin',
+            showCancelButton: true,
+            cancelButtonText: 'Close',
+            confirmButtonColor: '#0062ff'
+        }).then(r => {
+            if (r.isConfirmed) window.open('https://wa.me/250780382909', '_blank');
+        });
     }
 }
 
