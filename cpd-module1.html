@@ -979,6 +979,81 @@ function lessonViewHtml(){
             </div>
         </div>`;
 }
+   /* ⭐ RENDER ONE CONTENT BLOCK */
+    
+function renderBlock(b){
+    if (!b || !b.type) return '';
+
+    // Helper to detect file type from URL
+    function fileTypeFromUrl(url){
+        if (!url) return '';
+        const clean = url.split('?')[0].split('#')[0].toLowerCase();
+        const ext = clean.substring(clean.lastIndexOf('.') + 1);
+        return ext;
+    }
+
+    // Google Docs viewer supports: pdf, doc, docx, ppt, pptx, xls, xlsx, txt
+    function gdocsViewer(url){
+        return `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
+    }
+
+    if (b.type === 'video') {
+        const ytid = extractYoutubeId(b.url);
+        if (ytid) {
+            return `<div class="mn-video-wrap"><iframe src="https://www.youtube.com/embed/${ytid}?rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+        }
+        // Try direct video file
+        if (b.url.match(/\.(mp4|webm|ogg|mov)$/i)) {
+            return `<video controls style="width:100%; border-radius:14px; margin-bottom:20px; background:#000;" src="${esc(b.url)}"></video>`;
+        }
+        return `<div class="empty-state" style="margin-bottom:20px;"><i class="fas fa-video-slash"></i><h5>Video unavailable</h5><p>Invalid video URL.</p></div>`;
+    }
+
+    if (b.type === 'image') {
+        return `<div class="mn-image-wrap">
+            <img src="${esc(b.url)}" alt="${esc(b.caption||'')}" onerror="this.style.display='none'">
+            ${b.caption ? `<div class="mn-image-cap">${esc(b.caption)}</div>` : ''}
+        </div>`;
+    }
+
+    if (b.type === 'pdf') {
+        const ext = fileTypeFromUrl(b.url);
+        const isDirectPdf = ext === 'pdf';
+        const viewerUrl = isDirectPdf ? `${b.url}#view=FitH` : gdocsViewer(b.url);
+        const fileIcon = ext === 'pdf' ? 'fa-file-pdf' : (['doc','docx'].includes(ext) ? 'fa-file-word' : (['ppt','pptx'].includes(ext) ? 'fa-file-powerpoint' : (['xls','xlsx'].includes(ext) ? 'fa-file-excel' : 'fa-file-lines')));
+        
+        return `<div class="mn-doc-card">
+            <div class="mn-doc-head">
+                <div class="mn-doc-icon"><i class="fas ${fileIcon}"></i></div>
+                <div class="mn-doc-info">
+                    <div class="mn-doc-title">${esc(b.title || b.label || 'Document')}</div>
+                    <div class="mn-doc-meta">${ext.toUpperCase() || 'FILE'} · Click to open</div>
+                </div>
+                <a href="${esc(b.url)}" target="_blank" class="mn-doc-btn"><i class="fas fa-external-link-alt"></i> Open</a>
+            </div>
+            <div class="mn-pdf-wrap" style="margin-top:12px;">
+                <iframe src="${esc(viewerUrl)}" title="Document" loading="lazy"></iframe>
+            </div>
+        </div>`;
+    }
+
+    if (b.type === 'link') {
+        return `<a href="${esc(b.url)}" target="_blank" class="mn-link-card">
+            <div class="mn-link-icon"><i class="fas fa-external-link-alt"></i></div>
+            <div class="mn-link-info">
+                <h6>${esc(b.label || b.title || 'External Resource')}</h6>
+                <small>${esc(b.url)}</small>
+            </div>
+            <i class="fas fa-chevron-right" style="color:var(--muted);"></i>
+        </a>`;
+    }
+
+    if (b.type === 'text') {
+        return `<div class="mn-lesson-text">${b.content || ''}</div>`;
+    }
+
+    return '';
+} 
 
 function quizIntroHtml(){
     const qCount = quiz.questions.length;
