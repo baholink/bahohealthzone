@@ -938,6 +938,7 @@ function lessonViewHtml(){
     const list = lessonList();
     const l = list[currentLessonIndex];
     if (!l) return `<div class="empty-state" style="margin:22px;"><i class="fas fa-book-open"></i><h5>No lessons yet</h5><p>This module has no lessons added.</p></div>`;
+
     const isDone = isLessonCompleted(currentLessonIndex);
     const typeLabel = l.type === 'video' ? t('lesson_type_video')
         : l.type === 'image' ? t('lesson_type_image')
@@ -945,37 +946,8 @@ function lessonViewHtml(){
         : l.type === 'link'  ? t('lesson_type_link')
         : t('lesson_type_text');
 
-    let body = '';
-    if (l.type === 'video') {
-        const ytid = extractYoutubeId(l.videoUrl);
-        body = ytid
-            ? `<div class="mn-video-wrap"><iframe src="https://www.youtube.com/embed/${ytid}?rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>${l.content ? `<div class="mn-lesson-text">${l.content}</div>` : ''}`
-            : `<div class="empty-state"><i class="fas fa-video-slash"></i><h5>Video unavailable</h5><p>The lesson video link is missing or invalid.</p></div>`;
-    } else if (l.type === 'image') {
-        body = `<div class="mn-image-wrap">
-                    <img src="${esc(l.imageUrl)}" alt="${esc(l.title)}" onerror="this.style.display='none'">
-                    ${l.imageCaption ? `<div class="mn-image-cap">${esc(l.imageCaption)}</div>` : ''}
-                </div>
-                ${l.content ? `<div class="mn-lesson-text">${l.content}</div>` : ''}`;
-    } else if (l.type === 'pdf') {
-        body = `<div class="mn-pdf-wrap"><iframe src="${esc(l.pdfUrl)}#view=FitH" title="${esc(l.title)}"></iframe></div>
-                ${l.content ? `<div class="mn-lesson-text">${l.content}</div>` : ''}
-                <div style="text-align:center; margin-top:12px;">
-                    <a href="${esc(l.pdfUrl)}" target="_blank" class="mn-btn mn-btn-ghost"><i class="fas fa-external-link-alt"></i> Open in new tab</a>
-                </div>`;
-    } else if (l.type === 'link') {
-        body = `<a href="${esc(l.linkUrl)}" target="_blank" class="mn-link-card">
-                    <div class="mn-link-icon"><i class="fas fa-external-link-alt"></i></div>
-                    <div class="mn-link-info">
-                        <h6>${esc(l.linkLabel || 'External Resource')}</h6>
-                        <small>${esc(l.linkUrl)}</small>
-                    </div>
-                    <i class="fas fa-chevron-right" style="color:var(--muted);"></i>
-                </a>
-                ${l.content ? `<div class="mn-lesson-text">${l.content}</div>` : ''}`;
-    } else {
-        body = `<div class="mn-lesson-text">${l.content || '<p style="color:var(--muted)">No content provided.</p>'}</div>`;
-    }
+    // ⭐ Render each block
+    const blocksHtml = (l.blocks || []).map(b => renderBlock(b)).join('');
 
     const prevDisabled = currentLessonIndex === 0 ? 'disabled' : '';
     const nextDisabled = !isLessonUnlocked(currentLessonIndex + 1) && !isDone ? 'disabled' : '';
@@ -992,7 +964,7 @@ function lessonViewHtml(){
                 ${isDone ? `<span style="color:var(--green); font-weight:800;"><i class="fas fa-check-circle"></i> ${t('completed')}</span>` : ''}
             </div>
         </div>
-        <div class="mn-lesson-body">${body}</div>
+        <div class="mn-lesson-body">${blocksHtml}</div>
         <div class="mn-content-footer">
             <button class="mn-btn mn-btn-ghost" ${prevDisabled} onclick="prevLesson()">
                 <i class="fas fa-chevron-left"></i> ${t('prev_lesson')}
