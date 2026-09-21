@@ -472,6 +472,34 @@ function extractYoutubeId(url){
     return m ? m[1] : null;
 }
 function normalizeLesson(l, idx){
+    // ⭐ Support for contentBlocks — array of {type, url, text, caption}
+    let blocks = Array.isArray(l.blocks) ? l.blocks 
+               : Array.isArray(l.contentBlocks) ? l.contentBlocks 
+               : null;
+    
+    // If no blocks, build implicit single block from legacy fields
+    if (!blocks) {
+        blocks = [];
+        const legacyType = (l.type || 'text').toLowerCase();
+        if (legacyType === 'video' && (l.videoUrl || l.video)) {
+            blocks.push({ type: 'video', url: l.videoUrl || l.video });
+        } else if (legacyType === 'image' && (l.imageUrl || l.image)) {
+            blocks.push({ type: 'image', url: l.imageUrl || l.image, caption: l.imageCaption || l.caption || '' });
+        } else if (legacyType === 'pdf' && (l.pdfUrl || l.pdf)) {
+            blocks.push({ type: 'pdf', url: l.pdfUrl || l.pdf });
+        } else if (legacyType === 'link' && (l.linkUrl || l.link)) {
+            blocks.push({ type: 'link', url: l.linkUrl || l.link, label: l.linkLabel || '' });
+        }
+        // Always append text content if present
+        if (l.content || l.text) {
+            blocks.push({ type: 'text', content: l.content || l.text });
+        }
+        // If still empty, add placeholder
+        if (blocks.length === 0) {
+            blocks.push({ type: 'text', content: '<p style="color:var(--muted)">No content provided.</p>' });
+        }
+    }
+    
     return {
         id: l.id || ('l'+idx),
         title: l.title || ('Lesson ' + (idx+1)),
@@ -484,6 +512,7 @@ function normalizeLesson(l, idx){
         linkUrl: l.linkUrl || l.link || '',
         linkLabel: l.linkLabel || '',
         duration: l.duration || '',
+        blocks: blocks,
         _index: idx
     };
 }
