@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho Driving School | Iga, Menya, Tsinda</title>
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <meta name="theme-color" content="#0062ff">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #0062ff; --primary-dark: #004ecc; --accent: #fd7e14;
+            --green: #10b981; --gold: #fbbf24; --red: #ef4444; --purple: #a855f7;
+        }
+        body { background: #f8fafc; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding-bottom: 90px; }
+        .hero-gradient { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #2563eb 100%); }
+        .card-hover { transition: all 0.3s ease; cursor: pointer; }
+        .card-hover:hover { transform: translateY(-6px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); }
+        .skeleton { background: linear-gradient(90deg,#eef1f5 25%,#f7f9fb 37%,#eef1f5 63%); background-size:400% 100%; animation: shimmer 1.4s ease infinite; border-radius: 12px; }
+        @keyframes shimmer { 0%{background-position:100% 50%;} 100%{background-position:0 50%;} }
+        .hidden-init { display: none !important; }
+        .demo-correct { border-color: #10B981 !important; background-color: #ECFDF5 !important; }
+        .demo-wrong { border-color: #EF4444 !important; background-color: #FEF2F2 !important; }
+        .glass { background: rgba(255,255,255,0.9); backdrop-filter: blur(12px); }
+        .quiz-free-badge { background: #28a745; color: white; font-weight: bold; padding: 4px 12px; border-radius: 50px; font-size: 0.75rem; }
+        .quiz-locked-badge { background: #fd7e14; color: white; font-weight: bold; padding: 4px 12px; border-radius: 50px; font-size: 0.75rem; }
+
+        /* ============ Free Quiz UI ============ */
+        .free-quiz-progress {
+            background: white; border-radius: 18px; padding: 18px 22px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.05);
+            display: flex; align-items: center; gap: 16px;
+            margin-bottom: 22px; flex-wrap: wrap;
+        }
+        .free-quiz-progress .fs-icon {
+            width: 48px; height: 48px; border-radius: 14px;
+            background: linear-gradient(135deg, #10b981, #047857);
+            color: #fff; display: flex; align-items: center; justify-content: center;
+            font-size: 20px; flex-shrink: 0;
+        }
+        .free-quiz-progress .fs-body { flex: 1; min-width: 200px; }
+        .free-quiz-progress .fs-title {
+            font-weight: 900; font-size: 14px; color: #0f172a; margin-bottom: 3px;
+        }
+        .free-quiz-progress .fs-sub {
+            font-size: 12px; color: #64748b; font-weight: 700;
+        }
+        .free-quiz-bar {
+            height: 8px; background: #e2e8f0; border-radius: 50px;
+            overflow: hidden; margin-top: 8px;
+        }
+        .free-quiz-bar-fill {
+            height: 100%; background: linear-gradient(90deg, #10b981, #34d399);
+            border-radius: 50px; width: 0%; transition: width .4s ease;
+        }
+        .free-quiz-counter {
+            background: #f1f5f9; border: 1px solid #e2e8f0;
+            border-radius: 12px; padding: 8px 14px;
+            font-weight: 900; font-size: 13px; color: #0f172a;
+            flex-shrink: 0;
+        }
+        .free-quiz-counter b { color: #10b981; font-size: 15px; }
+
+        /* Locked state card */
+        .quiz-locked-card {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #7c3aed 100%);
+            color: #fff; border-radius: 26px;
+            padding: 42px 28px; text-align: center;
+            position: relative; overflow: hidden;
+            box-shadow: 0 20px 48px rgba(30,58,138,0.3);
+        }
+        .quiz-locked-card::before {
+            content: ''; position: absolute; top: -50%; right: -10%;
+            width: 55%; height: 200%;
+            background: radial-gradient(circle, rgba(255,193,7,0.2), transparent 60%);
+            pointer-events: none;
+        }
+        .quiz-locked-card .lock-icon {
+            width: 82px; height: 82px; border-radius: 50%;
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #78350f; display: flex; align-items: center; justify-content: center;
+            font-size: 34px; margin: 0 auto 20px;
+            box-shadow: 0 12px 30px rgba(255,193,7,0.4);
+            position: relative; z-index: 1;
+        }
+        .quiz-locked-card h3 {
+            font-weight: 900; font-style: italic;
+            font-size: 1.4rem; margin: 0 0 10px;
+            position: relative; z-index: 1;
+        }
+        .quiz-locked-card p {
+            font-size: 13.5px; opacity: .92; max-width: 520px;
+            margin: 0 auto 22px; line-height: 1.65;
+            position: relative; z-index: 1;
+        }
+        .quiz-locked-card .btn-signup {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #0f172a; font-weight: 900; font-size: 14px;
+            border: none; border-radius: 50px; padding: 14px 34px;
+            display: inline-flex; align-items: center; gap: 8px;
+            text-decoration: none; position: relative; z-index: 1;
+            transition: .2s;
+            box-shadow: 0 12px 30px rgba(255,193,7,0.4);
+        }
+        .quiz-locked-card .btn-signup:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(255,193,7,0.55); color: #0f172a; }
+        .quiz-locked-card .btn-ghost {
+            background: rgba(255,255,255,0.15);
+            border: 2px solid rgba(255,255,255,0.4);
+            color: #fff; font-weight: 800; font-size: 13px;
+            border-radius: 50px; padding: 12px 26px;
+            text-decoration: none; position: relative; z-index: 1;
+            display: inline-flex; align-items: center; gap: 8px;
+            margin-left: 8px; transition: .2s;
+        }
+        .quiz-locked-card .btn-ghost:hover { background: rgba(255,255,255,0.25); border-color: #fff; color: #fff; }
+
+        /* ⭐ NEW: No driving access card */
+        .no-access-card {
+            max-width: 820px; margin: 40px auto; padding: 0 16px;
+        }
+        .no-access-inner {
+            background: linear-gradient(135deg, #fff 0%, #f8fafc 100%);
+            border: 1px solid #e2e8f0; border-radius: 26px;
+            padding: 42px 32px; text-align: center;
+            box-shadow: 0 20px 48px rgba(15,23,42,0.1);
+            position: relative; overflow: hidden;
+        }
+        .no-access-inner::before {
+            content: ''; position: absolute; top: -40%; right: -15%;
+            width: 55%; height: 180%;
+            background: radial-gradient(circle, rgba(0,98,255,0.08), transparent 60%);
+            pointer-events: none;
+        }
+        .no-access-icon {
+            width: 82px; height: 82px; border-radius: 22px;
+            background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
+            color: #64748b; display: flex; align-items: center; justify-content: center;
+            font-size: 34px; margin: 0 auto 20px;
+            position: relative; z-index: 1;
+        }
+        .no-access-inner h3 {
+            font-weight: 900; font-style: italic; font-size: 1.5rem;
+            color: #0f172a; margin: 0 0 10px; position: relative; z-index: 1;
+        }
+        .no-access-inner p {
+            font-size: 14px; color: #64748b; max-width: 520px;
+            margin: 0 auto 24px; line-height: 1.65;
+            position: relative; z-index: 1;
+        }
+        .no-access-sections {
+            display: grid; grid-template-columns: repeat(2, 1fr);
+            gap: 12px; margin: 24px auto; max-width: 620px;
+            position: relative; z-index: 1;
+        }
+        @media (min-width: 700px) {
+            .no-access-sections { grid-template-columns: repeat(4, 1fr); }
+        }
+        .no-access-section-item {
+            background: #f8fafc; border: 1.5px solid #e2e8f0;
+            border-radius: 16px; padding: 16px 12px;
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            transition: .2s; text-decoration: none; color: inherit;
+        }
+        .no-access-section-item:hover {
+            border-color: var(--primary); background: #f0f7ff;
+            transform: translateY(-3px); color: inherit;
+        }
+        .no-access-section-item .sect-icon {
+            width: 42px; height: 42px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 18px;
+        }
+        .no-access-section-item .sect-icon.health { background: linear-gradient(135deg,#ef4444,#dc2626); }
+        .no-access-section-item .sect-icon.driving { background: linear-gradient(135deg,#0062ff,#0046b8); }
+        .no-access-section-item .sect-icon.films { background: linear-gradient(135deg,#334155,#1e293b); }
+        .no-access-section-item .sect-icon.finance { background: linear-gradient(135deg,#10b981,#047857); }
+        .no-access-section-item .sect-icon.cpd { background: linear-gradient(135deg,#a855f7,#7c3aed); }
+        .no-access-section-item .sect-name {
+            font-size: 12px; font-weight: 900; color: #0f172a;
+            text-align: center; line-height: 1.2;
+        }
+        .no-access-actions {
+            display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+            margin-top: 8px; position: relative; z-index: 1;
+        }
+        .btn-request-driving {
+            background: linear-gradient(135deg, #0062ff, #0046b8);
+            color: #fff; font-weight: 900; font-size: 13.5px;
+            border: none; border-radius: 50px; padding: 14px 30px;
+            display: inline-flex; align-items: center; gap: 8px;
+            cursor: pointer; text-decoration: none; transition: .2s;
+            box-shadow: 0 10px 24px rgba(0,98,255,0.3);
+        }
+        .btn-request-driving:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,98,255,0.45); color: #fff; }
+        .btn-home-ghost {
+            background: transparent; color: #64748b; font-weight: 800; font-size: 13.5px;
+            border: 2px solid #e2e8f0; border-radius: 50px; padding: 12px 26px;
+            display: inline-flex; align-items: center; gap: 8px;
+            cursor: pointer; text-decoration: none; transition: .2s;
+        }
+        .btn-home-ghost:hover { border-color: #0062ff; color: #0062ff; background: #f0f7ff; }
+
+        /* Complete CTA inside section */
+        .free-quiz-complete-cta {
+            background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+            border: 2px solid #10b981;
+            border-radius: 20px; padding: 22px 24px;
+            text-align: center; margin-top: 20px;
+        }
+        .free-quiz-complete-cta h5 {
+            font-weight: 900; font-style: italic; font-size: 1.15rem;
+            color: #065f46; margin: 0 0 8px;
+        }
+        .free-quiz-complete-cta p {
+            font-size: 13px; color: #047857; margin: 0 0 16px;
+            line-height: 1.6; font-weight: 600;
+        }
+        .free-quiz-complete-cta .btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff; font-weight: 900; font-size: 13.5px;
+            border: none; border-radius: 50px; padding: 13px 32px;
+            text-decoration: none; display: inline-flex;
+            align-items: center; gap: 8px;
+            box-shadow: 0 10px 24px rgba(0,98,255,0.3);
+            transition: .2s;
+        }
+        .free-quiz-complete-cta .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,98,255,0.45); color: #fff; }
+
+        /* Guest hero locked variant */
+        .hero-locked-note {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.28);
+            border-radius: 50px; padding: 7px 15px;
+            font-size: 11.5px; font-weight: 800;
+            letter-spacing: .04em; margin-bottom: 12px;
+        }
+
+        /* ⭐ NEW: Role badge in navbar */
+        .role-badge-nav {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 10.5px; font-weight: 900;
+            padding: 4px 10px; border-radius: 50px;
+            text-transform: uppercase; letter-spacing: .06em;
+            margin-left: 8px;
+        }
+        .role-badge-nav.admin { background: rgba(239,68,68,0.12); color: #dc2626; }
+        .role-badge-nav.mentor { background: rgba(168,85,247,0.12); color: #7c3aed; }
+
+        /* ============ Metric cards ============ */
+        .metric-card { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 6px 18px rgba(0,0,0,0.05); text-align: center; }
+        .metric-value { font-size: 2rem; font-weight: 800; color: #1e293b; }
+        .metric-label { font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase; }
+        .set-card { background: white; border-radius: 18px; padding: 25px 15px; text-align: center; cursor: pointer; transition: 0.3s; border: 2px solid #e2e8f0; }
+        .set-card:hover { border-color: var(--primary); background: #f0f7ff; }
+        .set-card.active { border-color: var(--primary); background: #ebf4ff; }
+
+        /* Attempt pill in quiz questions */
+        .quiz-attempt-pill {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #92400e;
+            font-size: 10px; font-weight: 900;
+            padding: 3px 10px; border-radius: 50px;
+            letter-spacing: .06em; text-transform: uppercase;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============ NAVBAR ============ -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+        <div class="container">
+            <a href="index.html" class="navbar-brand fw-bold text-primary">Baho<span class="text-warning">Driving</span></a>
+            <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navMenu"><span class="navbar-toggler-icon"></span></button>
+            <div class="collapse navbar-collapse" id="navMenu">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="index.html">Ahabanza</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modules.html">Amasomo</a></li>
+                    <li class="nav-item"><a class="nav-link" href="quiz-driving.html">Ibizamini</a></li>
+                </ul>
+                <div id="guestNav" class="d-flex">
+                    <a href="quiz-reg.html" class="btn btn-primary btn-sm rounded-pill px-4">Iyandikishe / Injira</a>
+                </div>
+                <div id="memberNav" class="hidden-init d-flex align-items-center gap-2">
+                    <span id="memberNavName" class="fw-bold small"></span>
+                    <span id="memberNavBadge"></span>
+                    <button id="logoutBtn" class="btn btn-outline-danger btn-sm"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ============ GUEST HERO ============ -->
+    <header id="guestHero" class="hero-gradient text-white py-5 px-4 hidden-init">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-6 mb-4 mb-lg-0">
+                    <div id="guestHeroBadgeWrap">
+                        <span class="quiz-free-badge"><i class="fas fa-gift me-1"></i> Quiz Part 1 KU BUNTU</span>
+                    </div>
+                    <h1 class="display-5 fw-bold mt-3" id="guestHeroTitle">
+                        Tsinzira Provisoire <span class="text-warning">ku nshuro ya mbere.</span>
+                    </h1>
+                    <p class="lead" id="guestHeroSub">
+                        Gerageza Quiz Part 1 ubuntu, noneho wiyandikishe kugira ngo ukomeze.
+                    </p>
+                    <div id="guestHeroActions">
+                        <a href="#freeQuizSection" class="btn btn-warning btn-lg rounded-pill fw-bold">
+                            🚀 TANGIRA QUIZ UBUNTU
+                        </a>
+                        <a href="quiz-driving.html" class="btn btn-outline-light btn-lg rounded-pill ms-2">📝 KORA IKIZAMINI CYUZUYE</a>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="glass p-4 rounded-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="fw-bold text-dark">Live Demo Question</span>
+                            <span class="badge bg-success">Free Access</span>
+                        </div>
+                        <div id="demoQuestionBox"><div class="skeleton" style="height:120px;"></div></div>
+                        <a href="quiz-reg.html" class="btn btn-primary btn-sm w-100 rounded-pill mt-3">Iyandikishe Ubone Ibindi Byinshi →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============ ⭐ NO DRIVING ACCESS (approved user but no "driving" section) ============ -->
+    <section id="noAccessSection" class="no-access-card hidden-init">
+        <div class="no-access-inner">
+            <div class="no-access-icon"><i class="fas fa-car-side"></i></div>
+            <h3>Nta Driving School kuri konti yawe</h3>
+            <p>
+                Muraho <b id="noAccessName">friend</b>! Konti yawe ntirafite <b>Driving School</b> mu byo wahisemo.
+                Ushobora kongeraho service ya Driving School ukishyura <b>5,000 RWF</b> ku minsi 90.
+            </p>
+
+            <div id="noAccessSectionsWrap">
+                <div style="font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:.12em; color:#94a3b8; margin-bottom:12px; position:relative; z-index:1;">
+                    <i class="fas fa-check-circle" style="color:#10b981;"></i> Ufite izi sections
+                </div>
+                <div class="no-access-sections" id="noAccessSections">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+
+            <div class="no-access-actions">
+                <a href="donate.html?services=driving" class="btn-request-driving">
+                    <i class="fas fa-plus-circle"></i> Ongeraho Driving School — 5,000 RWF
+                </a>
+                <a href="index.html" class="btn-home-ghost">
+                    <i class="fas fa-house"></i> Subira Ahabanza
+                </a>
+            </div>
+
+            <p style="font-size:11.5px; color:#94a3b8; margin-top:20px; position:relative; z-index:1; font-weight:700;">
+                💡 Niba ushaka gusa kureba quiz, kanda <a href="quiz-reg.html?return=baho_driving_index.html" style="color:#0062ff; font-weight:900;">hano</a>.
+            </p>
+        </div>
+    </section>
+
+    <!-- ============ FREE QUIZ SECTION (Guest only) ============ -->
+    <section id="freeQuizSection" class="container py-5 hidden-init">
+        <div id="freeQuizContent"></div>
+    </section>
+
+    <!-- ============ MEMBER HERO ============ -->
+    <header id="memberHero" class="hero-gradient text-white py-5 px-4 hidden-init">
+        <div class="container">
+            <h2 class="fw-bold" id="memberWelcomeName">Muraho! 👋</h2>
+            <p>Komeza kwiga no kwitegura ikizamini cyawe.</p>
+            <div class="row g-3 mt-2">
+                <div class="col-4"><div class="glass rounded-3 p-3 text-center"><small>Amanota Meza</small><div class="fs-3 fw-bold" id="statBestScore">—</div></div></div>
+                <div class="col-4"><div class="glass rounded-3 p-3 text-center"><small>Ibizamini</small><div class="fs-3 fw-bold" id="statAttempts">—</div></div></div>
+                <div class="col-4"><div class="glass rounded-3 p-3 text-center"><small>Watsinze</small><div class="fs-3 fw-bold" id="statPassed">—</div></div></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============ PENDING HERO ============ -->
+    <header id="pendingHero" class="hero-gradient text-white py-5 px-4 hidden-init">
+        <div class="container text-center">
+            <h2 class="fw-bold">Muraho, <span id="pendingName" class="text-warning"></span> 👋</h2>
+            <p id="pendingBodyText"></p>
+            <button onclick="contactAdminWa()" class="btn btn-success rounded-pill"><i class="fab fa-whatsapp"></i> Vugana na Admin</button>
+        </div>
+    </header>
+
+    <!-- ============ Recent Questions ============ -->
+    <section id="recentSection" class="container py-5">
+        <h3 class="fw-bold mb-4">Ibibazo Bishya</h3>
+        <div id="recentQuizFeed" class="row g-3"></div>
+    </section>
+
+    <!-- ============ My Results (Members) ============ -->
+    <section id="myResultsSection" class="container py-5 hidden-init">
+        <h3 class="fw-bold mb-4">RESULTS ZANJYE</h3>
+        <div id="myResultsList"></div>
+    </section>
+
+    <!-- ============ Leaderboard ============ -->
+    <section id="leaderboardSection" class="container py-5">
+        <h3 class="fw-bold mb-4">INDASHYIKIRWA</h3>
+        <div id="leaderboardList" class="row g-3"></div>
+    </section>
+
+    <!-- ============ Comments ============ -->
+    <section id="commentsSection" class="container py-5">
+        <h3 class="fw-bold mb-4">Icyo Abiga muri Baho Batuvugaho</h3>
+        <div id="commentsGrid" class="row g-3"></div>
+    </section>
+
+    <!-- ============ Footer ============ -->
+    <footer class="bg-dark text-white py-4">
+        <div class="container text-center">
+            <p class="mb-0 small">© 2026 Baho Driving School. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <script src="tracking.js" defer></script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, query, where, orderBy, limit, getDocs, doc, getDoc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        /* ============================================================
+           FIREBASE
+           ============================================================ */
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:2a51a0379b882f71ffbe23",
+            measurementId: "G-95WW26FVDK"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const PASS_MARK = 70;
+        const WHATSAPP_ADMIN = "250780382909";
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
+
+        const currentUserEmail = localStorage.getItem('userEmail');
+        let currentProfile = null;
+
+        /* ============================================================
+           SECTION CATALOG (for the "no access" screen)
+           ============================================================ */
+        const SECTIONS = {
+            health:  { label: 'Health Hub',      icon: 'fa-heart-pulse',   href: 'health-hub.html' },
+            driving: { label: 'Driving School',  icon: 'fa-car',           href: 'baho_driving_index.html' },
+            films:   { label: 'Baho Films',      icon: 'fa-film',          href: 'baho-films.html' },
+            finance: { label: 'Baho Finance',    icon: 'fa-sack-dollar',   href: 'baho-finance-index.html' },
+            cpd:     { label: 'CPD Learning',    icon: 'fa-graduation-cap', href: 'cpd-dashboard.html' }
+        };
+
+        /* ============================================================
+           ⭐ CHECK DRIVING ACCESS
+           ============================================================ */
+        function checkDrivingAccess(profile) {
+            if (!profile) return { allowed: false, reason: 'guest' };
+
+            const email = (profile.email || '').toLowerCase();
+            const isAdmin = email === ADMIN_EMAIL.toLowerCase();
+            const interests = Array.isArray(profile.interests) ? profile.interests : [];
+            const roles = Array.isArray(profile.roles) ? profile.roles : [];
+
+            const hasDrivingSection = interests.includes('driving');
+            const isDrivingMentor = roles.includes('driving_mentor')
+                                  || profile.drivingMentor === true
+                                  || profile.role === 'instructor';
+
+            if (isAdmin) return { allowed: true, reason: 'admin', isAdmin: true };
+            if (isDrivingMentor) return { allowed: true, reason: 'mentor', isMentor: true };
+            if (hasDrivingSection) return { allowed: true, reason: 'section' };
+
+            return {
+                allowed: false,
+                reason: 'no_section',
+                availableSections: interests
+            };
+        }
+
+        /* ============================================================
+           GUEST ATTEMPT TRACKING (localStorage)
+           ============================================================ */
+        const GUEST_ATTEMPT_KEY = 'baho_driving_guest_attempt_v1';
+
+        function getGuestAttempt() {
+            try {
+                const raw = localStorage.getItem(GUEST_ATTEMPT_KEY);
+                return raw ? JSON.parse(raw) : { started: false, answered: 0, completed: false, completedAt: null };
+            } catch {
+                return { started: false, answered: 0, completed: false, completedAt: null };
+            }
+        }
+        function setGuestAttempt(state) {
+            try { localStorage.setItem(GUEST_ATTEMPT_KEY, JSON.stringify(state)); } catch {}
+        }
+        function markGuestStarted() {
+            const s = getGuestAttempt();
+            if (!s.started) { s.started = true; s.startedAt = Date.now(); setGuestAttempt(s); }
+            return s;
+        }
+        function markGuestAnswered() {
+            const s = getGuestAttempt();
+            s.answered = (s.answered || 0) + 1;
+            if (s.answered >= 10) {
+                s.completed = true;
+                s.completedAt = Date.now();
+            }
+            setGuestAttempt(s);
+            return s;
+        }
+        function isGuestLocked() {
+            const s = getGuestAttempt();
+            return s.completed === true;
+        }
+
+        /* ============================================================
+           DEMO QUESTION
+           ============================================================ */
+        async function loadDemoQuestion() {
+            const box = document.getElementById('demoQuestionBox');
+            try {
+                const q = query(collection(db, "driving_quizzes"), orderBy("createdAt", "desc"), limit(10));
+                const snap = await getDocs(q);
+                if (snap.empty) { box.innerHTML = `<p class="text-muted">Nta kibazo kiraboneka.</p>`; return; }
+                const docs = snap.docs;
+                const pick = docs[Math.floor(Math.random() * docs.length)].data();
+                box.innerHTML = `<p class="fw-bold">${pick.question}</p><div id="demoOpts" class="d-flex flex-column gap-2"></div>`;
+                const optsWrap = document.getElementById('demoOpts');
+                (pick.options || []).forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn btn-light border text-start';
+                    btn.textContent = `${String.fromCharCode(65 + idx)}) ${opt}`;
+                    btn.onclick = () => {
+                        Array.from(optsWrap.children).forEach(b => b.disabled = true);
+                        if (idx === pick.correctIndex) btn.classList.add('demo-correct');
+                        else { btn.classList.add('demo-wrong'); optsWrap.children[pick.correctIndex]?.classList.add('demo-correct'); }
+                    };
+                    optsWrap.appendChild(btn);
+                });
+            } catch (e) { box.innerHTML = `<p class="text-muted">Ntibishoboye gushaka ikibazo.</p>`; }
+        }
+
+        /* ============================================================
+           SESSION INIT
+           ============================================================ */
+        async function initSession() {
+            if (!currentUserEmail) {
+                renderGuestUI();
+            } else {
+                try {
+                    const snap = await getDoc(doc(db, "quiz-profile", currentUserEmail));
+                    if (!snap.exists()) {
+                        localStorage.removeItem('userEmail');
+                        renderGuestUI();
+                    } else {
+                        const data = snap.data();
+                        currentProfile = { email: currentUserEmail, ...data };
+
+                        if (data.status === 'approved') {
+                            // ⭐ Check driving access
+                            const access = checkDrivingAccess(currentProfile);
+                            if (access.allowed) {
+                                renderMemberUI(currentProfile, access);
+                            } else {
+                                renderNoAccessUI(currentProfile, access);
+                            }
+                        } else {
+                            renderPendingUI(currentProfile);
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Session init failed:', e);
+                    renderGuestUI();
+                }
+            }
+
+            loadDemoQuestion();
+            loadRecentQuizzes();
+            loadLeaderboard();
+            loadComments();
+        }
+
+        /* ============================================================
+           GUEST UI
+           ============================================================ */
+        function renderGuestUI() {
+            document.getElementById('guestHero').classList.remove('hidden-init');
+            document.getElementById('freeQuizSection').classList.remove('hidden-init');
+            updateGuestHero();
+            renderFreeQuizSection();
+        }
+
+        /* ============================================================
+           ⭐ NO ACCESS UI — approved user without "driving" section
+           ============================================================ */
+        function renderNoAccessUI(profile, access) {
+            const section = document.getElementById('noAccessSection');
+            section.classList.remove('hidden-init');
+
+            // Hide other sections
+            document.getElementById('guestHero').classList.add('hidden-init');
+            document.getElementById('memberHero').classList.add('hidden-init');
+            document.getElementById('pendingHero').classList.add('hidden-init');
+            document.getElementById('myResultsSection').classList.add('hidden-init');
+            document.getElementById('freeQuizSection').classList.add('hidden-init');
+
+            // Update name
+            const firstName = (profile.name || 'friend').split(' ')[0];
+            document.getElementById('noAccessName').textContent = firstName;
+
+            // Show navbar as member (with logout)
+            document.getElementById('guestNav').classList.add('hidden-init');
+            document.getElementById('memberNav').classList.remove('hidden-init');
+            document.getElementById('memberNavName').textContent = profile.name || profile.email;
+
+            // Render sections the user actually has
+            const sectionsWrap = document.getElementById('noAccessSections');
+            const userSections = access.availableSections || [];
+
+            if (!userSections.length) {
+                sectionsWrap.innerHTML = `
+                    <div style="grid-column:1/-1; text-align:center; padding:20px; color:#94a3b8; font-size:13px; font-weight:700;">
+                        Nta sections zarashyirwaho kuri konti yawe.
+                    </div>`;
+            } else {
+                sectionsWrap.innerHTML = userSections
+                    .filter(s => s !== 'driving')
+                    .map(key => {
+                        const cfg = SECTIONS[key];
+                        if (!cfg) return '';
+                        return `
+                            <a href="${cfg.href}" class="no-access-section-item">
+                                <div class="sect-icon ${key}"><i class="fas ${cfg.icon}"></i></div>
+                                <div class="sect-name">${cfg.label}</div>
+                            </a>`;
+                    }).join('');
+            }
+        }
+
+        /* ============================================================
+           PENDING UI
+           ============================================================ */
+        function renderPendingUI(profile) {
+            document.getElementById('pendingHero').classList.remove('hidden-init');
+            document.getElementById('guestHero').classList.add('hidden-init');
+            document.getElementById('freeQuizSection').classList.add('hidden-init');
+            document.getElementById('pendingName').textContent = (profile.name || '').split(' ')[0] || '';
+            document.getElementById('pendingBodyText').textContent =
+                `Twakiriye amakuru yawe (${profile.email}). Admin agomba kubanza kwemeza konti yawe.`;
+        }
+
+        window.contactAdminWa = () => {
+            const msg = encodeURIComponent(
+                `Muraho Admin,\n\nNdi ${currentProfile?.name || ''} (${currentProfile?.email || ''}).\n` +
+                `Nyamuneka suzuma konti yanjye kuri Baho Driving School.`
+            );
+            window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${msg}`, '_blank');
+        };
+
+        /* ============================================================
+           ⭐ MEMBER UI — approved with driving access
+           ============================================================ */
+        function renderMemberUI(profile, access) {
+            document.getElementById('memberNav').classList.remove('hidden-init');
+            document.getElementById('memberHero').classList.remove('hidden-init');
+            document.getElementById('myResultsSection').classList.remove('hidden-init');
+            document.getElementById('guestNav').classList.add('hidden-init');
+            document.getElementById('guestHero').classList.add('hidden-init');
+            document.getElementById('freeQuizSection').classList.add('hidden-init');
+            document.getElementById('noAccessSection').classList.add('hidden-init');
+
+            document.getElementById('memberNavName').textContent = profile.name || profile.email;
+
+            // ⭐ Show badge if admin or mentor
+            const badgeEl = document.getElementById('memberNavBadge');
+            if (access?.isAdmin) {
+                badgeEl.innerHTML = `<span class="role-badge-nav admin"><i class="fas fa-shield-halved"></i> Admin</span>`;
+            } else if (access?.isMentor) {
+                badgeEl.innerHTML = `<span class="role-badge-nav mentor"><i class="fas fa-chalkboard-user"></i> Mentor</span>`;
+            } else {
+                badgeEl.innerHTML = '';
+            }
+
+            document.getElementById('memberWelcomeName').textContent = `Muraho, ${(profile.name || 'Umunyeshuri').split(' ')[0]}! 👋`;
+
+            // ⭐ Admin/Mentor: add extra panel link
+            if (access?.isAdmin || access?.isMentor) {
+                const heroInner = document.querySelector('#memberHero .container');
+                if (heroInner && !document.getElementById('mentorPanelCTA')) {
+                    const cta = document.createElement('div');
+                    cta.id = 'mentorPanelCTA';
+                    cta.className = 'mt-3 d-flex gap-2 flex-wrap';
+                    cta.innerHTML = `
+                        <a href="admin-quiz-driving.html" class="btn btn-warning btn-sm rounded-pill fw-bold">
+                            <i class="fas fa-plus-circle"></i> ${access.isAdmin ? 'Manage Questions' : 'Add Questions'}
+                        </a>
+                        <a href="quiz-driving.html" class="btn btn-outline-light btn-sm rounded-pill fw-bold">
+                            <i class="fas fa-eye"></i> Kora Quiz
+                        </a>
+                    `;
+                    heroInner.appendChild(cta);
+                }
+            }
+
+            loadMyResults(profile.email);
+        }
+
+        /* ============================================================
+           GUEST HERO — adapts
+           ============================================================ */
+        function updateGuestHero() {
+            const locked = isGuestLocked();
+            const badgeWrap = document.getElementById('guestHeroBadgeWrap');
+            const title = document.getElementById('guestHeroTitle');
+            const sub = document.getElementById('guestHeroSub');
+            const actions = document.getElementById('guestHeroActions');
+
+            if (locked) {
+                badgeWrap.innerHTML = `<span class="quiz-locked-badge"><i class="fas fa-lock me-1"></i> Free Quiz Used</span>`;
+                title.innerHTML = `Wamaze gukoresha <span class="text-warning">inshuro yawe imwe</span> ku buntu.`;
+                sub.textContent = 'Iyandikishe ubu kugira ngo ukomeze Quiz Part 2, ukore ibizamini byose, kandi ubone amanota yawe.';
+                actions.innerHTML = `
+                    <a href="quiz-reg.html" class="btn btn-warning btn-lg rounded-pill fw-bold">
+                        <i class="fas fa-user-plus me-1"></i> Iyandikishe Ubu
+                    </a>
+                    <a href="quiz-driving.html" class="btn btn-outline-light btn-lg rounded-pill ms-2">
+                        <i class="fas fa-eye me-1"></i> Reba Quiz Yuzuye
+                    </a>`;
+            } else {
+                badgeWrap.innerHTML = `<span class="quiz-free-badge"><i class="fas fa-gift me-1"></i> Quiz Part 1 KU BUNTU</span>`;
+                title.innerHTML = `Tsinzira Provisoire <span class="text-warning">ku nshuro ya mbere.</span>`;
+                sub.textContent = 'Gerageza Quiz Part 1 ubuntu, noneho wiyandikishe kugira ngo ukomeze.';
+                actions.innerHTML = `
+                    <a href="#freeQuizSection" class="btn btn-warning btn-lg rounded-pill fw-bold">
+                        🚀 TANGIRA QUIZ UBUNTU
+                    </a>
+                    <a href="quiz-driving.html" class="btn btn-outline-light btn-lg rounded-pill ms-2">
+                        📝 KORA IKIZAMINI CYUZUYE
+                    </a>`;
+            }
+        }
+
+        /* ============================================================
+           FREE QUIZ SECTION
+           ============================================================ */
+        function renderFreeQuizSection() {
+            const wrapper = document.getElementById('freeQuizContent');
+            const state = getGuestAttempt();
+
+            if (state.completed) {
+                wrapper.innerHTML = `
+                    <div class="quiz-locked-card">
+                        <div class="lock-icon"><i class="fas fa-lock"></i></div>
+                        <h3>Wamaze gukoresha inshuro yawe ya Quiz Part 1</h3>
+                        <p>
+                            Wakoze Quiz Part 1 yose ku buntu. Kugira ngo ukomeze ukore
+                            <b>Quiz Part 2</b>, ubone <b>ibizamini byuzuye</b> na
+                            <b>amanota yawe</b>, ugomba kwiyandikisha.
+                        </p>
+                        <div>
+                            <a href="quiz-reg.html" class="btn-signup">
+                                <i class="fas fa-user-plus"></i> Iyandikishe Ubuntu
+                            </a>
+                            <a href="quiz-driving.html" class="btn-ghost">
+                                <i class="fas fa-eye"></i> Reba Quiz Yuzuye
+                            </a>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            wrapper.innerHTML = `
+                <div class="text-center mb-4">
+                    <span class="badge bg-success px-4 py-2 rounded-pill mb-3">
+                        <i class="fas fa-gift me-1"></i> FREE — Nta Login isabwa
+                    </span>
+                    <h2 class="fw-bold display-6">Quiz Part 1 — Ibibazo 10</h2>
+                    <p class="text-muted">Gerageza uyu quiz part 1 ubuntu. Nyuma yo kurangiza ibibazo byose, uzasabwa kwinjira kugira ngo ukomeze.</p>
+                </div>
+
+                <div class="free-quiz-progress">
+                    <div class="fs-icon"><i class="fas fa-flag-checkered"></i></div>
+                    <div class="fs-body">
+                        <div class="fs-title">Free attempt progress</div>
+                        <div class="fs-sub" id="freeQuizProgressText">Urimo gutangira — kanda ku gisubizo cya mbere.</div>
+                        <div class="free-quiz-bar">
+                            <div class="free-quiz-bar-fill" id="freeQuizBarFill" style="width:${(state.answered || 0) * 10}%"></div>
+                        </div>
+                    </div>
+                    <div class="free-quiz-counter">
+                        <b id="freeQuizAnsweredCount">${state.answered || 0}</b> / 10
+                    </div>
+                </div>
+
+                <div id="freeQuizQuestions" class="row g-3"></div>
+            `;
+            loadFreeQuizPart1(state.answered || 0);
+        }
+
+        async function loadFreeQuizPart1(alreadyAnswered) {
+            const container = document.getElementById('freeQuizQuestions');
+            const q = query(collection(db, "driving_quizzes"), orderBy("createdAt", "desc"), limit(10));
+            const snap = await getDocs(q);
+            let questions = [];
+            if (!snap.empty) {
+                questions = snap.docs.map(d => d.data());
+            } else {
+                questions = [
+                    { question: "Amabara y'amatara y'umuhanda ni?", options: ["Red, Yellow, Green","Red, Blue, White","Green, Orange, Purple"], correctIndex: 0 },
+                    { question: "Iyo uhuye n'ikimenyetso cya STOP, ugomba?", options: ["Gukomeza","Guhagarara","Kwihuta"], correctIndex: 1 },
+                    { question: "Umuvuduko ntarengwa mu mujyi ni?", options: ["40 km/h","60 km/h","80 km/h"], correctIndex: 1 },
+                    { question: "Iyo ushaka guhindukira, ukoresha?", options: ["Amaboko","Indicators","Horn"], correctIndex: 1 },
+                    { question: "Icyapa cy'umuhondo gisobanura?", options: ["Hagarara","Icyitonderwa","Gukomeza"], correctIndex: 1 },
+                    { question: "Iyo imvura igwa, umuvuduko ugomba?", options: ["Kugabanuka","Kwongerera","Gukomeza"], correctIndex: 0 },
+                    { question: "Uruhushya rwo gutwara moto ni category?", options: ["A","B","C"], correctIndex: 0 },
+                    { question: "Amashanyarazi y'umuhanda asobanura?", options: ["Hagarara","Kugenda","Gusubira inyuma"], correctIndex: 0 },
+                    { question: "Iyo ushaka kurohama, ureba?", options: ["Mu ndorerwamo","Ku ruhande","Inyuma"], correctIndex: 0 },
+                    { question: "Umupaka w'umuvuduko ku muhanda munini ni?", options: ["60 km/h","80 km/h","100 km/h"], correctIndex: 1 }
+                ];
+            }
+
+            container.innerHTML = questions.map((q, i) => `
+                <div class="col-12">
+                    <div class="card p-3 shadow-sm mb-2" data-question-index="${i}">
+                        <h6 class="fw-bold d-flex align-items-center">
+                            ${i+1}. ${q.question}
+                            <span class="quiz-attempt-pill hidden-init" data-answered-pill="${i}">
+                                <i class="fas fa-check-circle"></i> Yashubijwe
+                            </span>
+                        </h6>
+                        <div class="d-flex flex-column gap-2">
+                            ${q.options.map((opt, idx) => `
+                                <button class="btn btn-light border text-start free-opt"
+                                        data-qidx="${i}" data-optidx="${idx}">
+                                    ${String.fromCharCode(65+idx)}) ${opt}
+                                </button>`).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.querySelectorAll('.free-opt').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const btn = e.currentTarget;
+                    const qIdx = parseInt(btn.dataset.qidx);
+                    const optIdx = parseInt(btn.dataset.optidx);
+
+                    if (isGuestLocked()) return;
+
+                    markGuestStarted();
+
+                    const isCorrect = optIdx === questions[qIdx].correctIndex;
+                    if (isCorrect) {
+                        btn.classList.add('demo-correct');
+                        btn.innerHTML += ' ✅';
+                    } else {
+                        btn.classList.add('demo-wrong');
+                        btn.innerHTML += ' ❌';
+                        const siblings = btn.parentElement.children;
+                        siblings[questions[qIdx].correctIndex].classList.add('demo-correct');
+                        siblings[questions[qIdx].correctIndex].innerHTML += ' ✅';
+                    }
+
+                    btn.parentElement.querySelectorAll('button').forEach(b => b.disabled = true);
+
+                    const pill = document.querySelector(`[data-answered-pill="${qIdx}"]`);
+                    if (pill) pill.classList.remove('hidden-init');
+
+                    const newState = markGuestAnswered();
+                    updateFreeQuizProgress(newState);
+
+                    if (newState.completed) {
+                        setTimeout(() => requestLoginAfterFreeQuiz(), 700);
+                    }
+                });
+            });
+        }
+
+        function updateFreeQuizProgress(state) {
+            const bar = document.getElementById('freeQuizBarFill');
+            const counter = document.getElementById('freeQuizAnsweredCount');
+            const text = document.getElementById('freeQuizProgressText');
+            const answered = state.answered || 0;
+
+            if (bar) bar.style.width = (answered * 10) + '%';
+            if (counter) counter.textContent = answered;
+
+            if (text) {
+                if (answered === 0) text.textContent = 'Urimo gutangira — kanda ku gisubizo cya mbere.';
+                else if (answered < 10) text.textContent = `Urasigaje ibibazo ${10 - answered} kugira ngo urangize.`;
+                else text.textContent = 'Warangije! Iyandikishe ubu ukomeze.';
+            }
+        }
+
+        /* ============================================================
+           SIGNUP PROMPT after free quiz
+           ============================================================ */
+        window.requestLoginAfterFreeQuiz = function () {
+            renderFreeQuizSection();
+            updateGuestHero();
+
+            Swal.fire({
+                title: 'Wakoze neza! 🎉',
+                html: `
+                    <p style="font-size:14px; color:#475569; line-height:1.65; text-align:left; margin:0 0 14px;">
+                        Warangije <b>Quiz Part 1 yose</b> ku buntu. 🎯
+                    </p>
+                    <p style="font-size:13.5px; color:#64748b; line-height:1.6; text-align:left; margin:0 0 16px;">
+                        Kugira ngo ukomeze <b>Quiz Part 2</b>, ukore ibizamini byose,
+                        kandi ubone amanota yawe — iyandikishe ubu.
+                    </p>
+                    <div style="text-align:left; font-size:12.5px; line-height:1.8; color:#1e293b;">
+                        <div style="display:flex; gap:8px; align-items:flex-start; margin-bottom:6px;">
+                            <i class="fas fa-check-circle" style="color:#10b981; margin-top:3px;"></i>
+                            <span><b>Free</b> — nta amafaranga</span>
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:flex-start; margin-bottom:6px;">
+                            <i class="fas fa-check-circle" style="color:#10b981; margin-top:3px;"></i>
+                            <span><b>Quiz zose</b> + amanota yawe</span>
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:flex-start;">
+                            <i class="fas fa-check-circle" style="color:#10b981; margin-top:3px;"></i>
+                            <span><b>Indashyikirwa</b> — reba aho uri ku rutonde</span>
+                        </div>
+                    </div>
+                `,
+                icon: 'success',
+                showCancelButton: true,
+                confirmButtonText: '<i class="fas fa-user-plus"></i> Iyandikishe Ubuntu',
+                cancelButtonText: 'Nyuma',
+                confirmButtonColor: '#0062ff',
+                cancelButtonColor: '#94a3b8',
+                allowOutsideClick: false
+            }).then(r => {
+                if (r.isConfirmed) window.location.href = 'quiz-reg.html?return=baho_driving_index.html';
+            });
+        };
+
+        /* ============================================================
+           RECENT / RESULTS / LEADERBOARD / COMMENTS
+           ============================================================ */
+        async function loadRecentQuizzes() {
+            const feed = document.getElementById('recentQuizFeed');
+            try {
+                const snap = await getDocs(query(collection(db, "driving_quizzes"), orderBy("createdAt", "desc"), limit(6)));
+                feed.innerHTML = "";
+                if (snap.empty) { feed.innerHTML = `<p class="text-muted">Nta bibazo bishya biraboneka.</p>`; return; }
+                snap.forEach(d => {
+                    const data = d.data();
+                    feed.innerHTML += `<div class="col-md-4"><a href="quiz-driving.html" class="card card-hover p-3 text-decoration-none"><h6 class="fw-bold text-dark">${data.question}</h6><small class="text-muted">Quiz ${data.quizSet || '1'}</small></a></div>`;
+                });
+            } catch (e) { feed.innerHTML = `<p class="text-muted">Ntibishoboye gupakira ibibazo.</p>`; }
+        }
+
+        async function loadMyResults(email) {
+            const listEl = document.getElementById('myResultsList');
+            try {
+                const snap = await getDocs(query(
+                    collection(db, "scores"),
+                    where("userEmail", "==", email),
+                    orderBy("createdAt", "desc"),
+                    limit(10)
+                ));
+                listEl.innerHTML = "";
+                if (snap.empty) { listEl.innerHTML = `<p class="text-muted">Ntiwaragerageza ikizamini.</p>`; return; }
+                const results = [];
+                snap.forEach(d => results.push(d.data()));
+                results.forEach(r => {
+                    const passed = (r.marks || 0) >= PASS_MARK;
+                    listEl.innerHTML += `<div class="d-flex justify-content-between p-2 border rounded mb-2"><span class="fw-bold">${r.moduleName || 'Ikizamini'}</span><span class="${passed ? 'text-success' : 'text-danger'} fw-bold">${Math.round(r.marks || 0)}% ${passed ? '✅' : '🔁'}</span></div>`;
+                });
+                updateStats(results);
+            } catch (e) { listEl.innerHTML = `<p class="text-muted">Ntibishoboye gupakira amanota.</p>`; }
+        }
+
+        function updateStats(results) {
+            const best = results.length ? Math.max(...results.map(r => r.marks || 0)) : 0;
+            document.getElementById('statBestScore').textContent = results.length ? `${Math.round(best)}%` : '—';
+            document.getElementById('statAttempts').textContent = results.length;
+            document.getElementById('statPassed').textContent = results.filter(r => (r.marks || 0) >= PASS_MARK).length;
+        }
+
+        async function loadLeaderboard() {
+            const container = document.getElementById('leaderboardList');
+            try {
+                const snap = await getDocs(query(collection(db, "scores"), orderBy("createdAt", "desc"), limit(50)));
+                container.innerHTML = "";
+                if (snap.empty) { container.innerHTML = `<p class="text-muted">Nta banyeshuri baragaragara.</p>`; return; }
+                const recent = snap.docs.map(d => d.data()).sort((a, b) => (b.marks || 0) - (a.marks || 0)).slice(0, 3);
+                const badges = ['🥇', '🥈', '🥉'];
+                recent.forEach((data, i) => {
+                    container.innerHTML += `<div class="col-md-4"><div class="card p-3"><div class="fw-bold">${badges[i]} ${data.userName}</div><small>Amanota: ${data.marks}%</small></div></div>`;
+                });
+            } catch (e) { container.innerHTML = `<p class="text-muted">Ntibishoboye gupakira urutonde.</p>`; }
+        }
+
+        async function loadComments() {
+            const container = document.getElementById('commentsGrid');
+            try {
+                const snap = await getDocs(query(collection(db, "comments"), orderBy("createdAt", "desc"), limit(3)));
+                container.innerHTML = "";
+                const data = snap.empty ? [
+                    { userName: 'Uwase Diane', rating: 5, text: 'Natsinze ku nshuro ya mbere!' },
+                    { userName: 'Manzi Eric', rating: 5, text: 'Porogaramu yoroshye.' },
+                    { userName: 'Keza Aline', rating: 4, text: 'Ndabyikunda.' }
+                ] : snap.docs.map(d => d.data());
+                data.forEach(c => {
+                    container.innerHTML += `<div class="col-md-4"><div class="card p-3"><p>"${c.text}"</p><small class="fw-bold">${c.userName}</small></div></div>`;
+                });
+            } catch (e) { container.innerHTML = `<p class="text-muted">Ntibishoboye gupakira ibitekerezo.</p>`; }
+        }
+
+        /* ============================================================
+           LOGOUT
+           ============================================================ */
+        document.getElementById('logoutBtn')?.addEventListener('click', () => {
+            localStorage.removeItem('userEmail');
+            window.location.reload();
+        });
+
+        /* ============================================================
+           BOOT
+           ============================================================ */
+        window.addEventListener('DOMContentLoaded', initSession);
+    </script>
+</body>
+</html>
