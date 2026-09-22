@@ -1,5 +1,5 @@
 // Service Worker - ABSOLUTE FIX (v6.0.0)
-const CACHE_NAME = 'baho-app-v6.1.4';
+const CACHE_NAME = 'baho-app-v6.1.5';
 const OFFLINE_PAGE = '/404.html';
 
 // 1. INSTALL
