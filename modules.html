@@ -6,7 +6,6 @@
     <title>Amasomo | Baho Driving School</title>
     <link rel="icon" href="icons/icon-192.png" type="image/png">
 
-    <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -14,22 +13,259 @@
 
     <style>
         :root { --primary: #0062ff; --primary-dark: #004ecc; --accent: #fd7e14; }
-        body { background: #f8fafc; font-family: system-ui, sans-serif; padding-bottom: 84px; }
-        .lesson-card { transition: all .25s ease; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        body { background: #f8fafc; font-family: system-ui, -apple-system, sans-serif; padding-bottom: 84px; margin: 0; }
+
+        /* ⭐ Card + hover */
+        .lesson-card {
+            transition: all .25s ease;
+            border-radius: 20px; overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            position: relative;
+            background: #fff;
+            height: 100%;
+            display: flex; flex-direction: column;
+        }
         .lesson-card:hover { transform: translateY(-5px); box-shadow: 0 12px 25px rgba(0,0,0,0.1); }
-        .lesson-card.locked { filter: grayscale(70%); opacity: 0.8; }
-        .lesson-img { width: 100%; height: 180px; object-fit: cover; }
-        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e2e8f0; z-index: 100; }
-        .bottom-nav a { flex: 1; text-align: center; padding: 10px 0; color: #64748b; text-decoration: none; font-size: 11px; font-weight: 700; }
+        .lesson-card.locked { filter: grayscale(70%); opacity: 0.85; }
+
+        .lesson-img-wrap {
+            position: relative;
+            width: 100%; height: 180px;
+            overflow: hidden;
+            background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
+        }
+        .lesson-img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform .4s ease;
+        }
+        .lesson-card:hover .lesson-img { transform: scale(1.05); }
+
+        /* Fallback when image fails to load */
+        .lesson-img-fallback {
+            width: 100%; height: 100%;
+            display: none;
+            align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #0062ff, #0046b8);
+            color: #fff; font-size: 44px;
+        }
+
+        /* Lock overlay */
+        .lesson-lock-overlay {
+            position: absolute; inset: 0;
+            background: rgba(15,23,42,0.55);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 5; cursor: pointer;
+            backdrop-filter: blur(3px);
+            transition: .2s;
+        }
+        .lesson-lock-overlay:hover { background: rgba(15,23,42,0.7); }
+        .lesson-lock-overlay i {
+            color: #fff; font-size: 40px;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        /* Badge for NEW / COMPLETED */
+        .lesson-badge {
+            position: absolute; top: 12px; left: 12px;
+            font-size: 9.5px; font-weight: 900;
+            padding: 4px 10px; border-radius: 50px;
+            text-transform: uppercase; letter-spacing: .08em;
+            z-index: 3;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        .lesson-badge.new { background: var(--accent); color: #fff; }
+        .lesson-badge.completed { background: var(--green); color: #fff; }
+        .lesson-badge.order {
+            position: absolute; top: 12px; right: 12px;
+            background: rgba(255,255,255,0.95); color: #0f172a;
+            width: 32px; height: 32px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            padding: 0; font-size: 13px;
+        }
+
+        /* Card body */
+        .lesson-body {
+            padding: 18px 20px 20px;
+            display: flex; flex-direction: column;
+            flex: 1;
+        }
+        .lesson-title {
+            font-weight: 900; font-size: 15px;
+            color: #0f172a; margin: 0 0 6px;
+            line-height: 1.3;
+        }
+        .lesson-desc {
+            font-size: 12.5px; color: #64748b;
+            line-height: 1.55; margin: 0 0 14px;
+            flex: 1;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* Primary button */
+        .btn-lesson {
+            background: var(--primary); color: #fff;
+            border: none; border-radius: 50px;
+            padding: 10px 18px; font-weight: 900; font-size: 12.5px;
+            width: 100%; text-decoration: none;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            transition: .2s;
+        }
+        .btn-lesson:hover { background: var(--primary-dark); color: #fff; transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0,98,255,0.3); }
+        .btn-lesson:disabled, .btn-lesson.locked {
+            background: #e2e8f0; color: #94a3b8; cursor: pointer;
+        }
+        .btn-lesson.locked:hover { background: #cbd5e1; color: #475569; }
+
+        /* Secondary button */
+        .btn-lesson-quiz {
+            background: transparent; color: var(--accent);
+            border: 1.5px solid var(--accent); border-radius: 50px;
+            padding: 9px 18px; font-weight: 900; font-size: 12px;
+            width: 100%; text-decoration: none; margin-top: 8px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            transition: .2s;
+        }
+        .btn-lesson-quiz:hover { background: var(--accent); color: #fff; }
+
+        /* Bottom nav */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: #fff; border-top: 1px solid #e2e8f0; z-index: 100;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.05);
+        }
+        .bottom-nav a {
+            flex: 1; text-align: center; padding: 10px 0;
+            color: #64748b; text-decoration: none; font-size: 11px; font-weight: 700;
+        }
         .bottom-nav a.active { color: var(--accent); }
         .bottom-nav a i { display: block; font-size: 18px; margin-bottom: 3px; }
-        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; animation: pulseSoft 1.8s infinite; }
+
+        /* Status dot */
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; animation: pulseSoft 1.8s infinite; background: #fff; }
         @keyframes pulseSoft { 0%,100% { opacity:1; } 50% { opacity:.5; } }
+
+        /* ⭐ Role badge */
+        .role-badge-nav {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 10px; font-weight: 900;
+            padding: 3px 9px; border-radius: 50px;
+            text-transform: uppercase; letter-spacing: .06em;
+        }
+        .role-badge-nav.admin { background: rgba(239,68,68,0.12); color: #dc2626; }
+        .role-badge-nav.mentor { background: rgba(168,85,247,0.12); color: #7c3aed; }
+
+        /* ⭐ Access gate */
+        .access-gate-card {
+            max-width: 640px; margin: 40px auto; padding: 0 16px;
+        }
+        .access-gate-inner {
+            background: linear-gradient(135deg, #fff 0%, #f8fafc 100%);
+            border: 1px solid #e2e8f0; border-radius: 26px;
+            padding: 42px 32px; text-align: center;
+            box-shadow: 0 20px 48px rgba(15,23,42,0.1);
+            position: relative; overflow: hidden;
+        }
+        .access-gate-inner::before {
+            content: ''; position: absolute; top: -40%; right: -15%;
+            width: 55%; height: 180%;
+            background: radial-gradient(circle, rgba(0,98,255,0.08), transparent 60%);
+            pointer-events: none;
+        }
+        .access-gate-icon {
+            width: 82px; height: 82px; border-radius: 22px;
+            background: linear-gradient(135deg, #0062ff, #0046b8);
+            color: #fff; display: flex; align-items: center; justify-content: center;
+            font-size: 34px; margin: 0 auto 20px;
+            position: relative; z-index: 1;
+            box-shadow: 0 12px 30px rgba(0,98,255,0.35);
+        }
+        .access-gate-icon.locked {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #78350f;
+            box-shadow: 0 12px 30px rgba(255,193,7,0.4);
+        }
+        .access-gate-icon.pending {
+            background: linear-gradient(135deg, #fd7e14, #ea580c);
+            box-shadow: 0 12px 30px rgba(253,126,20,0.4);
+        }
+        .access-gate-inner h3 {
+            font-weight: 900; font-style: italic; font-size: 1.45rem;
+            color: #0f172a; margin: 0 0 10px; position: relative; z-index: 1;
+        }
+        .access-gate-inner p {
+            font-size: 14px; color: #64748b; max-width: 480px;
+            margin: 0 auto 24px; line-height: 1.65;
+            position: relative; z-index: 1;
+        }
+        .access-gate-actions {
+            display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+            position: relative; z-index: 1;
+        }
+        .btn-gate-primary {
+            background: linear-gradient(135deg, #0062ff, #0046b8);
+            color: #fff; font-weight: 900; font-size: 13.5px;
+            border: none; border-radius: 50px; padding: 14px 30px;
+            display: inline-flex; align-items: center; gap: 8px;
+            cursor: pointer; text-decoration: none; transition: .2s;
+            box-shadow: 0 10px 24px rgba(0,98,255,0.3);
+        }
+        .btn-gate-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,98,255,0.45); color: #fff; }
+        .btn-gate-gold {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #78350f; font-weight: 900; font-size: 13.5px;
+            border: none; border-radius: 50px; padding: 14px 30px;
+            display: inline-flex; align-items: center; gap: 8px;
+            cursor: pointer; text-decoration: none; transition: .2s;
+            box-shadow: 0 10px 24px rgba(255,193,7,0.35);
+        }
+        .btn-gate-gold:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(255,193,7,0.5); color: #78350f; }
+        .btn-gate-ghost {
+            background: transparent; color: #64748b; font-weight: 800; font-size: 13.5px;
+            border: 2px solid #e2e8f0; border-radius: 50px; padding: 12px 26px;
+            display: inline-flex; align-items: center; gap: 8px;
+            cursor: pointer; text-decoration: none; transition: .2s;
+        }
+        .btn-gate-ghost:hover { border-color: #0062ff; color: #0062ff; background: #f0f7ff; }
+
+        /* Sections user already has */
+        .user-sections {
+            display: grid; grid-template-columns: repeat(2, 1fr);
+            gap: 10px; margin: 20px auto; max-width: 500px;
+            position: relative; z-index: 1;
+        }
+        @media (min-width: 600px) { .user-sections { grid-template-columns: repeat(4, 1fr); } }
+        .user-section-item {
+            background: #f8fafc; border: 1.5px solid #e2e8f0;
+            border-radius: 14px; padding: 14px 10px;
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+            transition: .2s; text-decoration: none; color: inherit;
+        }
+        .user-section-item:hover { border-color: var(--primary); background: #f0f7ff; transform: translateY(-3px); color: inherit; }
+        .user-section-item .sect-icon {
+            width: 38px; height: 38px; border-radius: 11px;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 16px;
+        }
+        .user-section-item .sect-icon.health { background: linear-gradient(135deg,#ef4444,#dc2626); }
+        .user-section-item .sect-icon.driving { background: linear-gradient(135deg,#0062ff,#0046b8); }
+        .user-section-item .sect-icon.films { background: linear-gradient(135deg,#334155,#1e293b); }
+        .user-section-item .sect-icon.finance { background: linear-gradient(135deg,#10b981,#047857); }
+        .user-section-item .sect-icon.cpd { background: linear-gradient(135deg,#a855f7,#7c3aed); }
+        .user-section-item .sect-name {
+            font-size: 11.5px; font-weight: 900; color: #0f172a;
+            text-align: center; line-height: 1.2;
+        }
+
+        /* ⭐ Hide page content when gate active */
+        .page-content.hidden { display: none !important; }
     </style>
 </head>
 <body>
 
-    <!-- HEADER -->
+    <!-- ============ NAV ============ -->
     <nav class="navbar navbar-expand-lg navbar-light bg-white sticky-top shadow-sm">
         <div class="container">
             <div class="d-flex align-items-center gap-2">
@@ -40,39 +276,55 @@
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <a href="quiz-driving.html" class="btn btn-light btn-sm fw-bold d-none d-sm-block"><i class="fas fa-pen me-1"></i> Ibizamini</a>
+                <a href="quiz-driving.html" class="btn btn-light btn-sm fw-bold d-none d-sm-inline-flex">
+                    <i class="fas fa-pen me-1"></i> Ibizamini
+                </a>
                 <button onclick="toggleDark()" class="btn btn-light rounded-circle"><i id="darkIcon" class="fas fa-moon"></i></button>
-                <span id="userStatusBadge" class="badge bg-secondary px-3 py-2"><span class="status-dot bg-light"></span> ...</span>
+                <span id="userStatusBadge" class="badge bg-secondary px-3 py-2"><span class="status-dot bg-light"></span> …</span>
+                <span id="roleBadge"></span>
             </div>
         </div>
     </nav>
 
-    <!-- ACCESS BANNER -->
-    <div class="container mt-4">
-        <div id="accessBanner" class="d-none mb-4"></div>
-    </div>
+    <!-- ============ ACCESS GATE (dynamic) ============ -->
+    <div id="accessGateWrap"></div>
 
-    <!-- MAIN CONTENT -->
-    <main class="container py-4">
-        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3 mb-5">
-            <div>
-                <h2 class="fw-bold">Inyigisho n'Amategeko</h2>
-                <p class="text-muted">Amasomo yose ya Traffic Rules n'Ubushoferi bwiza.</p>
+    <!-- ============ MAIN PAGE (only shows when unlocked) ============ -->
+    <main id="pageContent" class="page-content hidden">
+        <div class="container py-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3 mb-4">
+                <div>
+                    <h2 class="fw-bold mb-1">Inyigisho n'Amategeko</h2>
+                    <p class="text-muted mb-0 small">Amasomo yose ya Traffic Rules n'Ubushoferi bwiza.</p>
+                </div>
+                <div class="position-relative w-100" style="max-width: 320px;">
+                    <i class="fas fa-search position-absolute top-50 translate-middle-y text-secondary" style="left: 15px;"></i>
+                    <input id="lessonSearch" type="text" placeholder="Shakisha isomo…" class="form-control rounded-pill ps-5">
+                </div>
             </div>
-            <div class="position-relative w-100" style="max-width: 300px;">
-                <i class="fas fa-search position-absolute top-50 translate-middle-y text-secondary" style="left: 15px;"></i>
-                <input id="lessonSearch" type="text" placeholder="Shakisha isomo..." class="form-control rounded-pill ps-5">
-            </div>
-        </div>
 
-        <div id="modulesContainer" class="row g-4">
-            <div class="col-md-6 col-lg-4"><div class="placeholder-glow"><span class="placeholder col-12" style="height:250px;border-radius:20px;"></span></div></div>
-            <div class="col-md-6 col-lg-4"><div class="placeholder-glow"><span class="placeholder col-12" style="height:250px;border-radius:20px;"></span></div></div>
-            <div class="col-md-6 col-lg-4"><div class="placeholder-glow"><span class="placeholder col-12" style="height:250px;border-radius:20px;"></span></div></div>
+            <!-- Filter row -->
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <button class="btn btn-primary btn-sm rounded-pill fw-bold filter-btn active" data-filter="all">
+                    <i class="fas fa-list me-1"></i> Byose
+                </button>
+                <button class="btn btn-outline-success btn-sm rounded-pill fw-bold filter-btn" data-filter="completed">
+                    <i class="fas fa-check-circle me-1"></i> Byarangiye
+                </button>
+                <button class="btn btn-outline-warning btn-sm rounded-pill fw-bold filter-btn" data-filter="not_started">
+                    <i class="fas fa-play-circle me-1"></i> Bitaratangira
+                </button>
+            </div>
+
+            <div id="modulesContainer" class="row g-4">
+                <div class="col-md-6 col-lg-4"><div class="placeholder-glow"><span class="placeholder col-12" style="height:280px;border-radius:20px;"></span></div></div>
+                <div class="col-md-6 col-lg-4"><div class="placeholder-glow"><span class="placeholder col-12" style="height:280px;border-radius:20px;"></span></div></div>
+                <div class="col-md-6 col-lg-4"><div class="placeholder-glow"><span class="placeholder col-12" style="height:280px;border-radius:20px;"></span></div></div>
+            </div>
         </div>
     </main>
 
-    <!-- BOTTOM NAV -->
+    <!-- ============ BOTTOM NAV ============ -->
     <nav class="bottom-nav d-flex d-lg-none">
         <a href="baho_driving_index.html"><i class="fas fa-home"></i>Home</a>
         <a href="modules.html" class="active"><i class="fas fa-book"></i>Amasomo</a>
@@ -80,6 +332,7 @@
         <a href="#" onclick="contactAdmin(); return false;"><i class="fab fa-whatsapp"></i>Admin</a>
     </nav>
 
+    <!-- ============ UTILS ============ -->
     <script>
         function toggleDark() {
             document.body.classList.toggle('bg-dark');
@@ -94,10 +347,16 @@
         }
     </script>
 
+    <!-- ============ MAIN SCRIPT ============ -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getFirestore, collection, onSnapshot, doc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import {
+            getFirestore, collection, onSnapshot, doc, query, orderBy, where, getDocs
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
+        /* ============================================================
+           FIREBASE
+           ============================================================ */
         const firebaseConfig = {
             apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
             authDomain: "bahohealthzone-6b910.firebaseapp.com",
@@ -112,156 +371,517 @@
         const db = getFirestore(app);
 
         const MEMBERS_COLLECTION = "quiz-profile";
+        const LESSONS_COLLECTION = "lessons";
         const WHATSAPP_ADMIN = "250780382909";
+        const ADMIN_EMAIL = "rupaaime@gmail.com";
 
-        let currentProfile = null;
-        let allLessons = [];
-        let accessState = 'guest';
+        /* ============================================================
+           ⭐ IMAGE BASE — GitHub folder
+           ------------------------------------------------------------
+           Iyi ni base URL y'amafoto yawe. Ushobora kuyihindura
+           bitewe n'aho washyize folder yawe kuri GitHub.
+           Urugero:
+             https://raw.githubusercontent.com/username/repo/main/pictures/driving/
+           ============================================================ */
+        const IMAGE_BASE = 'pictures/driving/';   // relative path (in same repo)
+        const FALLBACK_IMG = 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=400';
 
-        function computeAccessState() {
-            if (!currentProfile) return 'guest';
-            return currentProfile.status === 'approved' ? 'unlocked' : 'pending';
+        /* Resolve image URL — accepts:
+           - absolute URLs (http/https) → used as-is
+           - relative filenames ("lesson1.jpg") → prefixed with IMAGE_BASE
+           - full relative paths → used as-is
+           - empty → fallback */
+        function resolveImage(raw) {
+            if (!raw) return FALLBACK_IMG;
+            const s = String(raw).trim();
+            if (/^https?:\/\//i.test(s)) return s;       // full URL
+            if (s.includes('/')) return s;                // already a path
+            return IMAGE_BASE + s;                        // bare filename
         }
 
-        window.contactAdmin = function () {
-            const savedEmail = localStorage.getItem('userEmail');
-            window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${encodeURIComponent('Hello Admin, I registered for Baho Driving School. My email is ' + (savedEmail || ''))}`, '_blank');
+        /* ============================================================
+           ⭐ SECTION CATALOG (for "no driving" gate)
+           ============================================================ */
+        const SECTIONS = {
+            health:  { label: 'Health Hub',      icon: 'fa-heart-pulse',   href: 'health-hub.html' },
+            driving: { label: 'Driving School',  icon: 'fa-car',           href: 'baho_driving_index.html' },
+            films:   { label: 'Baho Films',      icon: 'fa-film',          href: 'baho-films.html' },
+            finance: { label: 'Baho Finance',    icon: 'fa-sack-dollar',   href: 'baho-finance-index.html' },
+            cpd:     { label: 'CPD Learning',    icon: 'fa-graduation-cap', href: 'cpd-dashboard.html' }
         };
 
-        function renderStatusBadge() {
-            const badge = document.getElementById('userStatusBadge');
-            const map = {
-                guest: { text: 'Free', cls: 'bg-secondary' },
-                pending: { text: 'Pending', cls: 'bg-warning text-dark' },
-                unlocked: { text: 'Approved', cls: 'bg-success' }
+        /* ============================================================
+           STATE
+           ============================================================ */
+        let currentProfile = null;
+        let accessState = 'guest';
+        let drivingAccess = { allowed: false, reason: 'guest' };
+        let allLessons = [];
+        let completedLessonIds = new Set();
+        let currentFilter = 'all';
+        let unsubProfile = null;
+        let unsubLessons = null;
+
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => { const d = document.createElement('div'); d.textContent = s==null?'':String(s); return d.innerHTML; };
+
+        /* ============================================================
+           ⭐ DRIVING ACCESS (same as driving-index + quiz-driving)
+           ============================================================ */
+        function checkDrivingAccess(profile) {
+            if (!profile) return { allowed: false, reason: 'guest' };
+
+            const email = (profile.email || '').toLowerCase();
+            const isAdmin = email === ADMIN_EMAIL.toLowerCase();
+            const interests = Array.isArray(profile.interests) ? profile.interests : [];
+            const roles = Array.isArray(profile.roles) ? profile.roles : [];
+
+            const hasDrivingSection = interests.includes('driving');
+            const isDrivingMentor = roles.includes('driving_mentor')
+                                  || profile.drivingMentor === true
+                                  || profile.role === 'instructor';
+
+            if (isAdmin) return { allowed: true, reason: 'admin', isAdmin: true };
+            if (isDrivingMentor) return { allowed: true, reason: 'mentor', isMentor: true };
+            if (hasDrivingSection) return { allowed: true, reason: 'section' };
+
+            return {
+                allowed: false,
+                reason: 'no_section',
+                availableSections: interests
             };
-            const s = map[accessState];
-            badge.className = `badge px-3 py-2 ${s.cls}`;
-            badge.innerHTML = `<span class="status-dot bg-light"></span> ${s.text}`;
         }
 
-        function renderBanner() {
-            const banner = document.getElementById('accessBanner');
-            banner.classList.remove('d-none');
+        /* ============================================================
+           STATUS BADGE + ROLE BADGE
+           ============================================================ */
+        function renderStatusBadge() {
+            const badge = $('userStatusBadge');
+            const roleBadge = $('roleBadge');
 
-            if (accessState === 'guest') {
-                banner.className = 'alert alert-primary d-flex flex-wrap justify-content-between align-items-center';
-                banner.innerHTML = `<div><strong>Kwiga amasomo bisaba konti</strong><br><small>Iyandikishe cyangwa winjire kugira ngo ufungure amasomo yose.</small></div>
-                    <a href="quiz-reg.html" class="btn btn-primary btn-sm rounded-pill">Iyandikishe / Injira</a>`;
-            } else if (accessState === 'pending') {
-                banner.className = 'alert alert-warning d-flex flex-wrap justify-content-between align-items-center';
-                banner.innerHTML = `<div><strong>Konti yawe iri gutegereza kwemezwa</strong><br><small>Admin agomba kubanza kwemeza konti yawe.</small></div>
-                    <button onclick="contactAdmin()" class="btn btn-warning btn-sm rounded-pill"><i class="fab fa-whatsapp"></i> Vugana na Admin</button>`;
+            if (!currentProfile) {
+                badge.className = 'badge bg-secondary px-3 py-2';
+                badge.innerHTML = `<span class="status-dot bg-light"></span> Guest`;
+                roleBadge.innerHTML = '';
+                return;
+            }
+
+            if (currentProfile.status === 'approved') {
+                badge.className = 'badge bg-success px-3 py-2';
+                badge.innerHTML = `<span class="status-dot bg-light"></span> Approved`;
+            } else if (currentProfile.status === 'blocked') {
+                badge.className = 'badge bg-danger px-3 py-2';
+                badge.innerHTML = `<span class="status-dot bg-light"></span> Blocked`;
             } else {
-                banner.className = 'alert alert-success d-flex flex-wrap justify-content-between align-items-center';
-                banner.innerHTML = `<div><strong>Waremejwe — amasomo yose arafunguye!</strong><br><small>Komeza wige, kandi wigenzure ukoresheje "Ibizamini".</small></div>
-                    <a href="quiz-driving.html" class="btn btn-success btn-sm rounded-pill">Jya ku Bizamini</a>`;
+                badge.className = 'badge bg-warning text-dark px-3 py-2';
+                badge.innerHTML = `<span class="status-dot bg-dark"></span> Pending`;
+            }
+
+            if (drivingAccess.isAdmin) {
+                roleBadge.innerHTML = `<span class="role-badge-nav admin"><i class="fas fa-shield-halved"></i> Admin</span>`;
+            } else if (drivingAccess.isMentor) {
+                roleBadge.innerHTML = `<span class="role-badge-nav mentor"><i class="fas fa-chalkboard-user"></i> Mentor</span>`;
+            } else {
+                roleBadge.innerHTML = '';
             }
         }
 
-        function guestOrPendingClick() {
-            const savedEmail = localStorage.getItem('userEmail');
-            if (accessState === 'guest') {
-                Swal.fire({
-                    title: 'Konti Irakenewe',
-                    text: 'Kugira ngo ufungure iri somo, banza wiyandikishe cyangwa winjire.',
-                    icon: 'info', showCancelButton: true,
-                    confirmButtonText: 'Iyandikishe / Injira', confirmButtonColor: '#0062ff'
-                }).then(r => { if (r.isConfirmed) window.location.href = 'quiz-reg.html'; });
-            } else if (accessState === 'pending') {
-                Swal.fire({
-                    title: 'Bitegereje Kwemezwa',
-                    text: 'Konti yawe ikiri gutegereza kwemezwa na Admin.',
-                    icon: 'info', showCancelButton: true,
-                    confirmButtonText: 'Vugana na Admin kuri WhatsApp', confirmButtonColor: '#f59e0b'
-                }).then(r => { if (r.isConfirmed) window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${encodeURIComponent('Hello Admin, I registered for Baho Driving School. My email is ' + (savedEmail || ''))}`, '_blank'); });
+        /* ============================================================
+           ACCESS GATE
+           ============================================================ */
+        function renderAccessGate() {
+            const wrap = $('accessGateWrap');
+            const page = $('pageContent');
+
+            // Reset
+            wrap.innerHTML = '';
+            page.classList.add('hidden');
+
+            /* CASE 1: GUEST */
+            if (!currentProfile) {
+                wrap.innerHTML = `
+                    <div class="access-gate-card">
+                        <div class="access-gate-inner">
+                            <div class="access-gate-icon"><i class="fas fa-book-open"></i></div>
+                            <h3>Injira Ubone Amasomo</h3>
+                            <p>
+                                Amasomo ya Baho Driving School aboneka gusa ku bafite konti yemejwe.
+                                Iyandikishe cyangwa winjire kugira ngo ukomeze.
+                            </p>
+                            <div class="access-gate-actions">
+                                <a href="quiz-reg.html?return=modules.html" class="btn-gate-primary">
+                                    <i class="fas fa-user-plus"></i> Iyandikishe / Injira
+                                </a>
+                                <a href="baho_driving_index.html" class="btn-gate-ghost">
+                                    <i class="fas fa-arrow-left"></i> Subira ku Driving
+                                </a>
+                            </div>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            /* CASE 2: PENDING */
+            if (currentProfile.status === 'pending') {
+                const firstName = (currentProfile.name || '').split(' ')[0] || 'there';
+                wrap.innerHTML = `
+                    <div class="access-gate-card">
+                        <div class="access-gate-inner">
+                            <div class="access-gate-icon pending"><i class="fas fa-hourglass-half"></i></div>
+                            <h3>Konti Yawe Iritegereje Kwemezwa</h3>
+                            <p>
+                                Muraho <b>${esc(firstName)}</b>! Konti yawe ntiraremerwa na Admin.
+                                Uzabona amasomo yose nyuma yo kwemezwa.
+                            </p>
+                            <div class="access-gate-actions">
+                                <button onclick="contactAdmin()" class="btn-gate-gold">
+                                    <i class="fab fa-whatsapp"></i> Vugana na Admin
+                                </button>
+                                <a href="baho_driving_index.html" class="btn-gate-ghost">
+                                    <i class="fas fa-arrow-left"></i> Subira ku Driving
+                                </a>
+                            </div>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            /* CASE 3: BLOCKED */
+            if (currentProfile.status === 'blocked') {
+                wrap.innerHTML = `
+                    <div class="access-gate-card">
+                        <div class="access-gate-inner">
+                            <div class="access-gate-icon locked"><i class="fas fa-ban"></i></div>
+                            <h3>Konti Yawe Yafunzwe</h3>
+                            <p>Konti yawe yafunzwe na Admin. Ntushobora kubona amasomo.</p>
+                            <div class="access-gate-actions">
+                                <button onclick="contactAdmin()" class="btn-gate-gold">
+                                    <i class="fab fa-whatsapp"></i> Vugana na Admin
+                                </button>
+                                <a href="index.html" class="btn-gate-ghost">
+                                    <i class="fas fa-house"></i> Ahabanza
+                                </a>
+                            </div>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            /* CASE 4: APPROVED */
+            if (currentProfile.status === 'approved') {
+                drivingAccess = checkDrivingAccess(currentProfile);
+
+                if (!drivingAccess.allowed) {
+                    /* ⭐ Approved BUT no driving section */
+                    const userSections = (drivingAccess.availableSections || []).filter(s => s !== 'driving');
+                    const sectionsHtml = userSections.length
+                        ? userSections.map(key => {
+                            const cfg = SECTIONS[key];
+                            if (!cfg) return '';
+                            return `
+                                <a href="${cfg.href}" class="user-section-item">
+                                    <div class="sect-icon ${key}"><i class="fas ${cfg.icon}"></i></div>
+                                    <div class="sect-name">${cfg.label}</div>
+                                </a>`;
+                        }).join('')
+                        : `<div style="grid-column:1/-1; text-align:center; padding:14px; color:#94a3b8; font-size:12.5px; font-weight:700;">
+                                Nta sections zarashyirwaho.
+                           </div>`;
+
+                    const firstName = (currentProfile.name || '').split(' ')[0] || 'there';
+
+                    wrap.innerHTML = `
+                        <div class="access-gate-card">
+                            <div class="access-gate-inner">
+                                <div class="access-gate-icon locked"><i class="fas fa-car-side"></i></div>
+                                <h3>Nta Driving School kuri konti yawe</h3>
+                                <p>
+                                    Muraho <b>${esc(firstName)}</b>! Konti yawe ntirafite <b>Driving School</b>.
+                                    Ongeraho service ya Driving School (5,000 RWF / minsi 90) kugira ngo
+                                    ubone amasomo yose n'ibizamini.
+                                </p>
+
+                                <div style="font-size:10.5px; font-weight:900; text-transform:uppercase; letter-spacing:.12em; color:#94a3b8; margin-bottom:10px; position:relative; z-index:1;">
+                                    <i class="fas fa-check-circle" style="color:#10b981;"></i> Ufite izi sections
+                                </div>
+                                <div class="user-sections">${sectionsHtml}</div>
+
+                                <div class="access-gate-actions">
+                                    <a href="donate.html?services=driving" class="btn-gate-primary">
+                                        <i class="fas fa-plus-circle"></i> Ongeraho Driving — 5,000 RWF
+                                    </a>
+                                    <a href="baho_driving_index.html" class="btn-gate-ghost">
+                                        <i class="fas fa-arrow-left"></i> Subira ku Driving
+                                    </a>
+                                </div>
+                            </div>
+                        </div>`;
+                    return;
+                }
+
+                /* ⭐ CASE 5: APPROVED + DRIVING ACCESS → show page */
+                page.classList.remove('hidden');
+                return;
             }
         }
-        window.guestOrPendingClick = guestOrPendingClick;
 
+        /* ============================================================
+           CONTACT ADMIN
+           ============================================================ */
+        window.contactAdmin = function () {
+            const savedEmail = localStorage.getItem('userEmail') || '';
+            const name = currentProfile?.name || '';
+            const msg = `Muraho Admin,\n\nNdabasaba ubufasha kuri Baho Driving School.\n\n` +
+                        `👤 Name: ${name}\n📧 Email: ${savedEmail}\n\nMurakoze!`;
+            window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${encodeURIComponent(msg)}`, '_blank');
+        };
+
+        /* ============================================================
+           PROFILE WATCHER
+           ============================================================ */
+        function watchProfile(email) {
+            if (unsubProfile) unsubProfile();
+            unsubProfile = onSnapshot(doc(db, MEMBERS_COLLECTION, email), (snap) => {
+                currentProfile = snap.exists() ? { email, ...snap.data() } : null;
+                accessState = currentProfile?.status === 'approved' ? 'unlocked'
+                            : currentProfile?.status === 'pending' ? 'pending'
+                            : currentProfile?.status === 'blocked' ? 'blocked'
+                            : 'guest';
+                drivingAccess = checkDrivingAccess(currentProfile);
+                renderStatusBadge();
+                renderAccessGate();
+
+                // Load completed lessons when approved
+                if (currentProfile?.status === 'approved') {
+                    loadCompletedLessons(email);
+                }
+            }, (err) => {
+                console.warn('Profile watcher failed:', err.message);
+                currentProfile = null;
+                accessState = 'guest';
+                renderStatusBadge();
+                renderAccessGate();
+            });
+        }
+
+        /* ============================================================
+           COMPLETED LESSONS (from scores collection)
+           ============================================================ */
+        async function loadCompletedLessons(email) {
+            try {
+                const snap = await getDocs(query(
+                    collection(db, "scores"),
+                    where("userEmail", "==", email),
+                    where("type", "==", "lesson")
+                ));
+                completedLessonIds = new Set();
+                snap.forEach(d => {
+                    const data = d.data();
+                    if (data.lessonId) completedLessonIds.add(data.lessonId);
+                });
+                renderLessons(allLessons);
+            } catch (e) {
+                // Type filter may not exist — try without it
+                try {
+                    const snap = await getDocs(query(collection(db, "scores"), where("userEmail", "==", email)));
+                    completedLessonIds = new Set();
+                    snap.forEach(d => {
+                        const data = d.data();
+                        if (data.lessonId) completedLessonIds.add(data.lessonId);
+                    });
+                    renderLessons(allLessons);
+                } catch (e2) { /* silent */ }
+            }
+        }
+
+        /* ============================================================
+           LESSONS LOADER
+           ============================================================ */
         function watchLessons() {
+            if (unsubLessons) unsubLessons();
             let q;
-            try { q = query(collection(db, "lessons"), orderBy("order", "asc")); }
-            catch (e) { q = collection(db, "lessons"); }
+            try { q = query(collection(db, LESSONS_COLLECTION), orderBy("order", "asc")); }
+            catch (e) { q = collection(db, LESSONS_COLLECTION); }
 
-            onSnapshot(q, (snap) => {
-                allLessons = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            unsubLessons = onSnapshot(q, (snap) => {
+                allLessons = snap.docs.map((d, idx) => ({
+                    id: d.id, order: idx, ...d.data()
+                }));
                 renderLessons(allLessons);
             }, () => {
-                onSnapshot(collection(db, "lessons"), (snap) => {
-                    allLessons = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                onSnapshot(collection(db, LESSONS_COLLECTION), (snap) => {
+                    allLessons = snap.docs.map((d, idx) => ({ id: d.id, order: idx, ...d.data() }));
                     renderLessons(allLessons);
                 });
             });
         }
 
+        /* ============================================================
+           RENDER LESSONS
+           ============================================================ */
         function renderLessons(list) {
-            const container = document.getElementById('modulesContainer');
-            container.innerHTML = "";
+            const container = $('modulesContainer');
+            if (!container) return;
+            container.innerHTML = '';
 
-            if (list.length === 0) {
-                container.innerHTML = `<div class="col-12 text-center py-5 text-muted"><i class="fas fa-book-open fa-3x mb-3"></i><p class="fw-bold">Nta masomo aboneka ubu.</p></div>`;
+            /* Apply filter */
+            let filtered = list.slice();
+            if (currentFilter === 'completed') {
+                filtered = filtered.filter(l => completedLessonIds.has(l.id));
+            } else if (currentFilter === 'not_started') {
+                filtered = filtered.filter(l => !completedLessonIds.has(l.id));
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-12 text-center py-5 text-muted">
+                        <i class="fas fa-book-open fa-3x mb-3" style="opacity:.4;"></i>
+                        <p class="fw-bold mb-1">Nta masomo abonetse</p>
+                        <small>Gerageza uhindure filter cyangwa ushakishe ijambo rindi.</p>
+                    </div>`;
                 return;
             }
 
             const locked = accessState !== 'unlocked';
 
-            list.forEach((data, index) => {
+            filtered.forEach((data, index) => {
                 const card = document.createElement('div');
-                card.className = `col-md-6 col-lg-4`;
+                card.className = 'col-md-6 col-lg-4';
+
+                const rawImage = data.image || data.cover || data.thumbnail || '';
+                const imgUrl = resolveImage(rawImage);
+                const isCompleted = completedLessonIds.has(data.id);
+                const isFirst = index === 0 && !isCompleted;
+
+                // Escape quote-safe title for onclick
+                const safeTitle = esc(data.title || 'Isomo');
+                const safeId = esc(data.id);
+
                 card.innerHTML = `
-                    <div class="lesson-card bg-white rounded-4 h-100 ${locked ? 'locked' : ''}">
-                        ${locked ? `<div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="z-index:5;cursor:pointer;" onclick="guestOrPendingClick()">
-                            <i class="fas fa-lock text-white display-4"></i>
-                        </div>` : ''}
-                        <img src="${data.image || 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=400'}" class="lesson-img">
-                        <div class="p-4">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <h5 class="fw-bold">${data.title || 'Isomo'}</h5>
-                                ${index === 0 ? '<span class="badge bg-warning text-dark">MASHYA</span>' : ''}
+                    <div class="lesson-card ${locked ? 'locked' : ''}">
+                        <div class="lesson-img-wrap">
+                            <img src="${esc(imgUrl)}"
+                                 class="lesson-img"
+                                 alt="${safeTitle}"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                 loading="lazy">
+                            <div class="lesson-img-fallback">
+                                <i class="fas fa-image"></i>
                             </div>
-                            <p class="text-muted small">${data.description || "Kanda hano utangire kwiga iri somo..."}</p>
+                            ${isFirst ? '<span class="lesson-badge new">MASHYA</span>' : ''}
+                            ${isCompleted ? '<span class="lesson-badge completed"><i class="fas fa-check"></i> YARANGIYE</span>' : ''}
+                            <span class="lesson-badge order">${index + 1}</span>
+                            ${locked ? `<div class="lesson-lock-overlay" onclick="gateClick()">
+                                <i class="fas fa-lock"></i>
+                            </div>` : ''}
+                        </div>
+                        <div class="lesson-body">
+                            <h6 class="lesson-title">${safeTitle}</h6>
+                            <p class="lesson-desc">${esc(data.description || 'Kanda hano utangire kwiga iri somo…')}</p>
+
+                            ${data.duration ? `<div class="mb-2 small text-muted fw-bold"><i class="far fa-clock me-1"></i>${esc(data.duration)}</div>` : ''}
+
                             <a href="${locked ? '#' : 'view-lesson.html?id=' + encodeURIComponent(data.id)}"
-                               ${locked ? 'onclick="guestOrPendingClick();return false;"' : ''}
-                               class="btn btn-outline-primary w-100 rounded-pill fw-bold btn-sm">
-                                ${locked ? 'Fungura Konti Ubone' : 'Tangira Isomo'} ${locked ? '' : '<i class="fas fa-arrow-right ms-1"></i>'}
+                               ${locked ? 'onclick="gateClick(); return false;"' : ''}
+                               class="btn-lesson ${locked ? 'locked' : ''}">
+                                ${locked ? '<i class="fas fa-lock me-1"></i> Fungura Konti' : '<i class="fas fa-play me-1"></i> Tangira Isomo'}
                             </a>
                             ${data.quizSet ? `
-                            <a href="${locked ? '#' : 'quiz-driving.html?set=' + encodeURIComponent(data.quizSet.replace('quiz', ''))}"
-                               ${locked ? 'onclick="guestOrPendingClick();return false;"' : ''}
-                               class="btn btn-outline-warning w-100 rounded-pill fw-bold btn-sm mt-2">
-                                <i class="fas fa-pen me-1"></i> Kora Quiz y'iri Somo
-                            </a>` : ''}
+                                <a href="${locked ? '#' : 'quiz-driving.html?set=' + encodeURIComponent(String(data.quizSet).replace('quiz', ''))}"
+                                   ${locked ? 'onclick="gateClick(); return false;"' : ''}
+                                   class="btn-lesson-quiz">
+                                    <i class="fas fa-pen"></i> Kora Quiz y'iri Somo
+                                </a>` : ''}
                         </div>
                     </div>`;
                 container.appendChild(card);
             });
         }
 
-        document.getElementById('lessonSearch').addEventListener('input', (e) => {
-            const val = e.target.value.toLowerCase().trim();
-            if (!val) { renderLessons(allLessons); return; }
-            renderLessons(allLessons.filter(l =>
-                (l.title || '').toLowerCase().includes(val) || (l.description || '').toLowerCase().includes(val)
-            ));
+        /* ============================================================
+           GATE CLICK — handle guest/pending/no-driving clicks
+           ============================================================ */
+        window.gateClick = function () {
+            if (accessState === 'guest') {
+                Swal.fire({
+                    title: 'Konti Irakenewe',
+                    text: 'Kugira ngo ubone iri somo, banza wiyandikishe cyangwa winjire.',
+                    icon: 'info', showCancelButton: true,
+                    confirmButtonText: 'Iyandikishe / Injira',
+                    confirmButtonColor: '#0062ff'
+                }).then(r => {
+                    if (r.isConfirmed) window.location.href = 'quiz-reg.html?return=modules.html';
+                });
+            } else if (accessState === 'pending') {
+                Swal.fire({
+                    title: 'Bitegereje Kwemezwa',
+                    text: 'Konti yawe ikiri gutegereza kwemezwa na Admin.',
+                    icon: 'info', showCancelButton: true,
+                    confirmButtonText: 'Vugana na Admin',
+                    confirmButtonColor: '#f59e0b'
+                }).then(r => { if (r.isConfirmed) window.contactAdmin(); });
+            } else if (accessState === 'unlocked' && !drivingAccess.allowed) {
+                Swal.fire({
+                    title: 'Nta Driving School',
+                    text: 'Konti yawe ntirafite Driving School. Ongeraho service ubu.',
+                    icon: 'warning', showCancelButton: true,
+                    confirmButtonText: 'Ongeraho — 5,000 RWF',
+                    cancelButtonText: 'Reba sections zawe',
+                    confirmButtonColor: '#10b981'
+                }).then(r => {
+                    if (r.isConfirmed) window.location.href = 'donate.html?services=driving';
+                });
+            }
+        };
+
+        /* ============================================================
+           FILTER BUTTONS
+           ============================================================ */
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('.filter-btn');
+            if (!btn) return;
+            document.querySelectorAll('.filter-btn').forEach(b => {
+                b.classList.remove('active', 'btn-primary');
+                if (b.dataset.filter === 'completed') b.classList.add('btn-outline-success');
+                else if (b.dataset.filter === 'not_started') b.classList.add('btn-outline-warning');
+                else b.classList.add('btn-outline-secondary');
+            });
+            btn.classList.remove('btn-outline-success', 'btn-outline-warning', 'btn-outline-secondary');
+            btn.classList.add('active', 'btn-primary');
+            currentFilter = btn.dataset.filter || 'all';
+            renderLessons(allLessons);
         });
 
-        function watchProfile(email) {
-            onSnapshot(doc(db, MEMBERS_COLLECTION, email), (snap) => {
-                currentProfile = snap.exists() ? snap.data() : null;
-                accessState = computeAccessState();
-                renderStatusBadge();
-                renderBanner();
-                renderLessons(allLessons);
-            });
-        }
+        /* ============================================================
+           SEARCH
+           ============================================================ */
+        document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = $('lessonSearch');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    const val = e.target.value.toLowerCase().trim();
+                    if (!val) { renderLessons(allLessons); return; }
+                    renderLessons(allLessons.filter(l =>
+                        (l.title || '').toLowerCase().includes(val)
+                        || (l.description || '').toLowerCase().includes(val)
+                        || (l.category || '').toLowerCase().includes(val)
+                    ));
+                });
+            }
+        });
 
+        /* ============================================================
+           BOOT
+           ============================================================ */
         const savedEmail = localStorage.getItem('userEmail');
-        accessState = computeAccessState();
+        accessState = 'guest';
         renderStatusBadge();
-        renderBanner();
+        renderAccessGate();
         watchLessons();
-        if (savedEmail) watchProfile(savedEmail);
+
+        if (savedEmail) {
+            watchProfile(savedEmail);
+        }
     </script>
 </body>
 </html>
