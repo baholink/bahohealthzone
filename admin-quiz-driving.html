@@ -1,536 +1,1229 @@
 <!DOCTYPE html>
 <html lang="rw">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin | Baho Driving School</title>
-    <link rel="icon" href="icons/icon-192.png" type="image/png">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = { theme: { extend: { colors: { primary: '#0062ff', accent: '#fd7e14' } } } };
-    </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-    <style>
-        .tab-btn.active { background: #0062ff; color: #fff; }
-        .tab-btn { transition: all .15s ease; }
-    </style>
-</head>
-<body class="bg-slate-100 font-sans text-slate-800 min-h-screen">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin | Baho Driving School</title>
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<meta name="theme-color" content="#0062ff">
 
-    <!-- GATE — real Firebase Auth, required for isAdmin() in the Firestore rules -->
-    <div id="gateView" class="max-w-md mx-auto mt-24 bg-white rounded-3xl shadow-md p-8 text-center">
-        <i class="fas fa-user-shield text-4xl text-primary mb-4"></i>
-        <h1 class="text-xl font-extrabold text-slate-900 mb-1">Admin Access</h1>
-        <p class="text-slate-500 text-sm mb-5">Iri paje ni iry'ubuyobozi gusa. Injira ukoresheje konti yawe ya Admin.</p>
-        <input id="adminEmailInput" type="email" placeholder="admin@email.com" class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm mb-3 outline-none focus:ring-2 focus:ring-primary/40">
-        <input id="adminPasswordInput" type="password" placeholder="Ijambo ry'ibanga" class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm mb-3 outline-none focus:ring-2 focus:ring-primary/40">
-        <button onclick="checkAdmin()" id="gateBtn" class="w-full bg-primary hover:bg-blue-700 text-white py-3 rounded-xl font-bold transition">Injira</button>
-        <p id="gateError" class="text-red-500 text-xs mt-3 hidden">Email cyangwa ijambo ry'ibanga sibyo, cyangwa iyi email ntabwo ari iya Admin.</p>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+<style>
+:root {
+    --primary: #0062ff; --primary-dark: #004ecc;
+    --accent: #fd7e14; --green: #10b981; --purple: #a855f7;
+    --bg: #f4f6f9; --surface: #fff; --surface-2: #f8fafc;
+    --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; margin: 0; padding-bottom: 40px; color: var(--text); }
+a { text-decoration: none; color: inherit; }
+
+.tab-btn { transition: all 0.2s; cursor: pointer; }
+.tab-btn.active { background: var(--primary) !important; color: white !important; box-shadow: 0 6px 16px rgba(0,98,255,0.3); }
+.card-custom { background: var(--surface); border-radius: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.05); padding: 24px; margin-bottom: 20px; border: 1px solid var(--border); }
+.badge-count { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 50px; }
+.lesson-item, .question-item { transition: all 0.2s; }
+.lesson-item:hover, .question-item:hover { background: var(--surface-2); }
+.admin-gate-bg { background: linear-gradient(135deg, #0062ff, #004ecc); min-height: 100vh; }
+
+/* ⭐ IMAGE BASE CARD */
+.image-base-card {
+    background: linear-gradient(135deg, #f0f7ff, #e0efff);
+    border: 1.5px solid rgba(0,98,255,0.25);
+    border-radius: 18px; padding: 20px 22px; margin-bottom: 20px;
+}
+.image-base-card h6 {
+    font-weight: 900; font-size: 13px; color: var(--primary);
+    margin: 0 0 8px; display: flex; align-items: center; gap: 8px;
+}
+.image-base-card .hint {
+    font-size: 11.5px; color: var(--muted); font-weight: 600;
+    margin: 0 0 12px; line-height: 1.55;
+}
+.image-base-card code {
+    background: rgba(0,98,255,0.1); color: var(--primary-dark);
+    padding: 2px 6px; border-radius: 5px; font-weight: 700;
+    font-size: 11px;
+}
+.image-base-preview {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 12px; padding: 10px 14px;
+    background: #fff; border-radius: 12px;
+    border: 1px dashed rgba(0,98,255,0.3);
+    font-size: 12px; font-weight: 700; color: var(--muted);
+    word-break: break-all;
+}
+.image-base-preview .try-btn {
+    margin-left: auto; padding: 6px 14px;
+    background: var(--primary); color: #fff;
+    border: none; border-radius: 50px;
+    font-weight: 800; font-size: 11px; cursor: pointer;
+    white-space: nowrap;
+}
+.image-base-preview .try-btn:hover { background: var(--primary-dark); }
+
+/* ⭐ RICH EDITOR */
+.rich-editor-wrap {
+    border: 1.5px solid var(--border); border-radius: 16px;
+    overflow: hidden; background: #fff;
+}
+.rich-editor-toolbar {
+    background: var(--surface-2); border-bottom: 1px solid var(--border);
+    padding: 8px; display: flex; gap: 4px; flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 10;
+}
+.rich-editor-toolbar .re-btn {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px;
+    font-size: 12.5px; font-weight: 800; color: var(--text);
+    cursor: pointer; transition: .15s;
+    display: inline-flex; align-items: center; gap: 5px;
+    min-width: 34px; justify-content: center;
+}
+.rich-editor-toolbar .re-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+.rich-editor-toolbar .re-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.rich-editor-toolbar .re-btn img-placeholder { font-size: 12px; }
+.rich-editor-toolbar .re-sep {
+    width: 1px; background: var(--border); margin: 4px 2px;
+}
+.rich-editor-content {
+    min-height: 280px; padding: 18px 22px;
+    font-size: 14.5px; line-height: 1.75; outline: none;
+    color: var(--text);
+}
+.rich-editor-content:empty::before {
+    content: attr(data-placeholder);
+    color: var(--muted); font-weight: 500;
+    pointer-events: none;
+}
+.rich-editor-content h1 { font-size: 1.5rem; font-weight: 900; margin: 18px 0 10px; }
+.rich-editor-content h2 { font-size: 1.25rem; font-weight: 900; margin: 16px 0 8px; }
+.rich-editor-content h3 { font-size: 1.08rem; font-weight: 900; margin: 14px 0 8px; }
+.rich-editor-content p { margin: 0 0 12px; }
+.rich-editor-content ul, .rich-editor-content ol { padding-left: 24px; margin: 0 0 12px; }
+.rich-editor-content li { margin-bottom: 4px; }
+.rich-editor-content img {
+    max-width: 100%; height: auto; border-radius: 12px;
+    margin: 12px 0; box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    display: block;
+}
+.rich-editor-content blockquote {
+    border-left: 4px solid var(--primary);
+    background: var(--surface-2); padding: 12px 18px;
+    border-radius: 0 10px 10px 0; margin: 14px 0;
+    font-style: italic; color: var(--muted);
+}
+.rich-editor-content code {
+    background: #f1f5f9; padding: 2px 8px; border-radius: 6px;
+    font-family: 'Menlo', monospace; font-size: 13px;
+    color: #be185d;
+}
+.rich-editor-content a { color: var(--primary); text-decoration: underline; font-weight: 700; }
+.rich-editor-footer {
+    background: var(--surface-2); border-top: 1px solid var(--border);
+    padding: 10px 16px; display: flex; justify-content: space-between;
+    align-items: center; gap: 10px; flex-wrap: wrap;
+    font-size: 11.5px; color: var(--muted); font-weight: 700;
+}
+.rich-editor-footer .char-count { display: inline-flex; align-items: center; gap: 6px; }
+.rich-editor-footer .insert-img-btn {
+    background: var(--primary); color: #fff;
+    border: none; border-radius: 50px;
+    padding: 8px 16px; font-weight: 800; font-size: 11.5px;
+    cursor: pointer; transition: .2s;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.rich-editor-footer .insert-img-btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+
+/* Quick image insert grid */
+.quick-image-helper {
+    background: var(--surface-2); border-radius: 12px;
+    padding: 14px 16px; margin-top: 12px;
+    border: 1px dashed var(--border);
+}
+.quick-image-helper .qih-title {
+    font-size: 11px; font-weight: 900; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--muted); margin: 0 0 10px;
+    display: flex; align-items: center; gap: 8px;
+}
+.quick-image-helper .qih-row {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.quick-image-helper input {
+    flex: 1; min-width: 180px;
+    padding: 9px 14px; border: 1px solid var(--border);
+    border-radius: 10px; font-size: 13px; font-weight: 600;
+    outline: none; font-family: inherit;
+}
+.quick-image-helper input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,98,255,0.12); }
+.quick-image-helper button {
+    background: var(--green); color: #fff;
+    border: none; border-radius: 10px;
+    padding: 9px 16px; font-weight: 800; font-size: 12.5px;
+    cursor: pointer; transition: .2s;
+    display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+}
+.quick-image-helper button:hover { background: #047857; }
+
+/* Live preview toggle */
+.preview-toggle-btn {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 16px;
+    font-weight: 800; font-size: 12px; color: var(--muted);
+    cursor: pointer; transition: .2s;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.preview-toggle-btn:hover { border-color: var(--primary); color: var(--primary); }
+.preview-toggle-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+.lesson-preview-pane {
+    background: #fff; border: 1.5px solid var(--primary);
+    border-radius: 16px; padding: 22px; margin-top: 16px;
+}
+.lesson-preview-pane .preview-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(0,98,255,0.1); color: var(--primary);
+    font-size: 10.5px; font-weight: 900;
+    padding: 4px 12px; border-radius: 50px;
+    text-transform: uppercase; letter-spacing: .08em;
+    margin-bottom: 14px;
+}
+
+/* Selected quiz set badge */
+.quizset-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 9.5px; font-weight: 900;
+    padding: 3px 9px; border-radius: 50px;
+    background: rgba(0,98,255,0.1); color: var(--primary);
+    text-transform: uppercase; letter-spacing: .06em;
+}
+
+/* Hidden inputs */
+.file-input-hidden { display: none; }
+
+/* Sticky top on lesson form */
+.lesson-form-sticky {
+    position: sticky; top: 10px; z-index: 5;
+}
+
+/* Empty states */
+.empty-list {
+    text-align: center; padding: 40px 20px; color: var(--muted);
+}
+.empty-list i { font-size: 34px; opacity: .35; margin-bottom: 12px; display: block; }
+.empty-list p { font-size: 13px; font-weight: 700; margin: 0; }
+</style>
+</head>
+<body>
+
+<!-- ================= ADMIN GATE ================= -->
+<div id="gateView" class="admin-gate-bg d-flex align-items-center justify-content-center p-3">
+    <div class="bg-white rounded-4 shadow-lg p-5 w-100" style="max-width: 420px;">
+        <div class="text-center mb-4">
+            <img src="icons/icon-192.png" class="rounded-3 shadow mb-3" width="56" alt="Baho" onerror="this.style.display='none'">
+            <h1 class="h4 fw-bold mb-1">Admin Access</h1>
+            <p class="text-muted small mb-0">Driving School Admin Panel</p>
+        </div>
+        <input id="adminEmailInput" type="email" placeholder="admin@email.com" class="form-control mb-2 rounded-3 py-2" autocomplete="email">
+        <input id="adminPasswordInput" type="password" placeholder="Password" class="form-control mb-3 rounded-3 py-2" autocomplete="current-password" onkeydown="if(event.key==='Enter') checkAdmin()">
+        <button onclick="checkAdmin()" id="gateBtn" class="btn btn-primary w-100 py-2 fw-bold rounded-3">Login</button>
+        <p id="gateError" class="text-danger small mt-3 d-none text-center fw-bold">Invalid credentials or not an Admin email.</p>
+        <a href="index.html" class="d-block text-center mt-3 small text-decoration-none text-muted">← Back to Home</a>
+    </div>
+</div>
+
+<!-- ================= ADMIN PANEL ================= -->
+<div id="adminView" class="d-none container py-4" style="max-width: 1200px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h1 class="h4 fw-bold mb-0"><i class="fas fa-car text-warning me-2"></i>Baho Driving School — Admin</h1>
+            <p class="text-muted small mt-1 mb-0">
+                Lessons: <code>lessons</code> | Questions: <code>driving_quizzes</code>
+            </p>
+        </div>
+        <div class="d-flex gap-3 align-items-center flex-wrap">
+            <a href="modules.html" target="_blank" class="text-decoration-none small fw-bold text-primary"><i class="fas fa-eye me-1"></i>Preview Lessons</a>
+            <a href="quiz-driving.html" target="_blank" class="text-decoration-none small fw-bold text-primary"><i class="fas fa-eye me-1"></i>Preview Quiz</a>
+            <button onclick="signOutAdmin()" class="btn btn-outline-danger btn-sm rounded-pill fw-bold"><i class="fas fa-power-off me-1"></i>Logout</button>
+        </div>
     </div>
 
-    <!-- MAIN ADMIN UI -->
-    <div id="adminView" class="hidden max-w-5xl mx-auto py-10 px-4">
-        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-            <div>
-                <h1 class="text-2xl font-extrabold text-slate-900"><i class="fas fa-car text-accent me-2"></i>Baho Driving School — Admin</h1>
-                <p class="text-slate-500 text-sm mt-1">Amasomo abikwa muri <code class="bg-slate-200 px-2 py-0.5 rounded text-xs">lessons</code>, ibibazo bikabikwa muri <code class="bg-slate-200 px-2 py-0.5 rounded text-xs">driving_quizzes</code>.</p>
+    <!-- Tabs -->
+    <div class="d-flex gap-2 mb-4 bg-white rounded-4 p-2 shadow-sm" style="width: fit-content;">
+        <button onclick="switchTab('modules')" id="tabBtnModules" class="btn tab-btn active rounded-3 px-4 py-2 fw-bold small"><i class="fas fa-book me-1"></i>Lessons</button>
+        <button onclick="switchTab('questions')" id="tabBtnQuestions" class="btn tab-btn rounded-3 px-4 py-2 fw-bold small text-muted"><i class="fas fa-question-circle me-1"></i>Questions</button>
+    </div>
+
+    <!-- ⭐ IMAGE BASE URL -->
+    <div class="image-base-card">
+        <h6><i class="fab fa-github"></i> GitHub Image Base URL</h6>
+        <p class="hint">
+            Shyiramo base URL y'ifolder yawe y'amafoto kuri GitHub.
+            Hanyuma mu yandi masahani, andika <b>izina ry'ifoto gusa</b> (urugero <code>q12.jpg</code>) —
+            sisitemu izayihuza na base URL.
+        </p>
+        <input id="githubBase" type="text"
+               placeholder="https://raw.githubusercontent.com/username/repo/main/images/"
+               class="form-control rounded-3 py-2 fw-semibold">
+        <div class="image-base-preview">
+            <i class="fas fa-link" style="color:var(--primary);"></i>
+            <span id="baseUrlPreview">Nta base URL yashyizweho</span>
+            <button class="try-btn" onclick="testImageBase()">
+                <i class="fas fa-flask"></i> Test
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= TAB: LESSONS ================= -->
+    <div id="tabModules">
+        <div class="card-custom lesson-form-sticky">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h2 class="h6 fw-bold mb-0" id="lessonFormTitle">
+                    <i class="fas fa-plus-circle me-1 text-primary"></i> Add New Lesson
+                </h2>
+                <span id="lessonEditBadge" class="badge bg-warning text-dark small d-none">
+                    <i class="fas fa-pen"></i> Edit Mode
+                </span>
             </div>
-            <div class="flex gap-2">
-                <a href="modules.html" class="text-sm font-bold text-primary hover:underline"><i class="fas fa-eye me-1"></i> Amasomo</a>
-                <a href="quiz-driving.html" class="text-sm font-bold text-primary hover:underline"><i class="fas fa-eye me-1"></i> Quiz</a>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-muted">Lesson Title *</label>
+                    <input id="lTitle" class="form-control rounded-3 py-2 fw-semibold" placeholder="Urugero: Ibimenyetso by'Umuhanda">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-muted">Cover Image (filename, optional)</label>
+                    <input id="lImage" class="form-control rounded-3 py-2 fw-semibold" placeholder="lesson1-cover.jpg">
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-bold text-muted">Short Description</label>
+                    <textarea id="lDescription" rows="2" class="form-control rounded-3 fw-semibold" placeholder="Incamake y'isomo mu nteruro imwe cyangwa ebyiri..."></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-muted">Order (1, 2, 3…)</label>
+                    <input id="lOrder" type="number" value="1" min="1" class="form-control rounded-3 py-2 fw-semibold">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-muted d-flex justify-content-between align-items-center">
+                        <span>Linked Quiz Set</span>
+                        <button type="button" onclick="autoPickQuizSet()" class="btn btn-link btn-sm p-0 text-primary fw-bold small">Auto Pick →</button>
+                    </label>
+                    <select id="lQuizSet" class="form-select rounded-3 py-2 fw-semibold"></select>
+                </div>
+            </div>
+
+            <!-- ⭐ RICH CONTENT EDITOR -->
+            <label class="form-label small fw-bold text-muted">
+                Lesson Content *
+                <span class="text-muted fw-normal ms-1" style="text-transform:none;letter-spacing:0;">(Andika ibisobanuro, ushyiremo n'amafoto)</span>
+            </label>
+            <div class="rich-editor-wrap">
+                <div class="rich-editor-toolbar" id="editorToolbar">
+                    <button type="button" class="re-btn" onclick="formatDoc('bold')" title="Bold (Ctrl+B)"><i class="fas fa-bold"></i></button>
+                    <button type="button" class="re-btn" onclick="formatDoc('italic')" title="Italic (Ctrl+I)"><i class="fas fa-italic"></i></button>
+                    <button type="button" class="re-btn" onclick="formatDoc('underline')" title="Underline (Ctrl+U)"><i class="fas fa-underline"></i></button>
+                    <span class="re-sep"></span>
+                    <button type="button" class="re-btn" onclick="formatDoc('formatBlock','H1')" title="Heading 1">H1</button>
+                    <button type="button" class="re-btn" onclick="formatDoc('formatBlock','H2')" title="Heading 2">H2</button>
+                    <button type="button" class="re-btn" onclick="formatDoc('formatBlock','H3')" title="Heading 3">H3</button>
+                    <button type="button" class="re-btn" onclick="formatDoc('formatBlock','P')" title="Paragraph"><i class="fas fa-paragraph"></i></button>
+                    <span class="re-sep"></span>
+                    <button type="button" class="re-btn" onclick="formatDoc('insertUnorderedList')" title="Bullet list"><i class="fas fa-list-ul"></i></button>
+                    <button type="button" class="re-btn" onclick="formatDoc('insertOrderedList')" title="Numbered list"><i class="fas fa-list-ol"></i></button>
+                    <button type="button" class="re-btn" onclick="formatDoc('formatBlock','BLOCKQUOTE')" title="Quote"><i class="fas fa-quote-left"></i></button>
+                    <span class="re-sep"></span>
+                    <button type="button" class="re-btn" onclick="insertImageFromBase()" title="Insert image" style="background:linear-gradient(135deg,#10b981,#047857); color:#fff; border-color:transparent;"><i class="fas fa-image"></i> Image</button>
+                    <button type="button" class="re-btn" onclick="insertLink()" title="Insert link"><i class="fas fa-link"></i></button>
+                    <button type="button" class="re-btn" onclick="formatDoc('formatBlock','PRE')" title="Code block"><i class="fas fa-code"></i></button>
+                    <span class="re-sep"></span>
+                    <button type="button" class="re-btn" onclick="formatDoc('removeFormat')" title="Clear formatting"><i class="fas fa-eraser"></i></button>
+                    <button type="button" class="re-btn" onclick="formatDoc('undo')" title="Undo (Ctrl+Z)"><i class="fas fa-undo"></i></button>
+                    <button type="button" class="re-btn" onclick="formatDoc('redo')" title="Redo"><i class="fas fa-redo"></i></button>
+                </div>
+                <div id="editorContent" class="rich-editor-content" contenteditable="true"
+                     data-placeholder="Andika ibisobanuro by'isomo hano... Ushobora gukanda 'Image' hasi cyangwa hejuru kugira ngo ushyiremo ifoto."></div>
+                <div class="rich-editor-footer">
+                    <span class="char-count">
+                        <i class="fas fa-font"></i> <span id="charCount">0</span> characters
+                    </span>
+                    <button type="button" class="insert-img-btn" onclick="insertImageFromBase()">
+                        <i class="fas fa-image"></i> Shyiramo Ifoto
+                    </button>
+                </div>
+            </div>
+
+            <!-- ⭐ QUICK IMAGE HELPER -->
+            <div class="quick-image-helper">
+                <p class="qih-title"><i class="fas fa-bolt" style="color:var(--primary);"></i> Uburyo bwihuse bwo gushyiramo ifoto</p>
+                <div class="qih-row">
+                    <input id="quickImageName" type="text" placeholder="Andika izina ry'ifoto (urugero: q12.jpg)" onkeydown="if(event.key==='Enter'){event.preventDefault(); quickInsertImage();}">
+                    <button type="button" onclick="quickInsertImage()">
+                        <i class="fas fa-plus-circle"></i> Shyiramo mu Isomo
+                    </button>
+                </div>
+            </div>
+
+            <!-- ⭐ LIVE PREVIEW -->
+            <div class="d-flex justify-content-end mt-3">
+                <button type="button" class="preview-toggle-btn" id="previewToggleBtn" onclick="togglePreview()">
+                    <i class="fas fa-eye"></i> Reba Preview
+                </button>
+            </div>
+            <div id="lessonPreviewPane" class="lesson-preview-pane d-none">
+                <span class="preview-badge"><i class="fas fa-eye"></i> Live Preview</span>
+                <div id="previewContent" style="font-size:14.5px; line-height:1.75;"></div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2 flex-wrap">
+                <button onclick="submitLesson()" id="lessonSubmitBtn" class="btn btn-primary rounded-3 px-4 fw-bold py-2">
+                    <i class="fas fa-check me-1"></i> Save Lesson
+                </button>
+                <button onclick="cancelEditLesson()" id="lessonCancelBtn" class="btn btn-light rounded-3 px-4 fw-bold d-none py-2">
+                    <i class="fas fa-times me-1"></i> Cancel
+                </button>
             </div>
         </div>
 
-        <!-- TABS -->
-        <div class="flex gap-2 mb-6 bg-white rounded-2xl p-1.5 shadow-sm w-fit">
-            <button onclick="switchTab('modules')" id="tabBtnModules" class="tab-btn active px-5 py-2.5 rounded-xl font-bold text-sm"><i class="fas fa-book me-1"></i> Amasomo</button>
-            <button onclick="switchTab('questions')" id="tabBtnQuestions" class="tab-btn px-5 py-2.5 rounded-xl font-bold text-sm text-slate-500"><i class="fas fa-question-circle me-1"></i> Ibibazo bya Quiz</button>
-        </div>
-
-        <!-- GITHUB IMAGE BASE URL (shared by both tabs) -->
-        <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
-            <h2 class="font-bold text-slate-900 mb-2 text-sm"><i class="fab fa-github me-1"></i> Aho amafoto ari kuri GitHub</h2>
-            <p class="text-slate-500 text-xs mb-3">Andika raw base URL y'ifoto folder yawe. Ahandi ho wandika izina ry'ifoto gusa (urugero: <code class="bg-slate-100 px-1 rounded">q12.jpg</code>) — iyi app izikwiza yenyine.</p>
-            <input id="githubBase" type="text" placeholder="https://raw.githubusercontent.com/username/repo/main/images/" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/40">
-        </div>
-
-        <!-- ============ TAB: MODULES (LESSONS) ============ -->
-        <div id="tabModules">
-            <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
-                <h2 class="font-bold text-slate-900 mb-4 text-sm"><i class="fas fa-plus-circle me-1"></i> Ongeramo Isomo (Module)</h2>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="text-xs font-bold text-slate-500">Umutwe w'Isomo</label>
-                        <input id="lTitle" placeholder="Ibyapa by'Umuhanda" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm mt-1">
-                    </div>
-                    <div>
-                        <label class="text-xs font-bold text-slate-500">Ifoto (izina ryonyine, si ngombwa)</label>
-                        <input id="lImage" placeholder="lesson1.jpg" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm mt-1">
-                    </div>
-                </div>
-
-                <div class="mt-4">
-                    <label class="text-xs font-bold text-slate-500">Ubusobanuro bugufi</label>
-                    <textarea id="lDescription" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm mt-1"></textarea>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-                    <div>
-                        <label class="text-xs font-bold text-slate-500">Uko rikurikirana (order)</label>
-                        <input id="lOrder" type="number" value="1" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm mt-1">
-                    </div>
-                    <div>
-                        <label class="text-xs font-bold text-slate-500 flex items-center justify-between">
-                            <span>Quiz ihuye n'iri somo</span>
-                            <button type="button" onclick="autoPickQuizSet()" class="text-primary text-[11px] font-bold hover:underline">Hitamo eshya yidegemvya</button>
-                        </label>
-                        <select id="lQuizSet" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm mt-1"></select>
-                    </div>
-                </div>
-
-                <button onclick="submitLesson()" id="lessonSubmitBtn" class="mt-5 bg-primary hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold text-sm transition"><i class="fas fa-check me-1"></i> Bika Isomo</button>
-                <button onclick="cancelEditLesson()" id="lessonCancelBtn" class="hidden mt-5 ms-2 bg-slate-100 text-slate-600 px-6 py-3 rounded-xl font-bold text-sm transition">Hagarika Guhindura</button>
+        <div class="card-custom">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0"><i class="fas fa-list me-1"></i> All Lessons (<span id="lessonsCount">0</span>)</h2>
+                <button onclick="loadLessons()" class="btn btn-link btn-sm text-primary fw-bold text-decoration-none"><i class="fas fa-sync me-1"></i>Refresh</button>
             </div>
+            <div id="lessonsList"></div>
+        </div>
+    </div>
 
-            <div class="bg-white rounded-2xl shadow-sm p-6">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="font-bold text-slate-900 text-sm"><i class="fas fa-list me-1"></i> Amasomo Yose</h2>
-                    <button onclick="loadLessons()" class="text-xs font-bold text-primary hover:underline"><i class="fas fa-rotate me-1"></i> Vugurura</button>
+    <!-- ================= TAB: QUESTIONS ================= -->
+    <div id="tabQuestions" class="d-none">
+        <div class="card-custom">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0"><i class="fas fa-file-csv me-1 text-success"></i> Upload CSV (Batch)</h2>
+                <button onclick="downloadTemplate()" class="btn btn-link btn-sm text-primary fw-bold text-decoration-none"><i class="fas fa-download me-1"></i>Download Template</button>
+            </div>
+            <p class="text-muted small mb-3">
+                Columns: <code>quizSet, question, option1, option2, option3, option4, correctIndex, explanation, image</code>.
+                <code>correctIndex</code> = 0-3. <code>image</code> = filename gusa (e.g. <code>q12.jpg</code>).
+            </p>
+            <input id="csvFile" type="file" accept=".csv" class="form-control mb-2 rounded-3">
+            <p class="text-center text-muted small my-2">— cyangwa —</p>
+            <textarea id="csvPaste" rows="4" placeholder="Paste CSV content hano..." class="form-control rounded-3 mb-3" style="font-family:monospace;font-size:12.5px;"></textarea>
+            <button onclick="parseCsv()" class="btn btn-dark rounded-3 px-4 fw-bold"><i class="fas fa-magic me-1"></i>Preview Before Upload</button>
+
+            <div id="csvPreviewWrap" class="d-none mt-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <p class="small fw-bold mb-0">
+                        <span class="text-success" id="validCount">0</span> valid /
+                        <span class="text-danger" id="invalidCount">0</span> invalid
+                        (total <span id="totalCount">0</span>)
+                    </p>
+                    <button onclick="uploadValidRows()" id="uploadBtn" class="btn btn-success rounded-3 px-4 fw-bold small">
+                        <i class="fas fa-cloud-upload-alt me-1"></i> Upload Valid Rows
+                    </button>
                 </div>
-                <div id="lessonsList" class="space-y-3">
-                    <div class="text-center text-slate-400 text-sm py-6"><i class="fas fa-spinner fa-spin me-1"></i> Turi gushakisha amasomo...</div>
+                <div class="table-responsive" style="max-height:400px;overflow-y:auto;">
+                    <table class="table table-sm small">
+                        <thead class="table-light" style="position:sticky;top:0;">
+                            <tr><th>#</th><th>Set</th><th>Question</th><th>Opts</th><th>Correct</th><th>Image</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="csvPreviewBody"></tbody>
+                    </table>
                 </div>
             </div>
         </div>
 
-        <!-- ============ TAB: QUIZ QUESTIONS ============ -->
-        <div id="tabQuestions" class="hidden">
-            <!-- CSV IMPORT -->
-            <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="font-bold text-slate-900 text-sm"><i class="fas fa-file-csv me-1"></i> Kohereza CSV (ibibazo byinshi rimwe)</h2>
-                    <button onclick="downloadTemplate()" class="text-xs font-bold text-primary hover:underline"><i class="fas fa-download me-1"></i> Kuramo Template</button>
+        <div class="card-custom">
+            <h2 class="h6 fw-bold mb-3"><i class="fas fa-plus-circle me-1 text-primary"></i> Add Single Question</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-muted">Quiz Set</label>
+                    <select id="mQuizSet" class="form-select rounded-3 py-2 fw-semibold"></select>
                 </div>
-                <p class="text-slate-500 text-xs mb-3">Kolonyi zisabwa: <code class="bg-slate-100 px-1 rounded">quizSet, question, option1, option2, option3, option4, correctIndex, explanation, image</code>. <code class="bg-slate-100 px-1 rounded">correctIndex</code> ni 0–3 (0=option1). <code class="bg-slate-100 px-1 rounded">image</code> si ngombwa.</p>
-
-                <input id="csvFile" type="file" accept=".csv" class="block w-full text-sm mb-3 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary/10 file:text-primary file:font-bold">
-                <p class="text-center text-xs text-slate-400 my-2">— cyangwa —</p>
-                <textarea id="csvPaste" rows="4" placeholder="Komeka CSV yawe hano..." class="w-full border border-slate-200 rounded-xl px-4 py-3 text-xs font-mono outline-none focus:ring-2 focus:ring-primary/40 mb-3"></textarea>
-                <button onclick="parseCsv()" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition"><i class="fas fa-magic me-1"></i> Reba Preview</button>
-
-                <div id="csvPreviewWrap" class="hidden mt-6">
-                    <div class="flex items-center justify-between mb-3">
-                        <p class="text-sm font-bold text-slate-700"><span id="validCount">0</span> byiza / <span id="invalidCount">0</span> bifite ikosa (muri <span id="totalCount">0</span>)</p>
-                        <button onclick="uploadValidRows()" id="uploadBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition"><i class="fas fa-cloud-upload-alt me-1"></i> Ohereza Byose Byiza</button>
-                    </div>
-                    <div class="overflow-x-auto rounded-xl border border-slate-100">
-                        <table class="w-full text-xs">
-                            <thead class="bg-slate-50 text-slate-500 uppercase">
-                                <tr>
-                                    <th class="p-2 text-left">#</th><th class="p-2 text-left">Set</th><th class="p-2 text-left">Ikibazo</th>
-                                    <th class="p-2 text-left">Options</th><th class="p-2 text-left">Correct</th><th class="p-2 text-left">Ifoto</th><th class="p-2 text-left">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody id="csvPreviewBody"></tbody>
-                        </table>
-                    </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-muted">Image (filename, optional)</label>
+                    <input id="mImage" type="text" class="form-control rounded-3 py-2 fw-semibold" placeholder="q12.jpg">
                 </div>
-            </div>
-
-            <!-- MANUAL SINGLE QUESTION -->
-            <div class="bg-white rounded-2xl shadow-sm p-6">
-                <h2 class="font-bold text-slate-900 mb-4 text-sm"><i class="fas fa-plus-circle me-1"></i> Ongeramo Ikibazo Kimwe</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="text-xs font-bold text-slate-500">Quiz Set</label>
-                        <select id="mQuizSet" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm mt-1"></select>
-                    </div>
-                    <div>
-                        <label class="text-xs font-bold text-slate-500">Ifoto (izina ryonyine, si ngombwa)</label>
-                        <input id="mImage" type="text" placeholder="q12.jpg" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm mt-1">
-                    </div>
+                <div class="col-12">
+                    <label class="form-label small fw-bold text-muted">Question *</label>
+                    <textarea id="mQuestion" rows="2" class="form-control rounded-3 fw-semibold" placeholder="Andika ikibazo..."></textarea>
                 </div>
-                <div class="mt-4">
-                    <label class="text-xs font-bold text-slate-500">Ikibazo</label>
-                    <textarea id="mQuestion" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm mt-1"></textarea>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                    <input id="mOpt0" placeholder="Option 1" class="border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-                    <input id="mOpt1" placeholder="Option 2" class="border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-                    <input id="mOpt2" placeholder="Option 3" class="border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-                    <input id="mOpt3" placeholder="Option 4" class="border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-                </div>
-                <div class="mt-4">
-                    <label class="text-xs font-bold text-slate-500">Igisubizo Nyacyo</label>
-                    <select id="mCorrect" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm mt-1">
-                        <option value="0">Option 1</option><option value="1">Option 2</option><option value="2">Option 3</option><option value="3">Option 4</option>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted">Option 1 *</label><input id="mOpt0" class="form-control rounded-3 py-2 fw-semibold"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted">Option 2 *</label><input id="mOpt1" class="form-control rounded-3 py-2 fw-semibold"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted">Option 3 *</label><input id="mOpt2" class="form-control rounded-3 py-2 fw-semibold"></div>
+                <div class="col-md-6"><label class="form-label small fw-bold text-muted">Option 4 *</label><input id="mOpt3" class="form-control rounded-3 py-2 fw-semibold"></div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-muted">Correct Answer *</label>
+                    <select id="mCorrect" class="form-select rounded-3 py-2 fw-semibold">
+                        <option value="0">Option 1 (A)</option>
+                        <option value="1">Option 2 (B)</option>
+                        <option value="2">Option 3 (C)</option>
+                        <option value="3">Option 4 (D)</option>
                     </select>
                 </div>
-                <div class="mt-4">
-                    <label class="text-xs font-bold text-slate-500">Ubusobanuro</label>
-                    <textarea id="mExplanation" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm mt-1"></textarea>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold text-muted">Explanation (optional)</label>
+                    <textarea id="mExplanation" rows="1" class="form-control rounded-3 fw-semibold"></textarea>
                 </div>
-                <button onclick="submitManual()" class="mt-5 bg-primary hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold text-sm transition"><i class="fas fa-check me-1"></i> Ohereza Iki Kibazo</button>
             </div>
+            <button onclick="submitManual()" id="mSubmitBtn" class="btn btn-primary rounded-3 px-4 fw-bold mt-3 py-2">
+                <i class="fas fa-check me-1"></i> Submit Question
+            </button>
+            <button onclick="cancelEditQuestion()" id="mCancelBtn" class="btn btn-light rounded-3 px-4 fw-bold mt-3 d-none py-2">
+                <i class="fas fa-times me-1"></i> Cancel Edit
+            </button>
+        </div>
+
+        <div class="card-custom">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0"><i class="fas fa-database me-1"></i> All Questions (<span id="questionsCount">0</span>)</h2>
+                <button onclick="loadQuestions()" class="btn btn-link btn-sm text-primary fw-bold text-decoration-none"><i class="fas fa-sync me-1"></i>Refresh</button>
+            </div>
+            <div id="questionsList"></div>
         </div>
     </div>
+</div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import {
-            getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
-            getDocs, query, where, orderBy, getCountFromServer, serverTimestamp
-        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDocs, query, where, orderBy, getCountFromServer, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
-            authDomain: "bahohealthzone-6b910.firebaseapp.com",
-            databaseURL: "https://bahohealthzone-6b910-default-rtdb.firebaseio.com",
-            projectId: "bahohealthzone-6b910",
-            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
-            messagingSenderId: "932152774042",
-            appId: "1:932152774042:web:2a51a0379b882f71ffbe23",
-            measurementId: "G-95WW26FVDK"
-        };
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-        const LESSONS_COLLECTION = "lessons";
-        const QUIZ_COLLECTION = "driving_quizzes";
-        const ADMIN_EMAIL = "rupaaime@gmail.com"; // same admin used across the app (feed.html) — must have a real Firebase Auth account
+/* ============================================================
+   FIREBASE
+   ============================================================ */
+const firebaseConfig = {
+    apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+    authDomain: "bahohealthzone-6b910.firebaseapp.com",
+    projectId: "bahohealthzone-6b910",
+    storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+    messagingSenderId: "932152774042",
+    appId: "1:932152774042:web:2a51a0379b882f71ffbe23"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const LESSONS_COLLECTION = "lessons";
+const QUIZ_COLLECTION = "driving_quizzes";
+const ADMIN_EMAIL = "rupaaime@gmail.com";
 
-        let parsedRows = [];
-        let allLessonsCache = [];
-        let editingLessonId = null;
+/* ============================================================
+   STATE
+   ============================================================ */
+let allLessonsCache = [];
+let allQuestionsCache = [];
+let editingLessonId = null;
+let editingQuestionId = null;
+let parsedRows = [];
+let previewVisible = false;
 
-        // ---------- GATE — real Firebase Auth, required for isAdmin() in the rules ----------
-        window.checkAdmin = async function () {
-            const email = (document.getElementById('adminEmailInput').value || '').trim();
-            const password = document.getElementById('adminPasswordInput').value || '';
-            const btn = document.getElementById('gateBtn');
-            document.getElementById('gateError').classList.add('hidden');
-            btn.disabled = true; btn.textContent = 'Turi kwinjira...';
-            try {
-                if (email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) throw new Error('not-admin');
-                await signInWithEmailAndPassword(auth, email, password);
-            } catch (e) {
-                document.getElementById('gateError').classList.remove('hidden');
-                btn.disabled = false; btn.textContent = 'Injira';
-            }
-        };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => { const d = document.createElement('div'); d.textContent = s==null?'':String(s); return d.innerHTML; };
 
-        onAuthStateChanged(auth, (user) => {
-            const isRealAdmin = user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-            if (isRealAdmin) {
-                document.getElementById('gateView').classList.add('hidden');
-                document.getElementById('adminView').classList.remove('hidden');
-                initQuizSetOptions();
-                loadSavedGithubBase();
-                loadLessons();
-            } else {
-                document.getElementById('gateView').classList.remove('hidden');
-                document.getElementById('adminView').classList.add('hidden');
-                const btn = document.getElementById('gateBtn');
-                if (btn) { btn.disabled = false; btn.textContent = 'Injira'; }
-            }
-        });
+/* ============================================================
+   AUTH
+   ============================================================ */
+window.checkAdmin = async function () {
+    const email = ($('adminEmailInput').value || '').trim();
+    const password = $('adminPasswordInput').value || '';
+    const btn = $('gateBtn');
+    $('gateError').classList.add('d-none');
+    btn.disabled = true;
+    btn.textContent = 'Logging in...';
+    try {
+        if (email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) throw new Error('not-admin');
+        await signInWithEmailAndPassword(auth, email, password);
+    } catch (e) {
+        $('gateError').classList.remove('d-none');
+        btn.disabled = false;
+        btn.textContent = 'Login';
+    }
+};
 
-        // ---------- TABS ----------
-        window.switchTab = function (name) {
-            document.getElementById('tabModules').classList.toggle('hidden', name !== 'modules');
-            document.getElementById('tabQuestions').classList.toggle('hidden', name !== 'questions');
-            document.getElementById('tabBtnModules').classList.toggle('active', name === 'modules');
-            document.getElementById('tabBtnModules').classList.toggle('text-slate-500', name !== 'modules');
-            document.getElementById('tabBtnQuestions').classList.toggle('active', name === 'questions');
-            document.getElementById('tabBtnQuestions').classList.toggle('text-slate-500', name !== 'questions');
-        };
+window.signOutAdmin = () => signOut(auth);
 
-        // ---------- SHARED: quiz-set <select> options, labeled with the
-        // module title when a lesson already claims that set (innovation:
-        // makes it obvious at a glance which sets still need a module, and
-        // which quizzes belong to which lesson when adding questions). ----------
-        function buildQuizSetOptionsHtml() {
-            const titleBySet = {};
-            allLessonsCache.forEach(l => { if (l.quizSet) titleBySet[l.quizSet] = l.title; });
-            let html = '';
-            for (let i = 1; i <= 50; i++) {
-                const key = `quiz${i}`;
-                const label = titleBySet[key] ? `Quiz ${i} — ${titleBySet[key]}` : `Quiz ${i}`;
-                html += `<option value="${key}">${label}</option>`;
-            }
-            return html;
+onAuthStateChanged(auth, (user) => {
+    const isRealAdmin = user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    if (isRealAdmin) {
+        $('gateView').classList.add('d-none');
+        $('adminView').classList.remove('d-none');
+        loadSavedGithubBase();
+        setupRealtimeListeners();
+    } else {
+        $('gateView').classList.remove('d-none');
+        $('adminView').classList.add('d-none');
+        const btn = $('gateBtn');
+        if (btn) { btn.disabled = false; btn.textContent = 'Login'; }
+    }
+});
+
+/* ============================================================
+   REALTIME LISTENERS
+   ============================================================ */
+function setupRealtimeListeners() {
+    onSnapshot(collection(db, LESSONS_COLLECTION), (snap) => {
+        allLessonsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderLessonsList();
+        initQuizSetOptions();
+        updateLessonsCount();
+    });
+
+    onSnapshot(collection(db, QUIZ_COLLECTION), (snap) => {
+        allQuestionsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderQuestionsList();
+        updateQuestionsCount();
+    });
+}
+
+/* ============================================================
+   TABS
+   ============================================================ */
+window.switchTab = function (name) {
+    $('tabModules').classList.toggle('d-none', name !== 'modules');
+    $('tabQuestions').classList.toggle('d-none', name !== 'questions');
+    $('tabBtnModules').classList.toggle('active', name === 'modules');
+    $('tabBtnQuestions').classList.toggle('active', name === 'questions');
+    $('tabBtnModules').classList.toggle('text-muted', name !== 'modules');
+    $('tabBtnQuestions').classList.toggle('text-muted', name !== 'questions');
+};
+
+/* ============================================================
+   IMAGE BASE URL
+   ============================================================ */
+function loadSavedGithubBase() {
+    const saved = localStorage.getItem('baho_github_img_base');
+    if (saved) $('githubBase').value = saved;
+    updateBasePreview();
+}
+
+$('githubBase')?.addEventListener('input', (e) => {
+    localStorage.setItem('baho_github_img_base', e.target.value.trim());
+    updateBasePreview();
+});
+
+function updateBasePreview() {
+    const base = ($('githubBase').value || '').trim();
+    const el = $('baseUrlPreview');
+    if (!base) {
+        el.textContent = 'Nta base URL yashyizweho';
+        el.style.color = 'var(--muted)';
+    } else {
+        const sample = base.endsWith('/') ? base + 'q12.jpg' : base + '/q12.jpg';
+        el.textContent = sample;
+        el.style.color = 'var(--primary)';
+    }
+}
+
+window.testImageBase = function () {
+    const base = ($('githubBase').value || '').trim();
+    if (!base) {
+        Swal.fire('Missing', 'Shyiramo base URL mbere.', 'warning');
+        return;
+    }
+    const testUrl = base.endsWith('/') ? base + 'q12.jpg' : base + '/q12.jpg';
+    Swal.fire({
+        title: 'Testing Image Access',
+        html: `<p style="font-size:12.5px;color:#64748b;margin-bottom:12px;word-break:break-all;">${esc(testUrl)}</p>
+               <img src="${esc(testUrl)}" style="max-width:100%;border-radius:10px;border:1px solid #e2e8f0;"
+                    onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<p style=\\'color:#ef4444;font-weight:700;font-size:13px;margin-top:10px;\\'><i class=\\'fas fa-times-circle\\'></i> Ifoto ntibonetse kuri iyi URL</p>')"
+                    onload="this.insertAdjacentHTML('afterend','<p style=\\'color:#10b981;font-weight:700;font-size:13px;margin-top:10px;\\'><i class=\\'fas fa-check-circle\\'></i> Ifoto ibonetse neza!</p>')">`,
+        confirmButtonText: 'Sawa',
+        confirmButtonColor: '#0062ff'
+    });
+};
+
+function resolveImageUrl(value) {
+    const v = (value || '').trim();
+    if (!v) return '';
+    if (/^https?:\/\//i.test(v)) return v;
+    const base = ($('githubBase').value || '').trim();
+    if (!base) return v;
+    return base.endsWith('/') ? base + v : base + '/' + v;
+}
+
+/* ============================================================
+   QUIZ SET OPTIONS
+   ============================================================ */
+function buildQuizSetOptionsHtml() {
+    const titleBySet = {};
+    allLessonsCache.forEach(l => { if (l.quizSet) titleBySet[l.quizSet] = l.title; });
+    let html = '';
+    for (let i = 1; i <= 50; i++) {
+        const key = `quiz${i}`;
+        const label = titleBySet[key] ? `Quiz ${i} — ${titleBySet[key]}` : `Quiz ${i}`;
+        html += `<option value="${key}">${esc(label)}</option>`;
+    }
+    return html;
+}
+function initQuizSetOptions() {
+    const currentL = $('lQuizSet').value;
+    const currentM = $('mQuizSet').value;
+    $('lQuizSet').innerHTML = buildQuizSetOptionsHtml();
+    $('mQuizSet').innerHTML = buildQuizSetOptionsHtml();
+    if (currentL) $('lQuizSet').value = currentL;
+    if (currentM) $('mQuizSet').value = currentM;
+}
+
+window.autoPickQuizSet = function () {
+    const used = new Set(allLessonsCache.map(l => l.quizSet).filter(Boolean));
+    for (let i = 1; i <= 50; i++) {
+        if (!used.has(`quiz${i}`)) {
+            $('lQuizSet').value = `quiz${i}`;
+            return;
         }
-        function initQuizSetOptions() {
-            document.getElementById('lQuizSet').innerHTML = buildQuizSetOptionsHtml();
-            document.getElementById('mQuizSet').innerHTML = buildQuizSetOptionsHtml();
+    }
+    Swal.fire('All Used', 'Quiz 1-50 zose zifite amasomo.', 'info');
+};
+
+/* ============================================================
+   ⭐ RICH EDITOR — contenteditable
+   ============================================================ */
+window.formatDoc = function (command, value) {
+    document.execCommand(command, false, value || null);
+    $('editorContent').focus();
+    updateCharCount();
+};
+
+window.insertImageFromBase = async function () {
+    const { value: filename } = await Swal.fire({
+        title: 'Shyiramo Ifoto mu Isomo',
+        html: `<p style="font-size:12.5px;color:#64748b;margin-bottom:14px;text-align:left;">
+                Andika izina ry'ifoto gusa (urugero <code>q12.jpg</code>). Izahuza na base URL wabitse.
+              </p>
+              <input id="sw-img-name" class="swal2-input" placeholder="q12.jpg" autofocus>
+              <input id="sw-img-caption" class="swal2-input" placeholder="Icyo ifoto yerekana (optional)">`,
+        showCancelButton: true,
+        confirmButtonText: '<i class="fas fa-plus"></i> Shyiramo',
+        cancelButtonText: 'Reka',
+        confirmButtonColor: '#10b981',
+        focusConfirm: false,
+        preConfirm: () => {
+            const name = document.getElementById('sw-img-name').value.trim();
+            const caption = document.getElementById('sw-img-caption').value.trim();
+            if (!name) { Swal.showValidationMessage('Izina ry\'ifoto rirakenewe'); return; }
+            return { name, caption };
         }
+    });
+    if (!filename) return;
 
-        window.autoPickQuizSet = function () {
-            const used = new Set(allLessonsCache.map(l => l.quizSet).filter(Boolean));
-            for (let i = 1; i <= 50; i++) {
-                if (!used.has(`quiz${i}`)) { document.getElementById('lQuizSet').value = `quiz${i}`; return; }
-            }
-            Swal.fire('Byose bifashwe', 'Quiz 1-50 zose zisanzwe zifite isomo. Hindura umubare wo hejuru muri code niba ukeneye byinshi.', 'info');
-        };
+    const url = resolveImageUrl(filename.name);
+    const captionHtml = filename.caption
+        ? `<figcaption style="text-align:center;font-size:12.5px;color:#64748b;font-weight:700;margin-top:-4px;margin-bottom:14px;">${esc(filename.caption)}</figcaption>`
+        : '';
+    const imgHtml = `<figure style="margin:14px 0;"><img src="${esc(url)}" alt="${esc(filename.caption || filename.name)}" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,0.08);display:block;margin:0 auto;">${captionHtml}</figure><p><br></p>`;
 
-        function loadSavedGithubBase() {
-            const saved = localStorage.getItem('baho_github_img_base');
-            if (saved) document.getElementById('githubBase').value = saved;
+    const editor = $('editorContent');
+    editor.focus();
+    document.execCommand('insertHTML', false, imgHtml);
+    updateCharCount();
+    updatePreview();
+};
+
+window.quickInsertImage = function () {
+    const name = ($('quickImageName').value || '').trim();
+    if (!name) {
+        Swal.fire('Missing', 'Andika izina ry\'ifoto.', 'warning');
+        return;
+    }
+    const url = resolveImageUrl(name);
+    const imgHtml = `<figure style="margin:14px 0;"><img src="${esc(url)}" alt="${esc(name)}" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,0.08);display:block;margin:0 auto;"></figure><p><br></p>`;
+    const editor = $('editorContent');
+    editor.focus();
+    document.execCommand('insertHTML', false, imgHtml);
+    $('quickImageName').value = '';
+    updateCharCount();
+    updatePreview();
+    Swal.fire({ icon: 'success', title: 'Ifoto yashyizwemo!', timer: 900, showConfirmButton: false });
+};
+
+window.insertLink = async function () {
+    const { value: formValues } = await Swal.fire({
+        title: 'Shyiramo Link',
+        html: `<input id="sw-link-url" class="swal2-input" placeholder="https://..." autofocus>
+               <input id="sw-link-text" class="swal2-input" placeholder="Text yo kugaragaza (optional)">`,
+        showCancelButton: true,
+        confirmButtonText: 'Shyiramo',
+        confirmButtonColor: '#0062ff',
+        focusConfirm: false,
+        preConfirm: () => {
+            const url = document.getElementById('sw-link-url').value.trim();
+            const text = document.getElementById('sw-link-text').value.trim();
+            if (!url) { Swal.showValidationMessage('URL irakenewe'); return; }
+            return { url, text };
         }
-        document.getElementById('githubBase')?.addEventListener('change', (e) => {
-            localStorage.setItem('baho_github_img_base', e.target.value.trim());
-        });
+    });
+    if (!formValues) return;
 
-        function resolveImageUrl(value) {
-            const v = (value || '').trim();
-            if (!v) return '';
-            if (/^https?:\/\//i.test(v)) return v;
-            const base = (document.getElementById('githubBase').value || '').trim();
-            if (!base) return v;
-            return base.endsWith('/') ? base + v : base + '/' + v;
+    const selected = window.getSelection().toString();
+    const linkText = formValues.text || selected || formValues.url;
+    const html = `<a href="${esc(formValues.url)}" target="_blank" rel="noopener">${esc(linkText)}</a>&nbsp;`;
+    const editor = $('editorContent');
+    editor.focus();
+    document.execCommand('insertHTML', false, html);
+    updateCharCount();
+    updatePreview();
+};
+
+function updateCharCount() {
+    const editor = $('editorContent');
+    const text = (editor.textContent || '').length;
+    $('charCount').textContent = text.toLocaleString();
+}
+
+$('editorContent')?.addEventListener('input', () => {
+    updateCharCount();
+    if (previewVisible) updatePreview();
+});
+$('editorContent')?.addEventListener('keyup', () => {
+    updateCharCount();
+    if (previewVisible) updatePreview();
+});
+
+/* ============================================================
+   LIVE PREVIEW
+   ============================================================ */
+window.togglePreview = function () {
+    previewVisible = !previewVisible;
+    $('lessonPreviewPane').classList.toggle('d-none', !previewVisible);
+    $('previewToggleBtn').classList.toggle('active', previewVisible);
+    if (previewVisible) updatePreview();
+};
+
+function updatePreview() {
+    if (!previewVisible) return;
+    const html = $('editorContent').innerHTML;
+    $('previewContent').innerHTML = html || '<p style="color:#94a3b8;font-style:italic;">Nta bikubiyemo biraboneka. Andika ikintu hanyuma ubone hano.</p>';
+}
+
+/* ============================================================
+   LESSONS — Render list
+   ============================================================ */
+function updateLessonsCount() {
+    $('lessonsCount').textContent = allLessonsCache.length;
+}
+
+function renderLessonsList() {
+    const list = $('lessonsList');
+    if (allLessonsCache.length === 0) {
+        list.innerHTML = `<div class="empty-list"><i class="fas fa-book-open"></i><p>Nta masomo arahari. Ongeraho isomo rya mbere hejuru.</p></div>`;
+        return;
+    }
+    const sorted = [...allLessonsCache].sort((a,b) => (a.order || 0) - (b.order || 0));
+    list.innerHTML = sorted.map(lesson => `
+        <div class="lesson-item d-flex flex-wrap justify-content-between align-items-center gap-3 border rounded-3 p-3 mb-2">
+            <div class="flex-fill" style="min-width:0;">
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                    <span class="badge bg-warning text-dark small">#${lesson.order || 1}</span>
+                    <h6 class="fw-bold mb-0">${esc(lesson.title || 'Lesson')}</h6>
+                </div>
+                <p class="small text-muted mb-1" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${esc((lesson.description || '').slice(0, 160))}</p>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    <span class="quizset-badge"><i class="fas fa-link"></i> ${esc(lesson.quizSet || 'No quiz')}</span>
+                    <span class="badge bg-light text-muted small q-count" data-set="${esc(lesson.quizSet || '')}">...</span>
+                    ${lesson.image ? '<span class="badge bg-primary-subtle text-primary small"><i class="fas fa-image"></i> Has cover</span>' : ''}
+                    ${lesson.content ? '<span class="badge bg-success-subtle text-success small"><i class="fas fa-file-lines"></i> Has content</span>' : ''}
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary" data-edit="${lesson.id}" title="Edit"><i class="fas fa-edit"></i></button>
+                <button class="btn btn-sm btn-outline-danger" data-del="${lesson.id}" title="Delete"><i class="fas fa-trash-alt"></i></button>
+            </div>
+        </div>
+    `).join('');
+
+    // Fill question counts
+    list.querySelectorAll('.q-count').forEach(el => {
+        const set = el.dataset.set;
+        if (set) fillQuestionCount(el, set);
+        else el.textContent = '';
+    });
+
+    // Attach handlers
+    list.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => loadLessonForEdit(b.dataset.edit));
+    list.querySelectorAll('[data-del]').forEach(b => b.onclick = () => deleteLesson(b.dataset.del));
+}
+
+async function fillQuestionCount(el, quizSet) {
+    try {
+        const snap = await getCountFromServer(query(collection(db, QUIZ_COLLECTION), where('quizSet', '==', quizSet)));
+        el.textContent = `${snap.data().count} questions`;
+        el.className = snap.data().count === 0
+            ? 'badge bg-danger-subtle text-danger small q-count'
+            : 'badge bg-success-subtle text-success small q-count';
+    } catch (e) { el.textContent = ''; }
+}
+
+/* ============================================================
+   LESSONS — Edit / Delete / Submit
+   ============================================================ */
+window.loadLessonForEdit = function (id) {
+    const lesson = allLessonsCache.find(l => l.id === id);
+    if (!lesson) return;
+    editingLessonId = id;
+
+    $('lTitle').value = lesson.title || '';
+    $('lDescription').value = lesson.description || '';
+    $('lImage').value = lesson.image || '';
+    $('lOrder').value = lesson.order || 1;
+    $('lQuizSet').value = lesson.quizSet || 'quiz1';
+    $('editorContent').innerHTML = lesson.content || '';
+
+    $('lessonFormTitle').innerHTML = '<i class="fas fa-pen me-1 text-warning"></i> Edit Lesson';
+    $('lessonEditBadge').classList.remove('d-none');
+    $('lessonSubmitBtn').innerHTML = '<i class="fas fa-save me-1"></i> Update Lesson';
+    $('lessonCancelBtn').classList.remove('d-none');
+
+    updateCharCount();
+    if (previewVisible) updatePreview();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+window.cancelEditLesson = function () {
+    editingLessonId = null;
+    $('lTitle').value = '';
+    $('lDescription').value = '';
+    $('lImage').value = '';
+    $('lOrder').value = 1;
+    $('editorContent').innerHTML = '';
+    $('lessonFormTitle').innerHTML = '<i class="fas fa-plus-circle me-1 text-primary"></i> Add New Lesson';
+    $('lessonEditBadge').classList.add('d-none');
+    $('lessonSubmitBtn').innerHTML = '<i class="fas fa-check me-1"></i> Save Lesson';
+    $('lessonCancelBtn').classList.add('d-none');
+    updateCharCount();
+    if (previewVisible) updatePreview();
+};
+
+window.submitLesson = async function () {
+    const title = $('lTitle').value.trim();
+    const content = $('editorContent').innerHTML.trim();
+
+    if (!title) {
+        Swal.fire('Missing Title', 'Andika umutwe w\'isomo.', 'warning');
+        $('lTitle').focus();
+        return;
+    }
+    if (!content || content === '<br>') {
+        Swal.fire('Missing Content', 'Andika ibisobanuro by\'isomo.', 'warning');
+        $('editorContent').focus();
+        return;
+    }
+
+    const data = {
+        title,
+        description: $('lDescription').value.trim(),
+        image: $('lImage').value.trim() ? resolveImageUrl($('lImage').value) : '',
+        content: content,
+        order: parseInt($('lOrder').value, 10) || 1,
+        quizSet: $('lQuizSet').value
+    };
+
+    try {
+        if (editingLessonId) {
+            await updateDoc(doc(db, LESSONS_COLLECTION, editingLessonId), { ...data, updatedAt: serverTimestamp() });
+            Swal.fire({ icon: 'success', title: 'Isomo ryavuguruwe!', timer: 1200, showConfirmButton: false });
+        } else {
+            await addDoc(collection(db, LESSONS_COLLECTION), { ...data, createdAt: serverTimestamp() });
+            Swal.fire({ icon: 'success', title: 'Isomo ryongeweho!', timer: 1200, showConfirmButton: false });
         }
+        cancelEditLesson();
+    } catch (e) {
+        console.error(e);
+        Swal.fire('Error', 'Ntibyashobotse kubika: ' + e.message, 'error');
+    }
+};
 
-        // =========================================================
-        // MODULES (LESSONS) TAB
-        // =========================================================
-        window.submitLesson = async function () {
-            const title = document.getElementById('lTitle').value.trim();
-            const description = document.getElementById('lDescription').value.trim();
-            const image = resolveImageUrl(document.getElementById('lImage').value);
-            const order = parseInt(document.getElementById('lOrder').value, 10) || 1;
-            const quizSet = document.getElementById('lQuizSet').value;
+window.deleteLesson = async function (id) {
+    const lesson = allLessonsCache.find(l => l.id === id);
+    if (!lesson) return;
+    const r = await Swal.fire({
+        title: 'Gusiba isomo?',
+        html: `<b>${esc(lesson.title)}</b><br><span style="color:#64748b;font-size:12.5px;">Ntibishobora kugaruka.</span>`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Siba',
+        cancelButtonText: 'Reka',
+        confirmButtonColor: '#dc3545'
+    });
+    if (!r.isConfirmed) return;
+    try {
+        await deleteDoc(doc(db, LESSONS_COLLECTION, id));
+        Swal.fire({ icon: 'success', title: 'Isomo ryasibwe', timer: 1000, showConfirmButton: false });
+    } catch (e) { Swal.fire('Error', 'Ntibyashobotse gusiba.', 'error'); }
+};
 
-            if (!title) { Swal.fire('Uzuza Byose', "Andika umutwe w'isomo.", 'warning'); return; }
+/* ============================================================
+   QUESTIONS
+   ============================================================ */
+function updateQuestionsCount() {
+    $('questionsCount').textContent = allQuestionsCache.length;
+}
 
-            const btn = document.getElementById('lessonSubmitBtn');
-            btn.disabled = true;
-            try {
-                if (editingLessonId) {
-                    await updateDoc(doc(db, LESSONS_COLLECTION, editingLessonId), { title, description, image, order, quizSet });
-                    Swal.fire({ icon: 'success', title: 'Byahinduwe!', timer: 1300, showConfirmButton: false });
-                } else {
-                    await addDoc(collection(db, LESSONS_COLLECTION), { title, description, image, order, quizSet, createdAt: serverTimestamp() });
-                    Swal.fire({ icon: 'success', title: 'Isomo ryabitswe!', timer: 1300, showConfirmButton: false });
-                }
-                cancelEditLesson();
-                loadLessons();
-            } catch (e) {
-                Swal.fire('Ikosa', 'Kubika isomo ntibyakunze. Gerageza nanone.', 'error');
-            } finally {
-                btn.disabled = false;
-            }
-        };
+function renderQuestionsList() {
+    const list = $('questionsList');
+    if (allQuestionsCache.length === 0) {
+        list.innerHTML = `<div class="empty-list"><i class="fas fa-question-circle"></i><p>Nta bibazo birahari.</p></div>`;
+        return;
+    }
+    const sorted = [...allQuestionsCache].sort((a,b) => {
+        const setCmp = (a.quizSet || '').localeCompare(b.quizSet || '');
+        if (setCmp !== 0) return setCmp;
+        return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
+    });
 
-        window.cancelEditLesson = function () {
-            editingLessonId = null;
-            ['lTitle', 'lDescription', 'lImage'].forEach(id => document.getElementById(id).value = '');
-            document.getElementById('lOrder').value = 1;
-            document.getElementById('lessonSubmitBtn').innerHTML = '<i class="fas fa-check me-1"></i> Bika Isomo';
-            document.getElementById('lessonCancelBtn').classList.add('hidden');
-        };
-
-        function startEditLesson(lesson) {
-            editingLessonId = lesson.id;
-            document.getElementById('lTitle').value = lesson.title || '';
-            document.getElementById('lDescription').value = lesson.description || '';
-            document.getElementById('lImage').value = lesson.image || '';
-            document.getElementById('lOrder').value = lesson.order || 1;
-            document.getElementById('lQuizSet').value = lesson.quizSet || 'quiz1';
-            document.getElementById('lessonSubmitBtn').innerHTML = '<i class="fas fa-save me-1"></i> Bika Impinduka';
-            document.getElementById('lessonCancelBtn').classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        window.deleteLesson = async function (id, title) {
-            const r = await Swal.fire({
-                title: `Gusiba "${title}"?`, text: 'Ibi ntibisubizwaho.', icon: 'warning',
-                showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Yego, Siba', cancelButtonText: 'Hagarika'
-            });
-            if (!r.isConfirmed) return;
-            try {
-                await deleteDoc(doc(db, LESSONS_COLLECTION, id));
-                loadLessons();
-            } catch (e) {
-                Swal.fire('Ikosa', 'Gusiba ntibyakunze.', 'error');
-            }
-        };
-
-        window.loadLessons = async function () {
-            const list = document.getElementById('lessonsList');
-            list.innerHTML = `<div class="text-center text-slate-400 text-sm py-6"><i class="fas fa-spinner fa-spin me-1"></i> Turi gushakisha amasomo...</div>`;
-            try {
-                let snap;
-                try { snap = await getDocs(query(collection(db, LESSONS_COLLECTION), orderBy('order', 'asc'))); }
-                catch (e) { snap = await getDocs(collection(db, LESSONS_COLLECTION)); }
-
-                allLessonsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                initQuizSetOptions(); // refresh labels now that we know which sets are claimed
-
-                if (allLessonsCache.length === 0) {
-                    list.innerHTML = `<p class="text-center text-slate-400 text-sm py-6">Nta somo ryongeweho ubu.</p>`;
-                    return;
-                }
-
-                list.innerHTML = '';
-                for (const lesson of allLessonsCache) {
-                    const row = document.createElement('div');
-                    row.className = 'flex flex-wrap items-center justify-between gap-3 border border-slate-100 rounded-xl p-4';
-                    row.innerHTML = `
-                        <div class="flex-1 min-w-[200px]">
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold text-slate-400">#${lesson.order ?? '-'}</span>
-                                <h4 class="font-bold text-slate-900 text-sm">${lesson.title || 'Isomo'}</h4>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">${lesson.description || ''}</p>
-                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full mt-1.5">
-                                <i class="fas fa-question-circle"></i> ${lesson.quizSet || 'nta quiz'}
-                                <span class="q-count" data-set="${lesson.quizSet || ''}">…</span>
+    list.innerHTML = sorted.map(q => {
+        const opts = (q.options || []);
+        return `
+            <div class="question-item border rounded-3 p-3 mb-2">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2 flex-wrap">
+                    <div class="flex-fill" style="min-width:0;">
+                        <span class="quizset-badge mb-2" style="display:inline-flex;">${esc(q.quizSet || '?')}</span>
+                        <strong class="small d-block mt-2">${esc(q.question || 'Question')}</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-primary" data-editq="${q.id}" title="Edit"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" data-delq="${q.id}" title="Delete"><i class="fas fa-trash-alt"></i></button>
+                    </div>
+                </div>
+                ${q.image ? `
+                    <div style="margin-bottom:8px;">
+                        <img src="${esc(resolveImageUrl(q.image))}" alt="" style="max-height:90px;border-radius:8px;border:1px solid #e2e8f0;"
+                             onerror="this.style.display='none'">
+                    </div>` : ''}
+                <div class="row g-2 small">
+                    ${opts.map((opt, i) => `
+                        <div class="col-md-6">
+                            <span class="${i === q.correctIndex ? 'text-success fw-bold' : ''}">
+                                ${i === q.correctIndex ? '<i class="fas fa-check-circle me-1"></i>' : ''}
+                                ${String.fromCharCode(65 + i)}) ${esc(opt)}
                             </span>
-                        </div>
-                        <div class="flex gap-2 shrink-0">
-                            <button class="text-xs font-bold text-primary hover:underline" data-edit="${lesson.id}">Hindura</button>
-                            <button class="text-xs font-bold text-red-500 hover:underline" data-del="${lesson.id}" data-title="${(lesson.title || '').replace(/"/g, '&quot;')}">Siba</button>
-                        </div>`;
-                    list.appendChild(row);
+                        </div>`).join('')}
+                </div>
+                ${q.explanation ? `<p class="small text-muted mt-2 mb-0"><i class="fas fa-lightbulb me-1 text-warning"></i>${esc(q.explanation)}</p>` : ''}
+            </div>`;
+    }).join('');
 
-                    if (lesson.quizSet) fillQuestionCount(row.querySelector('.q-count'), lesson.quizSet);
-                }
+    list.querySelectorAll('[data-editq]').forEach(b => b.onclick = () => loadQuestionForEdit(b.dataset.editq));
+    list.querySelectorAll('[data-delq]').forEach(b => b.onclick = () => deleteQuestion(b.dataset.delq));
+}
 
-                list.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
-                    const lesson = allLessonsCache.find(l => l.id === b.dataset.edit);
-                    if (lesson) startEditLesson(lesson);
-                });
-                list.querySelectorAll('[data-del]').forEach(b => b.onclick = () => deleteLesson(b.dataset.del, b.dataset.title));
-            } catch (e) {
-                list.innerHTML = `<p class="text-center text-red-400 text-sm py-6">Ntibishoboye gushaka amasomo.</p>`;
-            }
-        };
+window.loadQuestionForEdit = function (id) {
+    const q = allQuestionsCache.find(x => x.id === id);
+    if (!q) return;
+    editingQuestionId = id;
 
-        // Live question count per module (innovation) — uses a lightweight
-        // COUNT query instead of downloading every question doc.
-        async function fillQuestionCount(el, quizSet) {
-            try {
-                const snap = await getCountFromServer(query(collection(db, QUIZ_COLLECTION), where('quizSet', '==', quizSet)));
-                const n = snap.data().count;
-                el.textContent = `· ${n} ibibazo`;
-                if (n === 0) el.className += ' text-amber-600';
-            } catch (e) {
-                el.textContent = '';
-            }
+    $('mQuizSet').value = q.quizSet || 'quiz1';
+    $('mImage').value = q.image || '';
+    $('mQuestion').value = q.question || '';
+    (q.options || []).forEach((opt, i) => $(`mOpt${i}`).value = opt || '');
+    $('mCorrect').value = q.correctIndex || 0;
+    $('mExplanation').value = q.explanation || '';
+
+    $('mSubmitBtn').innerHTML = '<i class="fas fa-save me-1"></i> Update Question';
+    $('mCancelBtn').classList.remove('d-none');
+
+    window.scrollTo({ top: $('tabQuestions').offsetTop - 20, behavior: 'smooth' });
+};
+
+window.cancelEditQuestion = function () {
+    editingQuestionId = null;
+    ['mQuestion','mOpt0','mOpt1','mOpt2','mOpt3','mExplanation','mImage'].forEach(id => $(id).value = '');
+    $('mSubmitBtn').innerHTML = '<i class="fas fa-check me-1"></i> Submit Question';
+    $('mCancelBtn').classList.add('d-none');
+};
+
+window.submitManual = async function () {
+    const quizSet = $('mQuizSet').value;
+    const question = $('mQuestion').value.trim();
+    const options = [0,1,2,3].map(i => $(`mOpt${i}`).value.trim());
+
+    if (!question) { Swal.fire('Missing', 'Andika ikibazo.', 'warning'); return; }
+    if (options.some(o => !o)) { Swal.fire('Missing', 'Uzuza amahitamo yose 4.', 'warning'); return; }
+
+    const data = {
+        quizSet,
+        question,
+        options,
+        correctIndex: parseInt($('mCorrect').value, 10),
+        explanation: $('mExplanation').value.trim(),
+        image: $('mImage').value.trim()
+    };
+
+    try {
+        if (editingQuestionId) {
+            await updateDoc(doc(db, QUIZ_COLLECTION, editingQuestionId), { ...data, updatedAt: serverTimestamp() });
+            Swal.fire({ icon: 'success', title: 'Ikibazo cyavuguruwe!', timer: 1000, showConfirmButton: false });
+            cancelEditQuestion();
+        } else {
+            await addDoc(collection(db, QUIZ_COLLECTION), { ...data, createdAt: serverTimestamp() });
+            ['mQuestion','mOpt0','mOpt1','mOpt2','mOpt3','mExplanation','mImage'].forEach(id => $(id).value = '');
+            Swal.fire({ icon: 'success', title: 'Ikibazo cyongeweho!', timer: 1000, showConfirmButton: false });
         }
+    } catch (e) {
+        console.error(e);
+        Swal.fire('Error', 'Ntibyashobotse kubika: ' + e.message, 'error');
+    }
+};
 
-        // =========================================================
-        // QUIZ QUESTIONS TAB (CSV + manual) — unchanged behavior, now
-        // cross-referenced with module titles via buildQuizSetOptionsHtml()
-        // =========================================================
-        window.downloadTemplate = function () {
-            const csv = 'quizSet,question,option1,option2,option3,option4,correctIndex,explanation,image\n' +
-                'quiz1,"Ni izihe modoka zisabwa kugira uruhushya rwa B?","Voiture","Moto","Kamyo","Autobus",0,"Uruhushya rwa B rwemerera gutwara imodoka ntoya.",q1.jpg';
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob); a.download = 'driving_quiz_template.csv'; a.click();
+window.deleteQuestion = async function (id) {
+    const r = await Swal.fire({
+        title: 'Gusiba ikibazo?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Siba',
+        cancelButtonText: 'Reka',
+        confirmButtonColor: '#dc3545'
+    });
+    if (!r.isConfirmed) return;
+    try {
+        await deleteDoc(doc(db, QUIZ_COLLECTION, id));
+        Swal.fire({ icon: 'success', title: 'Ikibazo cyasibwe', timer: 1000, showConfirmButton: false });
+    } catch (e) { Swal.fire('Error', 'Ntibyashobotse gusiba.', 'error'); }
+};
+
+/* ============================================================
+   CSV IMPORT
+   ============================================================ */
+window.downloadTemplate = function () {
+    const csv =
+        'quizSet,question,option1,option2,option3,option4,correctIndex,explanation,image\n' +
+        'quiz1,"Ni iyihe modoka ikenera uruhushya B?","Imodoka nto","Moto","Kamyu","Bisi",0,"Uruhushya B ni urw\'imodoka nto.","car.jpg"\n' +
+        'quiz1,"Ikimenyetso cya STOP gisobanura iki?","Gukomeza","Guhagarara","Kugenda buhoro","Guhindukira",1,"STOP isobanura guhagarara rwose.","stop.jpg"';
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'driving_quiz_template.csv';
+    a.click();
+};
+
+window.parseCsv = function () {
+    const fileInput = $('csvFile');
+    if (fileInput.files.length > 0) {
+        Papa.parse(fileInput.files[0], {
+            header: true,
+            skipEmptyLines: true,
+            complete: (res) => renderPreview(res.data)
+        });
+    } else {
+        const text = $('csvPaste').value.trim();
+        if (!text) { Swal.fire('No Data', 'Shyiramo CSV cyangwa upaste.', 'warning'); return; }
+        const res = Papa.parse(text, { header: true, skipEmptyLines: true });
+        renderPreview(res.data);
+    }
+};
+
+function renderPreview(rows) {
+    parsedRows = rows.map((r) => {
+        const options = [r.option1, r.option2, r.option3, r.option4].map(o => (o || '').trim());
+        const correctIndex = parseInt(r.correctIndex, 10);
+        const quizSet = (r.quizSet || '').trim();
+        const question = (r.question || '').trim();
+        const errors = [];
+        if (!quizSet) errors.push('no quizSet');
+        if (!question) errors.push('no question');
+        if (options.some(o => !o)) errors.push('missing option');
+        if (isNaN(correctIndex) || correctIndex < 0 || correctIndex > 3) errors.push('bad correctIndex');
+        return {
+            quizSet, question, options, correctIndex,
+            explanation: (r.explanation || '').trim(),
+            image: (r.image || '').trim(),
+            valid: errors.length === 0,
+            errors
         };
+    });
 
-        window.parseCsv = function () {
-            const fileInput = document.getElementById('csvFile');
-            if (fileInput.files.length > 0) {
-                Papa.parse(fileInput.files[0], { header: true, skipEmptyLines: true, complete: (res) => renderPreview(res.data) });
-            } else {
-                const text = document.getElementById('csvPaste').value.trim();
-                if (!text) { Swal.fire('Ntacyo wanditse', 'Shyiramo CSV file cyangwa uyikomeke.', 'warning'); return; }
-                const res = Papa.parse(text, { header: true, skipEmptyLines: true });
-                renderPreview(res.data);
-            }
-        };
+    const body = $('csvPreviewBody');
+    body.innerHTML = '';
+    let validCount = 0;
+    parsedRows.forEach((row, i) => {
+        if (row.valid) validCount++;
+        const tr = document.createElement('tr');
+        tr.className = row.valid ? '' : 'table-danger';
+        tr.innerHTML = `
+            <td>${i + 1}</td>
+            <td><span class="quizset-badge">${esc(row.quizSet || '—')}</span></td>
+            <td>${esc((row.question || '—').slice(0, 80))}</td>
+            <td>${row.options.filter(o => o).length}/4</td>
+            <td>${isNaN(row.correctIndex) ? '—' : row.correctIndex}</td>
+            <td>${row.image ? '<i class="fas fa-image text-primary"></i>' : '—'}</td>
+            <td class="${row.valid ? 'text-success' : 'text-danger'} fw-bold small">${row.valid ? '✓ OK' : row.errors.join(', ')}</td>`;
+        body.appendChild(tr);
+    });
 
-        function renderPreview(rows) {
-            parsedRows = rows.map((r) => {
-                const options = [r.option1, r.option2, r.option3, r.option4].map(o => (o || '').trim());
-                const correctIndex = parseInt(r.correctIndex, 10);
-                const quizSet = (r.quizSet || '').trim();
-                const question = (r.question || '').trim();
-                const errors = [];
-                if (!quizSet) errors.push('quizSet ntiyahawe');
-                if (!question) errors.push('ikibazo ntikiho');
-                if (options.some(o => !o)) errors.push('hari option ibuze');
-                if (isNaN(correctIndex) || correctIndex < 0 || correctIndex > 3) errors.push('correctIndex sibyo (0-3)');
-                return {
-                    quizSet, question, options, correctIndex,
-                    explanation: (r.explanation || '').trim(),
-                    image: resolveImageUrl(r.image),
-                    valid: errors.length === 0, errors
-                };
+    $('validCount').textContent = validCount;
+    $('invalidCount').textContent = parsedRows.length - validCount;
+    $('totalCount').textContent = parsedRows.length;
+    $('csvPreviewWrap').classList.remove('d-none');
+}
+
+window.uploadValidRows = async function () {
+    const validRows = parsedRows.filter(r => r.valid);
+    if (validRows.length === 0) { Swal.fire('No Valid Rows', 'Nta birimo byemewe.', 'info'); return; }
+
+    const confirm = await Swal.fire({
+        title: `Upload ${validRows.length} questions?`,
+        text: `Zizashyirwa muri driving_quizzes.`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Upload',
+        confirmButtonColor: '#10b981'
+    });
+    if (!confirm.isConfirmed) return;
+
+    const btn = $('uploadBtn');
+    const original = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Uploading...';
+
+    let done = 0;
+    for (const row of validRows) {
+        try {
+            await addDoc(collection(db, QUIZ_COLLECTION), {
+                quizSet: row.quizSet,
+                question: row.question,
+                options: row.options,
+                correctIndex: row.correctIndex,
+                explanation: row.explanation,
+                image: row.image,
+                createdAt: serverTimestamp()
             });
+            done++;
+        } catch (e) { console.warn(e); }
+    }
+    btn.disabled = false;
+    btn.innerHTML = original;
+    $('csvPreviewWrap').classList.add('d-none');
+    $('csvPaste').value = '';
+    $('csvFile').value = '';
+    Swal.fire({
+        icon: done === validRows.length ? 'success' : 'warning',
+        title: done === validRows.length ? 'Byose byoherejwe! 🎉' : 'Bamwe ntibashoboye',
+        html: `<b>${done}/${validRows.length}</b> questions uploaded.`,
+        confirmButtonColor: '#0062ff'
+    });
+};
 
-            const body = document.getElementById('csvPreviewBody');
-            body.innerHTML = '';
-            let validCount = 0;
-            parsedRows.forEach((row, i) => {
-                if (row.valid) validCount++;
-                const tr = document.createElement('tr');
-                tr.className = row.valid ? 'border-t border-slate-100' : 'border-t border-slate-100 bg-red-50';
-                tr.innerHTML = `
-                    <td class="p-2">${i + 1}</td>
-                    <td class="p-2">${row.quizSet || '—'}</td>
-                    <td class="p-2 max-w-[220px] truncate" title="${row.question}">${row.question || '—'}</td>
-                    <td class="p-2">${row.options.filter(o => o).length}/4</td>
-                    <td class="p-2">${isNaN(row.correctIndex) ? '—' : row.correctIndex}</td>
-                    <td class="p-2">${row.image ? '<i class="fas fa-image text-slate-400"></i>' : '—'}</td>
-                    <td class="p-2 font-bold ${row.valid ? 'text-emerald-600' : 'text-red-600'}">${row.valid ? 'OK' : row.errors.join(', ')}</td>`;
-                body.appendChild(tr);
-            });
+/* ============================================================
+   REFRESH BUTTONS
+   ============================================================ */
+window.loadLessons = function () {
+    // Realtime already handles this — just a soft refresh feedback
+    Swal.fire({ icon: 'success', title: 'Refreshed', timer: 600, showConfirmButton: false });
+};
+window.loadQuestions = function () {
+    Swal.fire({ icon: 'success', title: 'Refreshed', timer: 600, showConfirmButton: false });
+};
 
-            document.getElementById('validCount').textContent = validCount;
-            document.getElementById('invalidCount').textContent = parsedRows.length - validCount;
-            document.getElementById('totalCount').textContent = parsedRows.length;
-            document.getElementById('csvPreviewWrap').classList.remove('hidden');
-        }
-
-        window.uploadValidRows = async function () {
-            const validRows = parsedRows.filter(r => r.valid);
-            if (validRows.length === 0) { Swal.fire('Nta kibazo cyiza', 'Nta kibazo gifite ubwiza cyo kohereza.', 'info'); return; }
-
-            const btn = document.getElementById('uploadBtn');
-            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Kohereza...';
-
-            let done = 0;
-            for (const row of validRows) {
-                try {
-                    await addDoc(collection(db, QUIZ_COLLECTION), {
-                        quizSet: row.quizSet, question: row.question, options: row.options,
-                        correctIndex: row.correctIndex, explanation: row.explanation, image: row.image,
-                        createdAt: serverTimestamp()
-                    });
-                    done++;
-                } catch (e) { console.error('Upload error on row', row, e); }
-            }
-
-            btn.disabled = false; btn.innerHTML = '<i class="fas fa-cloud-upload-alt me-1"></i> Ohereza Byose Byiza';
-            Swal.fire('Byarangiye!', `${done}/${validRows.length} byoherejwe muri Firestore.`, 'success');
-        };
-
-        window.submitManual = async function () {
-            const quizSet = document.getElementById('mQuizSet').value;
-            const question = document.getElementById('mQuestion').value.trim();
-            const options = [0, 1, 2, 3].map(i => document.getElementById(`mOpt${i}`).value.trim());
-            const correctIndex = parseInt(document.getElementById('mCorrect').value, 10);
-            const explanation = document.getElementById('mExplanation').value.trim();
-            const image = resolveImageUrl(document.getElementById('mImage').value);
-
-            if (!question || options.some(o => !o)) { Swal.fire('Uzuza Byose', 'Andika ikibazo n\'amahitamo yose 4.', 'warning'); return; }
-
-            try {
-                await addDoc(collection(db, QUIZ_COLLECTION), { quizSet, question, options, correctIndex, explanation, image, createdAt: serverTimestamp() });
-                Swal.fire({ icon: 'success', title: 'Byoherejwe!', timer: 1500, showConfirmButton: false });
-                ['mQuestion', 'mOpt0', 'mOpt1', 'mOpt2', 'mOpt3', 'mExplanation', 'mImage'].forEach(id => document.getElementById(id).value = '');
-            } catch (e) {
-                Swal.fire('Ikosa', 'Kohereza ntibyakunze. Gerageza nanone.', 'error');
-            }
-        };
-    </script>
+/* ============================================================
+   BOOT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+    updateBasePreview();
+});
+</script>
 </body>
 </html>
