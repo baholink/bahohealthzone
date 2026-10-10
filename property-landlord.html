@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Landlord | Baho Property</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Newsreader:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="stylesheet" href="property.css">
+</head>
+<body>
+<nav class="pp-top"><div class="pp-top-in">
+    <div class="pp-left">
+        <a class="pp-ico" href="property.html" aria-label="Back"><i class="fas fa-chevron-left"></i></a>
+        <img class="pp-logo" src="icons/icon-192.png" alt="" onerror="this.style.display='none'">
+        <div><div class="pp-brand">Baho Property</div><div class="pp-brand-sub" data-i18n="role_landlord">Landlord</div></div>
+    </div>
+    <div class="pp-right">
+        <div class="pp-lang"><button data-lang="en">EN</button><button data-lang="rw">RW</button><button data-lang="fr">FR</button></div>
+        <button class="pp-ico" id="ppDark" aria-label="Theme"><i class="fas fa-moon"></i></button>
+    </div>
+</div></nav>
+
+<header class="pp-hero pp-hero-mini"><div class="pp-hero-in" style="max-width:1240px;">
+    <span class="pp-eyebrow"><i class="fas fa-building"></i> <span data-i18n="ll_eyebrow">Landlord workspace</span></span>
+    <h1 id="hello">Baho Property</h1>
+    <p data-i18n="ll_sub">Properties, units, tenants, contracts, invoices and payments — in one place.</p>
+</div></header>
+
+<main class="pp-wrap pp-overlap" id="app"><div class="pp-card pp-gate"><i class="fas fa-spinner fa-spin big"></i></div></main>
+
+<footer class="pp-footer"><div class="fh">Baho Property</div>&copy; <span id="ppYear"></span> Baho Health Zone</footer>
+
+<script type="module">
+import {
+    $, COL, db, esc, norm, money, fmtDate, todayStr, monthKey, nextMonth, monthLabel, dueDateFor, randCode,
+    toast, t, getLang, initShell, loadSession, gateHtml, profileName, profilePhone, badge, invoiceState, unitState,
+    askForm, askConfirm, notify, audit, openDispute, csvDownload, contractHtml, printReceipt,
+    collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where,
+    writeBatch, runTransaction, serverTimestamp
+} from "./property-core.js";
+
+/* ------------------------------ state ------------------------------ */
+let ME = "", PROFILE = null, TAB = "overview", MONTH = monthKey(), generating = false;
+const S = { P: [], U: [], T: [], I: [], Pay: [], C: [], M: [], R: [], L: [] };
+const LOADED = new Set();
+const KEYS = ["P", "U", "T", "I", "Pay", "C", "M", "R", "L"];
+const SOURCES = { P: COL.props, U: COL.units, T: COL.tenancies, I: COL.invoices, Pay: COL.payments, C: COL.contracts, M: COL.maint, R: COL.receipts, L: COL.listings };
+
+const TABS = [
+    ["overview", "fa-gauge"], ["properties", "fa-building"], ["units", "fa-door-open"], ["tenants", "fa-users"],
+    ["invoices", "fa-file-invoice-dollar"], ["payments", "fa-money-bill-wave"], ["contracts", "fa-file-signature"],
+    ["maintenance", "fa-screwdriver-wrench"], ["reports", "fa-chart-line"], ["settings", "fa-gear"]
+];
+const PROP_TYPES = ["residential", "commercial", "industrial", "mixed"];
+const UNIT_TYPES = ["apartment", "house", "room", "studio", "villa", "shop", "office", "warehouse", "other"];
+const METHODS = ["MTN MoMo", "Airtel Money", "Bank", "Cash"];
+const MAINT_STATUS = ["submitted", "assigned", "in_progress", "completed", "closed"];
+const byId = (arr, id) => arr.find(x => x.id === id);
+const sum = (arr, f) => arr.reduce((a, x) => a + Number(f(x) || 0), 0);
+const tnOfUnit = (u) => S.T.find(x => x.unitId === u.id && (x.status === "active" || x.status === "invited"));
+
+/* ------------------------------ boot ------------------------------ */
+(async function main() {
+    initShell();
+    const s = await loadSession();
+    if (s.state !== "ok") { $("app").innerHTML = gateHtml(s.state); return; }
+    ME = s.email; PROFILE = s.profile;
+    $("hello").textContent = t("hello_name", { n: profileName(PROFILE, ME) });
+    if (!PROFILE.propLandlord) {
+        const ok = await onboard();
+        if (!ok) { $("app").innerHTML = `<div class="pp-card pp-gate"><i class="fas fa-building big"></i><h2 class="pp-h2">${esc(t("ll_need_setup"))}</h2><button class="pp-btn teal" data-act="onboard">${esc(t("ll_setup"))}</button></div>`; bind(); return; }
+    }
+    bind();
+    KEYS.forEach(k => onSnapshot(query(collection(db, SOURCES[k]), where("staff", "array-contains", ME)),
+        snap => { S[k] = snap.docs.map(d => ({ id: d.id, ...d.data() })); LOADED.add(k); schedule(); },
+        err => { console.warn(k, err); LOADED.add(k); schedule(); }));
+    document.addEventListener("langchange", () => { $("hello").textContent = t("hello_name", { n: profileName(PROFILE, ME) }); render(); });
+})();
+
+let raf = 0;
+function schedule() { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { render(); if (LOADED.size === KEYS.length) ensureInvoices(); }); }
+
+/* ------------------------------ onboarding / settings ------------------------------ */
+async function onboard() {
+    const v = await askForm({
+        title: t("ll_setup"), confirmText: t("ll_activate"),
+        note: esc(t("ll_setup_note")),
+        fields: [
+            { id: "biz", label: t("f_business"), required: true, value: PROFILE.propBusinessName || profileName(PROFILE, ME) },
+            { id: "phone", label: t("f_phone"), required: true, value: profilePhone(PROFILE), placeholder: "+250..." },
+            { id: "payInfo", label: t("f_payinfo"), type: "textarea", placeholder: "MTN MoMo 078xxxxxxx — Name" }
+        ]
+    });
+    if (!v) return false;
+    await updateDoc(doc(db, COL.profiles, ME), { propLandlord: true, propBusinessName: v.biz, propPhone: v.phone, propPayInfo: v.payInfo, propJoinedAt: serverTimestamp() });
+    PROFILE = { ...PROFILE, propLandlord: true, propBusinessName: v.biz, propPhone: v.phone, propPayInfo: v.payInfo };
+    await audit("landlord.activate", "user", ME);
+    return true;
+}
+async function editSettings() {
+    const v = await askForm({
+        title: t("tab_settings"),
+        fields: [
+            { id: "biz", label: t("f_business"), required: true, value: PROFILE.propBusinessName },
+            { id: "phone", label: t("f_phone"), required: true, value: profilePhone(PROFILE) },
+            { id: "payInfo", label: t("f_payinfo"), type: "textarea", value: PROFILE.propPayInfo || "" }
+        ]
+    });
+    if (!v) return;
+    await updateDoc(doc(db, COL.profiles, ME), { propBusinessName: v.biz, propPhone: v.phone, propPayInfo: v.payInfo });
+    PROFILE = { ...PROFILE, propBusinessName: v.biz, propPhone: v.phone, propPayInfo: v.payInfo };
+    toast(t("saved")); render();
+}
+const bizName = () => PROFILE.propBusinessName || profileName(PROFILE, ME);
+
+/* ------------------------------ render ------------------------------ */
+function render() {
+    const app = $("app"); if (!app || !ME) return;
+    if (!PROFILE.propLandlord) return;
+    const pending = S.Pay.filter(p => p.status === "pending").length;
+    const maintOpen = S.M.filter(m => !["completed", "closed"].includes(m.status)).length;
+    const bar = `<div class="pp-tabs">${TABS.map(([id, ic]) => {
+        const cnt = id === "payments" ? pending : id === "maintenance" ? maintOpen : 0;
+        return `<button class="pp-tab ${TAB === id ? "active" : ""}" data-tab="${id}"><i class="fas ${ic}"></i>${esc(t("tab_" + id))}${cnt ? `<span class="cnt">${cnt}</span>` : ""}</button>`;
+    }).join("")}</div>`;
+    const views = { overview, properties, units, tenants, invoices, payments, contracts, maintenance, reports, settings };
+    app.innerHTML = bar + `<div id="view">${(views[TAB] || overview)()}</div>`;
+}
+const empty = (icon, msg) => `<div class="pp-empty"><i class="fas ${icon}"></i>${esc(msg)}</div>`;
+const tbl = (heads, rows, ic = "fa-inbox") => rows.length
+    ? `<div class="pp-table-wrap"><table class="pp-table"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`
+    : empty(ic, t("no_data"));
+const btn = (act, id, label, cls = "soft", icon = "") => `<button class="pp-btn sm ${cls}" data-act="${act}" data-id="${esc(id)}">${icon ? `<i class="fas ${icon}"></i>` : ""}${esc(label)}</button>`;
+
+/* ---- overview ---- */
+function overview() {
+    const inMonth = S.I.filter(i => i.period === MONTH);
+    const expected = sum(inMonth, i => i.amount);
+    const collected = sum(S.Pay.filter(p => p.status === "successful" && p.period === MONTH), p => p.amount);
+    const outstanding = sum(S.I, i => Math.max(0, Number(i.balance || 0)));
+    const occupied = S.U.filter(u => unitState(u, S.T) === "occupied").length;
+    const vacant = S.U.filter(u => unitState(u, S.T) === "vacant").length;
+    const pending = S.Pay.filter(p => p.status === "pending");
+    const overdue = S.I.filter(i => invoiceState(i) === "overdue");
+    const card = (ic, col, num, lbl) => `<div class="pp-stat"><div class="ic" style="background:${col}1f;color:${col}"><i class="fas ${ic}"></i></div><div class="num">${num}</div><div class="lbl">${esc(lbl)}</div></div>`;
+    return `
+    <div class="pp-bar"><h3>${esc(monthLabel(MONTH))}</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="month" class="pp-input" id="monthSel" value="${MONTH}">
+        ${btn("dispute", "", t("dispute_btn"), "soft", "fa-gavel")}</div></div>
+    ${pending.length ? `<div class="pp-alert warn"><i class="fas fa-hourglass-half"></i><span class="grow">${esc(t("alert_pending_pay", { n: pending.length }))}</span>${btn("goto", "payments", t("tab_payments"), "teal")}</div>` : ""}
+    ${overdue.length ? `<div class="pp-alert bad"><i class="fas fa-triangle-exclamation"></i><span class="grow">${esc(t("alert_overdue", { n: overdue.length }))}</span>${btn("goto", "invoices", t("tab_invoices"), "red")}</div>` : ""}
+    <div class="pp-stats c6">
+        ${card("fa-building", "#0f766e", S.P.length, t("c_properties"))}
+        ${card("fa-key", "#10b981", occupied, t("c_occupied"))}
+        ${card("fa-door-open", "#64748b", vacant, t("c_vacant"))}
+        ${card("fa-file-invoice", "#0062ff", money(expected), t("c_expected"))}
+        ${card("fa-circle-check", "#10b981", money(collected), t("c_collected"))}
+        ${card("fa-hourglass-half", "#ef4444", money(outstanding), t("c_outstanding"))}
+    </div>
+    <div class="pp-section"><div class="pp-bar"><h3>${esc(t("recent_payments"))}</h3></div>
+    ${tbl([t("h_tenant"), t("h_unit"), t("h_amount"), t("h_status")],
+        S.Pay.slice().sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).slice(0, 6).map(p =>
+            `<tr><td>${esc(p.tenantName || p.tenantEmail)}</td><td>${esc(p.unitNumber)}</td><td>${money(p.amount)}</td><td>${badge(p.status)}</td></tr>`), "fa-money-bill-wave")}</div>`;
+}
+
+/* ---- properties ---- */
+function properties() {
+    const cards = S.P.map(p => {
+        const us = S.U.filter(u => u.propertyId === p.id);
+        const occ = us.filter(u => unitState(u, S.T) === "occupied").length;
+        return `<div class="pp-card pp-prop"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+            <div><h3>${esc(p.name)}</h3><div class="muted" style="font-size:12px"><i class="fas fa-location-dot"></i> ${esc(p.location)}</div></div>
+            ${badge(p.verification === "verified" ? "verified" : "unverified", t(p.verification === "verified" ? "verified" : "unverified"))}</div>
+            <div class="pp-kv"><div><small>${esc(t("h_type"))}</small>${esc(t("pt_" + p.type))}</div><div><small>${esc(t("h_units"))}</small>${occ}/${us.length} ${esc(t("c_occupied").toLowerCase())}</div></div>
+            <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap">${btn("addUnit", p.id, t("add_unit"), "teal", "fa-plus")}${btn("editProp", p.id, t("edit"), "soft", "fa-pen")}${btn("delProp", p.id, t("delete"), "soft", "fa-trash")}</div></div>`;
+    }).join("");
+    return `<div class="pp-bar"><h3>${esc(t("tab_properties"))}</h3>${btn("addProp", "", t("add_property"), "teal", "fa-plus")}</div>
+        ${cards ? `<div class="pp-grid c3">${cards}</div>` : empty("fa-building", t("no_properties"))}`;
+}
+async function propForm(p) {
+    return askForm({
+        title: p ? t("edit") : t("add_property"),
+        fields: [
+            { id: "name", label: t("f_prop_name"), required: true, value: p?.name },
+            { id: "type", label: t("h_type"), type: "select", value: p?.type || "residential", options: PROP_TYPES.map(k => ({ v: k, l: t("pt_" + k) })) },
+            { id: "location", label: t("f_location"), required: true, value: p?.location, full: true, placeholder: "Kigali, Gasabo, Kimironko" },
+            { id: "description", label: t("description"), type: "textarea", value: p?.description }
+        ]
+    });
+}
+
+/* ---- units ---- */
+function units() {
+    const rows = S.U.slice().sort((a, b) => (a.propertyName + a.unitNumber).localeCompare(b.propertyName + b.unitNumber)).map(u => {
+        const st = unitState(u, S.T), tn = tnOfUnit(u), lst = byId(S.L, u.id);
+        const acts = [
+            st === "vacant" ? btn("invite", u.id, t("invite_tenant"), "teal", "fa-user-plus") : "",
+            btn("listing", u.id, lst?.listed ? t("listed") : t("list_public"), "soft", "fa-bullhorn"),
+            btn("editUnit", u.id, t("edit"), "soft", "fa-pen"),
+            st === "vacant" ? btn("delUnit", u.id, t("delete"), "soft", "fa-trash") : ""
+        ].join("");
+        return `<tr><td><b>${esc(u.unitNumber)}</b><small>${esc(u.building || "")}</small></td><td>${esc(u.propertyName)}</td><td>${esc(t("ut_" + u.type))}</td>
+            <td>${money(u.rent)}</td><td>${badge(st)}</td><td>${esc(tn ? (tn.tenantName || tn.tenantEmail) : "—")}</td><td><div class="acts">${acts}</div></td></tr>`;
+    });
+    return `<div class="pp-bar"><h3>${esc(t("tab_units"))}</h3></div>${tbl([t("h_unit"), t("h_property"), t("h_type"), t("h_rent"), t("h_status"), t("h_tenant"), ""], rows, "fa-door-open")}`;
+}
+async function unitForm(u, prop) {
+    return askForm({
+        title: u ? t("edit") : t("add_unit") + " — " + prop.name,
+        fields: [
+            { id: "unitNumber", label: t("f_unit_no"), required: true, value: u?.unitNumber, placeholder: "A1 / Shop 04" },
+            { id: "building", label: t("f_building"), value: u?.building },
+            { id: "type", label: t("h_type"), type: "select", value: u?.type || "apartment", options: UNIT_TYPES.map(k => ({ v: k, l: t("ut_" + k) })) },
+            { id: "bedrooms", label: t("f_bedrooms"), type: "number", min: 0, value: u?.bedrooms ?? 0 },
+            { id: "bathrooms", label: t("f_bathrooms"), type: "number", min: 0, value: u?.bathrooms ?? 0 },
+            { id: "size", label: t("f_size"), type: "number", min: 0, value: u?.size },
+            { id: "rent", label: t("f_rent"), type: "number", min: 1, required: true, value: u?.rent },
+            { id: "deposit", label: t("f_deposit"), type: "number", min: 0, value: u?.deposit ?? 0 }
+        ]
+    });
+}
+
+/* ---- tenants (tenancies) ---- */
+function tenants() {
+    const order = { active: 0, invited: 1, ended: 2, declined: 3 };
+    const rows = S.T.slice().sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9)).map(x => `<tr>
+        <td><b>${esc(x.tenantName || x.tenantEmail)}</b><small>${esc(x.tenantEmail)}</small></td><td>${esc(x.propertyName)} · ${esc(x.unitNumber)}</td>
+        <td>${money(x.rent)}<small>${esc(t("due_day", { n: x.dueDay }))}</small></td><td>${fmtDate(x.startDate)}<small>→ ${x.endDate ? fmtDate(x.endDate) : "∞"}</small></td>
+        <td>${badge(x.status)}</td><td><div class="acts">${x.status === "active" || x.status === "invited" ? btn("endTn", x.id, x.status === "invited" ? t("cancel_invite") : t("end_tenancy"), "soft", "fa-door-closed") : ""}</div></td></tr>`);
+    return `<div class="pp-bar"><h3>${esc(t("tab_tenants"))}</h3></div>${tbl([t("h_tenant"), t("h_unit"), t("h_rent"), t("h_period"), t("h_status"), ""], rows, "fa-users")}`;
+}
+
+/* ---- invoices ---- */
+function invoices() {
+    const rows = S.I.slice().sort((a, b) => (b.period || "").localeCompare(a.period || "") || (a.unitNumber || "").localeCompare(b.unitNumber || "")).map(i => {
+        const st = invoiceState(i);
+        return `<tr><td><b>${esc(i.invoiceNumber)}</b><small>${esc(monthLabel(i.period))}</small></td><td>${esc(i.tenantName || i.tenantEmail)}<small>${esc(i.propertyName)} · ${esc(i.unitNumber)}</small></td>
+        <td>${money(i.amount)}</td><td>${money(i.paid)}</td><td><b>${money(i.balance)}</b></td><td>${fmtDate(i.dueDate)}</td><td>${badge(st)}</td>
+        <td><div class="acts">${st !== "paid" ? btn("record", i.id, t("record_payment"), "teal", "fa-cash-register") + btn("remind", i.id, t("remind"), "soft", "fa-bell") : ""}</div></td></tr>`;
+    });
+    return `<div class="pp-bar"><h3>${esc(t("tab_invoices"))}</h3>${btn("genInv", "", t("generate_invoices"), "soft", "fa-wand-magic-sparkles")}</div>
+        ${tbl([t("h_invoice"), t("h_tenant"), t("h_amount"), t("h_paid"), t("h_balance"), t("h_due"), t("h_status"), ""], rows, "fa-file-invoice-dollar")}`;
+}
+
+/* ---- payments ---- */
+function payments() {
+    const sorted = S.Pay.slice().sort((a, b) => (a.status === "pending" ? -1 : 0) - (b.status === "pending" ? -1 : 0) || (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    const rows = sorted.map(p => {
+        const acts = p.status === "pending"
+            ? btn("confirmPay", p.id, t("confirm_received"), "green", "fa-check") + btn("rejectPay", p.id, t("reject"), "red", "fa-xmark")
+            : (p.status === "successful" && p.receiptId ? btn("receipt", p.receiptId, t("receipt"), "soft", "fa-receipt") : "");
+        return `<tr><td>${fmtDate(p.createdAt)}</td><td>${esc(p.tenantName || p.tenantEmail)}<small>${esc(p.unitNumber)} · ${esc(p.period ? monthLabel(p.period) : "")}</small></td>
+            <td><b>${money(p.amount)}</b></td><td>${esc(p.method)}<small>${esc(p.reference || "")}</small></td><td>${badge(p.status)}</td><td><div class="acts">${acts}</div></td></tr>`;
+    });
+    return `<div class="pp-bar"><h3>${esc(t("tab_payments"))}</h3></div>
+        <div class="pp-alert info"><i class="fas fa-shield-halved"></i><span class="grow">${esc(t("manual_confirm_note"))}</span></div>
+        ${tbl([t("h_date"), t("h_tenant"), t("h_amount"), t("h_method"), t("h_status"), ""], rows, "fa-money-bill-wave")}`;
+}
+
+/* ---- contracts ---- */
+function contracts() {
+    const rows = S.C.slice().sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).map(c => `<tr>
+        <td><b>${esc(c.ref)}</b><small>v${c.version || 1}</small></td><td>${esc(c.tenantName || c.tenantEmail)}</td><td>${esc(c.propertyName)} · ${esc(c.unitNumber)}</td><td>${badge(c.status)}</td>
+        <td><div class="acts">${btn("viewContract", c.id, t("view"), "soft", "fa-eye")}
+        ${c.status !== "accepted" ? btn("editContract", c.id, t("edit"), "soft", "fa-pen") : ""}
+        ${c.status === "draft" ? btn("approveContract", c.id, t("approve_send"), "teal", "fa-paper-plane") : ""}</div></td></tr>`);
+    return `<div class="pp-bar"><h3>${esc(t("tab_contracts"))}</h3></div>${tbl([t("h_ref"), t("h_tenant"), t("h_unit"), t("h_status"), ""], rows, "fa-file-signature")}`;
+}
+
+/* ---- maintenance ---- */
+function maintenance() {
+    const rows = S.M.slice().sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).map(m => `<tr>
+        <td>${fmtDate(m.createdAt)}</td><td>${esc(m.tenantName || m.tenantEmail)}<small>${esc(m.propertyName)} · ${esc(m.unitNumber)}</small></td>
+        <td><b>${esc(t("mc_" + m.category))}</b><small>${esc(m.description)}</small></td><td>${badge(m.urgency === "urgent" ? "overdue" : "draft", t("urg_" + m.urgency))}</td>
+        <td><select class="pp-input" data-mstatus="${esc(m.id)}">${MAINT_STATUS.map(s => `<option value="${s}" ${m.status === s ? "selected" : ""}>${esc(t("st_" + s))}</option>`).join("")}</select></td></tr>`);
+    return `<div class="pp-bar"><h3>${esc(t("tab_maintenance"))}</h3></div>${tbl([t("h_date"), t("h_tenant"), t("h_request"), t("h_urgency"), t("h_status")], rows, "fa-screwdriver-wrench")}`;
+}
+
+/* ---- reports ---- */
+function reports() {
+    const months = []; let p = monthKey(new Date(new Date().getFullYear(), new Date().getMonth() - 5, 1));
+    for (let i = 0; i < 6; i++) { months.push(p); p = nextMonth(p); }
+    const rows = months.map(m => {
+        const exp = sum(S.I.filter(i => i.period === m), i => i.amount);
+        const col = sum(S.Pay.filter(x => x.status === "successful" && x.period === m), x => x.amount);
+        const out = sum(S.I.filter(i => i.period === m), i => Math.max(0, i.balance));
+        const rate = exp ? Math.round(col / exp * 100) : 0;
+        return `<tr><td><b>${esc(monthLabel(m))}</b></td><td>${money(exp)}</td><td>${money(col)}</td><td>${money(out)}</td><td>${exp ? rate + "%" : "—"}</td></tr>`;
+    });
+    const occ = S.U.length ? Math.round(S.U.filter(u => unitState(u, S.T) === "occupied").length / S.U.length * 100) : 0;
+    return `<div class="pp-bar"><h3>${esc(t("tab_reports"))}</h3><div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${btn("csvInv", "", t("export_invoices"), "soft", "fa-file-csv")}${btn("csvPay", "", t("export_payments"), "soft", "fa-file-csv")}</div></div>
+        <div class="pp-stats"><div class="pp-stat"><div class="num">${occ}%</div><div class="lbl">${esc(t("occupancy"))}</div></div>
+        <div class="pp-stat"><div class="num">${S.R.length}</div><div class="lbl">${esc(t("receipts_issued"))}</div></div>
+        <div class="pp-stat"><div class="num">${S.I.filter(i => invoiceState(i) === "overdue").length}</div><div class="lbl">${esc(t("c_overdue"))}</div></div></div>
+        <div class="pp-section">${tbl([t("h_period"), t("c_expected"), t("c_collected"), t("c_outstanding"), t("collection_rate")], rows, "fa-chart-line")}</div>`;
+}
+
+/* ---- settings ---- */
+function settings() {
+    return `<div class="pp-card" style="max-width:640px"><h3 class="pp-h2">${esc(bizName())}</h3>
+        <div class="pp-kv"><div><small>${esc(t("f_phone"))}</small>${esc(profilePhone(PROFILE) || "—")}</div><div><small>${esc(t("f_plan"))}</small>${esc(PROFILE.propPlan || "pilot")}</div>
+        <div style="grid-column:1/-1"><small>${esc(t("f_payinfo"))}</small>${esc(PROFILE.propPayInfo || "—")}</div></div>
+        <p class="pp-sub">${esc(t("payinfo_help"))}</p>${btn("settings", "", t("edit"), "teal", "fa-pen")}</div>`;
+}
+
+/* ------------------------------ invoice generation ------------------------------ */
+async function ensureInvoices() {
+    if (generating) return;
+    const cur = monthKey(), existing = new Set(S.I.map(i => i.id)), todo = [];
+    for (const tn of S.T.filter(x => x.status === "active")) {
+        let p = tn.billingStart || (tn.startDate || "").slice(0, 7) || cur, n = 0;
+        const last = tn.endDate && tn.endDate.slice(0, 7) < cur ? tn.endDate.slice(0, 7) : cur;
+        while (p <= last && n < 36) { const id = `${tn.id}_${p}`; if (!existing.has(id)) todo.push({ id, tn, p }); p = nextMonth(p); n++; }
+    }
+    if (!todo.length) return;
+    generating = true;
+    try {
+        for (let i = 0; i < todo.length; i += 400) {
+            const b = writeBatch(db);
+            todo.slice(i, i + 400).forEach(({ id, tn, p }) => b.set(doc(db, COL.invoices, id), {
+                tenancyId: tn.id, propertyId: tn.propertyId, unitId: tn.unitId, unitNumber: tn.unitNumber, propertyName: tn.propertyName,
+                ownerEmail: tn.ownerEmail, staff: tn.staff, tenantEmail: tn.tenantEmail, tenantName: tn.tenantName,
+                period: p, invoiceNumber: `INV-${p.replace("-", "")}-${randCode(5)}`, amount: Number(tn.rent), paid: 0, balance: Number(tn.rent),
+                dueDate: dueDateFor(p, tn.dueDay), status: "pending", createdAt: serverTimestamp()
+            }));
+            await b.commit();
+        }
+        const curOnes = todo.filter(x => x.p === cur);
+        for (const { tn } of curOnes) await notify(tn.tenantEmail, t("n_invoice_t"), t("n_invoice_m", { p: monthLabel(cur), a: money(tn.rent) }), "property-tenant.html");
+        toast(t("invoices_generated", { n: todo.length }));
+    } catch (e) { console.error("[invoices]", e); } finally { generating = false; }
+}
+
+/* ------------------------------ payments logic ------------------------------ */
+// Settles a payment against an invoice inside ONE transaction (invoice + payment + receipt + public verification record)
+async function settlePayment({ invoiceId, amount, method, reference, paymentId }) {
+    const code = randCode(10), rid = doc(collection(db, COL.receipts)).id;
+    const pid = paymentId || doc(collection(db, COL.payments)).id;
+    const now = new Date(), ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+    const receiptNumber = `RCT-${ymd}-${randCode(5)}`;
+    let receipt;
+    await runTransaction(db, async (tx) => {
+        const iref = doc(db, COL.invoices, invoiceId), isnap = await tx.get(iref);
+        if (!isnap.exists()) throw new Error("Invoice not found");
+        const iv = isnap.data(); const pref = doc(db, COL.payments, pid);
+        let pdata = null;
+        if (paymentId) { const ps = await tx.get(pref); pdata = ps.data(); if (!pdata || pdata.status !== "pending") throw new Error(t("err_already")); }
+        const amt = Number(amount);
+        if (!(amt > 0)) throw new Error(t("err_amount"));
+        if (amt > Number(iv.balance)) throw new Error(t("err_exceeds"));
+        const paid = Number(iv.paid || 0) + amt, balance = Number(iv.amount) - paid;
+        tx.update(iref, { paid, balance, status: balance <= 0 ? "paid" : "partial", updatedAt: serverTimestamp() });
+        const base = { status: "successful", confirmedBy: ME, confirmedAt: serverTimestamp(), receiptId: rid, verificationCode: code };
+        if (paymentId) tx.update(pref, base);
+        else tx.set(pref, { invoiceId, tenancyId: iv.tenancyId, propertyId: iv.propertyId, staff: iv.staff, ownerEmail: iv.ownerEmail, tenantEmail: iv.tenantEmail, tenantName: iv.tenantName,
+            unitNumber: iv.unitNumber, propertyName: iv.propertyName, period: iv.period, amount: amt, method, reference: reference || "", recordedBy: ME, createdAt: serverTimestamp(), ...base });
+        receipt = { paymentId: pid, invoiceId, tenancyId: iv.tenancyId, propertyId: iv.propertyId, staff: iv.staff, ownerEmail: iv.ownerEmail, tenantEmail: iv.tenantEmail,
+            receiptNumber, verificationCode: code, amount: amt, method: pdata?.method || method, reference: pdata?.reference || reference || "", period: iv.period,
+            propertyName: iv.propertyName, unitNumber: iv.unitNumber, tenantName: iv.tenantName, landlordName: bizName(), issuedAt: serverTimestamp() };
+        tx.set(doc(db, COL.receipts, rid), receipt);
+        // public record exposes only what is needed to prove authenticity (no names, no emails)
+        tx.set(doc(db, COL.verify, code), { type: "receipt", number: receiptNumber, amount: amt, currency: "RWF", period: iv.period, status: "valid", issuedAt: serverTimestamp() });
+    });
+    await audit("payment.settle", "payment", pid, { invoiceId, amount: Number(amount) });
+    return { receiptNumber, pid };
+}
+async function recordPayment(inv) {
+    const v = await askForm({
+        title: t("record_payment") + " — " + inv.invoiceNumber, confirmText: t("confirm_received"),
+        fields: [
+            { id: "amount", label: t("h_amount"), type: "number", min: 1, max: inv.balance, required: true, value: inv.balance },
+            { id: "method", label: t("h_method"), type: "select", value: "Cash", options: METHODS },
+            { id: "reference", label: t("f_reference"), full: true }
+        ]
+    });
+    if (!v) return;
+    try {
+        const r = await settlePayment({ invoiceId: inv.id, amount: v.amount, method: v.method, reference: v.reference });
+        await notify(inv.tenantEmail, t("n_paid_t"), t("n_paid_m", { a: money(v.amount), r: r.receiptNumber }), "property-tenant.html");
+        toast(t("saved"));
+    } catch (e) { Swal.fire(t("error"), e.message, "error"); }
+}
+async function confirmPay(p) {
+    if (!(await askConfirm({ title: t("confirm_received"), text: t("confirm_pay_text", { a: money(p.amount), n: p.tenantName || p.tenantEmail }), confirm: t("confirm_received") }))) return;
+    try {
+        const r = await settlePayment({ invoiceId: p.invoiceId, amount: p.amount, paymentId: p.id });
+        await notify(p.tenantEmail, t("n_paid_t"), t("n_paid_m", { a: money(p.amount), r: r.receiptNumber }), "property-tenant.html");
+        toast(t("saved"));
+    } catch (e) { Swal.fire(t("error"), e.message, "error"); }
+}
+async function rejectPay(p) {
+    const v = await askForm({ title: t("reject"), confirmText: t("reject"), fields: [{ id: "reason", label: t("reason"), type: "textarea", required: true }] });
+    if (!v) return;
+    await updateDoc(doc(db, COL.payments, p.id), { status: "rejected", rejectedBy: ME, rejectReason: v.reason, rejectedAt: serverTimestamp() });
+    await audit("payment.reject", "payment", p.id);
+    await notify(p.tenantEmail, t("n_rejected_t"), t("n_rejected_m", { a: money(p.amount), r: v.reason }), "property-tenant.html");
+    toast(t("saved"));
+}
+
+/* ------------------------------ actions ------------------------------ */
+async function inviteTenant(u) {
+    const prop = byId(S.P, u.propertyId);
+    const v = await askForm({
+        title: t("invite_tenant") + " — " + u.unitNumber, confirmText: t("send_invite"), width: 700,
+        fields: [
+            { id: "email", label: t("f_tenant_email"), type: "email", required: true },
+            { id: "name", label: t("f_tenant_name"), required: true },
+            { id: "phone", label: t("f_phone") },
+            { id: "startDate", label: t("f_start"), type: "date", required: true, value: todayStr() },
+            { id: "endDate", label: t("f_end"), type: "date" },
+            { id: "billingStart", label: t("f_billing_start"), type: "month", required: true, value: monthKey() },
+            { id: "rent", label: t("f_rent"), type: "number", min: 1, required: true, value: u.rent },
+            { id: "deposit", label: t("f_deposit"), type: "number", min: 0, value: u.deposit ?? 0 },
+            { id: "dueDay", label: t("f_due_day"), type: "number", min: 1, max: 28, required: true, value: 5 },
+            { id: "noticeDays", label: t("f_notice"), type: "number", min: 0, value: 30 },
+            { id: "lang", label: t("f_contract_lang"), type: "select", value: getLang(), options: [{ v: "en", l: "English" }, { v: "rw", l: "Kinyarwanda" }, { v: "fr", l: "Français" }] },
+            { id: "responsibilities", label: t("f_resp"), type: "textarea", placeholder: t("f_resp_ph") },
+            { id: "special", label: t("f_special"), type: "textarea" }
+        ]
+    });
+    if (!v) return;
+    if (v.email === ME) return Swal.fire(t("error"), t("err_self_tenant"), "error");
+    if (v.endDate && v.endDate < v.startDate) return Swal.fire(t("error"), t("err_dates"), "error");
+    let registered = true;
+    try { registered = (await getDoc(doc(db, COL.profiles, v.email))).exists(); } catch { /* ignore */ }
+    if (!registered && !(await askConfirm({ title: t("tenant_not_registered"), text: t("tenant_not_registered_t"), confirm: t("continue") }))) return;
+    const tnRef = doc(collection(db, COL.tenancies)), ctRef = doc(collection(db, COL.contracts));
+    const common = {
+        propertyId: u.propertyId, unitId: u.id, unitNumber: u.unitNumber, propertyName: u.propertyName, location: prop?.location || u.location || "",
+        ownerEmail: ME, staff: [ME], landlordName: bizName(), landlordEmail: ME, tenantEmail: v.email, tenantName: v.name, tenantPhone: v.phone || ""
+    };
+    const b = writeBatch(db);
+    b.set(tnRef, { ...common, startDate: v.startDate, endDate: v.endDate || "", billingStart: v.billingStart, rent: v.rent, deposit: v.deposit || 0, dueDay: v.dueDay,
+        payInfo: PROFILE.propPayInfo || "", status: "invited", createdAt: serverTimestamp() });
+    b.set(ctRef, { ...common, tenancyId: tnRef.id, ref: `CTR-${randCode(6)}`, version: 1, status: "draft", lang: v.lang, rent: v.rent, deposit: v.deposit || 0, dueDay: v.dueDay,
+        startDate: v.startDate, endDate: v.endDate || "", noticeDays: v.noticeDays ?? 30, responsibilities: v.responsibilities, special: v.special, createdAt: serverTimestamp() });
+    const lst = byId(S.L, u.id); if (lst && lst.listed) b.update(doc(db, COL.listings, u.id), { listed: false, updatedAt: serverTimestamp() });
+    await b.commit();
+    await audit("tenancy.invite", "tenancy", tnRef.id, { unit: u.unitNumber, tenant: v.email });
+    toast(t("invite_created")); TAB = "contracts"; render();
+}
+async function listingForm(u) {
+    const l = byId(S.L, u.id);
+    const v = await askForm({
+        title: t("list_public") + " — " + u.unitNumber, note: esc(t("listing_note")),
+        fields: [
+            { id: "listed", label: t("show_public"), type: "checkbox", value: l ? !!l.listed : true },
+            { id: "title", label: t("f_title"), required: true, full: true, value: l?.title || `${t("ut_" + u.type)} — ${u.propertyName}` },
+            { id: "photo", label: t("f_photo"), full: true, value: l?.photo, placeholder: "pictures/property/a1.jpg" },
+            { id: "contactPhone", label: t("f_contact_phone"), required: true, value: l?.contactPhone || profilePhone(PROFILE) },
+            { id: "amenities", label: t("f_amenities"), value: l?.amenities, placeholder: "Water, Electricity, Parking" },
+            { id: "description", label: t("description"), type: "textarea", value: l?.description }
+        ]
+    });
+    if (!v) return;
+    await setDoc(doc(db, COL.listings, u.id), {
+        unitId: u.id, propertyId: u.propertyId, ownerEmail: ME, staff: [ME], title: v.title, price: Number(u.rent), type: u.type, bedrooms: u.bedrooms || 0, bathrooms: u.bathrooms || 0,
+        size: u.size || null, location: byId(S.P, u.propertyId)?.location || "", propertyName: u.propertyName, description: v.description, amenities: v.amenities,
+        photo: v.photo, contactPhone: v.contactPhone, listed: v.listed, updatedAt: serverTimestamp()
+    }, { merge: true });
+    toast(t("saved"));
+}
+async function editContract(c) {
+    const v = await askForm({
+        title: t("edit") + " — " + c.ref, note: esc(t("contract_edit_note")),
+        fields: [
+            { id: "noticeDays", label: t("f_notice"), type: "number", min: 0, value: c.noticeDays ?? 30 },
+            { id: "lang", label: t("f_contract_lang"), type: "select", value: c.lang || "en", options: [{ v: "en", l: "English" }, { v: "rw", l: "Kinyarwanda" }, { v: "fr", l: "Français" }] },
+            { id: "responsibilities", label: t("f_resp"), type: "textarea", value: c.responsibilities },
+            { id: "special", label: t("f_special"), type: "textarea", value: c.special }
+        ]
+    });
+    if (!v) return;
+    await updateDoc(doc(db, COL.contracts, c.id), { ...v, version: (c.version || 1) + 1, status: "draft", approvedAt: null, updatedAt: serverTimestamp() });
+    await audit("contract.edit", "contract", c.id);
+    toast(t("saved"));
+}
+
+/* ------------------------------ events ------------------------------ */
+function bind() {
+    document.addEventListener("click", async (e) => {
+        const tab = e.target.closest("[data-tab]"); if (tab) { TAB = tab.dataset.tab; render(); return; }
+        const b = e.target.closest("[data-act]"); if (!b) return;
+        const id = b.dataset.id, act = b.dataset.act;
+        try {
+            switch (act) {
+                case "onboard": if (await onboard()) location.reload(); break;
+                case "goto": TAB = id; render(); break;
+                case "settings": await editSettings(); break;
+                case "dispute": await openDispute(ME, "landlord"); break;
+                case "addProp": {
+                    const v = await propForm(); if (!v) break;
+                    const r = await addDoc(collection(db, COL.props), { ownerEmail: ME, staff: [ME], ownerName: bizName(), ...v, verification: "unverified", createdAt: serverTimestamp() });
+                    await audit("property.create", "property", r.id); toast(t("saved")); break;
+                }
+                case "editProp": {
+                    const p = byId(S.P, id); const v = await propForm(p); if (!v) break;
+                    await updateDoc(doc(db, COL.props, id), { ...v, updatedAt: serverTimestamp() });
+                    const b2 = writeBatch(db);
+                    S.U.filter(u => u.propertyId === id).forEach(u => b2.update(doc(db, COL.units, u.id), { propertyName: v.name, location: v.location }));
+                    await b2.commit(); toast(t("saved")); break;
+                }
+                case "delProp": {
+                    if (S.U.some(u => u.propertyId === id)) { Swal.fire(t("error"), t("err_has_units"), "error"); break; }
+                    if (await askConfirm({ title: t("delete"), text: byId(S.P, id).name, danger: true })) { await deleteDoc(doc(db, COL.props, id)); await audit("property.delete", "property", id); }
+                    break;
+                }
+                case "addUnit": {
+                    const p = byId(S.P, id); const v = await unitForm(null, p); if (!v) break;
+                    const r = await addDoc(collection(db, COL.units), { propertyId: id, propertyName: p.name, location: p.location, ownerEmail: ME, staff: [ME], ...v, createdAt: serverTimestamp() });
+                    await audit("unit.create", "unit", r.id); toast(t("saved")); break;
+                }
+                case "editUnit": {
+                    const u = byId(S.U, id); const v = await unitForm(u, byId(S.P, u.propertyId)); if (!v) break;
+                    await updateDoc(doc(db, COL.units, id), { ...v, updatedAt: serverTimestamp() }); toast(t("saved")); break;
+                }
+                case "delUnit": {
+                    const u = byId(S.U, id);
+                    if (S.T.some(x => x.unitId === id && ["active", "invited"].includes(x.status))) { Swal.fire(t("error"), t("err_unit_busy"), "error"); break; }
+                    if (await askConfirm({ title: t("delete"), text: u.unitNumber, danger: true })) { await deleteDoc(doc(db, COL.units, id)); await audit("unit.delete", "unit", id); }
+                    break;
+                }
+                case "invite": await inviteTenant(byId(S.U, id)); break;
+                case "listing": await listingForm(byId(S.U, id)); break;
+                case "endTn": {
+                    const tn = byId(S.T, id);
+                    if (!(await askConfirm({ title: tn.status === "invited" ? t("cancel_invite") : t("end_tenancy"), text: `${tn.tenantName} — ${tn.unitNumber}`, danger: true }))) break;
+                    await updateDoc(doc(db, COL.tenancies, id), { status: tn.status === "invited" ? "declined" : "ended", endDate: todayStr(), endedAt: serverTimestamp(), endedBy: ME });
+                    await audit("tenancy.end", "tenancy", id); await notify(tn.tenantEmail, t("n_end_t"), t("n_end_m", { u: tn.unitNumber }), "property-tenant.html"); toast(t("saved")); break;
+                }
+                case "genInv": await ensureInvoices(); toast(t("up_to_date")); break;
+                case "record": await recordPayment(byId(S.I, id)); break;
+                case "remind": {
+                    const i = byId(S.I, id);
+                    await notify(i.tenantEmail, t("n_remind_t"), t("n_remind_m", { n: i.invoiceNumber, a: money(i.balance), d: fmtDate(i.dueDate) }), "property-tenant.html"); toast(t("sent")); break;
+                }
+                case "confirmPay": await confirmPay(byId(S.Pay, id)); break;
+                case "rejectPay": await rejectPay(byId(S.Pay, id)); break;
+                case "receipt": { const r = byId(S.R, id); if (r) printReceipt({ ...r, issuedAt: r.issuedAt }); break; }
+                case "viewContract": {
+                    const c = byId(S.C, id); await Swal.fire({ html: contractHtml(c), width: 720, confirmButtonText: t("close"), confirmButtonColor: "#0f766e", customClass: { htmlContainer: "text-start" } }); break;
+                }
+                case "editContract": await editContract(byId(S.C, id)); break;
+                case "approveContract": {
+                    const c = byId(S.C, id);
+                    if (!(await askConfirm({ title: t("approve_send"), text: t("approve_text", { n: c.tenantName }), confirm: t("approve_send") }))) break;
+                    await updateDoc(doc(db, COL.contracts, id), { status: "approved", approvedAt: serverTimestamp(), approvedBy: ME });
+                    await audit("contract.approve", "contract", id);
+                    await notify(c.tenantEmail, t("n_contract_t"), t("n_contract_m", { u: c.unitNumber }), "property-tenant.html"); toast(t("saved")); break;
+                }
+                case "csvInv": csvDownload("invoices.csv", ["Invoice", "Period", "Tenant", "Unit", "Amount", "Paid", "Balance", "Due", "Status"],
+                    S.I.map(i => [i.invoiceNumber, i.period, i.tenantName, `${i.propertyName} ${i.unitNumber}`, i.amount, i.paid, i.balance, i.dueDate, invoiceState(i)])); break;
+                case "csvPay": csvDownload("payments.csv", ["Date", "Tenant", "Unit", "Period", "Amount", "Method", "Reference", "Status"],
+                    S.Pay.map(p => [fmtDate(p.createdAt), p.tenantName, p.unitNumber, p.period, p.amount, p.method, p.reference, p.status])); break;
+            }
+        } catch (err) { console.error(err); Swal.fire(t("error"), err.message || String(err), "error"); }
+    });
+    document.addEventListener("change", async (e) => {
+        if (e.target.id === "monthSel" && e.target.value) { MONTH = e.target.value; render(); return; }
+        const ms = e.target.dataset && e.target.dataset.mstatus;
+        if (ms) {
+            const m = byId(S.M, ms); const st = e.target.value;
+            await updateDoc(doc(db, COL.maint, ms), { status: st, updatedAt: serverTimestamp(), updatedBy: ME });
+            await notify(m.tenantEmail, t("n_maint_t"), t("n_maint_m", { s: t("st_" + st) }), "property-tenant.html"); toast(t("saved"));
+        }
+    });
+}
+</script>
+</body>
+</html>
