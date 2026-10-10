@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tenant | Baho Property</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Newsreader:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="stylesheet" href="property.css">
+</head>
+<body>
+<nav class="pp-top"><div class="pp-top-in">
+    <div class="pp-left">
+        <a class="pp-ico" href="property.html" aria-label="Back"><i class="fas fa-chevron-left"></i></a>
+        <img class="pp-logo" src="icons/icon-192.png" alt="" onerror="this.style.display='none'">
+        <div><div class="pp-brand">Baho Property</div><div class="pp-brand-sub" data-i18n="role_tenant">Tenant</div></div>
+    </div>
+    <div class="pp-right">
+        <div class="pp-lang"><button data-lang="en">EN</button><button data-lang="rw">RW</button><button data-lang="fr">FR</button></div>
+        <button class="pp-ico" id="ppDark" aria-label="Theme"><i class="fas fa-moon"></i></button>
+    </div>
+</div></nav>
+
+<header class="pp-hero pp-hero-mini"><div class="pp-hero-in" style="max-width:1240px;">
+    <span class="pp-eyebrow"><i class="fas fa-house-user"></i> <span data-i18n="tn_eyebrow">My rental account</span></span>
+    <h1 id="hello">Baho Property</h1>
+    <p data-i18n="tn_sub">Contract, invoices, payments, receipts, maintenance and rental history — all in your account.</p>
+</div></header>
+
+<main class="pp-wrap pp-overlap" id="app"><div class="pp-card pp-gate"><i class="fas fa-spinner fa-spin big"></i></div></main>
+
+<footer class="pp-footer"><div class="fh">Baho Property</div>&copy; <span id="ppYear"></span> Baho Health Zone</footer>
+
+<script type="module">
+import {
+    $, COL, db, esc, norm, money, fmtDate, monthLabel, toast, t, initShell, loadSession, gateHtml, profileName, profilePhone, badge, invoiceState,
+    askForm, askConfirm, notify, audit, openDispute, contractHtml, printReceipt, verifyUrl,
+    collection, doc, addDoc, updateDoc, onSnapshot, query, where, writeBatch, serverTimestamp
+} from "./property-core.js";
+
+let ME = "", PROFILE = null, TAB = "home";
+const S = { T: [], I: [], Pay: [], R: [], C: [], M: [], N: [] };
+const SOURCES = { T: COL.tenancies, I: COL.invoices, Pay: COL.payments, R: COL.receipts, C: COL.contracts, M: COL.maint };
+const METHODS = ["MTN MoMo", "Airtel Money", "Bank", "Cash"];
+const MC = ["plumbing", "electrical", "structural", "appliance", "security", "other"];
+const TABS = [["home", "fa-house"], ["invoices", "fa-file-invoice-dollar"], ["payments", "fa-money-bill-wave"], ["receipts", "fa-receipt"],
+    ["contract", "fa-file-signature"], ["maintenance", "fa-screwdriver-wrench"], ["history", "fa-clock-rotate-left"], ["notifications", "fa-bell"], ["profile", "fa-user"]];
+const byId = (a, id) => a.find(x => x.id === id);
+const sum = (a, f) => a.reduce((s, x) => s + Number(f(x) || 0), 0);
+const byNew = (a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
+const activeTn = () => S.T.filter(x => x.status === "active");
+const invited = () => S.T.filter(x => x.status === "invited");
+const unpaid = () => S.I.filter(i => invoiceState(i) !== "paid").sort((a, b) => (a.dueDate || "").localeCompare(b.dueDate || ""));
+
+(async function main() {
+    initShell();
+    const s = await loadSession();
+    if (s.state !== "ok") { $("app").innerHTML = gateHtml(s.state); return; }
+    ME = s.email; PROFILE = s.profile;
+    $("hello").textContent = t("hello_name", { n: profileName(PROFILE, ME) });
+    if (!PROFILE.propTenant) { try { await updateDoc(doc(db, COL.profiles, ME), { propTenant: true }); } catch { /* non-blocking */ } }
+    bind();
+    Object.keys(SOURCES).forEach(k => onSnapshot(query(collection(db, SOURCES[k]), where("tenantEmail", "==", ME)),
+        snap => { S[k] = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err => console.warn(k, err)));
+    // shared Baho notifications (same collection the main bell uses)
+    onSnapshot(query(collection(db, COL.notif), where("recipientEmail", "==", ME)),
+        snap => { S.N = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(n => n.source === "baho-property" || n.type === "property").sort(byNew); render(); }, () => { });
+    document.addEventListener("langchange", () => { $("hello").textContent = t("hello_name", { n: profileName(PROFILE, ME) }); render(); });
+})();
+
+function render() {
+    const app = $("app"); if (!app || !ME) return;
+    const unread = S.N.filter(n => !n.read).length, inv = invited().length;
+    const bar = `<div class="pp-tabs">${TABS.map(([id, ic]) => {
+        const c = id === "notifications" ? unread : id === "home" ? inv : 0;
+        return `<button class="pp-tab ${TAB === id ? "active" : ""}" data-tab="${id}"><i class="fas ${ic}"></i>${esc(t("tn_" + id))}${c ? `<span class="cnt">${c}</span>` : ""}</button>`;
+    }).join("")}</div>`;
+    const v = { home, invoices, payments, receipts, contract, maintenance, history, notifications, profile }[TAB] || home;
+    app.innerHTML = bar + `<div id="view">${v()}</div>`;
+}
+const empty = (ic, m) => `<div class="pp-empty"><i class="fas ${ic}"></i>${esc(m)}</div>`;
+const tbl = (heads, rows, ic) => rows.length ? `<div class="pp-table-wrap"><table class="pp-table"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : empty(ic || "fa-inbox", t("no_data"));
+const btn = (act, id, label, cls = "soft", icon = "") => `<button class="pp-btn sm ${cls}" data-act="${act}" data-id="${esc(id)}">${icon ? `<i class="fas ${icon}"></i>` : ""}${esc(label)}</button>`;
+const stat = (ic, col, num, lbl) => `<div class="pp-stat"><div class="ic" style="background:${col}1f;color:${col}"><i class="fas ${ic}"></i></div><div class="num">${num}</div><div class="lbl">${esc(lbl)}</div></div>`;
+
+/* ---- home ---- */
+function home() {
+    const inv = invited().map(tn => {
+        const c = S.C.filter(x => x.tenancyId === tn.id).sort((a, b) => (b.version || 1) - (a.version || 1))[0];
+        const ready = c && c.status === "approved";
+        return `<div class="pp-alert info" style="align-items:flex-start;flex-wrap:wrap"><i class="fas fa-envelope-open-text" style="margin-top:3px"></i>
+            <div class="grow"><b>${esc(t("invite_from", { n: tn.landlordName }))}</b><div style="font-weight:600">${esc(tn.propertyName)} · ${esc(tn.unitNumber)} — ${money(tn.rent)} / ${esc(t("month"))}</div>
+            <div class="muted" style="font-weight:600">${esc(ready ? t("contract_ready_hint") : t("contract_not_ready"))}</div></div>
+            <div class="acts" style="display:flex;gap:6px">${c ? btn("viewContract", c.id, t("view"), "soft", "fa-eye") : ""}
+            ${ready ? btn("accept", tn.id, t("accept_sign"), "green", "fa-signature") : ""}${btn("decline", tn.id, t("decline"), "soft", "fa-xmark")}</div></div>`;
+    }).join("");
+    const tn = activeTn()[0];
+    if (!tn) return inv + (inv ? "" : `<div class="pp-card pp-gate" style="margin:20px auto"><i class="fas fa-house-circle-exclamation big"></i><h2 class="pp-h2">${esc(t("no_rental_t"))}</h2><p class="pp-sub">${esc(t("no_rental_s"))}</p><a class="pp-btn teal" href="property.html#listings"><i class="fas fa-magnifying-glass"></i> ${esc(t("find_property"))}</a></div>`);
+    const mine = S.I.filter(i => i.tenancyId === tn.id), up = unpaid().filter(i => i.tenancyId === tn.id), next = up[0];
+    const due = sum(up, i => i.balance), latestInv = mine.slice().sort((a, b) => (b.period || "").localeCompare(a.period || ""))[0];
+    const latestRc = S.R.slice().sort(byNew)[0];
+    const overdue = up.filter(i => invoiceState(i) === "overdue").length;
+    return `${inv}
+    ${overdue ? `<div class="pp-alert bad"><i class="fas fa-triangle-exclamation"></i><span class="grow">${esc(t("you_have_overdue", { n: overdue }))}</span></div>` : ""}
+    <div class="pp-card pp-prop"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
+        <div><h3>${esc(tn.propertyName)} · ${esc(tn.unitNumber)}</h3><div class="muted" style="font-size:12px"><i class="fas fa-location-dot"></i> ${esc(tn.location || "")} — ${esc(t("landlord"))}: ${esc(tn.landlordName)}</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${due > 0 ? btn("pay", "", t("pay_rent"), "teal", "fa-mobile-screen-button") : badge("paid")}${btn("newMaint", "", t("new_request"), "soft", "fa-screwdriver-wrench")}</div></div></div>
+    <div class="pp-stats" style="margin-top:14px">
+        ${stat("fa-coins", "#0f766e", money(tn.rent), t("monthly_rent"))}${stat("fa-vault", "#d4a72c", money(tn.deposit), t("deposit"))}
+        ${stat("fa-calendar-day", "#0062ff", next ? fmtDate(next.dueDate) : "—", t("next_due"))}
+        ${stat("fa-hourglass-half", "#ef4444", money(due), t("amount_due"))}
+        ${stat("fa-circle-check", "#10b981", money(sum(mine, i => i.paid)), t("amount_paid"))}
+        ${stat("fa-list-check", "#64748b", due > 0 ? t("st_pending") : t("st_paid"), t("payment_status"))}</div>
+    <div class="pp-grid c2" style="margin-top:14px">
+        <div class="pp-card"><h3 class="pp-h2" style="font-size:1rem">${esc(t("latest_invoice"))}</h3>${latestInv ? `<b>${esc(latestInv.invoiceNumber)}</b> · ${esc(monthLabel(latestInv.period))}<br>${money(latestInv.amount)} ${badge(invoiceState(latestInv))}` : `<span class="muted">${esc(t("no_data"))}</span>`}</div>
+        <div class="pp-card"><h3 class="pp-h2" style="font-size:1rem">${esc(t("latest_receipt"))}</h3>${latestRc ? `<b>${esc(latestRc.receiptNumber)}</b> · ${money(latestRc.amount)}<br>${btn("receipt", latestRc.id, t("view"), "soft", "fa-receipt")}` : `<span class="muted">${esc(t("no_data"))}</span>`}</div></div>`;
+}
+
+/* ---- lists ---- */
+function invoices() {
+    const rows = S.I.slice().sort((a, b) => (b.period || "").localeCompare(a.period || "")).map(i => {
+        const st = invoiceState(i);
+        return `<tr><td><b>${esc(i.invoiceNumber)}</b><small>${esc(monthLabel(i.period))}</small></td><td>${money(i.amount)}</td><td>${money(i.paid)}</td><td><b>${money(i.balance)}</b></td><td>${fmtDate(i.dueDate)}</td><td>${badge(st)}</td>
+        <td>${st !== "paid" ? btn("pay", i.id, t("pay_rent"), "teal", "fa-mobile-screen-button") : ""}</td></tr>`;
+    });
+    return `<div class="pp-bar"><h3>${esc(t("tn_invoices"))}</h3></div>${tbl([t("h_invoice"), t("h_amount"), t("h_paid"), t("h_balance"), t("h_due"), t("h_status"), ""], rows, "fa-file-invoice-dollar")}`;
+}
+function payments() {
+    const rows = S.Pay.slice().sort(byNew).map(p => `<tr><td>${fmtDate(p.createdAt)}</td><td>${esc(p.period ? monthLabel(p.period) : "")}</td><td><b>${money(p.amount)}</b></td>
+        <td>${esc(p.method)}<small>${esc(p.reference || "")}</small></td><td>${badge(p.status)}${p.status === "rejected" && p.rejectReason ? `<small>${esc(p.rejectReason)}</small>` : ""}</td>
+        <td>${p.status === "successful" && p.receiptId ? btn("receipt", p.receiptId, t("receipt"), "soft", "fa-receipt") : ""}</td></tr>`);
+    return `<div class="pp-bar"><h3>${esc(t("tn_payments"))}</h3>${btn("pay", "", t("pay_rent"), "teal", "fa-mobile-screen-button")}</div>
+        <div class="pp-alert info"><i class="fas fa-circle-info"></i><span class="grow">${esc(t("pay_flow_note"))}</span></div>
+        ${tbl([t("h_date"), t("h_period"), t("h_amount"), t("h_method"), t("h_status"), ""], rows, "fa-money-bill-wave")}`;
+}
+function receipts() {
+    const rows = S.R.slice().sort(byNew).map(r => `<tr><td><b>${esc(r.receiptNumber)}</b><small>${fmtDate(r.issuedAt)}</small></td><td>${esc(r.period ? monthLabel(r.period) : "")}</td><td><b>${money(r.amount)}</b></td><td>${esc(r.method)}</td>
+        <td><div class="acts">${btn("receipt", r.id, t("view_print"), "teal", "fa-print")}${btn("copyVerify", r.id, t("verify_link"), "soft", "fa-link")}</div></td></tr>`);
+    return `<div class="pp-bar"><h3>${esc(t("tn_receipts"))}</h3></div>${tbl([t("receipt"), t("h_period"), t("h_amount"), t("h_method"), ""], rows, "fa-receipt")}`;
+}
+function contract() {
+    const list = S.C.slice().sort(byNew);
+    if (!list.length) return empty("fa-file-signature", t("no_data"));
+    return `<div class="pp-bar"><h3>${esc(t("tn_contract"))}</h3></div>` + list.map(c => {
+        const tn = byId(S.T, c.tenancyId);
+        return `<div class="pp-card" style="margin-bottom:14px"><div class="pp-bar"><div>${badge(c.status)} <span class="muted" style="font-weight:800">${esc(c.ref)}</span></div>
+            <div style="display:flex;gap:8px">${c.status === "approved" && tn && tn.status === "invited" ? btn("accept", tn.id, t("accept_sign"), "green", "fa-signature") : ""}</div></div>${contractHtml(c)}</div>`;
+    }).join("");
+}
+function maintenance() {
+    const rows = S.M.slice().sort(byNew).map(m => `<tr><td>${fmtDate(m.createdAt)}</td><td><b>${esc(t("mc_" + m.category))}</b><small>${esc(m.description)}</small></td><td>${esc(t("urg_" + m.urgency))}</td><td>${badge(m.status)}</td></tr>`);
+    return `<div class="pp-bar"><h3>${esc(t("tn_maintenance"))}</h3>${btn("newMaint", "", t("new_request"), "teal", "fa-plus")}</div>${tbl([t("h_date"), t("h_request"), t("h_urgency"), t("h_status")], rows, "fa-screwdriver-wrench")}`;
+}
+function history() {
+    const rows = S.T.slice().sort((a, b) => (b.startDate || "").localeCompare(a.startDate || "")).map(x => {
+        const paid = sum(S.Pay.filter(p => p.tenancyId === x.id && p.status === "successful"), p => p.amount);
+        return `<tr><td><b>${esc(x.propertyName)} · ${esc(x.unitNumber)}</b><small>${esc(x.landlordName)}</small></td><td>${fmtDate(x.startDate)}<small>→ ${x.endDate ? fmtDate(x.endDate) : "∞"}</small></td><td>${money(x.rent)}</td><td>${money(paid)}</td><td>${badge(x.status)}</td></tr>`;
+    });
+    return `<div class="pp-bar"><h3>${esc(t("tn_history"))}</h3></div><p class="pp-sub">${esc(t("history_note"))}</p>${tbl([t("h_property"), t("h_period"), t("h_rent"), t("total_paid"), t("h_status")], rows, "fa-clock-rotate-left")}`;
+}
+function notifications() {
+    const items = S.N.map(n => `<div class="pp-alert ${n.read ? "info" : "warn"}" style="align-items:flex-start"><i class="fas fa-bell" style="margin-top:3px"></i>
+        <div class="grow"><b>${esc(n.title)}</b><div style="font-weight:600">${esc(n.message)}</div><small class="muted">${fmtDate(n.createdAt)}</small></div>
+        ${n.read ? "" : btn("read", n.id, t("mark_read"), "soft", "fa-check")}</div>`).join("");
+    return `<div class="pp-bar"><h3>${esc(t("tn_notifications"))}</h3>${S.N.some(n => !n.read) ? btn("readAll", "", t("mark_all_read"), "soft", "fa-check-double") : ""}</div>${items || empty("fa-bell", t("no_data"))}`;
+}
+function profile() {
+    return `<div class="pp-card" style="max-width:640px"><h3 class="pp-h2">${esc(profileName(PROFILE, ME))}</h3>
+        <div class="pp-kv"><div><small>Email</small>${esc(ME)}</div><div><small>${esc(t("f_phone"))}</small>${esc(profilePhone(PROFILE) || "—")}</div></div>
+        <p class="pp-sub">${esc(t("privacy_note"))}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="pp-btn soft sm" href="profile.html"><i class="fas fa-user-gear"></i> ${esc(t("edit_profile"))}</a>
+        ${btn("dispute", "", t("dispute_btn"), "soft", "fa-gavel")}</div></div>`;
+}
+
+/* ---- actions ---- */
+async function payRent(preInvoiceId) {
+    const list = unpaid();
+    if (!list.length) { Swal.fire(t("all_paid_t"), t("all_paid_s"), "success"); return; }
+    const first = (preInvoiceId && byId(list, preInvoiceId)) || list[0];
+    const tn = byId(S.T, first.tenancyId);
+    const v = await askForm({
+        title: t("pay_rent"), confirmText: t("submit_payment"), width: 600,
+        note: `${esc(t("pay_how"))}<br><b>${esc(tn?.payInfo || t("pay_info_missing"))}</b>`,
+        fields: [
+            { id: "invoiceId", label: t("h_invoice"), type: "select", value: first.id, full: true, options: list.map(i => ({ v: i.id, l: `${i.invoiceNumber} — ${monthLabel(i.period)} — ${money(i.balance)}` })) },
+            { id: "amount", label: t("h_amount"), type: "number", min: 1, required: true, value: first.balance },
+            { id: "method", label: t("h_method"), type: "select", value: "MTN MoMo", options: METHODS },
+            { id: "reference", label: t("f_reference"), required: true, full: true, placeholder: t("f_reference_ph") }
+        ]
+    });
+    if (!v) return;
+    const inv = byId(list, v.invoiceId);
+    if (v.amount > inv.balance) { Swal.fire(t("error"), t("err_exceeds"), "error"); return; }
+    const t2 = byId(S.T, inv.tenancyId);
+    await addDoc(collection(db, COL.payments), {
+        invoiceId: inv.id, tenancyId: inv.tenancyId, propertyId: inv.propertyId, staff: inv.staff, ownerEmail: inv.ownerEmail, tenantEmail: ME,
+        tenantName: inv.tenantName, unitNumber: inv.unitNumber, propertyName: inv.propertyName, period: inv.period,
+        amount: v.amount, method: v.method, reference: v.reference, status: "pending", createdAt: serverTimestamp()
+    });
+    await audit("payment.submit", "payment", "", { invoiceId: inv.id, amount: v.amount });
+    await notify(t2?.ownerEmail || inv.ownerEmail, t("n_submitted_t"), t("n_submitted_m", { n: inv.tenantName, a: money(v.amount), u: inv.unitNumber }), "property-landlord.html");
+    toast(t("payment_submitted")); TAB = "payments"; render();
+}
+async function newMaint() {
+    const tn = activeTn()[0]; if (!tn) { Swal.fire(t("error"), t("no_rental_s"), "info"); return; }
+    const v = await askForm({
+        title: t("new_request"), confirmText: t("send"),
+        fields: [
+            { id: "category", label: t("h_category"), type: "select", value: "plumbing", options: MC.map(k => ({ v: k, l: t("mc_" + k) })) },
+            { id: "urgency", label: t("h_urgency"), type: "select", value: "normal", options: ["low", "normal", "urgent"].map(k => ({ v: k, l: t("urg_" + k) })) },
+            { id: "description", label: t("description"), type: "textarea", required: true }
+        ]
+    });
+    if (!v) return;
+    await addDoc(collection(db, COL.maint), {
+        tenancyId: tn.id, propertyId: tn.propertyId, unitId: tn.unitId, unitNumber: tn.unitNumber, propertyName: tn.propertyName, ownerEmail: tn.ownerEmail, staff: tn.staff,
+        tenantEmail: ME, tenantName: tn.tenantName, ...v, status: "submitted", createdAt: serverTimestamp()
+    });
+    await notify(tn.ownerEmail, t("n_maint_new_t"), t("n_maint_new_m", { u: tn.unitNumber, c: t("mc_" + v.category) }), "property-landlord.html");
+    toast(t("sent")); TAB = "maintenance"; render();
+}
+async function acceptTenancy(tnId) {
+    const tn = byId(S.T, tnId);
+    const c = S.C.filter(x => x.tenancyId === tnId && x.status === "approved").sort((a, b) => (b.version || 1) - (a.version || 1))[0];
+    if (!c) { Swal.fire(t("error"), t("contract_not_ready"), "info"); return; }
+    await Swal.fire({ html: contractHtml(c), width: 720, showCancelButton: true, confirmButtonText: t("accept_sign"), cancelButtonText: t("cancel"), confirmButtonColor: "#10b981", customClass: { htmlContainer: "text-start" } })
+        .then(async (r) => {
+            if (!r.isConfirmed) return;
+            const b = writeBatch(db);
+            b.update(doc(db, COL.contracts, c.id), { status: "accepted", acceptedAt: serverTimestamp(), acceptedBy: ME });
+            b.update(doc(db, COL.tenancies, tnId), { status: "active", activatedAt: serverTimestamp() });
+            await b.commit();
+            await audit("contract.accept", "contract", c.id);
+            await notify(tn.ownerEmail, t("n_accepted_t"), t("n_accepted_m", { n: tn.tenantName, u: tn.unitNumber }), "property-landlord.html");
+            toast(t("saved")); TAB = "home"; render();
+        });
+}
+
+function bind() {
+    document.addEventListener("click", async (e) => {
+        const tab = e.target.closest("[data-tab]"); if (tab) { TAB = tab.dataset.tab; render(); return; }
+        const b = e.target.closest("[data-act]"); if (!b) return;
+        const id = b.dataset.id;
+        try {
+            switch (b.dataset.act) {
+                case "pay": await payRent(id); break;
+                case "newMaint": await newMaint(); break;
+                case "accept": await acceptTenancy(id); break;
+                case "decline": {
+                    if (!(await askConfirm({ title: t("decline"), text: t("decline_text"), danger: true }))) break;
+                    const tn = byId(S.T, id);
+                    await updateDoc(doc(db, COL.tenancies, id), { status: "declined", declinedAt: serverTimestamp() });
+                    await notify(tn.ownerEmail, t("n_declined_t"), t("n_declined_m", { n: tn.tenantName, u: tn.unitNumber }), "property-landlord.html"); toast(t("saved")); break;
+                }
+                case "viewContract": { const c = byId(S.C, id); if (c) await Swal.fire({ html: contractHtml(c), width: 720, confirmButtonText: t("close"), confirmButtonColor: "#0f766e", customClass: { htmlContainer: "text-start" } }); break; }
+                case "receipt": { const r = byId(S.R, id); if (r) printReceipt(r); break; }
+                case "copyVerify": { const r = byId(S.R, id); if (r) { try { await navigator.clipboard.writeText(verifyUrl(r.verificationCode)); toast(t("copied")); } catch { Swal.fire({ input: "text", inputValue: verifyUrl(r.verificationCode) }); } } break; }
+                case "read": await updateDoc(doc(db, COL.notif, id), { read: true }); break;
+                case "readAll": { const bt = writeBatch(db); S.N.filter(n => !n.read).forEach(n => bt.update(doc(db, COL.notif, n.id), { read: true })); await bt.commit(); break; }
+                case "dispute": await openDispute(ME, "tenant", { tenancyId: activeTn()[0]?.id, propertyId: activeTn()[0]?.propertyId }); break;
+            }
+        } catch (err) { console.error(err); Swal.fire(t("error"), err.message || String(err), "error"); }
+    });
+}
+</script>
+</body>
+</html>
