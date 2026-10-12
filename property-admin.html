@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin | Baho Property</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Newsreader:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="stylesheet" href="property.css">
+</head>
+<body>
+<nav class="pp-top"><div class="pp-top-in">
+    <div class="pp-left"><a class="pp-ico" href="property.html" aria-label="Back"><i class="fas fa-chevron-left"></i></a>
+        <div><div class="pp-brand">Baho Property</div><div class="pp-brand-sub">Administration</div></div></div>
+    <div class="pp-right"><button class="pp-ico" id="ppDark" aria-label="Theme"><i class="fas fa-moon"></i></button></div>
+</div></nav>
+<header class="pp-hero pp-hero-mini"><div class="pp-hero-in" style="max-width:1240px"><span class="pp-eyebrow"><i class="fas fa-shield-halved"></i> Admin</span>
+    <h1>Property administration</h1><p>Verification, subscriptions, payments, disputes and audit trail.</p></div></header>
+<main class="pp-wrap pp-overlap" id="app"><div class="pp-card pp-gate"><i class="fas fa-spinner fa-spin big"></i></div></main>
+
+<script type="module">
+import { $, COL, OWNER_EMAIL, app, db, esc, norm, money, fmtDate, toast, initShell, badge, askConfirm, audit, notify,
+    collection, doc, getDocs, setDoc, updateDoc, deleteDoc, query, orderBy, limit, where, serverTimestamp } from "./property-core.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+initShell();
+const auth = getAuth(app);
+let TAB = "overview", D = { users: [], props: [], pay: [], disputes: [], audit: [], verified: new Set() };
+const TABS = [["overview", "fa-gauge"], ["users", "fa-users"], ["properties", "fa-building-circle-check"], ["payments", "fa-money-bill-wave"], ["disputes", "fa-gavel"], ["audit", "fa-clipboard-list"]];
+const PLANS = ["pilot", "starter", "business", "manager", "enterprise"];
+const gate = (m) => `<div class="pp-card pp-gate"><i class="fas fa-lock big"></i><h2 class="pp-h2">Admin only</h2><p class="pp-sub">${esc(m)}</p><a class="pp-btn teal" href="admin-quiz.html"><i class="fas fa-right-to-bracket"></i> Admin login</a></div>`;
+
+onAuthStateChanged(auth, async (user) => {
+    if (!user) { $("app").innerHTML = gate("Please sign in with the administrator account."); return; }
+    if (norm(user.email) !== OWNER_EMAIL) { $("app").innerHTML = gate("This account is not an administrator."); return; }
+    await load(); render();
+});
+
+async function load() {
+    const safe = async (q) => { try { return (await getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { console.warn(e); return []; } };
+    const [l, tn, props, pay, dis, aud, ver] = await Promise.all([
+        safe(query(collection(db, COL.profiles), where("propLandlord", "==", true))),
+        safe(query(collection(db, COL.profiles), where("propTenant", "==", true))),
+        safe(collection(db, COL.props)),
+        safe(query(collection(db, COL.payments), orderBy("createdAt", "desc"), limit(200))),
+        safe(query(collection(db, COL.disputes), orderBy("createdAt", "desc"), limit(100))),
+        safe(query(collection(db, COL.audit), orderBy("createdAt", "desc"), limit(150))),
+        safe(collection(db, COL.verified))
+    ]);
+    const m = new Map(); [...l, ...tn].forEach(u => m.set(u.id, u));
+    D = { users: [...m.values()], props, pay, disputes: dis, audit: aud, verified: new Set(ver.filter(v => v.verified).map(v => v.id)) };
+}
+const tbl = (heads, rows) => rows.length ? `<div class="pp-table-wrap"><table class="pp-table"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : `<div class="pp-empty"><i class="fas fa-inbox"></i>No data</div>`;
+const btn = (act, id, label, cls = "soft") => `<button class="pp-btn sm ${cls}" data-act="${act}" data-id="${esc(id)}">${esc(label)}</button>`;
+
+function render() {
+    const bar = `<div class="pp-tabs">${TABS.map(([id, ic]) => `<button class="pp-tab ${TAB === id ? "active" : ""}" data-tab="${id}"><i class="fas ${ic}"></i>${id[0].toUpperCase() + id.slice(1)}</button>`).join("")}</div>`;
+    let v = "";
+    if (TAB === "overview") {
+        const ok = D.pay.filter(p => p.status === "successful"), card = (n, l) => `<div class="pp-stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`;
+        v = `<div class="pp-stats">${card(D.users.filter(u => u.propLandlord).length, "Landlords")}${card(D.users.filter(u => u.propTenant).length, "Tenants")}${card(D.props.length, "Properties")}
+            ${card(D.verified.size, "Verified properties")}${card(ok.length, "Successful payments")}${card(money(ok.reduce((s, p) => s + Number(p.amount || 0), 0)), "Transaction volume")}
+            ${card(D.disputes.filter(d => d.status === "open").length, "Open disputes")}</div>`;
+    } else if (TAB === "users") {
+        v = tbl(["User", "Roles", "Business", "Plan", ""], D.users.map(u => `<tr><td><b>${esc(u.name || u.id)}</b><small>${esc(u.id)}</small></td><td>${u.propLandlord ? badge("active", "Landlord") : ""} ${u.propTenant ? badge("invited", "Tenant") : ""}</td>
+            <td>${esc(u.propBusinessName || "—")}</td><td>${esc(u.propPlan || "pilot")}</td><td>${u.propLandlord ? btn("plan", u.id, "Set plan") : ""}</td></tr>`));
+    } else if (TAB === "properties") {
+        v = tbl(["Property", "Owner", "Location", "Verification", ""], D.props.map(p => {
+            const ok = D.verified.has(p.id);
+            return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.ownerName || p.ownerEmail)}<small>${esc(p.ownerEmail)}</small></td><td>${esc(p.location)}</td><td>${badge(ok ? "verified" : "unverified", ok ? "Verified" : "Unverified")}</td>
+            <td>${ok ? btn("unverify", p.id, "Remove badge", "red") : btn("verify", p.id, "Verify", "green")}</td></tr>`;
+        }));
+    } else if (TAB === "payments") {
+        v = tbl(["Date", "Tenant", "Property", "Amount", "Method", "Status"], D.pay.map(p => `<tr><td>${fmtDate(p.createdAt)}</td><td>${esc(p.tenantName || p.tenantEmail)}</td><td>${esc(p.propertyName)} · ${esc(p.unitNumber)}</td><td><b>${money(p.amount)}</b></td><td>${esc(p.method)}<small>${esc(p.reference || "")}</small></td><td>${badge(p.status)}</td></tr>`));
+    } else if (TAB === "disputes") {
+        v = tbl(["Date", "By", "Type", "Description", "Status"], D.disputes.map(d => `<tr><td>${fmtDate(d.createdAt)}</td><td>${esc(d.openedBy)}<small>${esc(d.role)}</small></td><td>${esc(d.type)}</td><td>${esc(d.description)}</td>
+            <td><select class="pp-input" data-dstatus="${esc(d.id)}">${["open", "under_review", "resolved", "closed"].map(s => `<option value="${s}" ${d.status === s ? "selected" : ""}>${s.replace("_", " ")}</option>`).join("")}</select></td></tr>`));
+    } else {
+        v = tbl(["When", "Actor", "Action", "Entity", "Details"], D.audit.map(a => `<tr><td>${fmtDate(a.createdAt)}</td><td>${esc(a.actor)}</td><td><b>${esc(a.action)}</b></td><td>${esc(a.entityType)}<small>${esc(a.entityId)}</small></td><td><small>${esc(JSON.stringify(a.meta || {}))}</small></td></tr>`));
+    }
+    $("app").innerHTML = bar + v;
+}
+
+document.addEventListener("click", async (e) => {
+    const tab = e.target.closest("[data-tab]"); if (tab) { TAB = tab.dataset.tab; render(); return; }
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const id = b.dataset.id;
+    try {
+        if (b.dataset.act === "verify" || b.dataset.act === "unverify") {
+            const on = b.dataset.act === "verify";
+            if (!(await askConfirm({ title: on ? "Verify this property?" : "Remove verified badge?", text: "Only verify after your verification workflow is completed.", confirm: on ? "Verify" : "Remove" }))) return;
+            await setDoc(doc(db, COL.verified, id), { verified: on, by: auth.currentUser.email, at: serverTimestamp() });
+            await updateDoc(doc(db, COL.props, id), { verification: on ? "verified" : "unverified" });
+            await audit(on ? "property.verify" : "property.unverify", "property", id);
+            on ? D.verified.add(id) : D.verified.delete(id); toast("Saved"); render();
+        } else if (b.dataset.act === "plan") {
+            const { value } = await Swal.fire({ title: "Subscription plan", input: "select", inputOptions: Object.fromEntries(PLANS.map(p => [p, p])), inputValue: D.users.find(u => u.id === id)?.propPlan || "pilot", showCancelButton: true, confirmButtonColor: "#0f766e" });
+            if (!value) return;
+            await updateDoc(doc(db, COL.profiles, id), { propPlan: value });
+            await audit("user.plan", "user", id, { plan: value });
+            D.users.find(u => u.id === id).propPlan = value; toast("Saved"); render();
+        }
+    } catch (err) { console.error(err); Swal.fire("Error", err.message, "error"); }
+});
+document.addEventListener("change", async (e) => {
+    const id = e.target.dataset && e.target.dataset.dstatus; if (!id) return;
+    const d = D.disputes.find(x => x.id === id);
+    await updateDoc(doc(db, COL.disputes, id), { status: e.target.value, updatedAt: serverTimestamp(), handledBy: auth.currentUser.email });
+    await audit("dispute.update", "dispute", id, { status: e.target.value });
+    await notify(d.openedBy, "Dispute update", `Your dispute is now: ${e.target.value.replace("_", " ")}`, "property-tenant.html");
+    d.status = e.target.value; toast("Saved");
+});
+</script>
+</body>
+</html>
