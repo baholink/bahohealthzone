@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verify | Baho Property</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Newsreader:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="stylesheet" href="property.css">
+</head>
+<body>
+<nav class="pp-top"><div class="pp-top-in">
+    <div class="pp-left"><a class="pp-ico" href="property.html" aria-label="Home"><i class="fas fa-house"></i></a>
+        <div><div class="pp-brand">Baho Property</div><div class="pp-brand-sub" data-i18n="vf_title">Verify a receipt</div></div></div>
+    <div class="pp-right"><div class="pp-lang"><button data-lang="en">EN</button><button data-lang="rw">RW</button><button data-lang="fr">FR</button></div>
+        <button class="pp-ico" id="ppDark" aria-label="Theme"><i class="fas fa-moon"></i></button></div>
+</div></nav>
+
+<main class="pp-wrap" style="max-width:560px;margin-top:40px">
+    <div class="pp-card" style="text-align:center">
+        <i class="fas fa-shield-halved" style="font-size:42px;color:var(--teal)"></i>
+        <h1 class="pp-h2" style="margin-top:10px" data-i18n="vf_title">Verify a receipt</h1>
+        <p class="pp-sub" data-i18n="vf_sub">Enter the verification code printed on the receipt, or scan its QR code.</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+            <input id="code" class="pp-input" style="text-transform:uppercase;min-width:200px;text-align:center;letter-spacing:.15em;font-weight:900" maxlength="16" placeholder="XXXXXXXXXX">
+            <button class="pp-btn teal" id="go"><i class="fas fa-magnifying-glass"></i> <span data-i18n="vf_check">Check</span></button>
+        </div>
+    </div>
+    <div id="result" style="margin-top:18px"></div>
+    <p class="pp-sub" style="text-align:center;margin-top:18px" data-i18n="vf_note">For privacy, this page shows only the minimum needed to confirm authenticity — no names or contact details.</p>
+</main>
+
+<script type="module">
+import { $, COL, db, esc, money, fmtDate, monthLabel, t, initShell, doc, getDoc } from "./property-core.js";
+initShell();
+async function check(raw) {
+    const code = String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const out = $("result");
+    if (code.length < 6) { out.innerHTML = ""; return; }
+    out.innerHTML = `<div class="pp-card" style="text-align:center"><i class="fas fa-spinner fa-spin"></i></div>`;
+    try {
+        const snap = await getDoc(doc(db, COL.verify, code));
+        if (!snap.exists()) {
+            out.innerHTML = `<div class="pp-alert bad"><i class="fas fa-circle-xmark"></i><span class="grow"><b>${esc(t("vf_invalid"))}</b><br>${esc(t("vf_invalid_s"))}</span></div>`;
+            return;
+        }
+        const v = snap.data(), row = (k, val) => `<tr><td class="k" style="color:var(--muted);font-weight:800;padding:8px 0">${esc(k)}</td><td style="font-weight:800">${esc(val)}</td></tr>`;
+        out.innerHTML = `<div class="pp-alert ok"><i class="fas fa-circle-check"></i><span class="grow"><b>${esc(t("vf_valid"))}</b></span></div>
+            <div class="pp-card"><table style="width:100%;font-size:13px">${row(t("vf_number"), v.number)}${row(t("vf_amount"), money(v.amount))}${row(t("vf_period"), v.period ? monthLabel(v.period) : "—")}${row(t("vf_issued"), fmtDate(v.issuedAt))}</table></div>`;
+    } catch (e) {
+        out.innerHTML = `<div class="pp-alert warn"><i class="fas fa-triangle-exclamation"></i><span class="grow">${esc(t("gate_error_s"))}</span></div>`;
+    }
+}
+$("go").addEventListener("click", () => check($("code").value));
+$("code").addEventListener("keydown", (e) => { if (e.key === "Enter") check($("code").value); });
+const q = new URLSearchParams(location.search).get("code");
+if (q) { $("code").value = q; check(q); }
+</script>
+</body>
+</html>
