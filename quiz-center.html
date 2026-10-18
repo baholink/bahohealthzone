@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Center | Baho Health Hub</title>
+
+<!-- NOTE: fonts.gstatic.com added to font-src so the Plus Jakarta Sans font files can actually load -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https://*.gstatic.com https://*.firebaseio.com https://*.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; img-src * data: blob:; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; connect-src *;">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#0062ff">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="tracking.js" defer></script>
+<script src="share.js" defer></script>
+
+<style>
+:root {
+    --primary:#0062ff; --primary-dark:#0046b8;
+    --cpd:#a855f7; --cpd-dark:#7c3aed;
+    --gold:#ffc107; --green:#10b981; --red:#ef4444; --amber:#f59e0b; --heart:#dc3545;
+    --bg:#f4f7fb; --surface:#fff; --surface-2:#f1f5f9;
+    --text:#0f172a; --muted:#64748b; --border:rgba(15,23,42,0.08);
+    --shadow:0 8px 24px rgba(15,23,42,0.06);
+    --shadow-lg:0 20px 48px rgba(15,23,42,0.12);
+}
+body.dark-mode {
+    --bg:#0b0f17; --surface:#131722; --surface-2:#1c2130;
+    --text:#f1f5f9; --muted:#94a3b8; --border:rgba(255,255,255,0.08);
+    --shadow:0 8px 24px rgba(0,0,0,0.4);
+    --shadow-lg:0 20px 48px rgba(0,0,0,0.6);
+}
+* { box-sizing:border-box; }
+body {
+    background:var(--bg); color:var(--text);
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+    padding-bottom:90px; margin:0;
+    transition:background .3s, color .3s; overflow-x:hidden;
+}
+a { text-decoration:none; color:inherit; }
+button { font-family:inherit; }
+body.dark-mode .swal2-popup { background:var(--surface); color:var(--text); }
+body.dark-mode .swal2-title, body.dark-mode .swal2-html-container { color:var(--text); }
+.swal2-popup { border-radius:22px !important; }
+
+/* ============ TOP BAR ============ */
+.qc-topbar {
+    position:sticky; top:0; z-index:100;
+    background:rgba(255,255,255,0.9); backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border); padding:11px 16px;
+}
+body.dark-mode .qc-topbar { background:rgba(11,15,23,0.9); }
+.qc-topbar-inner {
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    max-width:1000px; margin:0 auto;
+}
+.qc-topbar-left { display:flex; align-items:center; gap:10px; min-width:0; }
+.qc-back {
+    width:38px; height:38px; border-radius:12px;
+    background:var(--surface-2); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; color:var(--text); transition:.2s; flex-shrink:0;
+}
+.qc-back:hover { background:var(--primary); color:#fff; border-color:var(--primary); }
+.qc-logo { width:36px; height:36px; border-radius:11px; box-shadow:0 4px 12px rgba(0,98,255,0.2); }
+.qc-title-wrap { min-width:0; }
+.qc-title { font-weight:900; font-style:italic; font-size:1rem; color:var(--primary); line-height:1; }
+.qc-sub { font-size:9.5px; font-weight:800; letter-spacing:.14em; color:var(--muted); text-transform:uppercase; margin-top:2px; }
+.qc-right { display:flex; align-items:center; gap:8px; }
+.qc-icon-btn {
+    width:38px; height:38px; border-radius:50%;
+    background:var(--surface-2); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text); cursor:pointer; transition:.2s;
+    font-size:14px; flex-shrink:0; position:relative;
+}
+.qc-icon-btn:hover { background:var(--primary); color:#fff; border-color:var(--primary); }
+.qc-icon-btn.cpd:hover { background:var(--cpd); border-color:var(--cpd); }
+.qc-icon-btn.teacher { color:var(--cpd); }
+.qc-icon-btn.teacher:hover { background:var(--cpd); color:#fff; border-color:var(--cpd); }
+.qc-icon-btn.admin { color:var(--red); }
+.qc-icon-btn.admin:hover { background:var(--red); color:#fff; border-color:var(--red); }
+.qc-lang {
+    display:flex; gap:2px; background:var(--surface-2);
+    border:1px solid var(--border); border-radius:50px; padding:3px;
+}
+.qc-lang button {
+    border:none; background:transparent; padding:5px 9px;
+    border-radius:50px; font-weight:800; font-size:10px;
+    cursor:pointer; color:var(--muted); transition:.2s;
+}
+.qc-lang button.active { background:var(--primary); color:#fff; }
+
+/* ============ HERO ============ */
+.qc-hero {
+    position:relative; overflow:hidden; color:#fff;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #7c3aed 100%);
+    padding:34px 20px 88px; border-radius:0 0 32px 32px;
+}
+@media (min-width:768px){ .qc-hero{ padding:48px 40px 110px; } }
+.qc-hero::before {
+    content:''; position:absolute; top:-45%; right:-15%; width:60%; height:200%;
+    background: radial-gradient(circle, rgba(168,85,247,0.35), transparent 60%); pointer-events:none;
+}
+.qc-hero::after {
+    content:''; position:absolute; bottom:-40%; left:-10%; width:55%; height:140%;
+    background: radial-gradient(circle, rgba(255,193,7,0.18), transparent 60%); pointer-events:none;
+}
+.qc-hero-inner { position:relative; z-index:1; max-width:1000px; margin:0 auto; text-align:center; }
+.qc-hero-eyebrow {
+    display:inline-flex; align-items:center; gap:8px;
+    background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.28);
+    border-radius:50px; padding:6px 14px;
+    font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.14em;
+    margin-bottom:14px;
+}
+.qc-hero h1 {
+    font-size:1.6rem; font-weight:900; font-style:italic; margin:0 0 8px;
+    letter-spacing:-.02em; line-height:1.15;
+}
+@media (min-width:768px){ .qc-hero h1{ font-size:2.2rem; } }
+.qc-hero p { font-size:13.5px; opacity:.92; max-width:560px; margin:0 auto 20px; line-height:1.55; }
+.qc-hero-status {
+    display:inline-flex; align-items:center; gap:8px;
+    background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.3);
+    border-radius:50px; padding:8px 16px; font-size:12px; font-weight:700;
+}
+.qc-hero-status.verified { background:rgba(16,185,129,0.25); border-color:rgba(16,185,129,0.5); }
+.qc-hero-status.pending { background:rgba(245,158,11,0.25); border-color:rgba(245,158,11,0.5); }
+.qc-hero-status.incomplete { background:rgba(239,68,68,0.25); border-color:rgba(239,68,68,0.5); }
+.qc-hero-status.trial { background:rgba(0,98,255,0.28); border-color:rgba(96,165,250,0.6); }
+.qc-hero-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+.qc-pre-exam-btn {
+    background: linear-gradient(135deg, #ff4500, #ff8c00);
+    color:#fff; border:none; border-radius:50px; padding:13px 30px;
+    font-size:14px; font-weight:900; cursor:pointer;
+    box-shadow: 0 8px 24px rgba(255,69,0,0.5);
+    animation: firePulse 1.6s infinite; transition:.3s;
+    display:inline-flex; align-items:center; gap:8px;
+}
+.qc-pre-exam-btn:hover { transform:scale(1.05); color:#fff; }
+.qc-pre-exam-btn.locked {
+    background: linear-gradient(135deg, #6b7280, #4b5563);
+    animation: none;
+}
+@keyframes firePulse {
+    0%,100% { box-shadow: 0 8px 24px rgba(255,69,0,0.5); }
+    50%     { box-shadow: 0 8px 32px rgba(255,69,0,0.75), 0 0 60px rgba(255,69,0,0.4); }
+}
+.qc-pre-exam-btn i { animation: flame 0.8s infinite alternate; }
+.qc-pre-exam-btn.locked i { animation: none; }
+@keyframes flame { from { transform:scale(1); } to { transform:scale(1.2); } }
+@media (prefers-reduced-motion:reduce){ *{ animation:none !important; transition:none !important; } }
+
+/* ============ LAYOUT ============ */
+.qc-wrap { max-width:1000px; margin:0 auto; padding:0 16px; }
+
+/* ============ AUTH CARD ============ */
+.qc-auth-card {
+    max-width:440px; margin:-52px auto 24px; padding:24px 22px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:22px; box-shadow: var(--shadow-lg);
+    position:relative; z-index:5;
+}
+.qc-auth-card h6 {
+    font-size:14px; font-weight:900; margin:0 0 6px;
+    display:flex; align-items:center; gap:8px;
+}
+.qc-auth-card p {
+    font-size:12px; color:var(--muted); margin:0 0 16px; line-height:1.55;
+}
+.qc-auth-card .form-control {
+    background:var(--surface-2); border:1px solid var(--border);
+    color:var(--text); border-radius:14px; padding:12px 16px;
+    font-weight:600; font-size:14px; margin-bottom:10px;
+}
+.qc-auth-card .form-control:focus {
+    background:var(--surface); border-color:var(--primary);
+    color:var(--text); box-shadow:0 0 0 3px rgba(0,98,255,0.12);
+}
+.qc-auth-card .btn-primary {
+    background:var(--primary); border:none; border-radius:14px;
+    padding:12px; font-weight:900; font-size:13.5px;
+    width:100%; margin-bottom:8px;
+}
+.qc-auth-card .btn-primary:hover { background:var(--primary-dark); }
+.qc-auth-card .btn-outline-success {
+    border-radius:14px; padding:10px; font-weight:800; font-size:13px;
+    width:100%; border-width:2px;
+}
+
+/* ============ PENDING CARD ============ */
+.qc-pending-card {
+    max-width:440px; margin:-52px auto 24px; padding:26px 22px;
+    background:var(--surface); border:1px solid rgba(245,158,11,0.3);
+    border-left:5px solid var(--amber);
+    border-radius:22px; box-shadow: var(--shadow);
+    text-align:center; position:relative; z-index:5;
+}
+.qc-pending-card .icon {
+    width:56px; height:56px; border-radius:18px;
+    background:rgba(245,158,11,0.15); color:#b45309;
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px; margin:0 auto 14px;
+}
+.qc-pending-card h6 { font-size:14px; font-weight:900; margin:0 0 6px; }
+.qc-pending-card p { font-size:12.5px; color:var(--muted); margin:0 0 16px; line-height:1.55; }
+.qc-pending-card .btn { border-radius:50px; font-weight:800; font-size:12.5px; padding:10px 22px; }
+
+/* ============ INCOMPLETE CARD (REQUIREMENT/DONATE) ============ */
+.qc-incomplete-card {
+    max-width:520px; margin:-52px auto 24px; padding:0;
+    background:var(--surface); border:1px solid rgba(239,68,68,0.3);
+    border-left:5px solid var(--red);
+    border-radius:22px; box-shadow: var(--shadow-lg);
+    text-align:center; position:relative; z-index:5;
+    overflow:hidden;
+}
+.qc-incomplete-head {
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    color:#fff; padding:22px 22px 20px;
+    position:relative; overflow:hidden;
+}
+.qc-incomplete-head::before {
+    content:''; position:absolute; top:-50%; right:-15%; width:55%; height:200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.18), transparent 60%); pointer-events:none;
+}
+.qc-incomplete-head .icon {
+    width:56px; height:56px; border-radius:18px;
+    background: rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.3);
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px; margin:0 auto 12px;
+    position:relative; z-index:1;
+}
+.qc-incomplete-head h6 {
+    font-size:15px; font-weight:900; margin:0 0 6px;
+    position:relative; z-index:1; color:#fff;
+}
+.qc-incomplete-head p {
+    font-size:12.5px; margin:0; line-height:1.55;
+    opacity:.92; position:relative; z-index:1;
+}
+.qc-incomplete-body { padding:20px 22px 22px; }
+.qc-checklist {
+    display:flex; flex-direction:column; gap:10px;
+    margin:0 0 18px; text-align:left;
+}
+.qc-check-item {
+    display:flex; align-items:center; gap:12px;
+    padding:12px 14px; border-radius:14px;
+    background:var(--surface-2); border:1px solid var(--border);
+    font-size:13px; font-weight:700;
+}
+.qc-check-item .ci-icon {
+    width:34px; height:34px; border-radius:10px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px;
+}
+.qc-check-item.done .ci-icon { background:rgba(16,185,129,0.15); color:var(--green); }
+.qc-check-item.pending .ci-icon { background:rgba(239,68,68,0.15); color:var(--red); }
+.qc-check-item .ci-body { flex:1; min-width:0; }
+.qc-check-item .ci-title { font-weight:900; font-size:13px; }
+.qc-check-item .ci-sub { font-size:11px; color:var(--muted); margin-top:2px; font-weight:600; }
+.qc-check-item .ci-status {
+    font-size:9.5px; font-weight:900; padding:3px 9px; border-radius:50px;
+    text-transform:uppercase; letter-spacing:.05em;
+}
+.qc-check-item.done .ci-status { background:rgba(16,185,129,0.15); color:var(--green); }
+.qc-check-item.pending .ci-status { background:rgba(239,68,68,0.15); color:var(--red); }
+
+.qc-incomplete-actions {
+    display:flex; gap:8px; flex-wrap:wrap; justify-content:center;
+}
+.qc-incomplete-btn {
+    display:inline-flex; align-items:center; gap:7px;
+    padding:11px 20px; border-radius:50px;
+    font-weight:900; font-size:12.5px;
+    cursor:pointer; border:none; transition:.2s; text-decoration:none; color:#fff;
+}
+.qc-incomplete-btn.wa { background:linear-gradient(135deg,#25d366,#128c3e); color:#fff; }
+.qc-incomplete-btn.wa:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(37,211,102,0.4); color:#fff; }
+.qc-incomplete-btn.donate { background:linear-gradient(135deg,#10b981,#047857); color:#fff; }
+.qc-incomplete-btn.donate:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(16,185,129,0.4); color:#fff; }
+.qc-incomplete-btn.reg { background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; }
+.qc-incomplete-btn.reg:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(0,98,255,0.4); color:#fff; }
+
+/* ============ TRIAL CARD (guest + expired) ============ */
+.qc-trial-card {
+    max-width:640px; margin:0 auto 24px; position:relative; z-index:5; overflow:hidden;
+    background:var(--surface); border:1px solid rgba(0,98,255,0.25); border-left:5px solid var(--primary);
+    border-radius:22px; box-shadow:var(--shadow-lg);
+}
+.qc-trial-card.overlap { margin-top:-52px; }
+.qc-trial-card.expired { border-color:rgba(245,158,11,0.4); border-left-color:var(--amber); }
+.qc-trial-card.done { border-color:rgba(239,68,68,0.3); border-left-color:var(--red); }
+.qc-trial-head { display:flex; gap:14px; align-items:flex-start; padding:20px 22px 8px; }
+.qc-trial-ic {
+    width:48px; height:48px; border-radius:15px; flex-shrink:0; font-size:20px;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(0,98,255,0.12); color:var(--primary);
+}
+.qc-trial-card.expired .qc-trial-ic { background:rgba(245,158,11,0.15); color:#b45309; }
+.qc-trial-card.done .qc-trial-ic { background:rgba(239,68,68,0.15); color:var(--red); }
+.qc-trial-head h6 { font-size:15px; font-weight:900; margin:0 0 4px; }
+.qc-trial-head p { font-size:12.5px; color:var(--muted); margin:0; line-height:1.55; }
+.qc-trial-meter { padding:6px 22px 4px; }
+.qc-trial-meter small { display:block; margin-top:6px; font-size:11px; font-weight:800; color:var(--muted); }
+.qc-trial-actions { display:flex; gap:8px; flex-wrap:wrap; padding:12px 22px 20px; }
+
+/* ============ SECTIONS ============ */
+.qc-section {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:22px; padding:22px; margin-bottom:18px;
+    box-shadow: var(--shadow); position:relative; overflow:hidden;
+    transition:.25s;
+}
+.locked-section {
+    filter: blur(3px) grayscale(60%);
+    pointer-events: none; user-select:none;
+}
+.qc-lock-overlay {
+    position:absolute; inset:0; z-index:10;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px;
+    background:rgba(255,255,255,0.6);
+    border-radius:22px;
+    backdrop-filter:blur(4px);
+}
+body.dark-mode .qc-lock-overlay { background:rgba(11,15,23,0.65); }
+.qc-lock-overlay .lock-icon {
+    width:56px; height:56px; border-radius:50%;
+    background:var(--primary); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; margin-bottom:12px;
+    box-shadow: 0 12px 28px rgba(0,98,255,0.3);
+}
+.qc-lock-overlay .lock-icon.warn { background:var(--amber); box-shadow: 0 12px 28px rgba(245,158,11,0.3); }
+.qc-lock-overlay .lock-icon.danger { background:var(--red); box-shadow: 0 12px 28px rgba(239,68,68,0.3); }
+.qc-lock-overlay .lock-title { font-weight:800; font-size:13.5px; }
+.qc-lock-overlay .lock-sub { font-size:11.5px; color:var(--muted); margin-top:4px; }
+.qc-lock-overlay .lock-btn {
+    margin-top:14px;
+    display:inline-flex; align-items:center; gap:7px;
+    padding:10px 20px; border-radius:50px;
+    background:var(--primary); color:#fff;
+    font-weight:900; font-size:12.5px;
+    cursor:pointer; border:none; transition:.2s;
+}
+.qc-lock-overlay .lock-btn:hover { background:var(--primary-dark); transform:translateY(-2px); color:#fff; }
+.qc-lock-overlay .lock-btn.wa { background:linear-gradient(135deg,#25d366,#128c3e); }
+.qc-lock-overlay .lock-btn.wa:hover { background:linear-gradient(135deg,#128c3e,#0e6e30); }
+
+.qc-section-title {
+    font-size:1rem; font-weight:900; font-style:italic;
+    margin:0 0 14px; display:flex; align-items:center; gap:10px;
+}
+.qc-section-title .bar {
+    width:5px; height:20px; border-radius:4px; background:var(--primary);
+}
+.qc-section-title .bar.cpd { background:var(--cpd); }
+
+/* ============ CPD BLOCK ============ */
+.qc-cpd-block {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 40%, #7c3aed 100%);
+    color:#fff; border-radius:24px; padding:24px;
+    position:relative; overflow:hidden; margin-bottom:18px;
+    box-shadow: 0 20px 48px rgba(124,58,237,0.28);
+}
+.qc-cpd-block::before {
+    content:''; position:absolute; top:-50%; right:-10%; width:55%; height:200%;
+    background: radial-gradient(circle, rgba(255,193,7,0.22), transparent 60%); pointer-events:none;
+}
+.qc-cpd-inner { position:relative; z-index:1; display:flex; gap:16px; flex-wrap:wrap; align-items:center; }
+.qc-cpd-icon {
+    width:56px; height:56px; border-radius:18px;
+    background: rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.28);
+    display:flex; align-items:center; justify-content:center;
+    font-size:24px; flex-shrink:0;
+}
+.qc-cpd-body { flex:1; min-width:200px; }
+.qc-cpd-badge {
+    display:inline-flex; align-items:center; gap:5px;
+    background: var(--gold); color:#78350f;
+    font-weight:900; font-size:9.5px; letter-spacing:.14em;
+    padding:4px 10px; border-radius:50px; text-transform:uppercase;
+    margin-bottom:6px;
+}
+.qc-cpd-body h3 {
+    font-size:1.05rem; font-weight:900; font-style:italic;
+    margin:0 0 4px; letter-spacing:-.01em;
+}
+.qc-cpd-body p {
+    font-size:12.5px; opacity:.92; margin:0; line-height:1.55;
+}
+.qc-cpd-stats {
+    display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;
+}
+.qc-cpd-stat {
+    background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.25);
+    border-radius:50px; padding:4px 12px;
+    font-size:10.5px; font-weight:800; letter-spacing:.04em;
+}
+.qc-cpd-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.qc-cpd-btn {
+    display:inline-flex; align-items:center; gap:7px;
+    padding:11px 20px; border-radius:50px;
+    font-weight:900; font-size:12.5px;
+    cursor:pointer; border:none; transition:.2s;
+    text-decoration:none;
+}
+.qc-cpd-btn.primary { background: var(--gold); color:#0f172a; }
+.qc-cpd-btn.primary:hover { transform:translateY(-2px); box-shadow:0 10px 24px rgba(255,193,7,0.4); color:#0f172a; }
+.qc-cpd-btn.ghost { background:transparent; color:#fff; border:2px solid rgba(255,255,255,0.4); }
+.qc-cpd-btn.ghost:hover { border-color:#fff; background:rgba(255,255,255,0.12); color:#fff; }
+
+/* ============ ENGINE ============ */
+.qc-engine-card { background:var(--surface); border:1px solid var(--border); border-radius:22px; padding:22px; box-shadow:var(--shadow); position:relative; margin-bottom:18px; }
+.qc-engine-card .form-select {
+    background:var(--surface-2); border:1px solid var(--border);
+    color:var(--text); border-radius:14px; padding:14px 16px;
+    font-weight:700; font-size:13.5px; margin-bottom:14px;
+}
+.qc-engine-card .form-select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(0,98,255,0.12); }
+.qc-engine-btn {
+    width:100%; border:none; cursor:pointer;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color:#fff; padding:15px; border-radius:14px;
+    font-weight:900; font-size:14px;
+    transition:.25s;
+    box-shadow: 0 12px 28px rgba(0,98,255,0.25);
+}
+.qc-engine-btn:hover { transform:translateY(-2px); box-shadow:0 16px 34px rgba(0,98,255,0.35); }
+
+/* ============ TYPE TOGGLE ============ */
+.qc-type-toggle {
+    display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;
+}
+.qc-type-btn {
+    flex:1; min-width:150px; padding:12px 18px;
+    border-radius:16px; border:2px solid var(--border);
+    background:var(--surface); font-weight:800;
+    font-size:12.5px; color:var(--muted);
+    cursor:pointer; transition:.25s; text-align:center;
+}
+.qc-type-btn.active {
+    border-color:var(--primary); background:rgba(0,98,255,0.08);
+    color:var(--primary);
+    box-shadow: 0 8px 20px rgba(0,98,255,0.15);
+}
+.qc-type-btn i { margin-right:6px; }
+
+/* ============ PROGRESS STRIP ============ */
+.qc-progress { margin:0 0 14px; }
+.qc-prog-top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+.qc-prog-top b { font-size:13px; font-weight:900; }
+.qc-prog-top span { font-size:11px; font-weight:800; color:var(--muted); }
+.qc-prog-bar { height:8px; border-radius:8px; background:var(--surface-2); overflow:hidden; border:1px solid var(--border); }
+.qc-prog-bar > i { display:block; height:100%; background:linear-gradient(90deg,var(--primary),var(--green)); border-radius:8px; transition:width .4s; }
+.qc-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+.qc-chip {
+    border:1px solid var(--border); background:var(--surface-2); color:var(--text);
+    border-radius:50px; padding:6px 14px; font-size:11.5px; font-weight:800; cursor:pointer; transition:.2s;
+}
+.qc-chip:hover { border-color:var(--primary); color:var(--primary); }
+.qc-chip.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.qc-resume {
+    border:none; background:linear-gradient(135deg,var(--green),#047857); color:#fff;
+    border-radius:50px; padding:7px 16px; font-size:11.5px; font-weight:900; cursor:pointer; margin-left:auto;
+    box-shadow:0 6px 16px rgba(16,185,129,0.3);
+}
+.qc-resume:hover { transform:translateY(-2px); }
+.qc-jump {
+    width:130px; border:1px solid var(--border); background:var(--surface-2); color:var(--text);
+    border-radius:50px; padding:6px 12px; font-size:11.5px; font-weight:700; outline:none; font-family:inherit;
+}
+.qc-jump:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(0,98,255,0.12); }
+
+/* ============ ARCHIVE CIRCLES + GRID ============ */
+.qc-updates-bar {
+    display:flex; gap:10px; overflow-x:auto;
+    padding:8px 4px 14px; scrollbar-width:none;
+}
+.qc-updates-bar::-webkit-scrollbar { display:none; }
+.qc-circle {
+    min-width:58px; height:58px; padding:0;
+    background:var(--surface); color:var(--primary);
+    border:2px solid var(--border); border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:900; cursor:pointer; transition:.25s;
+    font-size:13px; position:relative; flex-shrink:0; font-family:inherit;
+}
+.qc-circle:hover { border-color:var(--primary); transform:translateY(-2px); }
+.qc-circle.active-quiz { border-color:var(--primary); background:rgba(0,98,255,0.06); }
+.qc-circle.done-quiz {
+    border-color:var(--green); background:rgba(16,185,129,0.1);
+    color:var(--green);
+}
+.qc-circle.used-quiz { border-color:var(--border); color:var(--muted); background:var(--surface-2); opacity:.7; }
+.qc-circle.done-quiz::after {
+    content:'✓'; position:absolute; top:-4px; right:-4px;
+    background:var(--green); color:#fff; border-radius:50%;
+    width:20px; height:20px; font-size:11px;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:900;
+}
+
+.qc-quiz-grid {
+    display:grid; grid-template-columns: repeat(2,1fr);
+    gap:12px; margin-top:18px;
+}
+@media (min-width:600px){ .qc-quiz-grid{ grid-template-columns:repeat(3,1fr); } }
+.qc-quiz-btn {
+    background:var(--surface); border:1px solid var(--border);
+    padding:22px 14px; border-radius:18px; text-align:center;
+    text-decoration:none; color:var(--text); font-weight:800;
+    font-size:13px; position:relative; cursor:pointer;
+    transition:.25s; width:100%; display:block; font-family:inherit;
+}
+.qc-quiz-btn:hover {
+    transform:translateY(-3px);
+    border-color:var(--primary);
+    box-shadow: var(--shadow);
+}
+.qc-quiz-btn.done-quiz {
+    border-color:var(--green);
+    background:rgba(16,185,129,0.05);
+}
+.qc-quiz-btn.done-quiz::before {
+    content:'✓'; position:absolute; top:10px; left:10px;
+    background:var(--green); color:#fff;
+    font-size:10px; font-weight:900;
+    padding:2px 6px; border-radius:6px;
+}
+.qc-quiz-btn.used-quiz { opacity:.55; filter:grayscale(40%); }
+.qc-quiz-btn.used-quiz:hover { transform:none; border-color:var(--border); box-shadow:none; }
+.qc-quiz-btn.ghost { opacity:.5; pointer-events:none; }
+.qc-quiz-btn.flash { animation:flashTile 1.2s ease; }
+@keyframes flashTile { 0%,100%{ box-shadow:none; } 40%{ box-shadow:0 0 0 4px rgba(0,98,255,0.35); } }
+.qc-quiz-btn .qcb-icon {
+    font-size:22px; margin-bottom:8px;
+    display:block; color:var(--primary); opacity:.8;
+}
+.qc-quiz-btn.done-quiz .qcb-icon { color:var(--green); }
+.qc-free-badge {
+    position:absolute; top:10px; right:10px; font-style:normal;
+    color:var(--green); font-size:9px; font-weight:900;
+    border:1px solid var(--green); padding:1px 6px;
+    border-radius:6px; text-transform:uppercase;
+}
+.qc-quiz-btn.used-quiz .qc-free-badge { color:var(--muted); border-color:var(--muted); }
+.qc-share-btn {
+    position:absolute; bottom:8px; right:8px;
+    background:var(--surface-2); border:none;
+    border-radius:50%; width:28px; height:28px;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--muted); cursor:pointer; transition:.2s;
+    font-size:11px;
+}
+.qc-share-btn:hover { background:var(--primary); color:#fff; }
+.qc-unlock-card {
+    grid-column:1/-1; text-align:center; padding:22px 18px;
+    border:2px dashed rgba(0,98,255,0.35); border-radius:18px; background:rgba(0,98,255,0.05);
+}
+.qc-unlock-card i.big { font-size:28px; color:var(--primary); margin-bottom:8px; }
+.qc-unlock-card h6 { font-weight:900; margin:0 0 4px; font-size:14px; }
+.qc-unlock-card p { font-size:12px; color:var(--muted); margin:0 0 14px; }
+.qc-unlock-card .qc-trial-actions { justify-content:center; padding:0; }
+.qc-loading { grid-column:1/-1; text-align:center; padding:40px; color:var(--primary); font-size:1.8rem; }
+
+/* ============ PRE-EXAM MODAL ============ */
+.qc-modal-option {
+    background:var(--surface); border:2px solid var(--border);
+    border-radius:18px; padding:20px 14px; text-align:center;
+    cursor:pointer; transition:.25s; font-weight:800;
+}
+.qc-modal-option:hover { border-color:var(--primary); background:rgba(0,98,255,0.05); transform:translateY(-3px); }
+.qc-modal-option i { font-size:32px; margin-bottom:10px; display:block; }
+.qc-modal-option.nursing i { color:#dc3545; }
+.qc-modal-option.midwife i { color:#0d9488; }
+.qc-modal-option.disabled {
+    opacity:.55; cursor:not-allowed; filter:grayscale(40%);
+}
+.qc-modal-option.disabled:hover { transform:none; border-color:var(--border); }
+
+.qc-countdown {
+    display:flex; gap:8px; justify-content:center; flex-wrap:wrap;
+    margin:14px 0;
+}
+.qc-cd-box {
+    background:var(--surface-2); border:1px solid var(--border);
+    border-radius:12px; padding:10px 8px; min-width:64px; text-align:center;
+}
+.qc-cd-num {
+    font-size:1.4rem; font-weight:900; line-height:1;
+    color:var(--text); font-family:'Plus Jakarta Sans', monospace;
+}
+.qc-cd-lbl {
+    font-size:9px; text-transform:uppercase; letter-spacing:.12em;
+    color:var(--muted); font-weight:800; margin-top:4px;
+}
+.qc-cd-ready {
+    background:linear-gradient(135deg,var(--green),#047857);
+    color:#fff; border-radius:14px; padding:16px;
+    text-align:center; font-weight:900; font-size:14px;
+    cursor:pointer; transition:.2s;
+}
+.qc-cd-ready:hover { transform:translateY(-2px); box-shadow:0 10px 24px rgba(16,185,129,0.35); }
+.qc-cd-coming {
+    background:rgba(168,85,247,0.08); border:1px dashed rgba(168,85,247,0.4);
+    color:var(--cpd); border-radius:14px; padding:16px;
+    text-align:center; font-weight:900; font-size:13px;
+}
+.qc-cd-coming i { font-size:18px; display:block; margin-bottom:6px; }
+.qc-cd-coming small {
+    display:block; font-weight:600; font-size:11px;
+    color:var(--muted); margin-top:6px;
+}
+
+/* Admin editor */
+.qc-admin-editor {
+    background:rgba(255,69,0,0.05); border:1px solid rgba(255,69,0,0.2);
+    border-radius:16px; padding:14px; margin-top:12px;
+}
+.qc-admin-editor .fld {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; padding:10px 14px; width:100%;
+    font-size:13px; font-weight:600; color:var(--text);
+    font-family:inherit; margin-bottom:8px;
+}
+.qc-admin-editor .fld:focus {
+    outline:none; border-color:var(--amber);
+    box-shadow:0 0 0 3px rgba(255,69,0,0.1);
+}
+.qc-admin-editor label {
+    font-size:10.5px; font-weight:800; text-transform:uppercase;
+    letter-spacing:.08em; color:var(--muted); display:block;
+    margin-bottom:5px;
+}
+.qc-quick-durs {
+    display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px;
+}
+.qc-dur-btn {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:50px; padding:5px 11px; font-size:11px;
+    font-weight:800; color:var(--muted); cursor:pointer;
+    transition:.2s;
+}
+.qc-quick-durs .qc-dur-btn:hover {
+    background:var(--amber); color:#fff; border-color:var(--amber);
+}
+.qc-admin-status {
+    font-size:11.5px; color:var(--muted); margin-top:8px;
+    padding:8px 12px; background:var(--surface-2); border-radius:10px;
+    font-weight:600;
+}
+
+/* ============ LANGUAGE MODAL ============ */
+.qc-lang-modal {
+    border-radius:28px; padding:28px 22px; text-align:center;
+    background:var(--surface); border:1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+}
+.qc-lang-options {
+    display:flex; flex-wrap:wrap; justify-content:center; gap:12px;
+}
+.qc-lang-opt {
+    width:110px; padding:18px 10px; border-radius:20px;
+    background:var(--surface-2); border:2px solid transparent;
+    cursor:pointer; transition:.25s; position:relative;
+}
+.qc-lang-opt:hover { border-color:var(--primary); transform:translateY(-3px); }
+.qc-lang-opt.active {
+    border-color:var(--primary); background:rgba(0,98,255,0.08);
+    box-shadow: 0 8px 20px rgba(0,98,255,0.2);
+}
+.qc-lang-opt .flag { font-size:2.2rem; margin-bottom:6px; }
+.qc-lang-opt .lname { font-weight:800; font-size:12.5px; color:var(--text); }
+.qc-lang-opt .check {
+    position:absolute; top:8px; right:10px;
+    color:var(--primary); font-size:16px; display:none;
+}
+.qc-lang-opt.active .check { display:block; }
+
+/* ============ FLOATING LANG BTN ============ */
+.qc-float-lang {
+    position:fixed; bottom:24px; left:24px; z-index:999;
+    width:56px; height:56px; border-radius:50%;
+    background:var(--surface); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; font-size:22px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.15);
+    transition:.25s;
+}
+.qc-float-lang:hover { transform:scale(1.08); }
+
+/* ============ TOAST ============ */
+.toast-soft {
+    position:fixed; bottom:24px; left:50%;
+    transform:translateX(-50%) translateY(100px);
+    background:var(--text); color:var(--bg);
+    padding:12px 22px; border-radius:50px;
+    font-weight:700; font-size:13px; z-index:9999;
+    opacity:0; transition:.35s; pointer-events:none;
+    box-shadow:var(--shadow-lg); max-width:90vw; text-align:center;
+}
+.toast-soft.show { transform:translateX(-50%) translateY(0); opacity:1; }
+
+.hidden { display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<nav class="qc-topbar">
+    <div class="qc-topbar-inner">
+        <div class="qc-topbar-left">
+            <button class="qc-back" onclick="location.href='education-hub.html'" title="Back" aria-label="Back">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <img src="icons/icon-192.png" class="qc-logo" alt="" onerror="this.style.background='#0062ff'">
+            <div class="qc-title-wrap">
+                <div class="qc-title" id="topbarTitle">Quiz Center</div>
+                <div class="qc-sub">Baho Health Hub</div>
+            </div>
+        </div>
+        <div class="qc-right">
+            <a href="cpd-dashboard.html" class="qc-icon-btn cpd hidden" id="cpdShortcut" title="CPD Learning Hub">
+                <i class="fas fa-graduation-cap"></i>
+            </a>
+            <a href="cpd-teacher.html" class="qc-icon-btn teacher hidden" id="teacherShortcut" title="Teacher Panel">
+                <i class="fas fa-chalkboard-user"></i>
+            </a>
+            <a href="cpd-admin.html" class="qc-icon-btn admin hidden" id="adminShortcut" title="CPD Master Admin">
+                <i class="fas fa-shield-halved"></i>
+            </a>
+            <div class="qc-lang">
+                <button data-lang="rw" onclick="switchLanguage('rw')">RW</button>
+                <button data-lang="en" onclick="switchLanguage('en')">EN</button>
+                <button data-lang="fr" onclick="switchLanguage('fr')">FR</button>
+                <button data-lang="sw" onclick="switchLanguage('sw')">SW</button>
+            </div>
+            <button class="qc-icon-btn" onclick="toggleDarkMode()" id="darkToggleBtn" title="Toggle theme" aria-label="Toggle theme">
+                <i class="fas fa-moon"></i>
+            </button>
+            <button class="qc-icon-btn hidden" id="logoutBtn" onclick="logoutUser()" title="Logout" aria-label="Logout">
+                <i class="fas fa-power-off" style="color:var(--red);"></i>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<section class="qc-hero">
+    <div class="qc-hero-inner">
+        <span class="qc-hero-eyebrow">
+            <i class="fas fa-pen-fancy"></i>
+            <span data-i18n="hero_eyebrow">Learn · Practice · Get Certified</span>
+        </span>
+        <h1 id="heroTitle" data-i18n="hero_title">Quiz Center</h1>
+        <p id="heroSub" data-i18n="hero_sub">Test your knowledge with 100+ free quizzes. Or unlock the Live Exam Engine, Pre-Exam, and CPD certificates.</p>
+        <div id="userStatus"></div>
+        <div class="qc-hero-actions">
+            <button class="qc-pre-exam-btn locked" id="preExamBtn" onclick="handlePreExamClick()">
+                <i class="fas fa-fire" id="preExamIcon"></i>
+                <span data-i18n="pre_exam_btn">PRE-EXAM</span>
+            </button>
+        </div>
+    </div>
+</section>
+
+<div class="qc-wrap">
+
+    <!-- ============ GUEST LOGIN CARD ============ -->
+    <div id="authCard" class="qc-auth-card d-none">
+        <h6 id="authTitle"><i class="fas fa-lock text-primary"></i> <span data-i18n="auth_title">Member Login</span></h6>
+        <p id="authDesc" data-i18n="auth_desc">Enter your email and access code, or register to unlock everything.</p>
+        <input type="email" id="loginEmail" class="form-control" placeholder="Email" data-i18n-ph="login_email_ph" autocomplete="email">
+        <input type="text" id="loginCode" class="form-control" placeholder="Access Code" data-i18n-ph="login_code_ph" autocomplete="off">
+        <button class="btn btn-primary" onclick="verifyAccess()" id="loginBtn">
+            <i class="fas fa-sign-in-alt me-1"></i> <span data-i18n="login_btn">Login</span>
+        </button>
+        <button class="btn btn-outline-success" onclick="location.href='quiz-reg.html'" id="registerBtn">
+            <i class="fas fa-user-plus me-1"></i> <span data-i18n="register_btn">Register New User</span>
+        </button>
+    </div>
+
+    <!-- ============ TRIAL CARD (guest + expired) ============ -->
+    <div id="trialCard" class="qc-trial-card d-none"></div>
+
+    <!-- ============ PENDING CARD ============ -->
+    <div id="pendingCard" class="qc-pending-card d-none">
+        <div class="icon"><i class="fas fa-hourglass-half"></i></div>
+        <h6 data-i18n="pending_title">Pending Approval</h6>
+        <p data-i18n="pending_desc">Your account is awaiting Admin approval. You'll get your access code shortly.</p>
+        <a href="https://wa.me/250780382909" target="_blank" rel="noopener" class="btn btn-success">
+            <i class="fab fa-whatsapp me-1"></i>
+            <span data-i18n="pending_btn">Contact Admin</span>
+        </a>
+    </div>
+
+    <!-- ============ INCOMPLETE CARD (REQUIREMENT/DONATE) ============ -->
+    <div id="incompleteCard" class="qc-incomplete-card d-none">
+        <div class="qc-incomplete-head">
+            <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <h6 data-i18n="incomplete_title">Complete 2 steps to unlock the Quiz Center</h6>
+            <p data-i18n="incomplete_sub">Submit your requirement form and complete your donation to unlock the Live Exam Engine, Pre-Exam, and Archive Quizzes.</p>
+        </div>
+        <div class="qc-incomplete-body">
+            <div class="qc-checklist" id="incompleteChecklist"></div>
+            <div class="qc-incomplete-actions">
+                <button class="qc-incomplete-btn wa" onclick="contactAdminForRequirement()">
+                    <i class="fab fa-whatsapp"></i>
+                    <span data-i18n="incomplete_btn_wa">Send Requirement</span>
+                </button>
+                <a href="donate.html" class="qc-incomplete-btn donate">
+                    <i class="fas fa-hand-holding-heart"></i>
+                    <span data-i18n="incomplete_btn_donate">Go to Donate</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ CPD BLOCK (open to EVERYONE) ============ -->
+    <div id="cpdBlock" class="qc-cpd-block">
+        <div class="qc-cpd-inner">
+            <div class="qc-cpd-icon"><i class="fas fa-graduation-cap" id="cpdIcon"></i></div>
+            <div class="qc-cpd-body">
+                <span class="qc-cpd-badge" id="cpdBadge">
+                    <i class="fas fa-star"></i>
+                    <span data-i18n="cpd_badge">Open to Everyone</span>
+                </span>
+                <h3 id="cpdTitle" data-i18n="cpd_title">Earn CPD Certificates</h3>
+                <p id="cpdSub" data-i18n="cpd_sub">Verified Rwandan health teachers create modules. Pass the quiz, earn a certificate.</p>
+                <div class="qc-cpd-stats" id="cpdStats"></div>
+            </div>
+            <div class="qc-cpd-actions" id="cpdActions">
+                <a href="cpd-dashboard.html" class="qc-cpd-btn primary">
+                    <i class="fas fa-compass"></i>
+                    <span data-i18n="cpd_browse">Browse CPD</span>
+                </a>
+                <a href="aboutus.html#cpd-launch" class="qc-cpd-btn ghost">
+                    <i class="fas fa-info-circle"></i>
+                    <span data-i18n="cpd_learn">Learn More</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ LIVE EXAM ENGINE (GATED) ============ -->
+    <div style="position:relative;">
+        <div id="lockEngine" class="qc-lock-overlay d-none">
+            <div class="lock-icon" id="lockEngineIcon"><i class="fas fa-lock"></i></div>
+            <div class="lock-title" id="lockEngineTitle" data-i18n="lock_engine_title">Members only</div>
+            <div class="lock-sub" id="lockEngineSub" data-i18n="lock_engine_sub">Login & be approved to unlock the Live Exam Engine</div>
+            <div id="lockEngineAction"></div>
+        </div>
+        <div class="qc-engine-card" id="engineCard">
+            <h6 class="qc-section-title">
+                <span class="bar"></span>
+                <span data-i18n="engine_title">Live Exam Engine</span>
+            </h6>
+            <select id="sheetSelector" class="form-select" aria-label="Quiz">
+                <option value="" id="sheetDefault" data-i18n="engine_default">-- Choose a Quiz --</option>
+            </select>
+            <button class="qc-engine-btn" onclick="startSheetQuiz()" id="startEngineBtn">
+                <span data-i18n="engine_start">START ENGINE</span> <i class="fas fa-play ms-1"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ============ ARCHIVE QUIZZES ============ -->
+    <div style="position:relative;">
+        <div id="lockArchive" class="qc-lock-overlay d-none">
+            <div class="lock-icon" id="lockArchiveIcon"><i class="fas fa-lock"></i></div>
+            <div class="lock-title" id="lockArchiveTitle" data-i18n="lock_archive_title">Members only</div>
+            <div class="lock-sub" id="lockArchiveSub" data-i18n="lock_archive_sub">Login & be approved to see Archive Quizzes</div>
+            <div id="lockArchiveAction"></div>
+        </div>
+        <div class="qc-section" id="archiveCard">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h6 class="qc-section-title mb-0">
+                    <span class="bar"></span>
+                    <span id="archiveTitle">Archive Quizzes (1–100)</span>
+                </h6>
+                <span id="archiveBadge" style="background:rgba(16,185,129,0.12); color:var(--green); font-size:10px; font-weight:900; padding:4px 10px; border-radius:50px;">Free Access</span>
+            </div>
+
+            <!-- Type toggle -->
+            <div class="qc-type-toggle">
+                <button class="qc-type-btn active" id="generalTypeBtn" onclick="setQuizType('quiz')">
+                    <i class="fas fa-file-medical"></i>
+                    <span data-i18n="type_general">General Quizzes</span>
+                </button>
+                <button class="qc-type-btn" id="midwifeTypeBtn" onclick="setQuizType('midwife')">
+                    <i class="fas fa-baby"></i>
+                    <span data-i18n="type_midwife">Midwife Quizzes</span>
+                </button>
+            </div>
+
+            <div class="qc-progress" id="progressStrip"></div>
+            <div class="qc-updates-bar" id="circleBar"></div>
+            <div class="qc-quiz-grid" id="gridContainer"></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ============ FLOATING LANG BTN ============ -->
+<div class="qc-float-lang" onclick="showLanguageModal()" title="Change Language" role="button" aria-label="Change Language">
+    <i class="fas fa-globe" style="color:var(--primary);"></i>
+</div>
+
+<!-- ============ LANGUAGE MODAL ============ -->
+<div class="modal fade" id="langModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content qc-lang-modal">
+            <h5 class="fw-bold mb-4" id="langModalTitle" data-i18n="lang_title">Choose Language / Hitamo Ururimi</h5>
+            <div class="qc-lang-options" id="langOptions">
+                <div class="qc-lang-opt" data-lang="en" onclick="selectLanguage('en')">
+                    <span class="check"><i class="fas fa-check-circle"></i></span>
+                    <div class="flag">🇬🇧</div>
+                    <div class="lname">English</div>
+                </div>
+                <div class="qc-lang-opt" data-lang="fr" onclick="selectLanguage('fr')">
+                    <span class="check"><i class="fas fa-check-circle"></i></span>
+                    <div class="flag">🇫🇷</div>
+                    <div class="lname">Français</div>
+                </div>
+                <div class="qc-lang-opt" data-lang="sw" onclick="selectLanguage('sw')">
+                    <span class="check"><i class="fas fa-check-circle"></i></span>
+                    <div class="flag">🇹🇿</div>
+                    <div class="lname">Kiswahili</div>
+                </div>
+                <div class="qc-lang-opt" data-lang="rw" onclick="selectLanguage('rw')">
+                    <span class="check"><i class="fas fa-check-circle"></i></span>
+                    <div class="flag">🇷🇼</div>
+                    <div class="lname">Kinyarwanda</div>
+                </div>
+            </div>
+            <p class="small mt-3 mb-0" style="color:var(--muted);" data-i18n="lang_hint">You can change later using the globe button.</p>
+        </div>
+    </div>
+</div>
+
+<!-- ============ PRE-EXAM MODAL ============ -->
+<div class="modal fade" id="preExamModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="border-radius:22px; border:none; background:var(--surface);">
+            <div class="p-4">
+                <div class="text-center mb-4">
+                    <i class="fas fa-fire text-warning" style="font-size:3rem;"></i>
+                    <h4 class="fw-bold mt-2 mb-1" data-i18n="pre_exam_title">Pre-Exam</h4>
+                    <p class="small mb-0" style="color:var(--muted);" id="preExamSubtitle" data-i18n="pre_exam_sub">Choose the type of exam you want to take</p>
+                </div>
+
+                <!-- ========== ADMIN EDITOR ========== -->
+                <div id="adminPreExamEditor" class="hidden">
+                    <div class="qc-admin-editor mb-3">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="fas fa-shield-halved" style="color:var(--red);"></i>
+                            <span style="font-weight:900; font-size:13px;" data-i18n="admin_editor_title">Admin — Manage Pre-Exam</span>
+                        </div>
+
+                        <!-- Nursing -->
+                        <div class="mb-3">
+                            <label data-i18n="admin_nursing_link">Nursing Exam Link</label>
+                            <input type="text" id="adminNursingLink" class="fld" placeholder="pre-nursing.html">
+                            <label data-i18n="admin_nursing_countdown">Countdown until unlock</label>
+                            <input type="datetime-local" id="adminNursingDate" class="fld">
+                            <div class="qc-quick-durs">
+                                <button class="qc-dur-btn" onclick="setDuration('nursing', 1, 0)">+1h</button>
+                                <button class="qc-dur-btn" onclick="setDuration('nursing', 2, 0)">+2h</button>
+                                <button class="qc-dur-btn" onclick="setDuration('nursing', 6, 0)">+6h</button>
+                                <button class="qc-dur-btn" onclick="setDuration('nursing', 0, 1)">+1d</button>
+                                <button class="qc-dur-btn" onclick="setDuration('nursing', 0, 3)">+3d</button>
+                                <button class="qc-dur-btn" onclick="setDuration('nursing', 0, 7)">+7d</button>
+                                <button class="qc-dur-btn" onclick="clearDuration('nursing')" style="color:var(--red);" data-i18n="admin_clear">Clear</button>
+                            </div>
+                        </div>
+
+                        <!-- Midwife -->
+                        <div class="mb-3">
+                            <label data-i18n="admin_midwife_link">Midwife Exam Link</label>
+                            <input type="text" id="adminMidwifeLink" class="fld" placeholder="pre-midwife.html">
+                            <label data-i18n="admin_midwife_countdown">Countdown until unlock</label>
+                            <input type="datetime-local" id="adminMidwifeDate" class="fld">
+                            <div class="qc-quick-durs">
+                                <button class="qc-dur-btn" onclick="setDuration('midwife', 1, 0)">+1h</button>
+                                <button class="qc-dur-btn" onclick="setDuration('midwife', 2, 0)">+2h</button>
+                                <button class="qc-dur-btn" onclick="setDuration('midwife', 6, 0)">+6h</button>
+                                <button class="qc-dur-btn" onclick="setDuration('midwife', 0, 1)">+1d</button>
+                                <button class="qc-dur-btn" onclick="setDuration('midwife', 0, 3)">+3d</button>
+                                <button class="qc-dur-btn" onclick="setDuration('midwife', 0, 7)">+7d</button>
+                                <button class="qc-dur-btn" onclick="clearDuration('midwife')" style="color:var(--red);" data-i18n="admin_clear">Clear</button>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-danger w-100 rounded-pill fw-bold mb-2" onclick="savePreExamSettings()">
+                            <i class="fas fa-save me-1"></i> <span data-i18n="admin_save">Save Pre-Exam Settings</span>
+                        </button>
+                        <div class="qc-admin-status" id="adminStatusBox"></div>
+                    </div>
+                    <hr>
+                    <p class="small text-center mb-2" style="color:var(--muted);" data-i18n="admin_preview">Preview how it looks for users:</p>
+                </div>
+
+                <!-- ========== USER PREVIEW / ACTION ========== -->
+                <div id="userPreExamView">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="qc-modal-option nursing" id="nursingOption" onclick="openPreExamType('nursing')">
+                                <i class="fas fa-user-md"></i>
+                                <h6 class="fw-bold mb-1" data-i18n="pre_nursing">Nursing Quiz</h6>
+                                <small style="color:var(--muted);">Pre-Nursing Exam</small>
+                                <div id="nursingStatusWrap" class="mt-3"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="qc-modal-option midwife" id="midwifeOption" onclick="openPreExamType('midwife')">
+                                <i class="fas fa-baby"></i>
+                                <h6 class="fw-bold mb-1" data-i18n="pre_midwife">Midwife Quiz</h6>
+                                <small style="color:var(--muted);">Pre-Midwife Exam</small>
+                                <div id="midwifeStatusWrap" class="mt-3"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-light w-100 rounded-pill btn-sm mt-3" data-bs-dismiss="modal" data-i18n="close">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast-soft"></div>
+
+<script>
+/* ============================================================
+   THEME
+   ============================================================ */
+function toggleDarkMode(){
+    const dark = document.body.classList.toggle('dark-mode');
+    localStorage.setItem('baho_dark', dark ? '1' : '0');
+    const i = document.getElementById('darkToggleBtn').querySelector('i');
+    i.className = dark ? 'fas fa-sun' : 'fas fa-moon';
+}
+if (localStorage.getItem('baho_dark') === '1') {
+    document.body.classList.add('dark-mode');
+    document.addEventListener('DOMContentLoaded', () => {
+        const i = document.getElementById('darkToggleBtn')?.querySelector('i');
+        if (i) i.className = 'fas fa-sun';
+    });
+}
+function showToast(msg){
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, query, orderBy, where, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+    authDomain: "bahohealthzone-6b910.firebaseapp.com",
+    projectId: "bahohealthzone-6b910",
+    storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+    messagingSenderId: "932152774042",
+    appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+};
+
+const app  = initializeApp(firebaseConfig);
+const db   = getFirestore(app);
+const auth = getAuth(app);
+
+const MEMBERS_COLLECTION = "quiz-profile";
+const ENROLLS = "cpd_enrollments";
+const CERTS = "cpd_certificates";
+const ADMIN_EMAIL = "rupaaime@gmail.com";
+const WHATSAPP_ADMIN = "250780382909";
+const PREEXAM_SETTINGS_DOC = doc(db, "settings", "preexam");
+
+/* ⭐ Free trial (guests + members whose access expired)
+   • 10 quizzes per type, each can be opened ONCE
+   • Same storage key + format as index.html → one shared counter across the whole site */
+const TRIAL_COUNT = 10;
+const TRIAL_KEY = 'baho_guest_quiz_used_v1';
+const TRACK_OF = { quiz: 'nursing', midwife: 'midwife' };
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+/* ============================================================
+   TRANSLATIONS
+   ============================================================ */
+const translations = {
+    en: {
+        hero_eyebrow:"Learn · Practice · Get Certified",
+        hero_title:"Quiz Center",
+        hero_sub:"Test your knowledge with 100+ free quizzes. Or unlock the Live Exam Engine, Pre-Exam, and CPD certificates.",
+        pre_exam_btn:"PRE-EXAM",
+        auth_title:"Member Login", auth_desc:"Enter your email and access code, or register to unlock everything.",
+        login_email_ph:"Email", login_code_ph:"Access Code",
+        login_btn:"Login", register_btn:"Register New User",
+        pending_title:"Pending Approval", pending_desc:"Your account is awaiting Admin approval. You'll get your access code shortly.",
+        pending_btn:"Contact Admin",
+        incomplete_title:"Complete 2 steps to unlock the Quiz Center",
+        incomplete_sub:"Submit your requirement form and complete your donation to unlock the Live Exam Engine, Pre-Exam, and Archive Quizzes.",
+        incomplete_btn_wa:"Send Requirement",
+        incomplete_btn_donate:"Go to Donate",
+        incomplete_step_req:"Requirement Form",
+        incomplete_step_req_sub:"Send your requirement form via WhatsApp",
+        incomplete_step_donate:"Donation",
+        incomplete_step_donate_sub:"Support Baho Health Hub",
+        done:"Done", pending:"Pending",
+        cpd_badge:"Open to Everyone",
+        cpd_title:"Earn CPD Certificates",
+        cpd_sub:"Verified Rwandan health teachers create modules. Pass the quiz, earn a certificate.",
+        cpd_browse:"Browse CPD", cpd_learn:"Learn More",
+        lock_engine_title:"Locked — Members only",
+        lock_engine_sub:"Complete your requirement + donation to unlock",
+        lock_archive_title:"Locked — Members only",
+        lock_archive_sub:"Complete your requirement + donation to unlock",
+        lock_btn_login:"Login", lock_btn_wa:"Send Requirement", lock_btn_donate:"Donate",
+        engine_title:"Live Exam Engine",
+        engine_default:"-- Choose a Quiz --", engine_start:"START ENGINE",
+        archive_title:"Archive Quizzes (1–100)", archive_badge:"Free Access",
+        type_general:"General Quizzes", type_midwife:"Midwife Quizzes",
+        lang_title:"Choose Language / Hitamo Ururimi",
+        lang_hint:"You can change later using the globe button.",
+        pre_exam_title:"Pre-Exam", pre_exam_sub:"Choose the type of exam you want to take",
+        pre_nursing:"Nursing Quiz", pre_midwife:"Midwife Quiz", close:"Close",
+        quiz_label:"Quiz", free_badge:"FREE", share_quiz:"Share",
+        please_login:"Free trial — 10 quizzes",
+        pending_badge:"Pending Approval",
+        verified_badge:(name)=>`${name} — Verified`,
+        incomplete_badge:"Action required",
+        expiry_ok:(d)=>`Access valid for ${d} more day${d===1?'':'s'}`,
+        expiry_bad:"Access expired — renew to continue",
+        link_copied:"Link copied!",
+        logout_msg:"Logout?", logout_confirm:"You'll need to log in again to use members-only features.",
+        logout_btn:"Logout",
+        login_required_title:"Login Required",
+        login_required_text:"You need to be logged in to access this.",
+        pending_approval_title:"Pending Approval",
+        pending_approval_text:"Your account is still awaiting Admin approval.",
+        incomplete_title_alert:"Action Required",
+        incomplete_text_alert:"Please submit your requirement + complete donation first.",
+        coming_soon:"Coming soon",
+        coming_soon_text:"The admin hasn't set this exam yet. Check back soon!",
+        cpd_continue:"Continue Learning",
+        cpd_teacher_panel:"Teacher Panel",
+        cpd_stat_enrolled:"enrolled", cpd_stat_completed:"completed", cpd_stat_certs:"certs",
+        cpd_welcome_teacher:"Welcome back, teacher",
+        cpd_welcome_teacher_sub:"Manage modules, track students, and issue certificates.",
+        cpd_your_progress:"Your CPD progress",
+        cpd_no_enroll:"Start your CPD journey — enroll in any module below.",
+        cpd_request_access:"Open CPD Dashboard",
+        admin_editor_title:"Admin — Manage Pre-Exam",
+        admin_nursing_link:"Nursing Exam Link",
+        admin_nursing_countdown:"Countdown until unlock",
+        admin_midwife_link:"Midwife Exam Link",
+        admin_midwife_countdown:"Countdown until unlock",
+        admin_save:"Save Pre-Exam Settings",
+        admin_clear:"Clear",
+        admin_preview:"Preview how it looks for users:",
+        admin_saved:"Settings saved!",
+        admin_removed:"Removed",
+        countdown_ready:"Exam is now live — Tap to start",
+        countdown_locked:"Unlocks in",
+        coming_soon_title:"Coming Soon",
+        coming_soon_admin:"Admin hasn't set this exam yet",
+        days:"Days", hours:"Hours", mins:"Mins", secs:"Secs",
+        /* trial + expired */
+        trial_title:"Try 10 free quizzes",
+        trial_sub_guest:"No account needed. Each free quiz opens once. Create an account or donate to unlock all 100 quizzes, the Live Exam Engine and Pre-Exam.",
+        trial_sub_expired:"Your access has expired, but you can still open 10 free quizzes — once each. Renew by donating to unlock everything again.",
+        trial_left:"{n} of {total} free quizzes left",
+        trial_used:"USED", trial_free_once:"FREE · 1×",
+        trial_unlock_title:"Unlock all 100 quizzes",
+        trial_unlock_sub:"The Live Exam Engine, Pre-Exam and the remaining 90 quizzes are for members.",
+        trial_done_title:"Free quizzes finished",
+        trial_done_guest:"You have used all your free quizzes. Create an account or donate to keep practising.",
+        trial_done_expired:"You have used all your free quizzes. Renew your access by donating to continue.",
+        trial_open_title:"Open Quiz {n}?",
+        trial_open_text:"You can open this free quiz only once. Make sure you are ready before you start.",
+        trial_open_btn:"Open quiz", trial_cancel:"Cancel",
+        trial_used_title:"This free quiz was already used",
+        trial_used_text:"Each free quiz opens only once. Create an account or donate to open every quiz.",
+        trial_used_text_expired:"Each free quiz opens only once. Renew your access by donating to open every quiz.",
+        trial_locked_text:"This feature is for members. Create an account or donate to unlock it.",
+        btn_register:"Create account", btn_donate:"Donate", btn_renew:"Renew by donating",
+        expired_title:"Your access has expired",
+        expired_sub:"Renew your access to unlock the Live Exam Engine, Pre-Exam and all 100 archive quizzes.",
+        lock_expired_title:"Access expired", lock_expired_sub:"Renew to unlock this section",
+        archive_title_trial:"Free Quizzes (1–10)", archive_badge_trial:"Free · Once",
+        progress_done:"{n} of {total} done", progress_resume:"Resume Quiz {n}", progress_all_done:"All done 🎉",
+        filter_all:"All", filter_todo:"Not done", filter_done:"Done", jump_ph:"Go to quiz #"
+    },
+    rw: {
+        hero_eyebrow:"Iga · Imyitozo · Bona Icyemezo",
+        hero_title:"Quiz Center",
+        hero_sub:"Gerageza ubumenyi bwawe na quiz 100+ ku buntu. Cyangwa ufungure Live Exam Engine, Pre-Exam, n'ibyemezo bya CPD.",
+        pre_exam_btn:"PRE-EXAM",
+        auth_title:"Injira nk'Umunyamuryango", auth_desc:"Shyiramo email na access code, cyangwa wiyandikishe.",
+        login_email_ph:"Email", login_code_ph:"Access Code",
+        login_btn:"Injira", register_btn:"Iyandikishe",
+        pending_title:"Bitegereje Kwemezwa", pending_desc:"Konti yawe iracyategereje kwemezwa. Uzabona access code vuba.",
+        pending_btn:"Vugana na Admin",
+        incomplete_title:"Uzuza 2 by'ingenzi kugira ufungure Quiz Center",
+        incomplete_sub:"Ohereza requirement form kandi ukore donation kugira ufungure Live Exam Engine, Pre-Exam, n'Archive Quizzes.",
+        incomplete_btn_wa:"Ohereza Requirement",
+        incomplete_btn_donate:"Jya kuri Donate",
+        incomplete_step_req:"Requirement Form",
+        incomplete_step_req_sub:"Ohereza requirement form yawe kuri WhatsApp",
+        incomplete_step_donate:"Donation",
+        incomplete_step_donate_sub:"Shyigikira Baho Health Hub",
+        done:"Byarangiye", pending:"Bitegereje",
+        cpd_badge:"Kuri Bose",
+        cpd_title:"Bona Ibyemezo bya CPD",
+        cpd_sub:"Abarimu b'ubuzima bemejwe bo mu Rwanda bakora modules. Tsinda ikizamini, ubone icyemezo.",
+        cpd_browse:"Reba CPD", cpd_learn:"Menya Byinshi",
+        lock_engine_title:"Birafunze — Abanyamuryango gusa",
+        lock_engine_sub:"Uzuza requirement + donation kugira ufungure",
+        lock_archive_title:"Birafunze — Abanyamuryango gusa",
+        lock_archive_sub:"Uzuza requirement + donation kugira ufungure",
+        lock_btn_login:"Injira", lock_btn_wa:"Ohereza Requirement", lock_btn_donate:"Tanga",
+        engine_title:"Live Exam Engine",
+        engine_default:"-- Hitamo Quiz --", engine_start:"START ENGINE",
+        archive_title:"Archive Quizzes (1–100)", archive_badge:"Free Access",
+        type_general:"General Quizzes", type_midwife:"Midwife Quizzes",
+        lang_title:"Hitamo Ururimi / Choose Language",
+        lang_hint:"Ushobora guhindura nyuma ukoresheje buto y'isi.",
+        pre_exam_title:"Pre-Exam", pre_exam_sub:"Hitamo ubwoko bw'ikizami ushaka gukora",
+        pre_nursing:"Nursing Quiz", pre_midwife:"Midwife Quiz", close:"Funga",
+        quiz_label:"Quiz", free_badge:"FREE", share_quiz:"Sangiza",
+        please_login:"Igerageza ry'ubuntu — quiz 10",
+        pending_badge:"Bitegereje",
+        verified_badge:(name)=>`${name} — Wemejwe`,
+        incomplete_badge:"Ibikenewe",
+        expiry_ok:(d)=>`Access ikomeza iminsi ${d}`,
+        expiry_bad:"Access yarangiye — ongera uyikore",
+        link_copied:"Link yakopiwe!",
+        logout_msg:"Gusohoka?", logout_confirm:"Uzakenera kongera kwinjira kugira ukoreshe ibirimo abanyamuryango.",
+        logout_btn:"Sohoka",
+        login_required_title:"Konti Irakenewe",
+        login_required_text:"Ugomba kuba winjiye kugira ubone ibi.",
+        pending_approval_title:"Bitegereje Kwemezwa",
+        pending_approval_text:"Konti yawe iracyategereje Admin.",
+        incomplete_title_alert:"Ibikenewe",
+        incomplete_text_alert:"Banza wohereze requirement + ukore donation.",
+        coming_soon:"Biraza Vuba",
+        coming_soon_text:"Admin ntarasobanura iki kizami. Ongera uze vuba!",
+        cpd_continue:"Komeza Kwiga",
+        cpd_teacher_panel:"Ikibaho cy'Umwarimu",
+        cpd_stat_enrolled:"biyandikishije", cpd_stat_completed:"byarangiye", cpd_stat_certs:"ibyemezo",
+        cpd_welcome_teacher:"Murakaza neza, mwarimu",
+        cpd_welcome_teacher_sub:"Cunga modules, ukurikirane abanyeshuri, utange ibyemezo.",
+        cpd_your_progress:"Aho ugeze muri CPD",
+        cpd_no_enroll:"Tangira urugendo rwawe rwa CPD — iyandikishe muri module hepfo.",
+        cpd_request_access:"Fungura CPD Dashboard",
+        admin_editor_title:"Admin — Cunga Pre-Exam",
+        admin_nursing_link:"Link ya Nursing Exam",
+        admin_nursing_countdown:"Igihe kizabona",
+        admin_midwife_link:"Link ya Midwife Exam",
+        admin_midwife_countdown:"Igihe kizabona",
+        admin_save:"Bika Igenamiterere",
+        admin_clear:"Siba",
+        admin_preview:"Reba uko bizagaragara ku bakoresha:",
+        admin_saved:"Byabitswe!",
+        admin_removed:"Byakuweho",
+        countdown_ready:"Ikizami kiratangira — Kanda gutangira",
+        countdown_locked:"Bifunguka mu",
+        coming_soon_title:"Biraza Vuba",
+        coming_soon_admin:"Admin ntarasobanura iki kizami",
+        days:"Iminsi", hours:"Amasaha", mins:"Iminota", secs:"Amasegonda",
+        trial_title:"Gerageza ibizamini 10 by'ubuntu",
+        trial_sub_guest:"Nta konti ikenewe. Buri kizamini cy'ubuntu gifungurwa inshuro imwe. Kora konti cyangwa utange donation kugira ufungure ibizamini byose 100, Live Exam Engine na Pre-Exam.",
+        trial_sub_expired:"Access yawe yararangiye, ariko ushobora gufungura ibizamini 10 by'ubuntu — buri kimwe inshuro imwe. Ongera ukore donation kugira ufungure byose.",
+        trial_left:"Hasigaye ibizamini {n} kuri {total} by'ubuntu",
+        trial_used:"BYAKORESHEJWE", trial_free_once:"UBUNTU · 1×",
+        trial_unlock_title:"Fungura ibizamini byose 100",
+        trial_unlock_sub:"Live Exam Engine, Pre-Exam n'ibindi bizamini 90 ni iby'abanyamuryango.",
+        trial_done_title:"Ibizamini by'ubuntu byarangiye",
+        trial_done_guest:"Wakoresheje ibizamini byose by'ubuntu. Kora konti cyangwa utange donation kugira ukomeze kwimenyereza.",
+        trial_done_expired:"Wakoresheje ibizamini byose by'ubuntu. Ongera ukore donation kugira ukomeze.",
+        trial_open_title:"Gufungura Ikizamini {n}?",
+        trial_open_text:"Iki kizamini cy'ubuntu ugifungura inshuro imwe gusa. Banza wizere ko witeguye.",
+        trial_open_btn:"Fungura ikizamini", trial_cancel:"Reka",
+        trial_used_title:"Iki kizamini cy'ubuntu cyamaze gukoreshwa",
+        trial_used_text:"Buri kizamini cy'ubuntu gifungurwa inshuro imwe gusa. Kora konti cyangwa utange donation kugira ufungure ibizamini byose.",
+        trial_used_text_expired:"Buri kizamini cy'ubuntu gifungurwa inshuro imwe gusa. Ongera ukore donation kugira ufungure ibizamini byose.",
+        trial_locked_text:"Iki ni icy'abanyamuryango. Kora konti cyangwa utange donation kugira ugifungure.",
+        btn_register:"Kora Konti", btn_donate:"Tanga Donation", btn_renew:"Ongera ukore Donation",
+        expired_title:"Access yawe yararangiye",
+        expired_sub:"Ongera ukore donation kugira ufungure Live Exam Engine, Pre-Exam n'ibizamini byose 100.",
+        lock_expired_title:"Access yarangiye", lock_expired_sub:"Ongera ukore donation kugira ufungure",
+        archive_title_trial:"Ibizamini by'Ubuntu (1–10)", archive_badge_trial:"Ubuntu · Rimwe",
+        progress_done:"{n} kuri {total} byakozwe", progress_resume:"Komeza Ikizamini {n}", progress_all_done:"Byose byarangiye 🎉",
+        filter_all:"Byose", filter_todo:"Ibitarakorwa", filter_done:"Ibyakozwe", jump_ph:"Jya ku kizamini #"
+    },
+    fr: {
+        hero_eyebrow:"Apprendre · Pratiquer · Certifier",
+        hero_title:"Centre de Quiz",
+        hero_sub:"Testez vos connaissances avec 100+ quiz gratuits. Ou débloquez le moteur d'examen, le pré-examen et les certificats CPD.",
+        pre_exam_btn:"PRÉ-EXAMEN",
+        auth_title:"Connexion Membre", auth_desc:"Entrez votre email et code d'accès, ou inscrivez-vous.",
+        login_email_ph:"Email", login_code_ph:"Code d'accès",
+        login_btn:"Connexion", register_btn:"S'inscrire",
+        pending_title:"En Attente d'Approbation", pending_desc:"Votre compte attend l'approbation de l'Admin.",
+        pending_btn:"Contacter l'Admin",
+        incomplete_title:"Complétez 2 étapes pour débloquer le Quiz Center",
+        incomplete_sub:"Soumettez votre formulaire d'exigence et complétez votre don pour débloquer le moteur d'examen, le pré-examen et les quiz archivés.",
+        incomplete_btn_wa:"Envoyer le Formulaire",
+        incomplete_btn_donate:"Aller au Don",
+        incomplete_step_req:"Formulaire d'Exigence",
+        incomplete_step_req_sub:"Envoyez votre formulaire via WhatsApp",
+        incomplete_step_donate:"Don",
+        incomplete_step_donate_sub:"Soutenir Baho Health Hub",
+        done:"Terminé", pending:"En attente",
+        cpd_badge:"Ouvert à Tous",
+        cpd_title:"Obtenez des Certificats CPD",
+        cpd_sub:"Des formateurs de santé rwandais vérifiés créent des modules. Réussissez le quiz, obtenez un certificat.",
+        cpd_browse:"Parcourir CPD", cpd_learn:"En Savoir Plus",
+        lock_engine_title:"Verrouillé — Membres uniquement",
+        lock_engine_sub:"Complétez votre exigence + don pour débloquer",
+        lock_archive_title:"Verrouillé — Membres uniquement",
+        lock_archive_sub:"Complétez votre exigence + don pour débloquer",
+        lock_btn_login:"Connexion", lock_btn_wa:"Envoyer Formulaire", lock_btn_donate:"Faire un Don",
+        engine_title:"Moteur d'Examen",
+        engine_default:"-- Choisissez un Quiz --", engine_start:"DÉMARRER",
+        archive_title:"Quiz Archivés (1–100)", archive_badge:"Accès Gratuit",
+        type_general:"Quiz Généraux", type_midwife:"Quiz Sage-Femme",
+        lang_title:"Choisissez la Langue",
+        lang_hint:"Vous pouvez changer plus tard.",
+        pre_exam_title:"Pré-Examen", pre_exam_sub:"Choisissez le type d'examen",
+        pre_nursing:"Quiz Infirmier", pre_midwife:"Quiz Sage-Femme", close:"Fermer",
+        quiz_label:"Quiz", free_badge:"GRATUIT", share_quiz:"Partager",
+        please_login:"Essai gratuit — 10 quiz",
+        pending_badge:"En attente",
+        verified_badge:(name)=>`${name} — Vérifié`,
+        incomplete_badge:"Action requise",
+        expiry_ok:(d)=>`Accès valide ${d} jour(s)`,
+        expiry_bad:"Accès expiré — renouvelez pour continuer",
+        link_copied:"Lien copié !",
+        logout_msg:"Déconnexion ?", logout_confirm:"Vous devrez vous reconnecter.",
+        logout_btn:"Déconnexion",
+        login_required_title:"Connexion Requise",
+        login_required_text:"Vous devez être connecté pour accéder à ceci.",
+        pending_approval_title:"En Attente",
+        pending_approval_text:"Votre compte est toujours en attente.",
+        incomplete_title_alert:"Action Requise",
+        incomplete_text_alert:"Veuillez d'abord soumettre votre exigence + faire un don.",
+        coming_soon:"Bientôt disponible",
+        coming_soon_text:"L'admin n'a pas encore défini cet examen.",
+        cpd_continue:"Continuer",
+        cpd_teacher_panel:"Espace Formateur",
+        cpd_stat_enrolled:"inscrits", cpd_stat_completed:"terminés", cpd_stat_certs:"certificats",
+        cpd_welcome_teacher:"Bon retour, formateur",
+        cpd_welcome_teacher_sub:"Gérez les modules, suivez les étudiants, délivrez des certificats.",
+        cpd_your_progress:"Votre progression CPD",
+        cpd_no_enroll:"Commencez votre parcours CPD.",
+        cpd_request_access:"Ouvrir le tableau CPD",
+        admin_editor_title:"Admin — Gérer le Pré-Examen",
+        admin_nursing_link:"Lien Examen Infirmier",
+        admin_nursing_countdown:"Compte à rebours",
+        admin_midwife_link:"Lien Examen Sage-Femme",
+        admin_midwife_countdown:"Compte à rebours",
+        admin_save:"Enregistrer les paramètres",
+        admin_clear:"Effacer",
+        admin_preview:"Aperçu pour les utilisateurs :",
+        admin_saved:"Enregistré !",
+        admin_removed:"Supprimé",
+        countdown_ready:"L'examen est en ligne — Tapez pour commencer",
+        countdown_locked:"Débloque dans",
+        coming_soon_title:"Bientôt disponible",
+        coming_soon_admin:"L'admin n'a pas encore défini cet examen",
+        days:"Jours", hours:"Heures", mins:"Min", secs:"Sec",
+        trial_title:"Essayez 10 quiz gratuits",
+        trial_sub_guest:"Aucun compte requis. Chaque quiz gratuit ne s'ouvre qu'une fois. Créez un compte ou faites un don pour débloquer les 100 quiz, le moteur d'examen et le pré-examen.",
+        trial_sub_expired:"Votre accès a expiré, mais vous pouvez encore ouvrir 10 quiz gratuits — une fois chacun. Renouvelez par un don pour tout débloquer.",
+        trial_left:"{n} quiz gratuits restants sur {total}",
+        trial_used:"UTILISÉ", trial_free_once:"GRATUIT · 1×",
+        trial_unlock_title:"Débloquez les 100 quiz",
+        trial_unlock_sub:"Le moteur d'examen, le pré-examen et les 90 autres quiz sont réservés aux membres.",
+        trial_done_title:"Quiz gratuits terminés",
+        trial_done_guest:"Vous avez utilisé tous vos quiz gratuits. Créez un compte ou faites un don pour continuer.",
+        trial_done_expired:"Vous avez utilisé tous vos quiz gratuits. Renouvelez votre accès par un don pour continuer.",
+        trial_open_title:"Ouvrir le Quiz {n} ?",
+        trial_open_text:"Vous ne pouvez ouvrir ce quiz gratuit qu'une seule fois. Assurez-vous d'être prêt.",
+        trial_open_btn:"Ouvrir le quiz", trial_cancel:"Annuler",
+        trial_used_title:"Ce quiz gratuit a déjà été utilisé",
+        trial_used_text:"Chaque quiz gratuit ne s'ouvre qu'une fois. Créez un compte ou faites un don pour ouvrir tous les quiz.",
+        trial_used_text_expired:"Chaque quiz gratuit ne s'ouvre qu'une fois. Renouvelez votre accès par un don pour ouvrir tous les quiz.",
+        trial_locked_text:"Cette fonction est réservée aux membres. Créez un compte ou faites un don pour la débloquer.",
+        btn_register:"Créer un compte", btn_donate:"Faire un don", btn_renew:"Renouveler par un don",
+        expired_title:"Votre accès a expiré",
+        expired_sub:"Renouvelez votre accès pour débloquer le moteur d'examen, le pré-examen et les 100 quiz archivés.",
+        lock_expired_title:"Accès expiré", lock_expired_sub:"Renouvelez pour débloquer cette section",
+        archive_title_trial:"Quiz gratuits (1–10)", archive_badge_trial:"Gratuit · Une fois",
+        progress_done:"{n} sur {total} terminés", progress_resume:"Reprendre le Quiz {n}", progress_all_done:"Tout est terminé 🎉",
+        filter_all:"Tous", filter_todo:"À faire", filter_done:"Terminés", jump_ph:"Aller au quiz n°"
+    },
+    sw: {
+        hero_eyebrow:"Jifunze · Fanya Mazoezi · Pata Cheti",
+        hero_title:"Kituo cha Maswali",
+        hero_sub:"Jaribu maarifa yako na maswali 100+ bure.",
+        pre_exam_btn:"MTIHANI WA AWALI",
+        auth_title:"Kuingia kwa Mwanachama", auth_desc:"Ingiza barua pepe na nambari, au jiandikishe.",
+        login_email_ph:"Barua pepe", login_code_ph:"Nambari ya Kuingia",
+        login_btn:"Ingia", register_btn:"Jiandikishe",
+        pending_title:"Inasubiri Kuidhinishwa", pending_desc:"Akaunti yako inasubiri kuidhinishwa.",
+        pending_btn:"Wasiliana na Admin",
+        incomplete_title:"Kamilisha hatua 2 kufungua Kituo cha Maswali",
+        incomplete_sub:"Tuma fomu yako ya mahitaji na ukamilishe mchango wako.",
+        incomplete_btn_wa:"Tuma Mahitaji",
+        incomplete_btn_donate:"Nenda kwa Mchango",
+        incomplete_step_req:"Fomu ya Mahitaji",
+        incomplete_step_req_sub:"Tuma fomu yako kupitia WhatsApp",
+        incomplete_step_donate:"Mchango",
+        incomplete_step_donate_sub:"Saidia Baho Health Hub",
+        done:"Imekamilika", pending:"Inasubiri",
+        cpd_badge:"Wazi kwa Wote",
+        cpd_title:"Pata Vyeti vya CPD",
+        cpd_sub:"Walimu wa afya wa Rwanda waliothibitishwa huunda moduli.",
+        cpd_browse:"Chunguza CPD", cpd_learn:"Jifunze Zaidi",
+        lock_engine_title:"Imefungwa — Wanachama tu",
+        lock_engine_sub:"Kamilisha mahitaji + mchango kufungua",
+        lock_archive_title:"Imefungwa — Wanachama tu",
+        lock_archive_sub:"Kamilisha mahitaji + mchango kufungua",
+        lock_btn_login:"Ingia", lock_btn_wa:"Tuma Mahitaji", lock_btn_donate:"Toa Mchango",
+        engine_title:"Injini ya Mtihani",
+        engine_default:"-- Chagua Mtihani --", engine_start:"ANZA",
+        archive_title:"Maswali Yaliyohifadhiwa (1–100)", archive_badge:"Bure",
+        type_general:"Maswali ya Jumla", type_midwife:"Maswali ya Ukunga",
+        lang_title:"Chagua Lugha",
+        lang_hint:"Unaweza kubadilisha baadaye.",
+        pre_exam_title:"Mtihani wa Awali", pre_exam_sub:"Chagua aina ya mtihani",
+        pre_nursing:"Mtihani wa Uuguzi", pre_midwife:"Mtihani wa Ukunga", close:"Funga",
+        quiz_label:"Maswali", free_badge:"BURE", share_quiz:"Shiriki",
+        please_login:"Jaribio la bure — maswali 10",
+        pending_badge:"Inasubiri",
+        verified_badge:(name)=>`${name} — Imethibitishwa`,
+        incomplete_badge:"Hatua inahitajika",
+        expiry_ok:(d)=>`Ufikiaji kwa siku ${d}`,
+        expiry_bad:"Ufikiaji umekwisha — fanya upya",
+        link_copied:"Kiungo kimenakiliwa!",
+        logout_msg:"Toka?", logout_confirm:"Utahitaji kuingia tena.",
+        logout_btn:"Toka",
+        login_required_title:"Kuingia Kunahitajika",
+        login_required_text:"Lazima uwe umeingia kufikia hii.",
+        pending_approval_title:"Inasubiri",
+        pending_approval_text:"Akaunti yako bado inasubiri.",
+        incomplete_title_alert:"Hatua Inahitajika",
+        incomplete_text_alert:"Tafadhali tuma mahitaji + kamilisha mchango.",
+        coming_soon:"Inakuja Hivi Karibuni",
+        coming_soon_text:"Admin bado hajaweka mtihani huu.",
+        cpd_continue:"Endelea Kujifunza",
+        cpd_teacher_panel:"Jopo la Mwalimu",
+        cpd_stat_enrolled:"wamejiandikisha", cpd_stat_completed:"wamekamilisha", cpd_stat_certs:"vyeti",
+        cpd_welcome_teacher:"Karibu tena, mwalimu",
+        cpd_welcome_teacher_sub:"Simamia moduli, fuatilia wanafunzi, toa vyeti.",
+        cpd_your_progress:"Maendeleo yako ya CPD",
+        cpd_no_enroll:"Anza safari yako ya CPD.",
+        cpd_request_access:"Fungua CPD Dashboard",
+        admin_editor_title:"Admin — Simamia Mtihani wa Awali",
+        admin_nursing_link:"Kiungo cha Mtihani wa Uuguzi",
+        admin_nursing_countdown:"Muda wa kufungua",
+        admin_midwife_link:"Kiungo cha Mtihani wa Ukunga",
+        admin_midwife_countdown:"Muda wa kufungua",
+        admin_save:"Hifadhi Mipangilio",
+        admin_clear:"Futa",
+        admin_preview:"Onyesho kwa watumiaji:",
+        admin_saved:"Imehifadhiwa!",
+        admin_removed:"Imeondolewa",
+        countdown_ready:"Mtihani upo tayari — Gusa kuanza",
+        countdown_locked:"Inafunguka kwa",
+        coming_soon_title:"Inakuja Hivi Karibuni",
+        coming_soon_admin:"Admin bado hajaweka mtihani huu",
+        days:"Siku", hours:"Masaa", mins:"Dakika", secs:"Sekunde",
+        trial_title:"Jaribu maswali 10 bure",
+        trial_sub_guest:"Hakuna akaunti inayohitajika. Kila swali la bure hufunguka mara moja. Fungua akaunti au toa mchango kufungua maswali yote 100.",
+        trial_sub_expired:"Ufikiaji wako umekwisha, lakini bado unaweza kufungua maswali 10 bure — mara moja kila moja. Fanya upya kwa mchango.",
+        trial_left:"Yamebaki maswali {n} kati ya {total} ya bure",
+        trial_used:"IMETUMIKA", trial_free_once:"BURE · 1×",
+        trial_unlock_title:"Fungua maswali yote 100",
+        trial_unlock_sub:"Injini ya Mtihani, Mtihani wa Awali na maswali 90 yaliyobaki ni ya wanachama.",
+        trial_done_title:"Maswali ya bure yamekwisha",
+        trial_done_guest:"Umetumia maswali yote ya bure. Fungua akaunti au toa mchango kuendelea.",
+        trial_done_expired:"Umetumia maswali yote ya bure. Fanya upya ufikiaji wako kwa mchango.",
+        trial_open_title:"Fungua Swali {n}?",
+        trial_open_text:"Unaweza kufungua swali hili la bure mara moja tu. Hakikisha uko tayari.",
+        trial_open_btn:"Fungua", trial_cancel:"Ghairi",
+        trial_used_title:"Swali hili la bure limeshatumika",
+        trial_used_text:"Kila swali la bure hufunguka mara moja. Fungua akaunti au toa mchango kufungua maswali yote.",
+        trial_used_text_expired:"Kila swali la bure hufunguka mara moja. Fanya upya ufikiaji kwa mchango.",
+        trial_locked_text:"Kipengele hiki ni cha wanachama. Fungua akaunti au toa mchango kukifungua.",
+        btn_register:"Fungua Akaunti", btn_donate:"Toa Mchango", btn_renew:"Fanya Upya kwa Mchango",
+        expired_title:"Ufikiaji wako umekwisha",
+        expired_sub:"Fanya upya ufikiaji ili kufungua Injini ya Mtihani, Mtihani wa Awali na maswali yote 100.",
+        lock_expired_title:"Ufikiaji umekwisha", lock_expired_sub:"Fanya upya kufungua sehemu hii",
+        archive_title_trial:"Maswali ya Bure (1–10)", archive_badge_trial:"Bure · Mara Moja",
+        progress_done:"{n} kati ya {total} yamekamilika", progress_resume:"Endelea Swali {n}", progress_all_done:"Yote yamekamilika 🎉",
+        filter_all:"Yote", filter_todo:"Yasiyofanywa", filter_done:"Yaliyofanywa", jump_ph:"Nenda swali #"
+    }
+};
+
+/* language: read the page key OR the site-wide key, and write both so every page stays in sync */
+let currentLang = (() => {
+    const l = localStorage.getItem('appLanguage') || localStorage.getItem('baho_lang') || 'rw';
+    return translations[l] ? l : 'rw';
+})();
+let profile = null;
+let unsubProfile = null;
+let currentQuizType = localStorage.getItem('quizType') === 'midwife' ? 'midwife' : 'quiz';
+let isAdminUser = false;
+let accessState = localStorage.getItem('userEmail') ? 'loading' : 'guest'; // loading | guest | pending | expired | incomplete | approved
+let quizFilter = 'all';
+let sheetsStarted = false, preExamStarted = false;
+
+function t(key, args){
+    let str = translations[currentLang] && translations[currentLang][key];
+    if (str == null) str = translations.en[key];
+    if (str == null) str = key;
+    if (typeof str === 'function') return str(args);
+    if (args && typeof args === 'object') Object.keys(args).forEach(k => { str = str.split('{' + k + '}').join(args[k]); });
+    return str;
+}
+
+/* ============================================================
+   FREE-TRIAL STORAGE (shared with index.html)
+   ============================================================ */
+function readTrialUsed(){
+    let o = {};
+    try { o = JSON.parse(localStorage.getItem(TRIAL_KEY) || '{}') || {}; } catch (e) { o = {}; }
+    const clean = (a) => Array.from(new Set((Array.isArray(a) ? a : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= TRIAL_COUNT)));
+    return { nursing: clean(o.nursing), midwife: clean(o.midwife) };
+}
+function saveTrialUsed(o){ try { localStorage.setItem(TRIAL_KEY, JSON.stringify(o)); } catch (e) {} }
+function trialUsedCount(){ const u = readTrialUsed(); return u.nursing.length + u.midwife.length; }
+const trialTotal = () => 2 * TRIAL_COUNT;
+const trialAllUsed = () => trialUsedCount() >= trialTotal();
+const isTrial = () => accessState === 'guest' || accessState === 'expired';
+
+/* completed marks for members (unchanged format) */
+function getCompletedQuizzes(){
+    try { return JSON.parse(localStorage.getItem('baho_completed_quizzes') || '{}'); }
+    catch { return {}; }
+}
+function isQuizCompleted(type, num){ return getCompletedQuizzes()[`${type}-${num}`] === true; }
+function markQuizCompleted(type, num){
+    const done = getCompletedQuizzes();
+    done[`${type}-${num}`] = true;
+    localStorage.setItem('baho_completed_quizzes', JSON.stringify(done));
+}
+
+/* ============================================================
+   ACCESS STATE
+   • guest      → not logged in                 → 10 free quizzes (once each)
+   • pending    → awaiting admin approval       → locked
+   • expired    → approved but access expired   → 10 free quizzes (once each) + renew
+   • incomplete → approved but requirement/donation missing → locked
+   • approved   → fully unlocked
+   ============================================================ */
+function expiryDate(p){
+    if (!p || !p.expiresAt) return null;
+    const v = p.expiresAt;
+    const d = v && typeof v.toDate === 'function' ? v.toDate() : new Date(v);
+    return isNaN(d.getTime()) ? null : d;
+}
+function isExpired(p){ const d = expiryDate(p); return !!d && d.getTime() < Date.now(); }
+
+function getAccessState(){
+    const email = localStorage.getItem('userEmail');
+    if (!email) return 'guest';
+    if (!profile) return 'pending';
+    if (profile.status !== 'approved') return 'pending';
+    if (isExpired(profile)) return 'expired';
+
+    const sections = Array.isArray(profile.interests) ? profile.interests : [];
+    const needsReq = sections.some(s => s === 'health' || s === 'driving' || s === 'films');
+    if (!needsReq) return 'approved';
+    if (!profile.requirementSubmitted || !profile.donationCompleted) return 'incomplete';
+    return 'approved';
+}
+
+/* ============================================================
+   LANGUAGE
+   ============================================================ */
+function applyI18N(){
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const v = t(el.getAttribute('data-i18n'));
+        if (v && typeof v === 'string') el.textContent = v;
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
+    document.querySelectorAll('.qc-lang button').forEach(b => b.classList.toggle('active', b.dataset.lang === currentLang));
+    updateUserStatus();
+    updateCpdBlock();
+    renderPreExamStatus();
+    renderTrialCard();
+    renderQuizzes();
+    if (accessState !== 'loading') configureLocks();
+    if (accessState === 'incomplete') renderIncompleteChecklist();
+}
+
+function switchLanguage(lang){
+    if (!translations[lang]) lang = 'en';
+    currentLang = lang;
+    localStorage.setItem('appLanguage', lang);
+    localStorage.setItem('baho_lang', lang);
+    document.documentElement.setAttribute('lang', lang);
+    const email = localStorage.getItem('userEmail');
+    if (email) setDoc(doc(db, MEMBERS_COLLECTION, email), { preferredLanguage: lang }, { merge: true }).catch(() => {});
+    applyI18N();
+}
+window.switchLanguage = switchLanguage;
+window.showLanguageModal = function(){
+    document.querySelectorAll('.qc-lang-opt').forEach(card => card.classList.toggle('active', card.dataset.lang === currentLang));
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('langModal')).show();
+};
+window.selectLanguage = function(lang){
+    switchLanguage(lang);
+    bootstrap.Modal.getInstance(document.getElementById('langModal'))?.hide();
+};
+
+/* ============================================================
+   SHOW STATE
+   ============================================================ */
+function showState(state){
+    accessState = state;
+    const trial = isTrial();
+
+    $('authCard').classList.toggle('d-none', state !== 'guest');
+    $('pendingCard').classList.toggle('d-none', state !== 'pending');
+    $('incompleteCard').classList.toggle('d-none', state !== 'incomplete');
+    $('logoutBtn').classList.toggle('hidden', state === 'guest' || state === 'loading');
+    $('preExamBtn').classList.toggle('locked', state !== 'approved');
+
+    renderTrialCard();
+    configureLocks();
+    if (state === 'incomplete') renderIncompleteChecklist();
+    if (trial && trialAllUsed()) maybePromptTrialDone();
+}
+
+/* Live Exam Engine: members only. Archive: locked for pending/incomplete only (guests + expired get the free 10). */
+function configureLocks(){
+    const state = accessState;
+    const loading = state === 'loading';
+    const engineLocked = !loading && state !== 'approved';
+    const archiveLocked = state === 'pending' || state === 'incomplete';
+
+    $('lockEngine').classList.toggle('d-none', !engineLocked);
+    $('lockArchive').classList.toggle('d-none', !archiveLocked);
+    $('engineCard').classList.toggle('locked-section', engineLocked);
+    $('archiveCard').classList.toggle('locked-section', archiveLocked);
+
+    if (engineLocked) configureLockOverlay('lockEngine', state);
+    if (archiveLocked) configureLockOverlay('lockArchive', state);
+}
+
+function configureLockOverlay(lockId, state){
+    const iconEl = $(lockId + 'Icon'), titleEl = $(lockId + 'Title'), subEl = $(lockId + 'Sub'), actionEl = $(lockId + 'Action');
+    iconEl.className = 'lock-icon';
+    actionEl.innerHTML = '';
+
+    if (state === 'guest') {
+        iconEl.classList.add('warn');
+        iconEl.innerHTML = '<i class="fas fa-user-lock"></i>';
+        titleEl.textContent = t('lock_engine_title');
+        subEl.textContent = t('trial_locked_text');
+        actionEl.innerHTML = `<button class="lock-btn" onclick="location.href='quiz-reg.html'"><i class="fas fa-user-plus"></i> ${esc(t('btn_register'))}</button>
+            <a href="donate.html" class="lock-btn" style="background:linear-gradient(135deg,#10b981,#047857); margin-left:6px;"><i class="fas fa-hand-holding-heart"></i> ${esc(t('btn_donate'))}</a>`;
+    } else if (state === 'expired') {
+        iconEl.classList.add('warn');
+        iconEl.innerHTML = '<i class="fas fa-clock-rotate-left"></i>';
+        titleEl.textContent = t('lock_expired_title');
+        subEl.textContent = t('lock_expired_sub');
+        actionEl.innerHTML = `<a href="donate.html" class="lock-btn" style="background:linear-gradient(135deg,#10b981,#047857);"><i class="fas fa-hand-holding-heart"></i> ${esc(t('btn_renew'))}</a>
+            <button class="lock-btn wa" style="margin-left:6px;" onclick="contactAdminForRenewal()"><i class="fab fa-whatsapp"></i> ${esc(t('pending_btn'))}</button>`;
+    } else if (state === 'pending') {
+        iconEl.classList.add('warn');
+        iconEl.innerHTML = '<i class="fas fa-hourglass-half"></i>';
+        titleEl.textContent = t('pending_approval_title');
+        subEl.textContent = t('pending_approval_text');
+        actionEl.innerHTML = `<a href="https://wa.me/${WHATSAPP_ADMIN}" target="_blank" rel="noopener" class="lock-btn wa"><i class="fab fa-whatsapp"></i> ${esc(t('pending_btn'))}</a>`;
+    } else if (state === 'incomplete') {
+        iconEl.classList.add('danger');
+        iconEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
+        titleEl.textContent = t('incomplete_title_alert');
+        subEl.textContent = t('incomplete_text_alert');
+        actionEl.innerHTML = `<button class="lock-btn wa" onclick="contactAdminForRequirement()"><i class="fab fa-whatsapp"></i> ${esc(t('lock_btn_wa'))}</button>
+            <a href="donate.html" class="lock-btn" style="background:linear-gradient(135deg,#10b981,#047857); margin-left:6px;"><i class="fas fa-hand-holding-heart"></i> ${esc(t('lock_btn_donate'))}</a>`;
+    }
+}
+
+function renderIncompleteChecklist(){
+    const wrap = $('incompleteChecklist');
+    if (!wrap || !profile) return;
+    const reqDone = profile.requirementSubmitted === true;
+    const donDone = profile.donationCompleted === true;
+    wrap.innerHTML = `
+        <div class="qc-check-item ${reqDone ? 'done' : 'pending'}">
+            <div class="ci-icon"><i class="fas ${reqDone ? 'fa-check' : 'fa-file-signature'}"></i></div>
+            <div class="ci-body"><div class="ci-title">${esc(t('incomplete_step_req'))}</div><div class="ci-sub">${esc(t('incomplete_step_req_sub'))}</div></div>
+            <div class="ci-status">${esc(reqDone ? t('done') : t('pending'))}</div>
+        </div>
+        <div class="qc-check-item ${donDone ? 'done' : 'pending'}">
+            <div class="ci-icon"><i class="fas ${donDone ? 'fa-check' : 'fa-hand-holding-heart'}"></i></div>
+            <div class="ci-body"><div class="ci-title">${esc(t('incomplete_step_donate'))}</div><div class="ci-sub">${esc(t('incomplete_step_donate_sub'))}</div></div>
+            <div class="ci-status">${esc(donDone ? t('done') : t('pending'))}</div>
+        </div>`;
+}
+
+/* ============================================================
+   TRIAL CARD (guest + expired)
+   ============================================================ */
+function trialCtaButtons(){
+    return accessState === 'expired'
+        ? `<a href="donate.html" class="qc-incomplete-btn donate"><i class="fas fa-hand-holding-heart"></i> ${esc(t('btn_renew'))}</a>
+           <button class="qc-incomplete-btn wa" onclick="contactAdminForRenewal()"><i class="fab fa-whatsapp"></i> ${esc(t('pending_btn'))}</button>`
+        : `<a href="quiz-reg.html" class="qc-incomplete-btn reg"><i class="fas fa-user-plus"></i> ${esc(t('btn_register'))}</a>
+           <a href="donate.html" class="qc-incomplete-btn donate"><i class="fas fa-hand-holding-heart"></i> ${esc(t('btn_donate'))}</a>`;
+}
+
+function renderTrialCard(){
+    const el = $('trialCard');
+    if (!el) return;
+    if (!isTrial()) { el.className = 'qc-trial-card d-none'; el.innerHTML = ''; return; }
+    const expired = accessState === 'expired';
+    const used = trialUsedCount(), total = trialTotal(), left = Math.max(0, total - used), done = left <= 0;
+    el.className = 'qc-trial-card' + (expired ? ' expired overlap' : '') + (done ? ' done' : '');
+    const title = done ? t('trial_done_title') : (expired ? t('expired_title') : t('trial_title'));
+    const sub = done ? t(expired ? 'trial_done_expired' : 'trial_done_guest') : t(expired ? 'trial_sub_expired' : 'trial_sub_guest');
+    const icon = done ? 'fa-flag-checkered' : (expired ? 'fa-clock-rotate-left' : 'fa-gift');
+    el.innerHTML = `
+        <div class="qc-trial-head"><div class="qc-trial-ic"><i class="fas ${icon}"></i></div>
+            <div><h6>${esc(title)}</h6><p>${esc(sub)}</p></div></div>
+        <div class="qc-trial-meter"><div class="qc-prog-bar"><i style="width:${Math.round(used / total * 100)}%"></i></div>
+            <small>${esc(t('trial_left', { n: left, total }))}</small></div>
+        <div class="qc-trial-actions">${trialCtaButtons()}</div>`;
+}
+
+/* once per browser session, when every free quiz is used, offer register / donate (or renew) */
+function maybePromptTrialDone(){
+    try { if (sessionStorage.getItem('qcTrialPrompted') === '1') return; sessionStorage.setItem('qcTrialPrompted', '1'); } catch (e) {}
+    setTimeout(() => promptUpgrade(t('trial_done_title'), t(accessState === 'expired' ? 'trial_done_expired' : 'trial_done_guest')), 700);
+}
+
+/* Register / Donate (guests) — Renew / Contact admin (expired members) */
+function promptUpgrade(title, text){
+    const expired = accessState === 'expired';
+    return Swal.fire({
+        icon: 'info', title: esc(title), text,
+        showDenyButton: true, showCancelButton: true,
+        confirmButtonText: expired ? t('btn_renew') : t('btn_register'),
+        denyButtonText: expired ? t('pending_btn') : t('btn_donate'),
+        cancelButtonText: t('close'),
+        confirmButtonColor: expired ? '#10b981' : '#0062ff',
+        denyButtonColor: expired ? '#25d366' : '#10b981'
+    }).then(r => {
+        if (r.isConfirmed) location.href = expired ? 'donate.html' : 'quiz-reg.html';
+        else if (r.isDenied) { if (expired) contactAdminForRenewal(); else location.href = 'donate.html'; }
+    });
+}
+
+/* one place that explains why something is locked, for every non-approved state */
+function gateAlert(){
+    switch (accessState) {
+        case 'guest':
+        case 'expired':
+            return promptUpgrade(t(accessState === 'expired' ? 'expired_title' : 'login_required_title'),
+                                 t(accessState === 'expired' ? 'expired_sub' : 'trial_locked_text'));
+        case 'pending':
+            return Swal.fire(t('pending_approval_title'), t('pending_approval_text'), 'info');
+        case 'incomplete':
+            return Swal.fire({
+                title: t('incomplete_title_alert'), text: t('incomplete_text_alert'), icon: 'warning',
+                showCancelButton: true, confirmButtonText: t('lock_btn_wa'), cancelButtonText: t('lock_btn_donate')
+            }).then(r => {
+                if (r.isConfirmed) contactAdminForRequirement();
+                else if (r.dismiss === Swal.DismissReason.cancel) location.href = 'donate.html';
+            });
+    }
+}
+
+/* ============================================================
+   USER STATUS (hero badge)
+   ============================================================ */
+function daysLeft(p){
+    const d = expiryDate(p);
+    return d ? Math.ceil((d.getTime() - Date.now()) / 86400000) : null;
+}
+function updateUserStatus(){
+    const el = $('userStatus');
+    if (!el) return;
+    const map = {
+        loading: '',
+        guest: `<div class="qc-hero-status trial"><i class="fas fa-gift"></i> ${esc(t('please_login'))}</div>`,
+        pending: `<div class="qc-hero-status pending"><i class="fas fa-hourglass-half"></i> ${esc(t('pending_badge'))}</div>`,
+        incomplete: `<div class="qc-hero-status incomplete"><i class="fas fa-exclamation-triangle"></i> ${esc(t('incomplete_badge'))}</div>`,
+        expired: `<div class="qc-hero-status incomplete"><i class="fas fa-clock-rotate-left"></i> ${esc(t('expiry_bad'))}</div>`
+    };
+    if (accessState in map) { el.innerHTML = map[accessState]; return; }
+    const expDays = daysLeft(profile);
+    const expiryLine = expDays !== null && expDays > 0 ? `<div style="font-size:10.5px; opacity:.85; margin-top:4px;">${esc(t('expiry_ok', expDays))}</div>` : '';
+    el.innerHTML = `<div class="qc-hero-status verified"><i class="fas fa-circle-check"></i> ${esc(t('verified_badge', profile?.name || localStorage.getItem('userEmail')))}</div>${expiryLine}`;
+}
+
+/* ============================================================
+   CONTACT ADMIN
+   ============================================================ */
+window.contactAdminForRequirement = function(){
+    const email = localStorage.getItem('userEmail') || '';
+    const name = profile?.name || '';
+    const msg = encodeURIComponent(`Mwaramutse Admin,\n\nNdashaka gutanga requirement form yanjye kugira mfungure Quiz Center.\n\nName: ${name}\nEmail: ${email}\n\nMurakoze!`);
+    window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${msg}`, '_blank');
+};
+window.contactAdminForRenewal = function(){
+    const email = localStorage.getItem('userEmail') || '';
+    const name = profile?.name || '';
+    const msg = encodeURIComponent(`Mwaramutse Admin,\n\nAccess yanjye ya Quiz Center yararangiye, ndashaka kuyongera.\n\nName: ${name}\nEmail: ${email}\n\nMurakoze!`);
+    window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${msg}`, '_blank');
+};
+
+/* ============================================================
+   CPD BLOCK — OPEN TO EVERYONE (never gated). Stats are cached for 60s.
+   ============================================================ */
+const cpdCache = { key: '', at: 0, enrolled: 0, completed: 0, certs: 0, modCount: 0 };
+async function getCpdStats(email, teacher){
+    const key = email + '|' + (teacher ? 't' : 'l');
+    if (cpdCache.key === key && Date.now() - cpdCache.at < 60000) return cpdCache;
+    let enrolled = 0, completed = 0, certs = 0, modCount = 0;
+    try {
+        const [enrSnap, certSnap] = await Promise.all([
+            getDocs(query(collection(db, ENROLLS), where("userEmail", "==", email))),
+            getDocs(query(collection(db, CERTS), where("userEmail", "==", email)))
+        ]);
+        const enrollments = enrSnap.docs.map(d => d.data());
+        enrolled = enrollments.length;
+        completed = enrollments.filter(e => e.quizPassed).length;
+        certs = certSnap.size;
+    } catch (e) {}
+    if (teacher) {
+        try { modCount = (await getDocs(query(collection(db, "cpd_modules"), where("teacherEmail", "==", email)))).size; } catch (e) {}
+    }
+    Object.assign(cpdCache, { key, at: Date.now(), enrolled, completed, certs, modCount });
+    return cpdCache;
+}
+
+async function updateCpdBlock(){
+    const icon = $('cpdIcon'), badge = $('cpdBadge'), title = $('cpdTitle'), sub = $('cpdSub'), stats = $('cpdStats'), actions = $('cpdActions');
+    const cpdBtn = $('cpdShortcut'), teacherBtn = $('teacherShortcut'), adminBtn = $('adminShortcut');
+    const email = localStorage.getItem('userEmail');
+    cpdBtn?.classList.toggle('hidden', !email);
+    teacherBtn?.classList.add('hidden');
+    adminBtn?.classList.add('hidden');
+
+    const isAdmin = (profile && profile.email === ADMIN_EMAIL) || auth.currentUser?.email === ADMIN_EMAIL;
+    const isTeacher = profile?.cpdProvider === true;
+    const isLearner = !!email && !!profile;
+    if (email && profile) {
+        if (isAdmin) adminBtn?.classList.remove('hidden');
+        if (isTeacher || isAdmin) teacherBtn?.classList.remove('hidden');
+    }
+
+    if (isTeacher || isAdmin) {
+        const s = await getCpdStats(email, true);
+        icon.className = 'fas fa-chalkboard-user';
+        badge.innerHTML = `<i class="fas fa-chalkboard-user"></i> <span>${isAdmin ? 'Admin' : 'CPD Teacher'}</span>`;
+        title.textContent = isAdmin ? 'CPD Master Control' : t('cpd_welcome_teacher');
+        sub.textContent = isAdmin ? 'Full control of CPD modules, teachers, students, and certificates.' : t('cpd_welcome_teacher_sub');
+        stats.innerHTML = `
+            <span class="qc-cpd-stat"><i class="fas fa-book me-1"></i>${s.modCount} modules</span>
+            <span class="qc-cpd-stat"><i class="fas fa-users me-1"></i>${s.enrolled} students</span>
+            <span class="qc-cpd-stat"><i class="fas fa-award me-1"></i>${s.certs} certs</span>`;
+        actions.innerHTML = isAdmin
+            ? `<a href="cpd-admin.html" class="qc-cpd-btn primary"><i class="fas fa-rocket"></i> <span>Master Panel</span></a>
+               <a href="cpd-teacher.html" class="qc-cpd-btn ghost"><i class="fas fa-sliders"></i> <span>${esc(t('cpd_teacher_panel'))}</span></a>`
+            : `<a href="cpd-teacher.html" class="qc-cpd-btn primary"><i class="fas fa-sliders"></i> <span>${esc(t('cpd_teacher_panel'))}</span></a>
+               <a href="cpd-dashboard.html" class="qc-cpd-btn ghost"><i class="fas fa-book-open"></i> <span>${esc(t('cpd_browse'))}</span></a>`;
+        return;
+    }
+
+    if (isLearner) {
+        const s = await getCpdStats(email, false);
+        icon.className = 'fas fa-graduation-cap';
+        badge.innerHTML = `<i class="fas fa-star"></i> <span>CPD Learner</span>`;
+        title.textContent = t('cpd_your_progress');
+        sub.textContent = s.enrolled === 0 ? t('cpd_no_enroll') : `${s.completed} / ${s.enrolled} ${t('cpd_stat_completed')} · ${s.certs} ${t('cpd_stat_certs')}`;
+        stats.innerHTML = `
+            <span class="qc-cpd-stat"><i class="fas fa-book me-1"></i>${s.enrolled} ${esc(t('cpd_stat_enrolled'))}</span>
+            <span class="qc-cpd-stat"><i class="fas fa-check-circle me-1"></i>${s.completed} ${esc(t('cpd_stat_completed'))}</span>
+            <span class="qc-cpd-stat"><i class="fas fa-award me-1"></i>${s.certs} ${esc(t('cpd_stat_certs'))}</span>`;
+        actions.innerHTML = `
+            <a href="cpd-dashboard.html" class="qc-cpd-btn primary"><i class="fas fa-play"></i> <span>${esc(t('cpd_continue'))}</span></a>
+            <a href="cpd-certificates.html" class="qc-cpd-btn ghost"><i class="fas fa-certificate"></i> <span>Verify</span></a>`;
+        return;
+    }
+
+    icon.className = 'fas fa-graduation-cap';
+    badge.innerHTML = `<i class="fas fa-globe"></i> <span>${esc(t('cpd_badge'))}</span>`;
+    title.textContent = t('cpd_title');
+    sub.textContent = t('cpd_sub');
+    stats.innerHTML = `
+        <span class="qc-cpd-stat"><i class="fas fa-unlock me-1"></i>No login required</span>
+        <span class="qc-cpd-stat"><i class="fas fa-certificate me-1"></i>Free certificates</span>`;
+    actions.innerHTML = `
+        <a href="cpd-dashboard.html" class="qc-cpd-btn primary"><i class="fas fa-compass"></i> <span>${esc(t('cpd_browse'))}</span></a>
+        <a href="aboutus.html#cpd-launch" class="qc-cpd-btn ghost"><i class="fas fa-info-circle"></i> <span>${esc(t('cpd_learn'))}</span></a>`;
+}
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+function applyState(){
+    const s = getAccessState();
+    showState(s);
+    updateUserStatus();
+    updateCpdBlock();
+    renderQuizzes();
+    if (s === 'approved') {
+        if (!sheetsStarted) { sheetsStarted = true; loadQuizSheets(); }
+        if (!preExamStarted) { preExamStarted = true; loadPreExamSettings(); }
+    }
+}
+
+function checkAccess(){
+    if (unsubProfile) { unsubProfile(); unsubProfile = null; }   // no duplicate listeners
+    const email = localStorage.getItem('userEmail');
+    if (!email) { profile = null; applyState(); return; }
+
+    accessState = 'loading';
+    showState('loading'); updateUserStatus(); renderQuizzes();
+    unsubProfile = onSnapshot(doc(db, MEMBERS_COLLECTION, email), (snap) => {
+        profile = snap.exists() ? { email, ...snap.data() } : null;
+        if (!profile) { localStorage.removeItem('userEmail'); applyState(); return; }
+        applyState();
+    }, (err) => {
+        console.warn('[quiz-center] profile load failed', err);
+        profile = null; applyState();
+    });
+}
+
+window.verifyAccess = async () => {
+    const email = $('loginEmail').value.trim().toLowerCase();
+    const code = $('loginCode').value.trim();
+    if (!email || !code) return Swal.fire('Error', 'Please fill both fields.', 'warning');
+    try {
+        const snap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
+        if (snap.exists() && snap.data().status === "approved" && snap.data().accessCode === code) {
+            localStorage.setItem("userEmail", email);
+            checkAccess();
+            Swal.fire({ icon: 'success', title: 'Welcome!', timer: 1400, showConfirmButton: false });
+        } else if (snap.exists() && snap.data().status !== "approved") {
+            Swal.fire(t('pending_approval_title'), t('pending_approval_text'), 'info');
+        } else {
+            Swal.fire('Error', 'Invalid email or access code.', 'error');
+        }
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+window.logoutUser = async () => {
+    const r = await Swal.fire({
+        title: t('logout_msg'), text: t('logout_confirm'), icon: 'question',
+        showCancelButton: true, confirmButtonText: t('logout_btn'), confirmButtonColor: '#ef4444'
+    });
+    if (r.isConfirmed) { localStorage.removeItem('userEmail'); location.reload(); }
+};
+
+/* ============================================================
+   QUIZ SHEETS (members)
+   ============================================================ */
+function loadQuizSheets(){
+    onSnapshot(query(collection(db, "quiz_sheets"), orderBy("createdAt", "desc")), (snap) => {
+        const select = $('sheetSelector');
+        const current = select.value;
+        select.innerHTML = `<option value="" data-i18n="engine_default">${esc(t('engine_default'))}</option>` +
+            snap.docs.map(d => { const v = d.data(); return `<option value="${esc(v.url)}">${esc(v.title)}</option>`; }).join('');
+        if (current) select.value = current;
+    });
+}
+
+window.startSheetQuiz = function(){
+    if (accessState !== 'approved') return gateAlert();
+    const url = $('sheetSelector').value;
+    if (!url) return Swal.fire('!', 'Choose a quiz first.', 'info');
+    window.location.href = `quiz_engine.html?sheet=${encodeURIComponent(url)}`;
+};
+
+/* ============================================================
+   ARCHIVE QUIZZES — members: 1–100 · guests/expired: 10 free, once each
+   ============================================================ */
+window.setQuizType = (type) => {
+    currentQuizType = type === 'midwife' ? 'midwife' : 'quiz';
+    localStorage.setItem('quizType', currentQuizType);
+    quizFilter = 'all';
+    renderQuizzes();
+};
+
+const pageBase = () => currentQuizType === 'midwife' ? 'midwife' : 'quiz';
+
+function tileHtml(n, done, trial){
+    const icon = trial && done ? 'fa-lock' : (currentQuizType === 'midwife' ? 'fa-baby' : 'fa-file-medical');
+    const badge = trial ? (done ? t('trial_used') : t('trial_free_once')) : t('free_badge');
+    return `<button type="button" class="qc-quiz-btn ${done ? (trial ? 'used-quiz' : 'done-quiz') : ''}" data-q="${n}" aria-label="${esc(t('quiz_label'))} ${n}">
+        ${!trial ? `<span class="qc-share-btn" role="button" tabindex="0" data-share="${n}" title="${esc(t('share_quiz'))}"><i class="fas fa-share-alt"></i></span>` : ''}
+        <i class="qc-free-badge">${esc(badge)}</i>
+        <span class="qcb-icon"><i class="fas ${icon}"></i></span>
+        <span>${esc(t('quiz_label'))} ${n}</span>
+    </button>`;
+}
+
+function renderQuizzes(){
+    const grid = $('gridContainer'), circles = $('circleBar'), strip = $('progressStrip');
+    if (!grid || !circles || !strip) return;
+
+    // keep toggle buttons in sync with the saved type
+    $('generalTypeBtn').classList.toggle('active', currentQuizType === 'quiz');
+    $('midwifeTypeBtn').classList.toggle('active', currentQuizType === 'midwife');
+
+    if (accessState === 'loading') {
+        grid.innerHTML = `<div class="qc-loading"><i class="fas fa-spinner fa-spin"></i></div>`;
+        circles.innerHTML = ''; strip.innerHTML = '';
+        return;
+    }
+    if (accessState === 'pending' || accessState === 'incomplete') {
+        // blurred preview behind the lock overlay
+        let ghost = '';
+        for (let n = 1; n <= 6; n++) ghost += tileHtml(n, false, false).replace('qc-quiz-btn', 'qc-quiz-btn ghost');
+        grid.innerHTML = ghost; circles.innerHTML = ''; strip.innerHTML = '';
+        return;
+    }
+
+    const trial = isTrial();
+    const type = currentQuizType, track = TRACK_OF[type];
+    const total = trial ? TRIAL_COUNT : 100;
+    const usedList = trial ? readTrialUsed()[track] : [];
+    const isDone = (n) => trial ? usedList.includes(n) : isQuizCompleted(type, n);
+
+    let doneCount = 0, nextN = null;
+    for (let n = 1; n <= total; n++) { if (isDone(n)) doneCount++; else if (nextN === null) nextN = n; }
+    const pct = Math.round(doneCount / total * 100);
+
+    // title + badge
+    $('archiveTitle').textContent = trial ? t('archive_title_trial') : t('archive_title');
+    $('archiveBadge').textContent = trial ? t('archive_badge_trial') : t('archive_badge');
+
+    // progress strip (+ filters and jump for the 100-quiz member view)
+    strip.innerHTML = `
+        <div class="qc-prog-top"><b>${esc(t('progress_done', { n: doneCount, total }))}</b><span>${pct}%</span></div>
+        <div class="qc-prog-bar"><i style="width:${pct}%"></i></div>
+        <div class="qc-tools">
+            ${trial ? '' : `
+                <button class="qc-chip ${quizFilter === 'all' ? 'active' : ''}" data-filter="all">${esc(t('filter_all'))}</button>
+                <button class="qc-chip ${quizFilter === 'todo' ? 'active' : ''}" data-filter="todo">${esc(t('filter_todo'))}</button>
+                <button class="qc-chip ${quizFilter === 'done' ? 'active' : ''}" data-filter="done">${esc(t('filter_done'))}</button>
+                <input type="number" min="1" max="100" class="qc-jump" id="jumpInput" placeholder="${esc(t('jump_ph'))}" aria-label="${esc(t('jump_ph'))}">`}
+            ${nextN !== null
+                ? `<button class="qc-resume" data-resume="${nextN}"><i class="fas fa-play me-1"></i>${esc(t('progress_resume', { n: nextN }))}</button>`
+                : `<span style="margin-left:auto; font-size:12px; font-weight:900; color:var(--green);">${esc(t('progress_all_done'))}</span>`}
+        </div>`;
+
+    // circles + tiles
+    const nums = [];
+    for (let n = 1; n <= total; n++) {
+        if (!trial && quizFilter === 'todo' && isDone(n)) continue;
+        if (!trial && quizFilter === 'done' && !isDone(n)) continue;
+        nums.push(n);
+    }
+    circles.innerHTML = nums.map(n => {
+        const d = isDone(n);
+        return `<button type="button" class="qc-circle ${d ? (trial ? 'used-quiz' : 'done-quiz') : 'active-quiz'}" data-q="${n}" aria-label="${esc(t('quiz_label'))} ${n}">${d && !trial ? '✓' + n : (d ? '🔒' : 'Q' + n)}</button>`;
+    }).join('');
+
+    let html = nums.map(n => tileHtml(n, isDone(n), trial)).join('');
+    if (trial) {
+        html += `<div class="qc-unlock-card"><i class="fas fa-lock big"></i>
+            <h6>${esc(t('trial_unlock_title'))}</h6><p>${esc(t('trial_unlock_sub'))}</p>
+            <div class="qc-trial-actions">${trialCtaButtons()}</div></div>`;
+    }
+    grid.innerHTML = html || `<div class="qc-loading" style="font-size:1rem; color:var(--muted);">—</div>`;
+}
+
+/* event delegation: one listener instead of 200 closures */
+function onArchiveClick(e){
+    const sh = e.target.closest('[data-share]');
+    if (sh) { e.stopPropagation(); shareQuiz(Number(sh.dataset.share)); return; }
+    const q = e.target.closest('[data-q]');
+    if (q) handleAccess(Number(q.dataset.q));
+}
+document.addEventListener('DOMContentLoaded', () => {
+    $('gridContainer').addEventListener('click', onArchiveClick);
+    $('circleBar').addEventListener('click', onArchiveClick);
+    $('progressStrip').addEventListener('click', (e) => {
+        const f = e.target.closest('[data-filter]');
+        if (f) { quizFilter = f.dataset.filter; renderQuizzes(); return; }
+        const r = e.target.closest('[data-resume]');
+        if (r) handleAccess(Number(r.dataset.resume));
+    });
+    $('progressStrip').addEventListener('keydown', (e) => {
+        if (e.target.id === 'jumpInput' && e.key === 'Enter') jumpToQuiz(Number(e.target.value));
+    });
+});
+
+function jumpToQuiz(n){
+    if (!Number.isInteger(n) || n < 1 || n > 100) return;
+    if (quizFilter !== 'all') { quizFilter = 'all'; renderQuizzes(); }
+    const tile = document.querySelector(`#gridContainer [data-q="${n}"]`);
+    if (!tile) return;
+    tile.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    tile.classList.add('flash');
+    setTimeout(() => tile.classList.remove('flash'), 1300);
+}
+
+window.handleAccess = (n) => {
+    if (accessState === 'approved') {
+        markQuizCompleted(currentQuizType, n);
+        renderQuizzes();
+        window.location.href = `${pageBase()}/quiz${n}.html`;
+        return;
+    }
+    if (isTrial()) { trialOpen(n); return; }
+    gateAlert();
+};
+
+function trialOpen(n){
+    const track = TRACK_OF[currentQuizType];
+    if (readTrialUsed()[track].includes(n)) { showTrialUsed(); return; }
+    Swal.fire({
+        icon: 'question',
+        title: esc(t('trial_open_title', { n })),
+        html: `<p style="font-size:14px; line-height:1.6;">${esc(t('trial_open_text'))}</p>`,
+        showCancelButton: true, confirmButtonText: t('trial_open_btn'), cancelButtonText: t('trial_cancel'), confirmButtonColor: '#0062ff'
+    }).then(r => { if (r.isConfirmed) consumeTrial(n); });
+}
+
+function consumeTrial(n){
+    const track = TRACK_OF[currentQuizType];
+    const u = readTrialUsed();
+    if (u[track].includes(n)) { showTrialUsed(); return; }       // already used (e.g. another tab)
+    u[track].push(n);
+    saveTrialUsed(u);
+    markQuizCompleted(currentQuizType, n);
+    renderQuizzes(); renderTrialCard();
+    window.location.href = `${pageBase()}/quiz${n}.html`;
+}
+
+function showTrialUsed(){
+    promptUpgrade(t('trial_used_title'), t(accessState === 'expired' ? 'trial_used_text_expired' : 'trial_used_text'));
+}
+
+window.shareQuiz = (id) => {
+    const url = `${window.location.origin}/${pageBase()}/quiz${id}.html`;
+    if (navigator.share) {
+        navigator.share({ title: `${t('quiz_label')} ${id}`, url }).catch(() => {});
+    } else {
+        navigator.clipboard.writeText(url).then(() => showToast(t('link_copied'))).catch(() => Swal.fire('Share', url, 'info'));
+    }
+};
+
+/* ============================================================
+   PRE-EXAM — members only
+   ============================================================ */
+window.handlePreExamClick = function(){
+    if (accessState === 'loading') return;
+    if (accessState !== 'approved') return gateAlert();
+    openPreExam();
+};
+
+let preExamSettings = { nursingLink: '', nursingUnlockAt: null, midwifeLink: '', midwifeUnlockAt: null };
+let countdownInterval = null;
+
+function loadPreExamSettings(){
+    onSnapshot(PREEXAM_SETTINGS_DOC, (snap) => {
+        if (snap.exists()) {
+            const d = snap.data();
+            preExamSettings = {
+                nursingLink: d.nursingLink || '', nursingUnlockAt: d.nursingUnlockAt || null,
+                midwifeLink: d.midwifeLink || '', midwifeUnlockAt: d.midwifeUnlockAt || null
+            };
+        }
+        renderPreExamStatus();
+        if (isAdminUser) prefillAdminInputs();
+    }, (err) => console.warn('[preexam] settings load failed', err));
+}
+
+function prefillAdminInputs(){
+    const set = (id, v) => { const el = $(id); if (el) el.value = v; };
+    set('adminNursingLink', preExamSettings.nursingLink || '');
+    set('adminMidwifeLink', preExamSettings.midwifeLink || '');
+    set('adminNursingDate', preExamSettings.nursingUnlockAt ? toDatetimeLocal(preExamSettings.nursingUnlockAt) : '');
+    set('adminMidwifeDate', preExamSettings.midwifeUnlockAt ? toDatetimeLocal(preExamSettings.midwifeUnlockAt) : '');
+    updateAdminStatusBox();
+}
+function toDatetimeLocal(iso){
+    try {
+        const d = new Date(iso);
+        if (isNaN(d)) return '';
+        return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    } catch { return ''; }
+}
+window.setDuration = function(type, hours, days){
+    const input = $(type === 'nursing' ? 'adminNursingDate' : 'adminMidwifeDate');
+    if (!input) return;
+    const now = new Date();
+    now.setHours(now.getHours() + (hours || 0));
+    now.setDate(now.getDate() + (days || 0));
+    input.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+window.clearDuration = function(type){
+    const input = $(type === 'nursing' ? 'adminNursingDate' : 'adminMidwifeDate');
+    if (input) input.value = '';
+};
+window.savePreExamSettings = async function(){
+    const nl = $('adminNursingLink')?.value.trim() || '';
+    const nd = $('adminNursingDate')?.value || '';
+    const ml = $('adminMidwifeLink')?.value.trim() || '';
+    const md = $('adminMidwifeDate')?.value || '';
+    const payload = {
+        nursingLink: nl, nursingUnlockAt: nd ? new Date(nd).toISOString() : null,
+        midwifeLink: ml, midwifeUnlockAt: md ? new Date(md).toISOString() : null,
+        updatedAt: new Date().toISOString(), updatedBy: localStorage.getItem('userEmail') || 'admin'
+    };
+    try {
+        await setDoc(PREEXAM_SETTINGS_DOC, payload, { merge: true });
+        showToast(t('admin_saved'));
+        updateAdminStatusBox();
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+function updateAdminStatusBox(){
+    const box = $('adminStatusBox');
+    if (!box) return;
+    const nl = preExamSettings.nursingLink ? `Nursing: ${esc(preExamSettings.nursingLink)}` : 'Nursing: (not set)';
+    const ml = preExamSettings.midwifeLink ? `Midwife: ${esc(preExamSettings.midwifeLink)}` : 'Midwife: (not set)';
+    const nd = preExamSettings.nursingUnlockAt ? `· unlocks ${esc(new Date(preExamSettings.nursingUnlockAt).toLocaleString())}` : '';
+    const md = preExamSettings.midwifeUnlockAt ? `· unlocks ${esc(new Date(preExamSettings.midwifeUnlockAt).toLocaleString())}` : '';
+    box.innerHTML = `<div><strong>${nl}</strong> ${nd}</div><div style="margin-top:4px;"><strong>${ml}</strong> ${md}</div>`;
+}
+
+window.openPreExam = async () => {
+    isAdminUser = (profile?.email === ADMIN_EMAIL) || (auth.currentUser?.email === ADMIN_EMAIL);
+    const modalEl = $('preExamModal');
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
+    const adminEditor = $('adminPreExamEditor'), userView = $('userPreExamView');
+    if (isAdminUser) { adminEditor.classList.remove('hidden'); userView.style.opacity = '0.7'; prefillAdminInputs(); }
+    else { adminEditor.classList.add('hidden'); userView.style.opacity = '1'; }
+    renderPreExamStatus();
+    startCountdownTicker();
+};
+document.addEventListener('DOMContentLoaded', () => {
+    $('preExamModal').addEventListener('hidden.bs.modal', stopCountdownTicker);   // ticker only runs while the modal is open
+});
+
+function renderPreExamStatus(){
+    renderOneExam('nursing');
+    renderOneExam('midwife');
+}
+function renderOneExam(type){
+    const wrap = $(type + 'StatusWrap'), option = $(type + 'Option');
+    if (!wrap || !option) return;
+    const link = type === 'nursing' ? preExamSettings.nursingLink : preExamSettings.midwifeLink;
+    const unlockAt = type === 'nursing' ? preExamSettings.nursingUnlockAt : preExamSettings.midwifeUnlockAt;
+
+    if (!link) {
+        wrap.innerHTML = `<div class="qc-cd-coming"><i class="fas fa-hourglass-half"></i>${esc(t('coming_soon_title'))}<small>${esc(t('coming_soon_admin'))}</small></div>`;
+        option.classList.add('disabled');
+        return;
+    }
+    const ready = `<div class="qc-cd-ready" onclick="startPreExam('${type}', event)"><i class="fas fa-play-circle me-2"></i>${esc(t('countdown_ready'))}</div>`;
+    if (!unlockAt || new Date() >= new Date(unlockAt)) { wrap.innerHTML = ready; option.classList.remove('disabled'); return; }
+    wrap.innerHTML = renderCountdownBoxes(new Date(unlockAt));
+    option.classList.add('disabled');
+}
+function cdParts(diff){
+    return {
+        d: Math.floor(diff / 86400000), h: Math.floor((diff % 86400000) / 3600000),
+        m: Math.floor((diff % 3600000) / 60000), s: Math.floor((diff % 60000) / 1000)
+    };
+}
+function renderCountdownBoxes(unlockDate){
+    const diff = unlockDate.getTime() - Date.now();
+    if (diff <= 0) return '';
+    const { d, h, m, s } = cdParts(diff), p = (x) => String(x).padStart(2, '0');
+    return `<div class="qc-countdown" data-unlock-at="${unlockDate.toISOString()}">
+        <div class="qc-cd-box"><div class="qc-cd-num" data-cd="d">${p(d)}</div><div class="qc-cd-lbl">${esc(t('days'))}</div></div>
+        <div class="qc-cd-box"><div class="qc-cd-num" data-cd="h">${p(h)}</div><div class="qc-cd-lbl">${esc(t('hours'))}</div></div>
+        <div class="qc-cd-box"><div class="qc-cd-num" data-cd="m">${p(m)}</div><div class="qc-cd-lbl">${esc(t('mins'))}</div></div>
+        <div class="qc-cd-box"><div class="qc-cd-num" data-cd="s">${p(s)}</div><div class="qc-cd-lbl">${esc(t('secs'))}</div></div></div>`;
+}
+function tickCountdowns(root){
+    root.querySelectorAll('.qc-countdown').forEach(el => {
+        const diff = new Date(el.getAttribute('data-unlock-at')).getTime() - Date.now();
+        if (diff <= 0) { renderPreExamStatus(); return; }
+        const { d, h, m, s } = cdParts(diff), p = (x) => String(x).padStart(2, '0');
+        el.querySelector('[data-cd="d"]').textContent = p(d);
+        el.querySelector('[data-cd="h"]').textContent = p(h);
+        el.querySelector('[data-cd="m"]').textContent = p(m);
+        el.querySelector('[data-cd="s"]').textContent = p(s);
+    });
+}
+function startCountdownTicker(){
+    stopCountdownTicker();
+    countdownInterval = setInterval(() => tickCountdowns(document), 1000);
+}
+function stopCountdownTicker(){
+    if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+}
+
+window.startPreExam = function(type, e){
+    if (e) e.stopPropagation();
+    if (accessState !== 'approved') return gateAlert();
+    const link = type === 'nursing' ? preExamSettings.nursingLink : preExamSettings.midwifeLink;
+    const unlockAt = type === 'nursing' ? preExamSettings.nursingUnlockAt : preExamSettings.midwifeUnlockAt;
+    if (!link) return Swal.fire(t('coming_soon_title'), t('coming_soon_admin'), 'info');
+    if (unlockAt && new Date(unlockAt) > new Date()) {
+        return Swal.fire({ icon: 'info', title: t('countdown_locked'), text: new Date(unlockAt).toLocaleString(), confirmButtonText: 'OK' });
+    }
+    if (link.startsWith('http://') || link.startsWith('https://')) window.open(link, '_blank', 'noopener');
+    else window.location.href = link;
+};
+
+window.openPreExamType = function(type){
+    if (accessState !== 'approved') return gateAlert();
+    const link = type === 'nursing' ? preExamSettings.nursingLink : preExamSettings.midwifeLink;
+    const unlockAt = type === 'nursing' ? preExamSettings.nursingUnlockAt : preExamSettings.midwifeUnlockAt;
+    if (!link) {
+        return Swal.fire({ icon: 'info', title: t('coming_soon_title'), text: t('coming_soon_admin'), confirmButtonColor: '#0062ff' });
+    }
+    if (unlockAt && new Date(unlockAt) > new Date()) {
+        Swal.fire({
+            icon: 'info', title: t('countdown_locked'), html: renderCountdownBoxes(new Date(unlockAt)),
+            showConfirmButton: false, showCloseButton: true,
+            didOpen: () => {
+                const iv = setInterval(() => {
+                    const box = document.querySelector('.swal2-html-container .qc-countdown');
+                    if (!box) { clearInterval(iv); return; }
+                    if (new Date(box.getAttribute('data-unlock-at')).getTime() - Date.now() <= 0) { clearInterval(iv); Swal.close(); startPreExam(type); return; }
+                    tickCountdowns(document.querySelector('.swal2-html-container'));
+                }, 1000);
+            }
+        });
+        return;
+    }
+    startPreExam(type);
+};
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+    document.documentElement.setAttribute('lang', currentLang);
+    applyI18N();
+    checkAccess();
+
+    onAuthStateChanged(auth, () => {
+        isAdminUser = auth.currentUser?.email === ADMIN_EMAIL;
+        updateCpdBlock();
+        if (isAdminUser && !preExamStarted) { preExamStarted = true; loadPreExamSettings(); }
+    });
+
+    // if access expires while the page is open, re-evaluate without needing a reload
+    setInterval(() => {
+        if (accessState === 'approved' && profile && isExpired(profile)) applyState();
+    }, 60000);
+
+    // coming back with the browser Back button → refresh used / completed marks
+    window.addEventListener('pageshow', (e) => { if (e.persisted) { renderQuizzes(); renderTrialCard(); } });
+});
+</script>
+</body>
+</html>
