@@ -1,118 +1,2315 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin | Baho Property</title>
+<title>Baho Property — Master Admin</title>
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#991b1b">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
+
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Newsreader:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<link rel="stylesheet" href="property.css">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<style>
+:root{
+    --primary:#0062ff;
+    --prop:#0f766e; --prop-dark:#115e59;
+    --admin:#dc2626; --admin-dark:#991b1b; --admin-soft:#fee2e2;
+    --gold:#ffc107; --green:#10b981; --red:#ef4444; --amber:#f59e0b;
+    --blue:#3b82f6; --purple:#a855f7;
+    --light:#f4f7fb; --dark:#0f172a; --gray:#64748b;
+    --surface:#ffffff; --surface-2:#f1f5f9; --text-main:#0f172a;
+    --border-soft:rgba(15,23,42,0.08);
+    --shadow:0 8px 24px rgba(15,23,42,0.06);
+    --shadow-lg:0 20px 48px rgba(15,23,42,0.12);
+    --sidebar-w:260px;
+}
+body.dark-mode{
+    --light:#0b0f17; --surface:#131722; --surface-2:#1c2130;
+    --text-main:#f1f5f9; --border-soft:rgba(255,255,255,0.08);
+    --gray:#94a3b8; --dark:#f1f5f9;
+}
+*{box-sizing:border-box;}
+body{
+    background:var(--light); color:var(--text-main);
+    font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+    margin:0; transition:background .3s,color .3s;
+}
+a{text-decoration:none;color:inherit;}
+button{font-family:inherit;}
+img{max-width:100%;}
+
+/* ═══ AUTH GATE ═══ */
+.auth-gate{
+    position:fixed; inset:0; z-index:3000;
+    background:linear-gradient(135deg,#0f172a 0%,#7f1d1d 55%,#991b1b 100%);
+    display:flex; align-items:center; justify-content:center;
+    padding:20px; overflow-y:auto;
+}
+.auth-gate::before{
+    content:''; position:absolute; top:-40%; right:-15%;
+    width:60%; height:200%;
+    background:radial-gradient(circle,rgba(239,68,68,0.35),transparent 60%);
+    pointer-events:none;
+}
+.auth-gate.hidden{display:none;}
+.auth-card{
+    background:var(--surface); border-radius:24px;
+    max-width:440px; width:100%; padding:34px 30px;
+    box-shadow:0 40px 100px rgba(0,0,0,0.5);
+    position:relative; z-index:1;
+}
+.auth-brand{
+    display:flex; align-items:center; gap:12px;
+    margin-bottom:22px;
+}
+.auth-brand .icon{
+    width:52px; height:52px; border-radius:16px;
+    background:linear-gradient(135deg,var(--admin),var(--admin-dark));
+    color:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:22px; box-shadow:0 8px 24px rgba(220,38,38,0.4);
+}
+.auth-brand h1{font-size:1.1rem; font-weight:900; font-style:italic; margin:0; color:var(--text-main);}
+.auth-brand p{font-size:11px; color:var(--gray); margin:2px 0 0; font-weight:800; letter-spacing:.05em; text-transform:uppercase;}
+.auth-title{font-size:1.15rem; font-weight:900; margin:0 0 6px; color:var(--text-main);}
+.auth-sub{font-size:12.5px; color:var(--gray); margin:0 0 20px; line-height:1.55;}
+.auth-field{margin-bottom:14px;}
+.auth-label{font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; font-weight:900; color:var(--gray); margin-bottom:5px; display:block;}
+.auth-input{
+    width:100%; padding:13px 16px; border-radius:12px;
+    border:1px solid var(--border-soft); background:var(--surface-2);
+    color:var(--text-main); font-weight:700; font-size:13.5px;
+    outline:none; transition:.2s; font-family:inherit;
+}
+.auth-input:focus{border-color:var(--admin); box-shadow:0 0 0 3px rgba(220,38,38,0.1); background:var(--surface);}
+.auth-btn{
+    width:100%; margin-top:8px; padding:14px;
+    border-radius:12px; border:none;
+    background:linear-gradient(135deg,var(--admin),var(--admin-dark));
+    color:#fff; font-weight:900; font-size:14px;
+    cursor:pointer; transition:.2s;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    box-shadow:0 10px 24px rgba(220,38,38,0.35);
+}
+.auth-btn:hover{transform:translateY(-2px); box-shadow:0 14px 32px rgba(220,38,38,0.5);}
+.auth-btn:disabled{opacity:.6; cursor:not-allowed; transform:none;}
+.auth-error{
+    background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3);
+    color:#991b1b; border-radius:10px; padding:10px 12px;
+    font-size:12px; font-weight:700; margin-bottom:14px;
+    display:none;
+}
+.auth-error.show{display:block;}
+.auth-hint{
+    margin-top:18px; padding:12px 14px;
+    background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25);
+    border-radius:10px; font-size:11px; color:#78350f;
+    line-height:1.55; font-weight:600;
+}
+
+/* ═══ APP SHELL ═══ */
+.app-shell{display:none; min-height:100vh;}
+.app-shell.ready{display:block;}
+
+.sidebar{
+    position:fixed; top:0; left:0; bottom:0;
+    width:var(--sidebar-w); z-index:60;
+    background:linear-gradient(180deg,#0f172a 0%,#1a1a2e 100%);
+    color:#fff; display:flex; flex-direction:column;
+    transform:translateX(-100%); transition:transform .3s;
+    box-shadow:4px 0 24px rgba(0,0,0,0.15);
+}
+body.dark-mode .sidebar{background:linear-gradient(180deg,#050810 0%,#0d0d1a 100%);}
+.sidebar.open{transform:translateX(0);}
+@media(min-width:992px){
+    .sidebar{transform:translateX(0);}
+    .main-wrap{margin-left:var(--sidebar-w);}
+}
+.sidebar-brand{
+    padding:20px 18px; display:flex; align-items:center; gap:10px;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+    position:relative;
+}
+.sidebar-brand .icon{
+    width:38px; height:38px; border-radius:12px;
+    background:linear-gradient(135deg,var(--admin),var(--admin-dark));
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px; flex-shrink:0;
+    box-shadow:0 6px 16px rgba(220,38,38,0.4);
+}
+.sidebar-brand .txt h5{font-weight:900; font-style:italic; font-size:14px; margin:0; color:#fff; line-height:1.1;}
+.sidebar-brand .txt p{font-size:9px; color:rgba(255,255,255,0.55); margin:2px 0 0; font-weight:800; letter-spacing:.06em; text-transform:uppercase;}
+
+.sidebar-user{
+    padding:14px 18px;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+    display:flex; align-items:center; gap:10px;
+}
+.sidebar-user .av{
+    width:38px; height:38px; border-radius:50%;
+    background:linear-gradient(135deg,var(--admin),var(--admin-dark));
+    display:flex; align-items:center; justify-content:center;
+    font-weight:900; font-size:14px; color:#fff; flex-shrink:0;
+}
+.sidebar-user .info{min-width:0; flex:1;}
+.sidebar-user .info .nm{font-weight:800; font-size:12.5px; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.sidebar-user .info .em{font-size:10px; color:rgba(255,255,255,0.5); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.sidebar-user .info .role{font-size:9px; text-transform:uppercase; letter-spacing:.08em; color:#fca5a5; font-weight:900; margin-top:2px;}
+
+.sidebar-nav{
+    flex:1; overflow-y:auto; padding:12px 10px;
+}
+.sidebar-nav::-webkit-scrollbar{width:4px;}
+.sidebar-nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15); border-radius:4px;}
+.snav-item{
+    display:flex; align-items:center; gap:11px;
+    padding:10px 12px; border-radius:10px;
+    color:rgba(255,255,255,0.7);
+    font-weight:700; font-size:12.5px;
+    cursor:pointer; transition:.15s;
+    margin-bottom:2px;
+    position:relative;
+}
+.snav-item i{width:18px; text-align:center; font-size:13.5px;}
+.snav-item:hover{background:rgba(255,255,255,0.06); color:#fff;}
+.snav-item.active{
+    background:linear-gradient(135deg,rgba(220,38,38,0.9),rgba(153,27,27,0.9));
+    color:#fff;
+    box-shadow:0 4px 14px rgba(220,38,38,0.35);
+}
+.snav-item .badge-n{
+    margin-left:auto; background:var(--gold); color:#78350f;
+    font-size:9px; font-weight:900; padding:2px 6px;
+    border-radius:50px; min-width:18px; text-align:center;
+}
+.snav-item.active .badge-n{background:#fff; color:var(--admin);}
+
+.sidebar-foot{
+    padding:14px 18px;
+    border-top:1px solid rgba(255,255,255,0.08);
+}
+.logout-btn{
+    width:100%; padding:10px 14px;
+    border-radius:10px; border:1px solid rgba(255,255,255,0.15);
+    background:rgba(239,68,68,0.15);
+    color:#fca5a5; font-weight:800; font-size:12px;
+    cursor:pointer; transition:.2s;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.logout-btn:hover{background:rgba(239,68,68,0.3); color:#fff;}
+
+.sidebar-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.5);
+    z-index:55; display:none;
+}
+.sidebar-overlay.show{display:block;}
+@media(min-width:992px){.sidebar-overlay{display:none !important;}}
+
+/* MAIN */
+.main-wrap{min-height:100vh;}
+.main-header{
+    background:var(--surface); padding:12px 20px;
+    border-bottom:1px solid var(--border-soft);
+    position:sticky; top:0; z-index:40;
+    display:flex; align-items:center; gap:10px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.04);
+}
+.menu-toggle{
+    width:36px; height:36px; border-radius:10px;
+    border:1px solid var(--border-soft); background:var(--surface);
+    color:var(--text-main); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+}
+@media(min-width:992px){.menu-toggle{display:none;}}
+.main-title{
+    font-size:15px; font-weight:900; margin:0;
+    color:var(--text-main); flex:1;
+    display:flex; align-items:center; gap:8px;
+}
+.main-title .badge-admin{
+    background:linear-gradient(135deg,var(--admin),var(--admin-dark));
+    color:#fff; font-size:9px; font-weight:900;
+    padding:3px 8px; border-radius:50px;
+    letter-spacing:.08em; text-transform:uppercase;
+}
+.header-btn{
+    width:36px; height:36px; border-radius:10px;
+    border:1px solid var(--border-soft); background:var(--surface);
+    color:var(--text-main); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; font-size:13px; transition:.15s;
+}
+.header-btn:hover{background:rgba(220,38,38,0.08); color:var(--admin);}
+.header-search{
+    flex:1; max-width:340px; position:relative;
+}
+.header-search input{
+    width:100%; padding:9px 14px 9px 36px;
+    border-radius:50px; border:1px solid var(--border-soft);
+    background:var(--surface-2); color:var(--text-main);
+    font-size:12.5px; font-weight:600; outline:none;
+    transition:.2s;
+}
+.header-search input:focus{border-color:var(--admin); background:var(--surface);}
+.header-search i{
+    position:absolute; left:12px; top:11px;
+    color:var(--gray); font-size:12px;
+}
+.header-search .sr{display:none;}
+@media(min-width:768px){.header-search .sr{display:block;}}
+
+.main-content{padding:20px;}
+@media(min-width:768px){.main-content{padding:24px 28px;}}
+@media(min-width:1200px){.main-content{padding:28px 36px;}}
+
+/* ═══ COMMON ═══ */
+.sec-header{
+    display:flex; justify-content:space-between; align-items:center;
+    gap:12px; margin-bottom:18px; flex-wrap:wrap;
+}
+.sec-title{
+    font-size:1.3rem; font-weight:900; font-style:italic;
+    margin:0; color:var(--text-main);
+    display:flex; align-items:center; gap:10px;
+}
+.sec-title .bar{width:4px; height:22px; border-radius:4px; background:var(--admin);}
+.sec-sub{font-size:12px; color:var(--gray); margin:4px 0 0; font-weight:600;}
+
+.stats-grid{
+    display:grid; gap:12px;
+    grid-template-columns:repeat(2,1fr);
+    margin-bottom:22px;
+}
+@media(min-width:768px){.stats-grid{grid-template-columns:repeat(4,1fr);}}
+.stat-card{
+    background:var(--surface); border:1px solid var(--border-soft);
+    border-radius:14px; padding:16px 18px;
+    box-shadow:var(--shadow); position:relative; overflow:hidden;
+    transition:.25s;
+}
+.stat-card:hover{transform:translateY(-2px); box-shadow:var(--shadow-lg);}
+.stat-card .sc-icon{
+    width:38px; height:38px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px; margin-bottom:10px;
+}
+.stat-card .sc-val{font-size:1.5rem; font-weight:900; line-height:1.1; color:var(--text-main);}
+.stat-card .sc-lbl{font-size:10.5px; color:var(--gray); font-weight:800; text-transform:uppercase; letter-spacing:.05em; margin-top:4px;}
+
+.card{
+    background:var(--surface); border:1px solid var(--border-soft);
+    border-radius:16px; box-shadow:var(--shadow); overflow:hidden;
+    margin-bottom:18px;
+}
+.card-h{
+    padding:14px 20px; border-bottom:1px solid var(--border-soft);
+    display:flex; justify-content:space-between; align-items:center;
+    gap:12px; flex-wrap:wrap;
+}
+.card-h h5{margin:0; font-weight:900; font-style:italic; font-size:1rem; display:flex; align-items:center; gap:8px;}
+.card-h h5 .bar{width:3px; height:16px; border-radius:2px; background:var(--admin);}
+.card-b{padding:16px 20px;}
+
+.filter-row{
+    display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;
+}
+.f-input{
+    padding:9px 14px; border-radius:10px;
+    border:1px solid var(--border-soft);
+    background:var(--surface-2); color:var(--text-main);
+    font-size:12px; font-weight:700; outline:none;
+    font-family:inherit;
+}
+.f-input:focus{border-color:var(--admin); background:var(--surface);}
+.f-search{position:relative; flex:1; min-width:200px; max-width:360px;}
+.f-search input{padding-left:36px; width:100%;}
+.f-search i{position:absolute; left:12px; top:11px; color:var(--gray); font-size:12px;}
+
+.tbl-wrap{overflow-x:auto; border-radius:12px;}
+.tbl{width:100%; border-collapse:collapse; font-size:12.5px;}
+.tbl thead th{
+    padding:10px 12px; text-align:left;
+    background:var(--surface-2); color:var(--gray);
+    font-weight:900; font-size:10.5px;
+    text-transform:uppercase; letter-spacing:.05em;
+    border-bottom:1px solid var(--border-soft);
+    white-space:nowrap;
+}
+.tbl tbody td{
+    padding:11px 12px; border-bottom:1px solid var(--border-soft);
+    color:var(--text-main); vertical-align:middle;
+}
+.tbl tbody tr:hover{background:rgba(220,38,38,0.03);}
+.tbl tbody tr:last-child td{border-bottom:none;}
+
+.chip{
+    display:inline-block; padding:3px 9px; border-radius:50px;
+    font-size:10px; font-weight:900;
+    text-transform:uppercase; letter-spacing:.04em;
+    white-space:nowrap;
+}
+.chip-green{background:rgba(16,185,129,0.15); color:#065f46;}
+.chip-amber{background:rgba(245,158,11,0.15); color:#78350f;}
+.chip-red{background:rgba(239,68,68,0.15); color:#991b1b;}
+.chip-blue{background:rgba(59,130,246,0.15); color:#1e40af;}
+.chip-purple{background:rgba(168,85,247,0.15); color:#6b21a8;}
+.chip-gray{background:rgba(100,116,139,0.15); color:#374151;}
+.chip-gold{background:rgba(255,193,7,0.2); color:#78350f;}
+
+.btn-x{
+    display:inline-flex; align-items:center; justify-content:center;
+    gap:6px; padding:8px 14px; border-radius:50px;
+    font-weight:800; font-size:12px;
+    cursor:pointer; transition:.15s; border:none;
+    font-family:inherit; text-decoration:none;
+}
+.btn-x.primary{background:var(--admin); color:#fff;}
+.btn-x.primary:hover{background:var(--admin-dark); color:#fff; transform:translateY(-1px); box-shadow:0 6px 14px rgba(220,38,38,0.3);}
+.btn-x.ghost{background:var(--surface-2); color:var(--text-main); border:1px solid var(--border-soft);}
+.btn-x.ghost:hover{background:var(--admin); color:#fff; border-color:var(--admin);}
+.btn-x.green{background:var(--green); color:#fff;}
+.btn-x.green:hover{background:#047857; color:#fff;}
+.btn-x.gold{background:var(--gold); color:#78350f;}
+.btn-x.gold:hover{color:#78350f; transform:translateY(-1px);}
+
+.btn-sm-x{
+    width:28px; height:28px; border-radius:8px;
+    border:1px solid var(--border-soft);
+    background:var(--surface); color:var(--text-main);
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:11px; cursor:pointer; transition:.15s; margin-right:3px;
+}
+.btn-sm-x:hover{background:var(--admin); color:#fff; border-color:var(--admin);}
+.btn-sm-x.green:hover{background:var(--green); border-color:var(--green);}
+.btn-sm-x.gold:hover{background:var(--gold); border-color:var(--gold); color:#78350f;}
+.btn-sm-x.danger:hover{background:var(--red); border-color:var(--red);}
+
+.empty-state{
+    padding:50px 24px; text-align:center;
+}
+.empty-state i.main{
+    font-size:44px; color:var(--admin); opacity:.35;
+    margin-bottom:14px;
+}
+.empty-state h5{font-weight:900; font-style:italic; margin:0 0 6px; font-size:1rem; color:var(--text-main);}
+.empty-state p{font-size:12.5px; color:var(--gray); margin:0; line-height:1.55; max-width:400px; margin-left:auto; margin-right:auto;}
+
+.mono{font-family:'SF Mono','Consolas',monospace; font-size:11.5px;}
+.divider-y{height:1px; background:var(--border-soft); margin:14px 0;}
+
+/* Chart */
+.chart-bars{
+    display:flex; align-items:flex-end; gap:6px;
+    height:120px; padding:10px 0;
+    border-bottom:1px solid var(--border-soft);
+    margin-bottom:20px;
+}
+.chart-bar{
+    flex:1; background:linear-gradient(to top,var(--admin),var(--admin-dark));
+    border-radius:5px 5px 0 0; min-height:4px;
+    position:relative; transition:.3s; cursor:pointer;
+    min-width:14px;
+}
+.chart-bar:hover{filter:brightness(1.15);}
+.chart-bar span{
+    position:absolute; bottom:-20px; left:0; right:0;
+    text-align:center; font-size:9px; color:var(--gray);
+    font-weight:700;
+}
+.chart-bar::before{
+    content:attr(data-val);
+    position:absolute; top:-18px; left:0; right:0;
+    text-align:center; font-size:9px;
+    color:var(--text-main); font-weight:800;
+    opacity:0; transition:.2s;
+}
+.chart-bar:hover::before{opacity:1;}
+
+/* Swal fix */
+body.dark-mode .swal2-popup{background:var(--surface); color:var(--text-main);}
+body.dark-mode .swal2-title, body.dark-mode .swal2-html-container{color:var(--text-main);}
+.swal-form-label{
+    font-size:10.5px; text-transform:uppercase; letter-spacing:.06em;
+    font-weight:900; color:var(--gray); margin-bottom:5px;
+    display:block; text-align:left;
+}
+.swal-form-input, .swal-form-select, .swal-form-textarea{
+    width:100%; padding:11px 14px; border-radius:10px;
+    border:1px solid var(--border-soft);
+    background:var(--surface-2); color:var(--text-main);
+    font-weight:700; font-size:13px; outline:none;
+    font-family:inherit; margin-bottom:12px;
+}
+.swal-form-input:focus, .swal-form-select:focus, .swal-form-textarea:focus{
+    border-color:var(--admin); background:var(--surface);
+    box-shadow:0 0 0 3px rgba(220,38,38,0.1);
+}
+.swal-form-textarea{resize:vertical; min-height:80px;}
+.swal-info-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:8px 0; border-bottom:1px dashed var(--border-soft);
+    font-size:12.5px; gap:10px;
+}
+.swal-info-row:last-child{border-bottom:none;}
+.swal-info-row .lbl{color:var(--gray); font-weight:800; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em;}
+.swal-info-row .val{font-weight:800; color:var(--text-main); text-align:right; word-break:break-word;}
+
+.spinner-x{
+    display:inline-block; width:14px; height:14px;
+    border:2px solid rgba(255,255,255,0.3);
+    border-top-color:#fff; border-radius:50%;
+    animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
 </head>
 <body>
-<nav class="pp-top"><div class="pp-top-in">
-    <div class="pp-left"><a class="pp-ico" href="property.html" aria-label="Back"><i class="fas fa-chevron-left"></i></a>
-        <div><div class="pp-brand">Baho Property</div><div class="pp-brand-sub">Administration</div></div></div>
-    <div class="pp-right"><button class="pp-ico" id="ppDark" aria-label="Theme"><i class="fas fa-moon"></i></button></div>
-</div></nav>
-<header class="pp-hero pp-hero-mini"><div class="pp-hero-in" style="max-width:1240px"><span class="pp-eyebrow"><i class="fas fa-shield-halved"></i> Admin</span>
-    <h1>Property administration</h1><p>Verification, subscriptions, payments, disputes and audit trail.</p></div></header>
-<main class="pp-wrap pp-overlap" id="app"><div class="pp-card pp-gate"><i class="fas fa-spinner fa-spin big"></i></div></main>
 
+<!-- ═══ AUTH GATE ═══ -->
+<div class="auth-gate" id="authGate">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <div class="icon"><i class="fas fa-shield-halved"></i></div>
+            <div>
+                <h1>Baho Property</h1>
+                <p>Master Admin</p>
+            </div>
+        </div>
+        <h2 class="auth-title">Sign in to continue</h2>
+        <p class="auth-sub">This area is restricted. Only authorized admin accounts can access the master controls.</p>
+        <div class="auth-error" id="authError"></div>
+        <div class="auth-field">
+            <label class="auth-label">Email</label>
+            <input type="email" id="authEmail" class="auth-input" placeholder="admin@example.com" autocomplete="email">
+        </div>
+        <div class="auth-field">
+            <label class="auth-label">Password</label>
+            <input type="password" id="authPassword" class="auth-input" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button class="auth-btn" id="authBtn" onclick="window.doAuthSignIn()">
+            <i class="fas fa-sign-in-alt"></i> Sign in
+        </button>
+        <div class="auth-hint">
+            <i class="fas fa-info-circle me-1"></i>
+            <strong>Note:</strong> Your Firebase Auth account must be in the admin whitelist. Ask the Baho team if you need access.
+        </div>
+    </div>
+</div>
+
+<!-- ═══ APP SHELL ═══ -->
+<div class="app-shell" id="appShell">
+
+    <!-- SIDEBAR OVERLAY (mobile) -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="window.toggleSidebar(false)"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="icon"><i class="fas fa-shield-halved"></i></div>
+            <div class="txt">
+                <h5>Baho Property</h5>
+                <p>Master Admin</p>
+            </div>
+        </div>
+        <div class="sidebar-user">
+            <div class="av" id="sbAvatar">A</div>
+            <div class="info">
+                <div class="nm" id="sbName">Admin</div>
+                <div class="em" id="sbEmail">—</div>
+                <div class="role">⚡ Superuser</div>
+            </div>
+        </div>
+        <nav class="sidebar-nav" id="sbNav"></nav>
+        <div class="sidebar-foot">
+            <button class="logout-btn" onclick="window.doSignOut()">
+                <i class="fas fa-power-off"></i> Sign out
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-wrap">
+        <header class="main-header">
+            <button class="menu-toggle" onclick="window.toggleSidebar(true)">
+                <i class="fas fa-bars"></i>
+            </button>
+            <h1 class="main-title">
+                <span id="mainTitle">Overview</span>
+                <span class="badge-admin">Admin</span>
+            </h1>
+            <div class="header-search">
+                <i class="fas fa-search"></i>
+                <input type="text" id="globalSearch" placeholder="Search users, properties, codes..." oninput="window.globalSearch(this.value)">
+            </div>
+            <button class="header-btn" onclick="window.toggleDark()" title="Dark mode">
+                <i class="fas fa-moon" id="darkIcon"></i>
+            </button>
+            <a href="index.html" class="header-btn" title="Baho Home"><i class="fas fa-home"></i></a>
+        </header>
+        <main class="main-content" id="mainContent"></main>
+    </div>
+</div>
+
+<!-- ═══ FIREBASE AUTH MODULE ═══ -->
 <script type="module">
-import { $, COL, OWNER_EMAIL, app, db, esc, norm, money, fmtDate, toast, initShell, badge, askConfirm, audit, notify,
-    collection, doc, getDocs, setDoc, updateDoc, deleteDoc, query, orderBy, limit, where, serverTimestamp } from "./property-core.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-initShell();
-const auth = getAuth(app);
-let TAB = "overview", D = { users: [], props: [], pay: [], disputes: [], audit: [], verified: new Set() };
-const TABS = [["overview", "fa-gauge"], ["users", "fa-users"], ["properties", "fa-building-circle-check"], ["payments", "fa-money-bill-wave"], ["disputes", "fa-gavel"], ["audit", "fa-clipboard-list"]];
-const PLANS = ["pilot", "starter", "business", "manager", "enterprise"];
-const gate = (m) => `<div class="pp-card pp-gate"><i class="fas fa-lock big"></i><h2 class="pp-h2">Admin only</h2><p class="pp-sub">${esc(m)}</p><a class="pp-btn teal" href="admin-quiz.html"><i class="fas fa-right-to-bracket"></i> Admin login</a></div>`;
+const firebaseConfig = {
+    apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+    authDomain: "bahohealthzone-6b910.firebaseapp.com",
+    projectId: "bahohealthzone-6b910",
+    storageBucket: "bahohealthzone-6b910.appspot.com",
+    messagingSenderId: "932152774042",
+    appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+};
+
+export const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+
+const ADMIN_EMAILS = [
+    'rupaaime@gmail.com'
+    // add more admin emails here
+];
+
+window.__ADMIN_EMAILS = ADMIN_EMAILS;
+
+const $ = id => document.getElementById(id);
+
+window.doAuthSignIn = async function() {
+    const email = ($('authEmail').value || '').trim().toLowerCase();
+    const password = $('authPassword').value || '';
+    const errBox = $('authError');
+    const btn = $('authBtn');
+    errBox.classList.remove('show');
+
+    if (!email || !password) {
+        errBox.textContent = 'Please enter both email and password.';
+        errBox.classList.add('show');
+        return;
+    }
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-x"></span> Signing in…';
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+        // onAuthStateChanged will handle the rest
+    } catch (e) {
+        let msg = 'Sign in failed. ';
+        if (e.code === 'auth/user-not-found') msg = 'No account found with this email.';
+        else if (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') msg = 'Wrong password.';
+        else if (e.code === 'auth/invalid-email') msg = 'Invalid email format.';
+        else if (e.code === 'auth/too-many-requests') msg = 'Too many attempts. Try later.';
+        else msg += e.message;
+        errBox.textContent = msg;
+        errBox.classList.add('show');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign in';
+    }
+};
+
+window.doSignOut = async function() {
+    try { await signOut(auth); } catch (e) {}
+    location.reload();
+};
 
 onAuthStateChanged(auth, async (user) => {
-    if (!user) { $("app").innerHTML = gate("Please sign in with the administrator account."); return; }
-    if (norm(user.email) !== OWNER_EMAIL) { $("app").innerHTML = gate("This account is not an administrator."); return; }
-    await load(); render();
-});
-
-async function load() {
-    const safe = async (q) => { try { return (await getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { console.warn(e); return []; } };
-    const [l, tn, props, pay, dis, aud, ver] = await Promise.all([
-        safe(query(collection(db, COL.profiles), where("propLandlord", "==", true))),
-        safe(query(collection(db, COL.profiles), where("propTenant", "==", true))),
-        safe(collection(db, COL.props)),
-        safe(query(collection(db, COL.payments), orderBy("createdAt", "desc"), limit(200))),
-        safe(query(collection(db, COL.disputes), orderBy("createdAt", "desc"), limit(100))),
-        safe(query(collection(db, COL.audit), orderBy("createdAt", "desc"), limit(150))),
-        safe(collection(db, COL.verified))
-    ]);
-    const m = new Map(); [...l, ...tn].forEach(u => m.set(u.id, u));
-    D = { users: [...m.values()], props, pay, disputes: dis, audit: aud, verified: new Set(ver.filter(v => v.verified).map(v => v.id)) };
-}
-const tbl = (heads, rows) => rows.length ? `<div class="pp-table-wrap"><table class="pp-table"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : `<div class="pp-empty"><i class="fas fa-inbox"></i>No data</div>`;
-const btn = (act, id, label, cls = "soft") => `<button class="pp-btn sm ${cls}" data-act="${act}" data-id="${esc(id)}">${esc(label)}</button>`;
-
-function render() {
-    const bar = `<div class="pp-tabs">${TABS.map(([id, ic]) => `<button class="pp-tab ${TAB === id ? "active" : ""}" data-tab="${id}"><i class="fas ${ic}"></i>${id[0].toUpperCase() + id.slice(1)}</button>`).join("")}</div>`;
-    let v = "";
-    if (TAB === "overview") {
-        const ok = D.pay.filter(p => p.status === "successful"), card = (n, l) => `<div class="pp-stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`;
-        v = `<div class="pp-stats">${card(D.users.filter(u => u.propLandlord).length, "Landlords")}${card(D.users.filter(u => u.propTenant).length, "Tenants")}${card(D.props.length, "Properties")}
-            ${card(D.verified.size, "Verified properties")}${card(ok.length, "Successful payments")}${card(money(ok.reduce((s, p) => s + Number(p.amount || 0), 0)), "Transaction volume")}
-            ${card(D.disputes.filter(d => d.status === "open").length, "Open disputes")}</div>`;
-    } else if (TAB === "users") {
-        v = tbl(["User", "Roles", "Business", "Plan", ""], D.users.map(u => `<tr><td><b>${esc(u.name || u.id)}</b><small>${esc(u.id)}</small></td><td>${u.propLandlord ? badge("active", "Landlord") : ""} ${u.propTenant ? badge("invited", "Tenant") : ""}</td>
-            <td>${esc(u.propBusinessName || "—")}</td><td>${esc(u.propPlan || "pilot")}</td><td>${u.propLandlord ? btn("plan", u.id, "Set plan") : ""}</td></tr>`));
-    } else if (TAB === "properties") {
-        v = tbl(["Property", "Owner", "Location", "Verification", ""], D.props.map(p => {
-            const ok = D.verified.has(p.id);
-            return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.ownerName || p.ownerEmail)}<small>${esc(p.ownerEmail)}</small></td><td>${esc(p.location)}</td><td>${badge(ok ? "verified" : "unverified", ok ? "Verified" : "Unverified")}</td>
-            <td>${ok ? btn("unverify", p.id, "Remove badge", "red") : btn("verify", p.id, "Verify", "green")}</td></tr>`;
-        }));
-    } else if (TAB === "payments") {
-        v = tbl(["Date", "Tenant", "Property", "Amount", "Method", "Status"], D.pay.map(p => `<tr><td>${fmtDate(p.createdAt)}</td><td>${esc(p.tenantName || p.tenantEmail)}</td><td>${esc(p.propertyName)} · ${esc(p.unitNumber)}</td><td><b>${money(p.amount)}</b></td><td>${esc(p.method)}<small>${esc(p.reference || "")}</small></td><td>${badge(p.status)}</td></tr>`));
-    } else if (TAB === "disputes") {
-        v = tbl(["Date", "By", "Type", "Description", "Status"], D.disputes.map(d => `<tr><td>${fmtDate(d.createdAt)}</td><td>${esc(d.openedBy)}<small>${esc(d.role)}</small></td><td>${esc(d.type)}</td><td>${esc(d.description)}</td>
-            <td><select class="pp-input" data-dstatus="${esc(d.id)}">${["open", "under_review", "resolved", "closed"].map(s => `<option value="${s}" ${d.status === s ? "selected" : ""}>${s.replace("_", " ")}</option>`).join("")}</select></td></tr>`));
-    } else {
-        v = tbl(["When", "Actor", "Action", "Entity", "Details"], D.audit.map(a => `<tr><td>${fmtDate(a.createdAt)}</td><td>${esc(a.actor)}</td><td><b>${esc(a.action)}</b></td><td>${esc(a.entityType)}<small>${esc(a.entityId)}</small></td><td><small>${esc(JSON.stringify(a.meta || {}))}</small></td></tr>`));
+    if (!user) {
+        $('authGate').classList.remove('hidden');
+        $('appShell').classList.remove('ready');
+        return;
     }
-    $("app").innerHTML = bar + v;
+    const em = (user.email || '').toLowerCase();
+    if (!ADMIN_EMAILS.map(e => e.toLowerCase()).includes(em)) {
+        await signOut(auth);
+        $('authError').textContent = 'This account is not authorized as a Baho Property admin.';
+        $('authError').classList.add('show');
+        return;
+    }
+    // Authorized
+    $('authGate').classList.add('hidden');
+    $('appShell').classList.add('ready');
+    $('sbEmail').textContent = em;
+    $('sbName').textContent = user.displayName || em.split('@')[0];
+    $('sbAvatar').textContent = (user.displayName || em).charAt(0).toUpperCase();
+
+    // Notify main module to load data
+    window.dispatchEvent(new CustomEvent('baho-admin-auth', { detail: { email: em } }));
+});
+</script>
+
+<!-- ═══ MAIN ADMIN MODULE ═══ -->
+<script type="module">
+import { app } from './__nonexistent__'; // placeholder, will import from above via window
+</script>
+
+<script type="module">
+// Actual admin module — imports firebase directly (isolated)
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import {
+    getFirestore, doc, getDoc, onSnapshot, collection, query, where,
+    addDoc, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, orderBy, limit, getDocs
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+    authDomain: "bahohealthzone-6b910.firebaseapp.com",
+    projectId: "bahohealthzone-6b910",
+    storageBucket: "bahohealthzone-6b910.appspot.com",
+    messagingSenderId: "932152774042",
+    appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
+};
+const app2 = initializeApp(firebaseConfig, 'admin');
+const db = getFirestore(app2);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('en-US');
+const fmtDate = (ts) => {
+    if (!ts) return '—';
+    const d = ts.toDate ? ts.toDate() : (ts.seconds ? new Date(ts.seconds * 1000) : new Date(ts));
+    return d.toLocaleDateString('en-GB', { year:'numeric', month:'short', day:'numeric' });
+};
+const fmtDateTime = (ts) => {
+    if (!ts) return '—';
+    const d = ts.toDate ? ts.toDate() : (ts.seconds ? new Date(ts.seconds * 1000) : new Date(ts));
+    return d.toLocaleString('en-GB', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
+};
+const toDateObj = (ts) => {
+    if (!ts) return null;
+    if (ts.toDate) return ts.toDate();
+    if (ts.seconds) return new Date(ts.seconds * 1000);
+    return new Date(ts);
+};
+
+// State
+let adminEmail = '';
+let currentSection = 'overview';
+let searchQuery = '';
+
+let allUsers = [];
+let allProperties = [];
+let allUnits = [];
+let allListings = [];
+let allTenancies = [];
+let allContracts = [];
+let allInvoices = [];
+let allPayments = [];
+let allReceipts = [];
+let allVerifications = [];
+let allMaintenance = [];
+let allDisputes = [];
+let allAudit = [];
+let allVerifiedProps = []; // prop_verified docs
+
+let loaded = {
+    users: false, properties: false, units: false, listings: false,
+    tenancies: false, contracts: false, invoices: false, payments: false,
+    receipts: false, verifications: false, maintenance: false, disputes: false,
+    audit: false, verifiedProps: false
+};
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+const SECTIONS = [
+    { id:'overview', icon:'fa-chart-pie', label:'Overview' },
+    { id:'users', icon:'fa-users', label:'Users' },
+    { id:'properties', icon:'fa-building', label:'Properties' },
+    { id:'listings', icon:'fa-store', label:'Marketplace' },
+    { id:'tenancies', icon:'fa-key', label:'Tenancies' },
+    { id:'contracts', icon:'fa-file-signature', label:'Contracts' },
+    { id:'invoices', icon:'fa-file-invoice-dollar', label:'Invoices' },
+    { id:'payments', icon:'fa-money-bill-transfer', label:'Payments' },
+    { id:'receipts', icon:'fa-receipt', label:'Receipts' },
+    { id:'verifications', icon:'fa-qrcode', label:'Verifications' },
+    { id:'maintenance', icon:'fa-tools', label:'Maintenance' },
+    { id:'disputes', icon:'fa-scale-balanced', label:'Disputes' },
+    { id:'announcements', icon:'fa-bullhorn', label:'Announcements' },
+    { id:'audit', icon:'fa-scroll', label:'Audit Log' },
+    { id:'settings', icon:'fa-cog', label:'Settings' }
+];
+
+function renderSidebar() {
+    const nav = $('sbNav');
+    if (!nav) return;
+    const badgeCounts = {
+        users: allUsers.length,
+        properties: allProperties.length,
+        listings: allListings.filter(l => l.listed).length,
+        tenancies: allTenancies.filter(t => t.status === 'active').length,
+        contracts: allContracts.filter(c => c.status === 'draft').length,
+        invoices: allInvoices.filter(i => (i.balance||0) > 0).length,
+        payments: allPayments.filter(p => p.status === 'pending').length,
+        receipts: allReceipts.length,
+        verifications: allVerifications.length,
+        maintenance: allMaintenance.filter(m => !['completed','closed'].includes(m.status)).length,
+        disputes: allDisputes.filter(d => d.status === 'open' || d.status === 'under_review').length,
+        audit: allAudit.length
+    };
+    nav.innerHTML = SECTIONS.map(s => `
+        <div class="snav-item ${s.id === currentSection ? 'active' : ''}" onclick="window.goSection('${s.id}')">
+            <i class="fas ${s.icon}"></i>
+            <span>${esc(s.label)}</span>
+            ${badgeCounts[s.id] ? `<span class="badge-n">${badgeCounts[s.id] > 999 ? '999+' : badgeCounts[s.id]}</span>` : ''}
+        </div>`).join('');
 }
 
-document.addEventListener("click", async (e) => {
-    const tab = e.target.closest("[data-tab]"); if (tab) { TAB = tab.dataset.tab; render(); return; }
-    const b = e.target.closest("[data-act]"); if (!b) return;
-    const id = b.dataset.id;
+window.goSection = function(id) {
+    currentSection = id;
+    renderSidebar();
+    renderMain();
+    window.toggleSidebar(false);
+    const titles = {
+        overview:'Overview', users:'Users', properties:'Properties', listings:'Marketplace',
+        tenancies:'Tenancies', contracts:'Contracts', invoices:'Invoices', payments:'Payments',
+        receipts:'Receipts', verifications:'Verifications', maintenance:'Maintenance',
+        disputes:'Disputes', announcements:'Announcements', audit:'Audit Log', settings:'Settings'
+    };
+    $('mainTitle').textContent = titles[id] || id;
+    window.scrollTo(0, 0);
+};
+
+window.toggleSidebar = function(show) {
+    const sb = $('sidebar'), ov = $('sidebarOverlay');
+    if (show) { sb.classList.add('open'); ov.classList.add('show'); }
+    else { sb.classList.remove('open'); ov.classList.remove('show'); }
+};
+
+window.toggleDark = function() {
+    const dark = document.body.classList.toggle('dark-mode');
+    localStorage.setItem('baho_dark', dark ? '1' : '0');
+    const ic = $('darkIcon');
+    if (ic) ic.className = dark ? 'fas fa-sun' : 'fas fa-moon';
+};
+if (localStorage.getItem('baho_dark') === '1') {
+    document.body.classList.add('dark-mode');
+    const ic = document.getElementById('darkIcon');
+    if (ic) ic.className = 'fas fa-sun';
+}
+
+// ══════════════════════════════════════════
+// DATA LOADING
+// ══════════════════════════════════════════
+function loadAllData() {
+    const colls = [
+        { name:'users', coll:'quiz-profile', cap: 500 },
+        { name:'properties', coll:'prop_properties' },
+        { name:'units', coll:'prop_units' },
+        { name:'listings', coll:'prop_listings' },
+        { name:'tenancies', coll:'prop_tenancies' },
+        { name:'contracts', coll:'prop_contracts' },
+        { name:'invoices', coll:'prop_invoices' },
+        { name:'payments', coll:'prop_payments' },
+        { name:'receipts', coll:'prop_receipts' },
+        { name:'verifications', coll:'prop_verify' },
+        { name:'maintenance', coll:'prop_maintenance' },
+        { name:'disputes', coll:'prop_disputes' },
+        { name:'audit', coll:'prop_audit' },
+        { name:'verifiedProps', coll:'prop_verified' }
+    ];
+
+    colls.forEach(c => {
+        const q = c.cap
+            ? query(collection(db, c.coll), limit(c.cap))
+            : collection(db, c.coll);
+        onSnapshot(q, (snap) => {
+            const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            switch(c.name) {
+                case 'users': allUsers = data; break;
+                case 'properties': allProperties = data; break;
+                case 'units': allUnits = data; break;
+                case 'listings': allListings = data; break;
+                case 'tenancies': allTenancies = data; break;
+                case 'contracts': allContracts = data; break;
+                case 'invoices': allInvoices = data; break;
+                case 'payments': allPayments = data; break;
+                case 'receipts': allReceipts = data; break;
+                case 'verifications': allVerifications = data; break;
+                case 'maintenance': allMaintenance = data; break;
+                case 'disputes': allDisputes = data; break;
+                case 'audit': allAudit = data; break;
+                case 'verifiedProps': allVerifiedProps = data; break;
+            }
+            loaded[c.name] = true;
+            renderSidebar();
+            if (currentSection === 'overview' || SECTIONS.find(s => s.id === currentSection)?.id === c.name) {
+                renderMain();
+            }
+        }, (err) => {
+            console.warn('Load failed for', c.coll, err);
+            loaded[c.name] = true;
+        });
+    });
+}
+
+// ══════════════════════════════════════════
+// MAIN RENDER DISPATCH
+// ══════════════════════════════════════════
+function renderMain() {
+    const c = $('mainContent');
+    if (!c) return;
+    switch(currentSection) {
+        case 'overview': c.innerHTML = renderOverview(); break;
+        case 'users': c.innerHTML = renderUsers(); break;
+        case 'properties': c.innerHTML = renderProperties(); break;
+        case 'listings': c.innerHTML = renderListings(); break;
+        case 'tenancies': c.innerHTML = renderTenancies(); break;
+        case 'contracts': c.innerHTML = renderContracts(); break;
+        case 'invoices': c.innerHTML = renderInvoices(); break;
+        case 'payments': c.innerHTML = renderPayments(); break;
+        case 'receipts': c.innerHTML = renderReceipts(); break;
+        case 'verifications': c.innerHTML = renderVerifications(); break;
+        case 'maintenance': c.innerHTML = renderMaintenance(); break;
+        case 'disputes': c.innerHTML = renderDisputes(); break;
+        case 'announcements': c.innerHTML = renderAnnouncements(); break;
+        case 'audit': c.innerHTML = renderAudit(); break;
+        case 'settings': c.innerHTML = renderSettings(); break;
+    }
+}
+
+// ══════════════════════════════════════════
+// OVERVIEW
+// ══════════════════════════════════════════
+function renderOverview() {
+    const landlords = allUsers.filter(u => u.propLandlord === true);
+    const tenants = allUsers.filter(u => u.propTenant === true || allTenancies.some(t => t.tenantEmail === u.id));
+    const activeTen = allTenancies.filter(t => t.status === 'active');
+    const thisMonth = new Date().toISOString().slice(0,7);
+    const monthRevenue = allPayments
+        .filter(p => p.status === 'successful' && p.period === thisMonth)
+        .reduce((s,p) => s + (Number(p.amount)||0), 0);
+    const totalRevenue = allPayments
+        .filter(p => p.status === 'successful')
+        .reduce((s,p) => s + (Number(p.amount)||0), 0);
+    const pendingPay = allPayments.filter(p => p.status === 'pending').length;
+    const openDisputes = allDisputes.filter(d => d.status === 'open' || d.status === 'under_review').length;
+    const openMaint = allMaintenance.filter(m => !['completed','closed'].includes(m.status)).length;
+    const verifiedProps = allVerifiedProps.length;
+    const unverifiedProps = allProperties.length - verifiedProps;
+
+    // Chart: last 6 months
+    const months = [];
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+        const label = d.toLocaleDateString('en-US', { month:'short' });
+        const sum = allPayments.filter(p => p.status === 'successful' && p.period === key).reduce((s,p) => s + (Number(p.amount)||0), 0);
+        months.push({ key, label, sum });
+    }
+    const maxSum = Math.max(...months.map(m => m.sum), 1);
+
+    // Recent admin activity
+    const recentAudit = [...allAudit]
+        .sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0))
+        .slice(0, 8);
+
+    // Urgent actions
+    const urgent = [];
+    if (pendingPay > 0) urgent.push({ icon:'fa-money-bill-transfer', color:'#f59e0b', text:`${pendingPay} pending payments awaiting confirmation`, action:() => window.goSection('payments') });
+    if (openDisputes > 0) urgent.push({ icon:'fa-scale-balanced', color:'#ef4444', text:`${openDisputes} open disputes need review`, action:() => window.goSection('disputes') });
+    if (openMaint > 0) urgent.push({ icon:'fa-tools', color:'#3b82f6', text:`${openMaint} open maintenance requests`, action:() => window.goSection('maintenance') });
+    if (unverifiedProps > 0) urgent.push({ icon:'fa-building', color:'#a855f7', text:`${unverifiedProps} properties not yet verified`, action:() => window.goSection('properties') });
+
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Master Dashboard</h2>
+            <p class="sec-sub">Full platform oversight — every user, property, payment, and dispute.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <button class="btn-x ghost" onclick="window.goSection('announcements')"><i class="fas fa-bullhorn"></i> Broadcast</button>
+            <button class="btn-x primary" onclick="window.goSection('audit')"><i class="fas fa-scroll"></i> Audit Log</button>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card"><div class="sc-icon" style="background:rgba(15,118,110,0.12); color:var(--prop);"><i class="fas fa-users"></i></div><div class="sc-val">${allUsers.length}</div><div class="sc-lbl">Total users</div></div>
+        <div class="stat-card"><div class="sc-icon" style="background:rgba(59,130,246,0.12); color:#3b82f6;"><i class="fas fa-building"></i></div><div class="sc-val">${allProperties.length}</div><div class="sc-lbl">Properties</div></div>
+        <div class="stat-card"><div class="sc-icon" style="background:rgba(168,85,247,0.12); color:#a855f7;"><i class="fas fa-door-open"></i></div><div class="sc-val">${allUnits.length}</div><div class="sc-lbl">Units</div></div>
+        <div class="stat-card"><div class="sc-icon" style="background:rgba(16,185,129,0.12); color:#10b981;"><i class="fas fa-key"></i></div><div class="sc-val">${activeTen.length}</div><div class="sc-lbl">Active tenancies</div></div>
+        <div class="stat-card"><div class="sc-icon" style="background:rgba(16,185,129,0.12); color:#10b981;"><i class="fas fa-coins"></i></div><div class="sc-val" style="font-size:1.15rem;">${fmt(monthRevenue)}</div><div class="sc-lbl">This month RWF</div></div>
+        <div class="stat-card"><div class="sc-icon" style="background:rgba(255,193,7,0.15); color:#f59e0b;"><i class="fas fa-sack-dollar"></i></div><div class="sc-val" style="font-size:1.15rem;">${fmt(totalRevenue)}</div><div class="sc-lbl">Total RWF</div></div>
+        <div class="stat-card" style="cursor:pointer;" onclick="window.goSection('payments')"><div class="sc-icon" style="background:rgba(245,158,11,0.15); color:#f59e0b;"><i class="fas fa-hourglass-half"></i></div><div class="sc-val">${pendingPay}</div><div class="sc-lbl">Pending payments</div></div>
+        <div class="stat-card" style="cursor:pointer;" onclick="window.goSection('disputes')"><div class="sc-icon" style="background:rgba(239,68,68,0.12); color:#ef4444;"><i class="fas fa-scale-balanced"></i></div><div class="sc-val">${openDisputes}</div><div class="sc-lbl">Open disputes</div></div>
+    </div>
+
+    ${urgent.length > 0 ? `
+    <div class="card" style="border-color:rgba(245,158,11,0.3);">
+        <div class="card-h"><h5><span class="bar" style="background:#f59e0b;"></span><i class="fas fa-bell"></i> Needs attention</h5></div>
+        <div class="card-b" style="display:flex; flex-direction:column; gap:8px;">
+            ${urgent.map(u => `
+                <div style="display:flex; align-items:center; gap:12px; padding:10px 12px; background:var(--surface-2); border-radius:10px; cursor:pointer;" onclick="(${u.action})()">
+                    <i class="fas ${u.icon}" style="color:${u.color}; font-size:14px;"></i>
+                    <span style="font-weight:700; font-size:12.5px; color:var(--text-main); flex:1;">${esc(u.text)}</span>
+                    <i class="fas fa-chevron-right" style="color:var(--gray); font-size:11px;"></i>
+                </div>`).join('')}
+        </div>
+    </div>` : ''}
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-h"><h5><span class="bar"></span>Revenue · last 6 months</h5></div>
+                <div class="card-b">
+                    <div class="chart-bars">
+                        ${months.map(m => `
+                            <div class="chart-bar" style="height:${Math.max(6, (m.sum/maxSum)*100)}px;" data-val="${fmt(m.sum)}">
+                                <span>${esc(m.label)}</span>
+                            </div>`).join('')}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-h"><h5><span class="bar"></span>Platform</h5></div>
+                <div class="card-b">
+                    <div style="display:flex; flex-direction:column; gap:10px; font-size:12.5px;">
+                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--gray); font-weight:700;">Landlords</span><strong>${landlords.length}</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--gray); font-weight:700;">Tenants</span><strong>${tenants.length}</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--gray); font-weight:700;">Listings active</span><strong>${allListings.filter(l => l.listed).length}</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--gray); font-weight:700;">Verified properties</span><strong style="color:#10b981;">${verifiedProps}</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--gray); font-weight:700;">Unverified</span><strong style="color:#f59e0b;">${unverifiedProps}</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--gray); font-weight:700;">Receipts issued</span><strong>${allReceipts.length}</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--gray); font-weight:700;">Verification codes</span><strong>${allVerifications.length}</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-h">
+            <h5><span class="bar"></span>Recent admin activity</h5>
+            <button class="btn-x ghost" onclick="window.goSection('audit')">View all →</button>
+        </div>
+        <div class="card-b">
+            ${recentAudit.length === 0 ? `
+                <div class="empty-state" style="padding:30px 20px;">
+                    <i class="fas fa-scroll main"></i>
+                    <p>No admin activity logged yet.</p>
+                </div>` : `
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                    ${recentAudit.map(a => `
+                        <div style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border-soft); font-size:12px;">
+                            <span class="chip chip-red" style="font-size:9px; padding:2px 7px;">${esc(a.action||'—')}</span>
+                            <span style="flex:1; color:var(--text-main); font-weight:700;">${esc(a.entityType||'—')} · <span class="mono" style="font-size:10.5px; color:var(--gray);">${esc(String(a.entityId||'').slice(0,14))}…</span></span>
+                            <span style="color:var(--gray); font-size:10.5px; font-weight:700;">${fmtDateTime(a.createdAt)}</span>
+                        </div>`).join('')}
+                </div>`}
+        </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════
+// USERS
+// ══════════════════════════════════════════
+function renderUsers() {
+    const q = searchQuery.toLowerCase();
+    const filtered = allUsers.filter(u => {
+        if (!q) return true;
+        const hay = ((u.name||'') + ' ' + (u.id||'') + ' ' + (u.propBusinessName||'') + ' ' + (u.propPhone||'')).toLowerCase();
+        return hay.includes(q);
+    });
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Users (${allUsers.length})</h2>
+            <p class="sec-sub">Every account on Baho Property — landlords, tenants, and admins. Full control over plans and status.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h">
+            <div class="filter-row" style="margin:0; flex:1;">
+                <div class="f-search"><i class="fas fa-search"></i><input class="f-input" placeholder="Search by name, email, phone..." value="${esc(searchQuery)}" oninput="window.setSearch(this.value)"></div>
+                <select class="f-input" id="filterUserRole" onchange="window.filterUsers()">
+                    <option value="">All roles</option>
+                    <option value="landlord">Landlords</option>
+                    <option value="tenant">Tenants</option>
+                    <option value="admin">Admins</option>
+                </select>
+                <select class="f-input" id="filterUserStatus" onchange="window.filterUsers()">
+                    <option value="">All statuses</option>
+                    <option value="approved">Approved</option>
+                    <option value="pending">Pending</option>
+                    <option value="blocked">Blocked</option>
+                </select>
+            </div>
+        </div>
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-users main"></i><h5>No users</h5><p>No accounts match your filters.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr>
+                            <th>User</th><th>Role</th><th>Plan</th><th>Status</th><th>Joined</th><th></th>
+                        </tr></thead>
+                        <tbody id="usersBody">
+                            ${filtered.slice(0, 100).map(u => renderUserRow(u)).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                ${filtered.length > 100 ? `<p style="font-size:11px; color:var(--gray); text-align:center; margin-top:10px;">Showing first 100 of ${filtered.length}. Use search to narrow.</p>` : ''}
+            `}
+        </div>
+    </div>`;
+}
+
+function renderUserRow(u) {
+    const isAdmin = (window.__ADMIN_EMAILS || []).map(e => e.toLowerCase()).includes((u.id || u.email || '').toLowerCase());
+    const isLandlord = u.propLandlord === true;
+    const isTenant = u.propTenant === true;
+    const status = u.status || 'pending';
+    const statusChip = {
+        approved:'chip-green', pending:'chip-amber', blocked:'chip-red'
+    }[status] || 'chip-gray';
+    const name = u.name || u.id.split('@')[0];
+    const initial = name.charAt(0).toUpperCase();
+    let roles = [];
+    if (isAdmin) roles.push('<span class="chip chip-red">Admin</span>');
+    if (isLandlord) roles.push('<span class="chip chip-blue">Landlord</span>');
+    if (isTenant) roles.push('<span class="chip chip-purple">Tenant</span>');
+    if (roles.length === 0) roles.push('<span class="chip chip-gray">Member</span>');
+    return `
+    <tr data-role="${isAdmin?'admin':isLandlord?'landlord':isTenant?'tenant':'member'}" data-status="${status}">
+        <td>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <div style="width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--prop),var(--prop-dark)); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:12px; flex-shrink:0;">${esc(initial)}</div>
+                <div style="min-width:0;">
+                    <div style="font-weight:900; font-size:12.5px;">${esc(name)}</div>
+                    <div style="font-size:10.5px; color:var(--gray);">${esc(u.id)}</div>
+                </div>
+            </div>
+        </td>
+        <td>${roles.join(' ')}</td>
+        <td>${u.propPlan ? `<span class="chip chip-gold">${esc(u.propPlan)}</span>` : '<span style="color:var(--gray); font-size:11px;">—</span>'}</td>
+        <td><span class="chip ${statusChip}">${esc(status)}</span></td>
+        <td style="font-size:11px;">${fmtDate(u.createdAt || u.propJoinedAt)}</td>
+        <td>
+            <button class="btn-sm-x" onclick="window.viewUser('${esc(u.id)}')" title="View"><i class="fas fa-eye"></i></button>
+            <button class="btn-sm-x" onclick="window.editUserPlan('${esc(u.id)}')" title="Edit plan"><i class="fas fa-crown"></i></button>
+        </td>
+    </tr>`;
+}
+
+window.filterUsers = function() {
+    const role = $('filterUserRole')?.value || '';
+    const status = $('filterUserStatus')?.value || '';
+    document.querySelectorAll('#usersBody tr').forEach(tr => {
+        const matchRole = !role || tr.dataset.role === role;
+        const matchStatus = !status || tr.dataset.status === status;
+        tr.style.display = (matchRole && matchStatus) ? '' : 'none';
+    });
+};
+
+window.setSearch = function(v) {
+    searchQuery = v;
+    renderMain();
+};
+
+window.viewUser = function(email) {
+    const u = allUsers.find(x => x.id === email);
+    if (!u) return;
+    const isAdmin = (window.__ADMIN_EMAILS || []).map(e => e.toLowerCase()).includes(email.toLowerCase());
+    const roles = [];
+    if (isAdmin) roles.push('Admin');
+    if (u.propLandlord) roles.push('Landlord');
+    if (u.propTenant) roles.push('Tenant');
+    // Counts
+    const props = allProperties.filter(p => p.ownerEmail === email).length;
+    const units = allUnits.filter(unit => unit.ownerEmail === email).length;
+    const tennanciesAsLandlord = allTenancies.filter(t => t.ownerEmail === email).length;
+    const tennanciesAsTenant = allTenancies.filter(t => t.tenantEmail === email).length;
+    const paymentsMade = allPayments.filter(p => p.tenantEmail === email && p.status === 'successful').reduce((s,p) => s + (Number(p.amount)||0), 0);
+    const invoicesCount = allInvoices.filter(i => i.tenantEmail === email).length;
+
+    Swal.fire({
+        title: esc(u.name || email),
+        width: 620,
+        html: `
+            <div style="text-align:left;">
+                <div class="swal-info-row"><span class="lbl">Email</span><span class="val">${esc(email)}</span></div>
+                <div class="swal-info-row"><span class="lbl">Roles</span><span class="val">${roles.join(', ') || '—'}</span></div>
+                <div class="swal-info-row"><span class="lbl">Plan</span><span class="val">${esc(u.propPlan || '—')}</span></div>
+                <div class="swal-info-row"><span class="lbl">Status</span><span class="val">${esc(u.status || 'pending')}</span></div>
+                <div class="swal-info-row"><span class="lbl">Phone</span><span class="val">${esc(u.propPhone || '—')}</span></div>
+                <div class="swal-info-row"><span class="lbl">Business name</span><span class="val">${esc(u.propBusinessName || '—')}</span></div>
+                <div class="swal-info-row"><span class="lbl">Joined</span><span class="val">${fmtDate(u.createdAt || u.propJoinedAt)}</span></div>
+                <div style="height:1px; background:var(--border-soft); margin:12px 0;"></div>
+                <div class="swal-info-row"><span class="lbl">Properties (owner)</span><span class="val">${props}</span></div>
+                <div class="swal-info-row"><span class="lbl">Units (owner)</span><span class="val">${units}</span></div>
+                <div class="swal-info-row"><span class="lbl">Tenancies as landlord</span><span class="val">${tennanciesAsLandlord}</span></div>
+                <div class="swal-info-row"><span class="lbl">Tenancies as tenant</span><span class="val">${tennanciesAsTenant}</span></div>
+                <div class="swal-info-row"><span class="lbl">Invoices received</span><span class="val">${invoicesCount}</span></div>
+                <div class="swal-info-row"><span class="lbl">Total paid</span><span class="val" style="color:#10b981;">${fmt(paymentsMade)} RWF</span></div>
+            </div>`,
+        showCancelButton: true,
+        showDenyButton: true,
+        denyButtonText: '<i class="fas fa-ban"></i> Block / Unblock',
+        denyButtonColor: '#ef4444',
+        confirmButtonText: '<i class="fas fa-crown"></i> Change Plan',
+        cancelButtonText: 'Close',
+        confirmButtonColor: '#0062ff',
+        customClass: { popup: 'rounded-4' }
+    }).then(r => {
+        if (r.isConfirmed) window.editUserPlan(email);
+        else if (r.isDenied) window.toggleBlockUser(email);
+    });
+};
+
+window.editUserPlan = async function(email) {
+    const u = allUsers.find(x => x.id === email);
+    if (!u) return;
+    const { value } = await Swal.fire({
+        title: 'Change plan',
+        html: `
+            <label class="swal-form-label">Plan</label>
+            <select id="planSel" class="swal-form-select">
+                <option value="free" ${u.propPlan==='free'?'selected':''}>Free</option>
+                <option value="starter" ${u.propPlan==='starter'?'selected':''}>Starter</option>
+                <option value="business" ${u.propPlan==='business'?'selected':''}>Business</option>
+                <option value="manager" ${u.propPlan==='manager'?'selected':''}>Property Manager</option>
+                <option value="enterprise" ${u.propPlan==='enterprise'?'selected':''}>Enterprise</option>
+            </select>`,
+        showCancelButton: true,
+        confirmButtonText: 'Save',
+        confirmButtonColor: '#0062ff',
+        preConfirm: () => $('planSel').value
+    });
+    if (!value) return;
     try {
-        if (b.dataset.act === "verify" || b.dataset.act === "unverify") {
-            const on = b.dataset.act === "verify";
-            if (!(await askConfirm({ title: on ? "Verify this property?" : "Remove verified badge?", text: "Only verify after your verification workflow is completed.", confirm: on ? "Verify" : "Remove" }))) return;
-            await setDoc(doc(db, COL.verified, id), { verified: on, by: auth.currentUser.email, at: serverTimestamp() });
-            await updateDoc(doc(db, COL.props, id), { verification: on ? "verified" : "unverified" });
-            await audit(on ? "property.verify" : "property.unverify", "property", id);
-            on ? D.verified.add(id) : D.verified.delete(id); toast("Saved"); render();
-        } else if (b.dataset.act === "plan") {
-            const { value } = await Swal.fire({ title: "Subscription plan", input: "select", inputOptions: Object.fromEntries(PLANS.map(p => [p, p])), inputValue: D.users.find(u => u.id === id)?.propPlan || "pilot", showCancelButton: true, confirmButtonColor: "#0f766e" });
-            if (!value) return;
-            await updateDoc(doc(db, COL.profiles, id), { propPlan: value });
-            await audit("user.plan", "user", id, { plan: value });
-            D.users.find(u => u.id === id).propPlan = value; toast("Saved"); render();
+        await updateDoc(doc(db, 'quiz-profile', email), { propPlan: value, updatedAt: serverTimestamp() });
+        await logAudit('PLAN_CHANGE', 'user', email, { from: u.propPlan, to: value });
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Plan updated', showConfirmButton:false, timer:1400 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+window.toggleBlockUser = async function(email) {
+    const u = allUsers.find(x => x.id === email);
+    if (!u) return;
+    const isBlocked = u.status === 'blocked';
+    const c = await Swal.fire({
+        title: isBlocked ? 'Unblock user?' : 'Block user?',
+        text: isBlocked ? 'This user will regain access to Baho Property.' : 'This user will be locked out. Landlords with active properties may need to be handled separately.',
+        icon: 'warning', showCancelButton: true,
+        confirmButtonColor: isBlocked ? '#10b981' : '#ef4444',
+        confirmButtonText: isBlocked ? 'Unblock' : 'Block'
+    });
+    if (!c.isConfirmed) return;
+    try {
+        await updateDoc(doc(db, 'quiz-profile', email), {
+            status: isBlocked ? 'approved' : 'blocked',
+            updatedAt: serverTimestamp()
+        });
+        await logAudit(isBlocked ? 'UNBLOCK_USER' : 'BLOCK_USER', 'user', email);
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:isBlocked?'Unblocked':'Blocked', showConfirmButton:false, timer:1400 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// ══════════════════════════════════════════
+// PROPERTIES
+// ══════════════════════════════════════════
+function renderProperties() {
+    const q = searchQuery.toLowerCase();
+    const filtered = allProperties.filter(p => {
+        if (!q) return true;
+        const hay = ((p.name||'') + ' ' + (p.location||'') + ' ' + (p.ownerEmail||'')).toLowerCase();
+        return hay.includes(q);
+    });
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Properties (${allProperties.length})</h2>
+            <p class="sec-sub">Verify properties to award the trusted badge. Full visibility into every property and owner.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h">
+            <div class="filter-row" style="margin:0; flex:1;">
+                <div class="f-search"><i class="fas fa-search"></i><input class="f-input" placeholder="Search by name, location, owner..." value="${esc(searchQuery)}" oninput="window.setSearch(this.value)"></div>
+            </div>
+        </div>
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-building main"></i><h5>No properties</h5><p>No properties match your search.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr><th>Property</th><th>Owner</th><th>Units</th><th>Verified</th><th>Created</th><th></th></tr></thead>
+                        <tbody>
+                            ${filtered.map(p => {
+                                const units = allUnits.filter(u => u.propertyId === p.id).length;
+                                const isVerified = allVerifiedProps.some(v => v.id === p.id);
+                                return `
+                                <tr>
+                                    <td>
+                                        <div style="font-weight:900; font-size:12.5px;">${esc(p.name || 'Untitled')}</div>
+                                        <div style="font-size:10.5px; color:var(--gray);"><i class="fas fa-location-dot me-1"></i>${esc(p.location || '—')}</div>
+                                    </td>
+                                    <td style="font-size:11.5px;">${esc(p.ownerEmail || '—')}</td>
+                                    <td><strong>${units}</strong></td>
+                                    <td>${isVerified ? '<span class="chip chip-green"><i class="fas fa-check me-1"></i>Verified</span>' : '<span class="chip chip-gray">Pending</span>'}</td>
+                                    <td style="font-size:11px;">${fmtDate(p.createdAt)}</td>
+                                    <td>
+                                        <button class="btn-sm-x ${isVerified?'danger':'green'}" onclick="window.togglePropertyVerified('${esc(p.id)}', ${isVerified})" title="${isVerified?'Unverify':'Verify'}"><i class="fas ${isVerified?'fa-times':'fa-check'}"></i></button>
+                                    </td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>`}
+        </div>
+    </div>`;
+}
+
+window.togglePropertyVerified = async function(propId, currentlyVerified) {
+    const p = allProperties.find(x => x.id === propId);
+    if (!p) return;
+    const c = await Swal.fire({
+        title: currentlyVerified ? 'Remove verification?' : 'Verify property?',
+        html: currentlyVerified
+            ? `<p style="font-size:13px; line-height:1.6;">The trusted "Verified" badge will be removed from <strong>${esc(p.name)}</strong>.</p>`
+            : `<p style="font-size:13px; line-height:1.6;">A trusted "Verified" badge will be shown on <strong>${esc(p.name)}</strong> in listings and to tenants. Only do this after due diligence.</p>`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: currentlyVerified ? '#ef4444' : '#10b981',
+        confirmButtonText: currentlyVerified ? 'Unverify' : 'Verify'
+    });
+    if (!c.isConfirmed) return;
+    try {
+        if (currentlyVerified) {
+            await deleteDoc(doc(db, 'prop_verified', propId));
+            await logAudit('UNVERIFY_PROPERTY', 'property', propId);
+        } else {
+            await setDoc(doc(db, 'prop_verified', propId), {
+                propertyId: propId,
+                verifiedBy: adminEmail,
+                verifiedAt: serverTimestamp(),
+                ownerEmail: p.ownerEmail || ''
+            });
+            await logAudit('VERIFY_PROPERTY', 'property', propId);
         }
-    } catch (err) { console.error(err); Swal.fire("Error", err.message, "error"); }
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Done', showConfirmButton:false, timer:1400 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// ══════════════════════════════════════════
+// LISTINGS
+// ══════════════════════════════════════════
+function renderListings() {
+    const filtered = allListings.filter(l => {
+        if (!searchQuery) return true;
+        const hay = ((l.title||'') + ' ' + (l.location||'') + ' ' + (l.ownerEmail||'')).toLowerCase();
+        return hay.includes(searchQuery.toLowerCase());
+    });
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Marketplace (${allListings.filter(l => l.listed).length} live)</h2>
+            <p class="sec-sub">Every listing on the marketplace. Remove any that break rules.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h">
+            <div class="filter-row" style="margin:0; flex:1;">
+                <div class="f-search"><i class="fas fa-search"></i><input class="f-input" placeholder="Search listings..." value="${esc(searchQuery)}" oninput="window.setSearch(this.value)"></div>
+            </div>
+        </div>
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-store main"></i><h5>No listings</h5><p>No listings match your search.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr><th>Listing</th><th>Owner</th><th>Price</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                            ${filtered.map(l => `
+                                <tr>
+                                    <td>
+                                        <div style="font-weight:900; font-size:12.5px;">${esc(l.title||'—')}</div>
+                                        <div style="font-size:10.5px; color:var(--gray);"><i class="fas fa-location-dot me-1"></i>${esc(l.location||'—')}</div>
+                                    </td>
+                                    <td style="font-size:11.5px;">${esc(l.ownerEmail||'—')}</td>
+                                    <td><strong>${fmt(l.price)}</strong> <span style="font-size:10px; color:var(--gray);">RWF</span></td>
+                                    <td>${l.listed ? '<span class="chip chip-green">Live</span>' : '<span class="chip chip-gray">Hidden</span>'}</td>
+                                    <td>
+                                        ${l.listed ? `<button class="btn-sm-x danger" onclick="window.removeListing('${esc(l.id)}')" title="Remove from marketplace"><i class="fas fa-ban"></i></button>` : ''}
+                                        <a href="property.html#l=${esc(l.id)}" target="_blank" class="btn-sm-x" title="View on marketplace"><i class="fas fa-external-link-alt"></i></a>
+                                    </td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`}
+        </div>
+    </div>`;
+}
+
+window.removeListing = async function(listingId) {
+    const c = await Swal.fire({
+        title: 'Remove listing?',
+        text: 'The listing will be hidden from the marketplace.',
+        icon: 'warning', showCancelButton: true,
+        confirmButtonColor: '#ef4444', confirmButtonText: 'Remove'
+    });
+    if (!c.isConfirmed) return;
+    try {
+        await updateDoc(doc(db, 'prop_listings', listingId), { listed: false, updatedAt: serverTimestamp() });
+        await logAudit('REMOVE_LISTING', 'listing', listingId);
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Removed', showConfirmButton:false, timer:1400 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// ══════════════════════════════════════════
+// TENANCIES
+// ══════════════════════════════════════════
+function renderTenancies() {
+    const filtered = allTenancies.filter(t => {
+        if (!searchQuery) return true;
+        const hay = ((t.tenantEmail||'') + ' ' + (t.ownerEmail||'') + ' ' + (t.propertyName||'') + ' ' + (t.unitLabel||'')).toLowerCase();
+        return hay.includes(searchQuery.toLowerCase());
+    });
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Tenancies (${allTenancies.length})</h2>
+            <p class="sec-sub">Every tenancy across the platform. Force-cancel when needed.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h">
+            <div class="filter-row" style="margin:0; flex:1;">
+                <div class="f-search"><i class="fas fa-search"></i><input class="f-input" placeholder="Search by tenant, landlord, property..." value="${esc(searchQuery)}" oninput="window.setSearch(this.value)"></div>
+            </div>
+        </div>
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-key main"></i><h5>No tenancies</h5><p>No tenancies match your search.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr><th>Tenant</th><th>Landlord</th><th>Unit</th><th>Rent</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                            ${filtered.map(t => `
+                                <tr>
+                                    <td style="font-size:11.5px;">${esc(t.tenantEmail||'—')}</td>
+                                    <td style="font-size:11.5px;">${esc(t.ownerEmail||'—')}</td>
+                                    <td style="font-size:11.5px;">${esc(t.unitLabel||'—')}</td>
+                                    <td><strong>${fmt(t.rent)}</strong></td>
+                                    <td><span class="chip ${
+                                        t.status==='active'?'chip-green':
+                                        t.status==='invited'?'chip-amber':
+                                        t.status==='approved'?'chip-blue':
+                                        t.status==='ended'?'chip-gray':'chip-gray'
+                                    }">${esc(t.status)}</span></td>
+                                    <td>
+                                        ${['active','invited','approved'].includes(t.status) ? `
+                                            <button class="btn-sm-x danger" onclick="window.cancelTenancy('${esc(t.id)}')" title="Force cancel"><i class="fas fa-times"></i></button>
+                                        ` : ''}
+                                    </td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`}
+        </div>
+    </div>`;
+}
+
+window.cancelTenancy = async function(id) {
+    const c = await Swal.fire({
+        title: 'Force cancel tenancy?',
+        text: 'This will end the tenancy immediately. Use only when necessary.',
+        icon: 'warning', showCancelButton: true,
+        confirmButtonColor: '#ef4444', confirmButtonText: 'Cancel tenancy'
+    });
+    if (!c.isConfirmed) return;
+    try {
+        await updateDoc(doc(db, 'prop_tenancies', id), { status: 'ended', endedBy: 'admin', endedAt: serverTimestamp() });
+        await logAudit('CANCEL_TENANCY', 'tenancy', id);
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Cancelled', showConfirmButton:false, timer:1400 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// ══════════════════════════════════════════
+// CONTRACTS
+// ══════════════════════════════════════════
+function renderContracts() {
+    const filtered = allContracts.filter(c => {
+        if (!searchQuery) return true;
+        return ((c.tenancyId||'') + ' ' + (c.status||'')).toLowerCase().includes(searchQuery.toLowerCase());
+    });
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Contracts (${allContracts.length})</h2>
+            <p class="sec-sub">Force-approve stuck contracts or view full legal text.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-file-signature main"></i><h5>No contracts</h5><p>No contracts found.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr><th>Contract</th><th>Tenancy</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+                        <tbody>
+                            ${filtered.map(c => `
+                                <tr>
+                                    <td class="mono" style="font-size:10.5px;">${esc(c.id.slice(0,16))}…</td>
+                                    <td class="mono" style="font-size:10.5px;">${esc((c.tenancyId||'').slice(0,16))}…</td>
+                                    <td><span class="chip ${
+                                        c.status==='accepted'?'chip-green':
+                                        c.status==='approved'?'chip-blue':
+                                        c.status==='draft'?'chip-amber':'chip-gray'
+                                    }">${esc(c.status||'—')}</span></td>
+                                    <td style="font-size:11px;">${fmtDate(c.updatedAt || c.createdAt)}</td>
+                                    <td>
+                                        <button class="btn-sm-x" onclick="window.viewContractAdmin('${esc(c.id)}')" title="View"><i class="fas fa-eye"></i></button>
+                                        ${c.status === 'draft' ? `<button class="btn-sm-x green" onclick="window.forceApproveContract('${esc(c.id)}')" title="Force approve"><i class="fas fa-check"></i></button>` : ''}
+                                    </td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`}
+        </div>
+    </div>`;
+}
+
+window.viewContractAdmin = function(id) {
+    const c = allContracts.find(x => x.id === id);
+    if (!c) return;
+    Swal.fire({
+        title: 'Contract',
+        width: 700,
+        html: `<div style="text-align:left; max-height:60vh; overflow-y:auto; background:var(--surface-2); border-radius:12px; padding:16px; font-size:12px; line-height:1.7; white-space:pre-wrap; font-family:'SF Mono',monospace; color:var(--text-main);">${esc(c.terms || '(no terms)')}</div>`,
+        confirmButtonText: 'Close',
+        confirmButtonColor: '#0062ff',
+        customClass: { popup: 'rounded-4' }
+    });
+};
+
+window.forceApproveContract = async function(id) {
+    const c = allContracts.find(x => x.id === id);
+    if (!c) return;
+    const ok = await Swal.fire({
+        title: 'Force approve?',
+        text: 'The contract will be marked "approved" on behalf of the landlord. The tenant can then sign.',
+        icon: 'question', showCancelButton: true,
+        confirmButtonColor: '#10b981', confirmButtonText: 'Approve'
+    });
+    if (!ok.isConfirmed) return;
+    try {
+        await updateDoc(doc(db, 'prop_contracts', id), {
+            status: 'approved',
+            approvedAt: serverTimestamp(),
+            approvedBy: 'admin:' + adminEmail,
+            updatedAt: serverTimestamp()
+        });
+        if (c.tenancyId) {
+            await updateDoc(doc(db, 'prop_tenancies', c.tenancyId), { status: 'approved', updatedAt: serverTimestamp() });
+        }
+        await logAudit('FORCE_APPROVE_CONTRACT', 'contract', id);
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Approved', showConfirmButton:false, timer:1400 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// ══════════════════════════════════════════
+// INVOICES
+// ══════════════════════════════════════════
+function renderInvoices() {
+    const filtered = allInvoices.filter(i => {
+        if (!searchQuery) return true;
+        return ((i.tenantEmail||'') + ' ' + (i.invoiceNumber||'') + ' ' + (i.period||'')).toLowerCase().includes(searchQuery.toLowerCase());
+    });
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Invoices (${allInvoices.length})</h2>
+            <p class="sec-sub">Void, mark-paid, or review any invoice on the platform.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h">
+            <div class="filter-row" style="margin:0; flex:1;">
+                <div class="f-search"><i class="fas fa-search"></i><input class="f-input" placeholder="Search by tenant, invoice #..." value="${esc(searchQuery)}" oninput="window.setSearch(this.value)"></div>
+            </div>
+        </div>
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-file-invoice-dollar main"></i><h5>No invoices</h5><p>No invoices found.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr><th>Invoice</th><th>Tenant</th><th>Period</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                            ${filtered.map(i => {
+                                const balance = Number(i.balance) || 0;
+                                const paid = Number(i.paid) || 0;
+                                const amount = Number(i.amount) || 0;
+                                const status = i.voided ? 'voided' : balance <= 0 ? 'paid' : paid > 0 ? 'partial' : 'pending';
+                                return `
+                                <tr>
+                                    <td class="mono" style="font-size:10.5px;">${esc(i.invoiceNumber || i.id.slice(0,12))}</td>
+                                    <td style="font-size:11.5px;">${esc(i.tenantEmail||'—')}</td>
+                                    <td style="font-size:11.5px;">${esc(i.period||'—')}</td>
+                                    <td>${fmt(amount)}</td>
+                                    <td>${fmt(paid)}</td>
+                                    <td><strong style="color:${balance>0?'#ef4444':'#10b981'};">${fmt(balance)}</strong></td>
+                                    <td><span class="chip ${
+                                        status==='paid'?'chip-green':
+                                        status==='partial'?'chip-amber':
+                                        status==='pending'?'chip-blue':
+                                        status==='voided'?'chip-gray':'chip-gray'
+                                    }">${status}</span></td>
+                                    <td>
+                                        ${!i.voided && balance > 0 ? `<button class="btn-sm-x green" onclick="window.markInvoicePaid('${esc(i.id)}')" title="Mark paid"><i class="fas fa-check"></i></button>` : ''}
+                                        ${!i.voided ? `<button class="btn-sm-x danger" onclick="window.voidInvoice('${esc(i.id)}')" title="Void"><i class="fas fa-ban"></i></button>` : ''}
+                                    </td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>`}
+        </div>
+    </div>`;
+}
+
+window.voidInvoice = async function(id) {
+    const c = await Swal.fire({
+        title: 'Void invoice?',
+        text: 'This will mark the invoice void and set balance to 0. Use only for errors.',
+        icon: 'warning', showCancelButton: true,
+        confirmButtonColor: '#ef4444', confirmButtonText: 'Void'
+    });
+    if (!c.isConfirmed) return;
+    try {
+        await updateDoc(doc(db, 'prop_invoices', id), { voided: true, balance: 0, voidedBy: adminEmail, updatedAt: serverTimestamp() });
+        await logAudit('VOID_INVOICE', 'invoice', id);
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Voided', showConfirmButton:false, timer:1400 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+window.markInvoicePaid = async function(id) {
+    const c = await Swal.fire({
+        title: 'Mark as fully paid?',
+        text: 'This records a manual admin payment to close the invoice.',
+        icon: 'question', showCancelButton: true,
+        confirmButtonColor: '#10b981', confirmButtonText: 'Mark paid'
+    });
+    if (!c.isConfirmed) return;
+    const inv = allInvoices.find(x => x.id === id);
+    if (!inv) return;
+    try {
+        const amount = Number(inv.balance) || 0;
+        await addDoc(collection(db, 'prop_payments'), {
+            ownerEmail: inv.ownerEmail || '',
+            invoiceId: id,
+            tenantEmail: inv.tenantEmail || '',
+            amount,
+            method: 'admin',
+            reference: 'ADMIN-' + Date.now(),
+            period: inv.period || '',
+            status: 'successful',
+            confirmedAt: serverTimestamp(),
+            confirmedBy: 'admin:' + adminEmail,
+            createdAt: serverTimestamp()
+        });
+        await updateDoc(doc(db, 'prop_invoices', id), {
+            paid: (Number(inv.paid) || 0) + amount,
+            balance: 0,
+            updatedAt: serverTimestamp()
+        });
+        await logAudit('MARK_INVOICE_PAID', 'invoice', id, { amount });
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Marked paid', showConfirmButton:false, timer:1400 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// ══════════════════════════════════════════
+// PAYMENTS
+// ══════════════════════════════════════════
+function renderPayments() {
+    const filtered = allPayments.filter(p => {
+        if (!searchQuery) return true;
+        return ((p.tenantEmail||'') + ' ' + (p.reference||'') + ' ' + (p.period||'')).toLowerCase().includes(searchQuery.toLowerCase());
+    }).sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Payments (${allPayments.length})</h2>
+            <p class="sec-sub">Confirm, reject, or refund any payment. Override the landlord when needed.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h">
+            <div class="filter-row" style="margin:0; flex:1;">
+                <div class="f-search"><i class="fas fa-search"></i><input class="f-input" placeholder="Search by tenant, ref, period..." value="${esc(searchQuery)}" oninput="window.setSearch(this.value)"></div>
+            </div>
+        </div>
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-money-bill-transfer main"></i><h5>No payments</h5><p>No payments found.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr><th>Date</th><th>Tenant</th><th>Amount</th><th>Method</th><th>Period</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                            ${filtered.slice(0, 200).map(p => `
+                                <tr>
+                                    <td style="font-size:11px;">${fmtDate(p.createdAt)}</td>
+                                    <td style="font-size:11.5px;">${esc(p.tenantEmail||'—')}</td>
+                                    <td><strong>${fmt(p.amount)}</strong></td>
+                                    <td style="font-size:11px;">${esc(p.method||'—')}</td>
+                                    <td style="font-size:11.5px;">${esc(p.period||'—')}</td>
+                                    <td><span class="chip ${
+                                        p.status==='successful'?'chip-green':
+                                        p.status==='pending'?'chip-amber':
+                                        p.status==='rejected'?'chip-red':
+                                        p.status==='refunded'?'chip-gray':'chip-gray'
+                                    }">${esc(p.status||'—')}</span></td>
+                                    <td>
+                                        ${p.status === 'pending' ? `
+                                            <button class="btn-sm-x green" onclick="window.adminConfirmPayment('${esc(p.id)}')" title="Confirm"><i class="fas fa-check"></i></button>
+                                            <button class="btn-sm-x danger" onclick="window.adminRejectPayment('${esc(p.id)}')" title="Reject"><i class="fas fa-times"></i></button>
+                                        ` : ''}
+                                        ${p.status === 'successful' ? `<button class="btn-sm-x gold" onclick="window.adminRefundPayment('${esc(p.id)}')" title="Refund"><i class="fas fa-rotate-left"></i></button>` : ''}
+                                    </td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`}
+        </div>
+    </div>`;
+}
+
+window.adminConfirmPayment = async function(id) {
+    const p = allPayments.find(x => x.id === id);
+    if (!p) return;
+    const c = await Swal.fire({
+        title: 'Confirm payment?',
+        text: `${fmt(p.amount)} RWF will be applied. A receipt will be issued.`,
+        icon: 'question', showCancelButton: true,
+        confirmButtonColor: '#10b981', confirmButtonText: 'Confirm'
+    });
+    if (!c.isConfirmed) return;
+    const inv = allInvoices.find(i => i.id === p.invoiceId);
+    if (!inv) { Swal.fire('Error', 'Invoice not found.', 'error'); return; }
+    try {
+        const newPaid = (Number(inv.paid) || 0) + Number(p.amount);
+        const newBalance = Math.max(0, (Number(inv.amount)||0) - newPaid);
+        const receiptNumber = 'RCP-' + Date.now().toString(36).toUpperCase();
+        const verificationCode = 'VP-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+
+        await updateDoc(doc(db, 'prop_payments', id), {
+            status: 'successful', confirmedAt: serverTimestamp(),
+            confirmedBy: 'admin:' + adminEmail
+        });
+        await updateDoc(doc(db, 'prop_invoices', inv.id), {
+            paid: newPaid, balance: newBalance, updatedAt: serverTimestamp()
+        });
+        const receiptRef = await addDoc(collection(db, 'prop_receipts'), {
+            ownerEmail: inv.ownerEmail || '',
+            invoiceId: inv.id, paymentId: id, tenancyId: inv.tenancyId,
+            tenantEmail: inv.tenantEmail,
+            receiptNumber, verificationCode,
+            amount: Number(p.amount), method: p.method || 'momo',
+            period: inv.period, createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, 'prop_verify', verificationCode), {
+            type: 'rent_receipt', number: receiptNumber,
+            amount: Number(p.amount), period: inv.period,
+            status: 'valid', createdAt: serverTimestamp()
+        });
+        await updateDoc(doc(db, 'prop_payments', id), { receiptId: receiptRef.id });
+        await addDoc(collection(db, 'notifications'), {
+            recipientEmail: inv.tenantEmail,
+            type: 'property',
+            title: 'Payment confirmed',
+            message: `Your payment of ${fmt(p.amount)} RWF for ${inv.period} is confirmed. Receipt: ${receiptNumber}`,
+            read: false, createdAt: serverTimestamp()
+        });
+        await logAudit('ADMIN_CONFIRM_PAYMENT', 'payment', id, { amount: p.amount });
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Confirmed', showConfirmButton:false, timer:1600 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+window.adminRejectPayment = async function(id) {
+    const { value: reason } = await Swal.fire({
+        title: 'Reject payment',
+        input: 'textarea',
+        inputPlaceholder: 'Reason for rejection…',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        confirmButtonText: 'Reject'
+    });
+    if (reason === undefined) return;
+    try {
+        await updateDoc(doc(db, 'prop_payments', id), {
+            status: 'rejected', rejectedAt: serverTimestamp(),
+            rejectedBy: 'admin:' + adminEmail, rejectionReason: reason || ''
+        });
+        await logAudit('ADMIN_REJECT_PAYMENT', 'payment', id, { reason });
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Rejected', showConfirmButton:false, timer:1400 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+window.adminRefundPayment = async function(id) {
+    const p = allPayments.find(x => x.id === id);
+    if (!p) return;
+    const c = await Swal.fire({
+        title: 'Refund payment?',
+        text: `${fmt(p.amount)} RWF will be reversed from the invoice and the receipt code revoked.`,
+        icon: 'warning', showCancelButton: true,
+        confirmButtonColor: '#ef4444', confirmButtonText: 'Refund'
+    });
+    if (!c.isConfirmed) return;
+    const inv = allInvoices.find(i => i.id === p.invoiceId);
+    try {
+        if (inv) {
+            const newPaid = Math.max(0, (Number(inv.paid)||0) - Number(p.amount));
+            const newBalance = (Number(inv.amount)||0) - newPaid;
+            await updateDoc(doc(db, 'prop_invoices', inv.id), {
+                paid: newPaid, balance: newBalance, updatedAt: serverTimestamp()
+            });
+        }
+        // Revoke verify code
+        const receipt = allReceipts.find(r => r.paymentId === id);
+        if (receipt?.verificationCode) {
+            try { await updateDoc(doc(db, 'prop_verify', receipt.verificationCode), { status: 'revoked' }); } catch(e) {}
+        }
+        await updateDoc(doc(db, 'prop_payments', id), {
+            status: 'refunded', refundedAt: serverTimestamp(),
+            refundedBy: 'admin:' + adminEmail
+        });
+        await logAudit('ADMIN_REFUND_PAYMENT', 'payment', id, { amount: p.amount });
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Refunded', showConfirmButton:false, timer:1400 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// ══════════════════════════════════════════
+// RECEIPTS
+// ══════════════════════════════════════════
+function renderReceipts() {
+    const filtered = allReceipts.filter(r => {
+        if (!searchQuery) return true;
+        return ((r.receiptNumber||'') + ' ' + (r.tenantEmail||'') + ' ' + (r.verificationCode||'')).toLowerCase().includes(searchQuery.toLowerCase());
+    }).sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Receipts (${allReceipts.length})</h2>
+            <p class="sec-sub">Every receipt issued on the platform. All are legally traceable.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h">
+            <div class="filter-row" style="margin:0; flex:1;">
+                <div class="f-search"><i class="fas fa-search"></i><input class="f-input" placeholder="Search by receipt #, tenant, code..." value="${esc(searchQuery)}" oninput="window.setSearch(this.value)"></div>
+            </div>
+        </div>
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-receipt main"></i><h5>No receipts</h5><p>No receipts found.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr><th>Receipt #</th><th>Tenant</th><th>Amount</th><th>Period</th><th>Code</th><th>Issued</th></tr></thead>
+                        <tbody>
+                            ${filtered.slice(0, 200).map(r => `
+                                <tr>
+                                    <td class="mono" style="font-size:10.5px;">${esc(r.receiptNumber||'—')}</td>
+                                    <td style="font-size:11.5px;">${esc(r.tenantEmail||'—')}</td>
+                                    <td><strong>${fmt(r.amount)}</strong></td>
+                                    <td style="font-size:11.5px;">${esc(r.period||'—')}</td>
+                                    <td class="mono" style="font-size:10px;">${esc(r.verificationCode||'—')}</td>
+                                    <td style="font-size:11px;">${fmtDate(r.createdAt)}</td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`}
+        </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════
+// VERIFICATIONS
+// ══════════════════════════════════════════
+function renderVerifications() {
+    const filtered = allVerifications.filter(v => {
+        if (!searchQuery) return true;
+        return ((v.id||'') + ' ' + (v.number||'') + ' ' + (v.status||'')).toLowerCase().includes(searchQuery.toLowerCase());
+    });
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Verification Codes (${allVerifications.length})</h2>
+            <p class="sec-sub">All public codes shown on <code>property-verify.html</code>. Revoke any suspicious code.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h">
+            <div class="filter-row" style="margin:0; flex:1;">
+                <div class="f-search"><i class="fas fa-search"></i><input class="f-input" placeholder="Search by code, receipt #..." value="${esc(searchQuery)}" oninput="window.setSearch(this.value)"></div>
+            </div>
+        </div>
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-qrcode main"></i><h5>No verification codes</h5><p>No verification codes found.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr><th>Code</th><th>Receipt</th><th>Amount</th><th>Period</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                            ${filtered.slice(0, 200).map(v => `
+                                <tr>
+                                    <td class="mono" style="font-size:10.5px;">${esc(v.id)}</td>
+                                    <td class="mono" style="font-size:10.5px;">${esc(v.number||'—')}</td>
+                                    <td><strong>${fmt(v.amount)}</strong></td>
+                                    <td style="font-size:11.5px;">${esc(v.period||'—')}</td>
+                                    <td><span class="chip ${v.status==='valid'?'chip-green':'chip-red'}">${esc(v.status||'—')}</span></td>
+                                    <td>
+                                        ${v.status === 'valid' ? `<button class="btn-sm-x danger" onclick="window.revokeVerify('${esc(v.id)}')" title="Revoke"><i class="fas fa-ban"></i></button>` : ''}
+                                        <a href="property-verify.html?code=${encodeURIComponent(v.id)}" target="_blank" class="btn-sm-x" title="View public"><i class="fas fa-external-link-alt"></i></a>
+                                    </td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`}
+        </div>
+    </div>`;
+}
+
+window.revokeVerify = async function(code) {
+    const c = await Swal.fire({
+        title: 'Revoke this verification code?',
+        text: 'Anyone scanning the QR code will see "revoked" on the verify page.',
+        icon: 'warning', showCancelButton: true,
+        confirmButtonColor: '#ef4444', confirmButtonText: 'Revoke'
+    });
+    if (!c.isConfirmed) return;
+    try {
+        await updateDoc(doc(db, 'prop_verify', code), { status: 'revoked', revokedBy: 'admin:' + adminEmail, revokedAt: serverTimestamp() });
+        await logAudit('REVOKE_VERIFY', 'verification', code);
+        Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Revoked', showConfirmButton:false, timer:1400 });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// ══════════════════════════════════════════
+// MAINTENANCE
+// ══════════════════════════════════════════
+function renderMaintenance() {
+    const filtered = allMaintenance.filter(m => {
+        if (!searchQuery) return true;
+        return ((m.tenantEmail||'') + ' ' + (m.unitLabel||'') + ' ' + (m.description||'') + ' ' + (m.category||'')).toLowerCase().includes(searchQuery.toLowerCase());
+    }).sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Maintenance (${allMaintenance.length})</h2>
+            <p class="sec-sub">Every maintenance request. Update status across landlords when needed.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-tools main"></i><h5>No requests</h5><p>No maintenance requests found.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr><th>Date</th><th>Tenant</th><th>Unit</th><th>Category</th><th>Urgency</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                            ${filtered.slice(0, 200).map(m => `
+                                <tr>
+                                    <td style="font-size:11px;">${fmtDate(m.createdAt)}</td>
+                                    <td style="font-size:11.5px;">${esc(m.tenantEmail||'—')}</td>
+                                    <td style="font-size:11.5px;">${esc(m.unitLabel||'—')}</td>
+                                    <td style="font-size:11.5px;">${esc(m.category||'—')}</td>
+                                    <td><span class="chip ${
+                                        m.urgency==='emergency'?'chip-red':
+                                        m.urgency==='high'?'chip-amber':
+                                        m.urgency==='medium'?'chip-blue':'chip-gray'
+                                    }">${esc(m.urgency||'—')}</span></td>
+                                    <td><span class="chip ${
+                                        m.status==='completed'?'chip-green':
+                                        m.status==='in_progress'?'chip-amber':'chip-blue'
+                                    }">${esc(m.status||'—')}</span></td>
+                                    <td>
+                                        <button class="btn-sm-x" onclick="window.viewMaintenance('${esc(m.id)}')" title="View"><i class="fas fa-eye"></i></button>
+                                    </td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`}
+        </div>
+    </div>`;
+}
+
+window.viewMaintenance = function(id) {
+    const m = allMaintenance.find(x => x.id === id);
+    if (!m) return;
+    Swal.fire({
+        title: 'Maintenance request',
+        width: 560,
+        html: `
+            <div style="text-align:left;">
+                <div class="swal-info-row"><span class="lbl">Tenant</span><span class="val">${esc(m.tenantEmail||'—')}</span></div>
+                <div class="swal-info-row"><span class="lbl">Unit</span><span class="val">${esc(m.unitLabel||'—')}</span></div>
+                <div class="swal-info-row"><span class="lbl">Category</span><span class="val">${esc(m.category||'—')}</span></div>
+                <div class="swal-info-row"><span class="lbl">Urgency</span><span class="val">${esc(m.urgency||'—')}</span></div>
+                <div class="swal-info-row"><span class="lbl">Status</span><span class="val">${esc(m.status||'—')}</span></div>
+                <div style="margin-top:14px; padding:12px; background:var(--surface-2); border-radius:10px; font-size:13px; line-height:1.6;">
+                    ${esc(m.description||'—')}
+                </div>
+                <div style="margin-top:14px;">
+                    <label class="swal-form-label">Update status</label>
+                    <select id="mntStatusSel" class="swal-form-select">
+                        <option value="submitted" ${m.status==='submitted'?'selected':''}>Submitted</option>
+                        <option value="assigned" ${m.status==='assigned'?'selected':''}>Assigned</option>
+                        <option value="in_progress" ${m.status==='in_progress'?'selected':''}>In progress</option>
+                        <option value="completed" ${m.status==='completed'?'selected':''}>Completed</option>
+                        <option value="closed" ${m.status==='closed'?'selected':''}>Closed</option>
+                    </select>
+                </div>
+            </div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Update',
+        confirmButtonColor: '#0062ff',
+        preConfirm: () => $('mntStatusSel').value
+    }).then(async r => {
+        if (!r.isConfirmed) return;
+        try {
+            await updateDoc(doc(db, 'prop_maintenance', id), { status: r.value, updatedAt: serverTimestamp() });
+            await logAudit('UPDATE_MAINTENANCE', 'maintenance', id, { to: r.value });
+            Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Updated', showConfirmButton:false, timer:1400 });
+        } catch (e) { Swal.fire('Error', e.message, 'error'); }
+    });
+};
+
+// ══════════════════════════════════════════
+// DISPUTES
+// ══════════════════════════════════════════
+function renderDisputes() {
+    const filtered = allDisputes.filter(d => {
+        if (!searchQuery) return true;
+        return ((d.openedBy||'') + ' ' + (d.type||'') + ' ' + (d.status||'')).toLowerCase().includes(searchQuery.toLowerCase());
+    }).sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Disputes (${allDisputes.length})</h2>
+            <p class="sec-sub">Every dispute raised by tenants, landlords, or listing reports.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-scale-balanced main"></i><h5>No disputes</h5><p>No disputes found — the platform is calm.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr><th>Date</th><th>Opened by</th><th>Type</th><th>Status</th><th></th></tr></thead>
+                        <tbody>
+                            ${filtered.map(d => `
+                                <tr>
+                                    <td style="font-size:11px;">${fmtDate(d.createdAt)}</td>
+                                    <td style="font-size:11.5px;">${esc(d.openedBy||'—')}</td>
+                                    <td style="font-size:11.5px;">${esc(d.type||'—')}</td>
+                                    <td><span class="chip ${
+                                        d.status==='resolved'?'chip-green':
+                                        d.status==='open'?'chip-red':
+                                        d.status==='under_review'?'chip-amber':
+                                        d.status==='closed'?'chip-gray':'chip-blue'
+                                    }">${esc(d.status||'—')}</span></td>
+                                    <td><button class="btn-sm-x" onclick="window.viewDispute('${esc(d.id)}')" title="View"><i class="fas fa-eye"></i></button></td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`}
+        </div>
+    </div>`;
+}
+
+window.viewDispute = function(id) {
+    const d = allDisputes.find(x => x.id === id);
+    if (!d) return;
+    Swal.fire({
+        title: 'Dispute',
+        width: 560,
+        html: `
+            <div style="text-align:left;">
+                <div class="swal-info-row"><span class="lbl">Opened by</span><span class="val">${esc(d.openedBy||'—')}</span></div>
+                <div class="swal-info-row"><span class="lbl">Type</span><span class="val">${esc(d.type||'—')}</span></div>
+                <div class="swal-info-row"><span class="lbl">Status</span><span class="val">${esc(d.status||'—')}</span></div>
+                ${d.listingId ? `<div class="swal-info-row"><span class="lbl">Listing</span><span class="val mono">${esc(d.listingId)}</span></div>` : ''}
+                <div style="margin-top:14px; padding:12px; background:var(--surface-2); border-radius:10px; font-size:13px; line-height:1.6;">
+                    ${esc(d.reason || d.description || '—')}
+                </div>
+                <div style="margin-top:14px;">
+                    <label class="swal-form-label">Update status</label>
+                    <select id="dispSel" class="swal-form-select">
+                        <option value="open" ${d.status==='open'?'selected':''}>Open</option>
+                        <option value="under_review" ${d.status==='under_review'?'selected':''}>Under review</option>
+                        <option value="resolved" ${d.status==='resolved'?'selected':''}>Resolved</option>
+                        <option value="closed" ${d.status==='closed'?'selected':''}>Closed</option>
+                    </select>
+                </div>
+            </div>`,
+        showCancelButton: true,
+        confirmButtonText: 'Update',
+        confirmButtonColor: '#0062ff',
+        preConfirm: () => $('dispSel').value
+    }).then(async r => {
+        if (!r.isConfirmed) return;
+        try {
+            await updateDoc(doc(db, 'prop_disputes', id), { status: r.value, updatedAt: serverTimestamp() });
+            await logAudit('UPDATE_DISPUTE', 'dispute', id, { to: r.value });
+            Swal.fire({ toast:true, position:'top-end', icon:'success', title:'Updated', showConfirmButton:false, timer:1400 });
+        } catch (e) { Swal.fire('Error', e.message, 'error'); }
+    });
+};
+
+// ══════════════════════════════════════════
+// ANNOUNCEMENTS
+// ══════════════════════════════════════════
+function renderAnnouncements() {
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Announcements</h2>
+            <p class="sec-sub">Send a notification to all users, or a specific group.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h"><h5><span class="bar"></span>Send broadcast</h5></div>
+        <div class="card-b">
+            <label class="swal-form-label">Target audience</label>
+            <select id="annTarget" class="swal-form-select">
+                <option value="all">All users (${allUsers.length})</option>
+                <option value="landlords">Landlords only (${allUsers.filter(u => u.propLandlord).length})</option>
+                <option value="tenants">Tenants only (${allUsers.filter(u => u.propTenant).length})</option>
+            </select>
+            <label class="swal-form-label">Title</label>
+            <input id="annTitle" class="swal-form-input" maxlength="100" placeholder="e.g. New feature: Payment reminders">
+            <label class="swal-form-label">Message</label>
+            <textarea id="annMessage" class="swal-form-textarea" maxlength="500" placeholder="Write your message…"></textarea>
+            <button class="btn-x primary" style="margin-top:8px;" onclick="window.sendAnnouncement()">
+                <i class="fas fa-bullhorn"></i> Send broadcast
+            </button>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h"><h5><span class="bar"></span>Recent broadcasts</h5></div>
+        <div class="card-b">
+            ${allAudit.filter(a => a.action === 'BROADCAST').slice(0, 20).length === 0 ? `
+                <div class="empty-state" style="padding:24px;">
+                    <p style="margin:0; color:var(--gray); font-size:12px;">No broadcasts sent yet.</p>
+                </div>` : `
+                ${allAudit.filter(a => a.action === 'BROADCAST').sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0)).slice(0, 20).map(a => `
+                    <div style="padding:10px 0; border-bottom:1px solid var(--border-soft);">
+                        <div style="font-weight:800; font-size:12.5px;">${esc(a.meta?.title || '—')}</div>
+                        <div style="font-size:11px; color:var(--gray); margin-top:2px;">${esc(a.meta?.target || '—')} · ${fmtDateTime(a.createdAt)}</div>
+                    </div>`).join('')}
+            `}
+        </div>
+    </div>`;
+}
+
+window.sendAnnouncement = async function() {
+    const target = $('annTarget').value;
+    const title = $('annTitle').value.trim();
+    const message = $('annMessage').value.trim();
+    if (!title || !message) {
+        Swal.fire('Missing', 'Please fill in both title and message.', 'warning');
+        return;
+    }
+    let recipients = allUsers;
+    if (target === 'landlords') recipients = allUsers.filter(u => u.propLandlord === true);
+    else if (target === 'tenants') recipients = allUsers.filter(u => u.propTenant === true);
+
+    const c = await Swal.fire({
+        title: 'Send broadcast?',
+        text: `This will notify ${recipients.length} user(s).`,
+        icon: 'question', showCancelButton: true,
+        confirmButtonColor: '#dc2626', confirmButtonText: 'Send'
+    });
+    if (!c.isConfirmed) return;
+
+    Swal.fire({ title: 'Sending…', html: 'Please wait', didOpen: () => Swal.showLoading(), allowOutsideClick: false });
+    let sent = 0;
+    try {
+        for (const u of recipients) {
+            try {
+                await addDoc(collection(db, 'notifications'), {
+                    recipientEmail: u.id,
+                    type: 'announcement',
+                    title, message,
+                    read: false,
+                    from: 'admin:' + adminEmail,
+                    createdAt: serverTimestamp()
+                });
+                sent++;
+            } catch (e) { console.warn('Send failed for', u.id, e); }
+        }
+        await logAudit('BROADCAST', 'announcement', 'bulk', { title, target, sent });
+        Swal.fire({ icon:'success', title:'Broadcast sent', text:`Delivered to ${sent} user(s).` });
+        $('annTitle').value = '';
+        $('annMessage').value = '';
+        renderMain();
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+// ══════════════════════════════════════════
+// AUDIT LOG
+// ══════════════════════════════════════════
+function renderAudit() {
+    const filtered = allAudit.filter(a => {
+        if (!searchQuery) return true;
+        return ((a.action||'') + ' ' + (a.entityType||'') + ' ' + (a.actor||'') + ' ' + (a.entityId||'')).toLowerCase().includes(searchQuery.toLowerCase());
+    }).sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Audit Log (${allAudit.length})</h2>
+            <p class="sec-sub">Every admin action is recorded here. Immutable trail — full transparency.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h">
+            <div class="filter-row" style="margin:0; flex:1;">
+                <div class="f-search"><i class="fas fa-search"></i><input class="f-input" placeholder="Search by action, entity..." value="${esc(searchQuery)}" oninput="window.setSearch(this.value)"></div>
+            </div>
+        </div>
+        <div class="card-b">
+            ${filtered.length === 0 ? `
+                <div class="empty-state"><i class="fas fa-scroll main"></i><h5>Empty log</h5><p>No actions logged yet.</p></div>` : `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+                        <tbody>
+                            ${filtered.slice(0, 300).map(a => `
+                                <tr>
+                                    <td style="font-size:11px; white-space:nowrap;">${fmtDateTime(a.createdAt)}</td>
+                                    <td style="font-size:11px;">${esc(a.actor||'—')}</td>
+                                    <td><span class="chip chip-red" style="font-size:9px;">${esc(a.action||'—')}</span></td>
+                                    <td style="font-size:11px;">${esc(a.entityType||'—')} · <span class="mono" style="font-size:10px; color:var(--gray);">${esc(String(a.entityId||'').slice(0,16))}</span></td>
+                                    <td style="font-size:10.5px; color:var(--gray);">${a.meta ? esc(JSON.stringify(a.meta).slice(0, 60)) : '—'}</td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                ${filtered.length > 300 ? `<p style="font-size:11px; color:var(--gray); text-align:center; margin-top:10px;">Showing first 300 of ${filtered.length}.</p>` : ''}
+            `}
+        </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════
+function renderSettings() {
+    return `
+    <div class="sec-header">
+        <div>
+            <h2 class="sec-title"><span class="bar"></span>Settings</h2>
+            <p class="sec-sub">Admin session, admin whitelist, and system tools.</p>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h"><h5><span class="bar"></span>Admin session</h5></div>
+        <div class="card-b">
+            <div class="swal-info-row"><span class="lbl">Signed in as</span><span class="val">${esc(adminEmail)}</span></div>
+            <div class="swal-info-row"><span class="lbl">Auth method</span><span class="val">Firebase Auth (email/password)</span></div>
+            <div class="swal-info-row"><span class="lbl">Session started</span><span class="val">${new Date().toLocaleString()}</span></div>
+            <button class="btn-x ghost" style="margin-top:12px;" onclick="window.doSignOut()">
+                <i class="fas fa-power-off"></i> Sign out
+            </button>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h"><h5><span class="bar"></span>Admin whitelist</h5></div>
+        <div class="card-b">
+            <p style="font-size:12px; color:var(--gray); margin:0 0 10px;">To add or remove admins, edit the <code>ADMIN_EMAILS</code> array in the source file <code>property-admin.html</code>.</p>
+            <div style="background:var(--surface-2); border-radius:10px; padding:12px; font-family:'SF Mono',monospace; font-size:11px; color:var(--text-main);">
+                ${(window.__ADMIN_EMAILS || []).map(e => `  '${esc(e)}',`).join('<br>')}
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-h"><h5><span class="bar"></span>Data summary</h5></div>
+        <div class="card-b">
+            <div class="swal-info-row"><span class="lbl">Users</span><span class="val">${allUsers.length}</span></div>
+            <div class="swal-info-row"><span class="lbl">Properties</span><span class="val">${allProperties.length}</span></div>
+            <div class="swal-info-row"><span class="lbl">Units</span><span class="val">${allUnits.length}</span></div>
+            <div class="swal-info-row"><span class="lbl">Tenancies</span><span class="val">${allTenancies.length}</span></div>
+            <div class="swal-info-row"><span class="lbl">Contracts</span><span class="val">${allContracts.length}</span></div>
+            <div class="swal-info-row"><span class="lbl">Invoices</span><span class="val">${allInvoices.length}</span></div>
+            <div class="swal-info-row"><span class="lbl">Payments</span><span class="val">${allPayments.length}</span></div>
+            <div class="swal-info-row"><span class="lbl">Receipts</span><span class="val">${allReceipts.length}</span></div>
+            <div class="swal-info-row"><span class="lbl">Verifications</span><span class="val">${allVerifications.length}</span></div>
+            <div class="swal-info-row"><span class="lbl">Maintenance</span><span class="val">${allMaintenance.length}</span></div>
+            <div class="swal-info-row"><span class="lbl">Disputes</span><span class="val">${allDisputes.length}</span></div>
+            <div class="swal-info-row"><span class="lbl">Audit entries</span><span class="val">${allAudit.length}</span></div>
+        </div>
+    </div>
+    <div class="card" style="border-color:rgba(239,68,68,0.3);">
+        <div class="card-h"><h5 style="color:var(--red);"><i class="fas fa-exclamation-triangle"></i> Danger zone</h5></div>
+        <div class="card-b">
+            <p style="font-size:12px; color:var(--gray); margin:0 0 12px; line-height:1.6;">Full database operations should be done in Firebase Console. This page only performs individual item actions for safety.</p>
+            <button class="btn-x ghost" style="border-color:var(--red); color:var(--red);" onclick="if(confirm('Reload all data?')) location.reload();">
+                <i class="fas fa-sync"></i> Reload data
+            </button>
+        </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════
+// AUDIT HELPER
+// ══════════════════════════════════════════
+async function logAudit(action, entityType, entityId, meta) {
+    try {
+        await addDoc(collection(db, 'prop_audit'), {
+            actor: 'admin:' + adminEmail,
+            action, entityType, entityId,
+            meta: meta || null,
+            createdAt: serverTimestamp()
+        });
+    } catch (e) { console.warn('Audit log failed:', e); }
+}
+
+// ══════════════════════════════════════════
+// GLOBAL SEARCH
+// ══════════════════════════════════════════
+window.globalSearch = function(v) {
+    searchQuery = v;
+    if (['users','properties','listings','tenancies','invoices','payments','receipts','verifications','maintenance','disputes','audit','contracts'].includes(currentSection)) {
+        renderMain();
+    }
+};
+
+// ══════════════════════════════════════════
+// AUTH EVENT LISTENER
+// ══════════════════════════════════════════
+window.addEventListener('baho-admin-auth', (e) => {
+    adminEmail = e.detail.email;
+    renderSidebar();
+    renderMain();
+    loadAllData();
 });
-document.addEventListener("change", async (e) => {
-    const id = e.target.dataset && e.target.dataset.dstatus; if (!id) return;
-    const d = D.disputes.find(x => x.id === id);
-    await updateDoc(doc(db, COL.disputes, id), { status: e.target.value, updatedAt: serverTimestamp(), handledBy: auth.currentUser.email });
-    await audit("dispute.update", "dispute", id, { status: e.target.value });
-    await notify(d.openedBy, "Dispute update", `Your dispute is now: ${e.target.value.replace("_", " ")}`, "property-tenant.html");
-    d.status = e.target.value; toast("Saved");
+
+// If auth event was already dispatched before this module loaded, check again
+setTimeout(() => {
+    if (!adminEmail) {
+        // Try reading from the DOM — the auth module sets sbEmail
+        const em = $('sbEmail')?.textContent;
+        if (em && em !== '—') {
+            adminEmail = em;
+            renderSidebar();
+            renderMain();
+            loadAllData();
+        }
+    }
+}, 1000);
+
+// ══════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+    renderSidebar();
 });
 </script>
 </body>
