@@ -1285,7 +1285,7 @@ window.requestLoginAfterFreeQuiz = function () {
 
 /* ══════════════ RECENT ══════════════ */
 async function loadRecentQuizzes() {
-    const feed = $('recentQuizFeed');
+    const feed = document.getElementById('recentQuizFeed');
     try {
         const snap = await getDocs(query(collection(db, "driving_quizzes"), orderBy("createdAt", "desc"), limit(6)));
         if (snap.empty) {
@@ -1295,10 +1295,12 @@ async function loadRecentQuizzes() {
         feed.innerHTML = '';
         snap.forEach(d => {
             const data = d.data();
+            // ⭐ Extract set number from quizSet (e.g. 'quiz5' → '5')
+            const setNum = (data.quizSet || 'quiz1').replace('quiz', '');
             feed.innerHTML += `
-                <a href="quiz-driving.html" class="recent-card">
+                <a href="quiz-driving.html?set=${setNum}" class="recent-card">
                     <div class="rc-header">
-                        <span class="rc-badge">Quiz ${esc(data.quizSet || '1')}</span>
+                        <span class="rc-badge">Quiz ${esc(setNum)}</span>
                         <i class="fas fa-arrow-right" style="color:var(--primary); font-size:12px;"></i>
                     </div>
                     <h6>${esc(data.question)}</h6>
@@ -1308,7 +1310,6 @@ async function loadRecentQuizzes() {
         feed.innerHTML = `<p style="color:var(--muted); text-align:center; padding:24px; grid-column:1/-1;">Ntibishoboye gupakira ibibazo.</p>`;
     }
 }
-
 /* ══════════════ MY RESULTS ══════════════ */
 async function loadMyResults(email) {
     const listEl = $('myResultsList');
