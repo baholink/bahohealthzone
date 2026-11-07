@@ -70,11 +70,11 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 'Plus Jakarta 
 .send{width:42px;height:42px;border-radius:15px;border:0;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--pri),var(--ai));font-size:15px}
 .send:disabled{opacity:.5}
 .foot{text-align:center;font-size:10.5px;color:var(--mu);margin-top:6px}
-dialog{border:0;border-radius:22px;padding:0;width:min(520px,94vw);background:var(--sf);color:var(--tx);box-shadow:0 30px 80px rgba(0,0,0,.4);max-height:92vh;overflow-y:auto}
+dialog{border:0;border-radius:22px;padding:0;width:min(520px,94vw);background:var(--sf);color:var(--tx);box-shadow:0 30px 80px rgba(0,0,0,.4)}
 dialog::backdrop{background:rgba(8,12,24,.55);backdrop-filter:blur(4px)}
-.dlg{padding:20px;display:grid;gap:8px}.dlg h3{margin:0;font-weight:800}.dlg label{font-size:12px;font-weight:700;color:var(--mu)}.dlg .r{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
-.dlg textarea{min-height:52px;max-height:140px;resize:vertical}
+.dlg{padding:20px;display:grid;gap:10px}.dlg h3{margin:0;font-weight:800}.dlg label{font-size:12px;font-weight:700;color:var(--mu)}.dlg .r{display:flex;gap:8px;justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;z-index:50;animation:in .2s}
+body.embed .top,body.embed .hero{display:none}body.embed #stream{padding-top:8px}
 </style>
 </head>
 <body>
@@ -102,13 +102,9 @@ dialog::backdrop{background:rgba(8,12,24,.55);backdrop-filter:blur(4px)}
 
 <dialog id="dlg"><div class="dlg">
   <h3 id="dT"></h3><p id="dP" style="margin:0;color:var(--mu);font-size:13px"></p>
+  <label>Type</label><select id="tk"><option value="qa">Q&amp;A</option><option value="plan">Nursing care plan (ADPIE)</option></select>
   <label id="dq"></label><input id="tq" maxlength="160">
-  <label style="margin-top:2px">🇷🇼 Igisubizo (RW)</label>
-  <textarea id="tRW" rows="2" maxlength="900" placeholder="Andika igisubizo mu Kinyarwanda..."></textarea>
-  <label>🇬🇧 Answer (EN)</label>
-  <textarea id="tEN" rows="2" maxlength="900" placeholder="Write the answer in English..."></textarea>
-  <label>🇫🇷 Réponse (FR)</label>
-  <textarea id="tFR" rows="2" maxlength="900" placeholder="Écrivez la réponse en français..."></textarea>
+  <label id="da"></label><textarea id="ta" rows="4" maxlength="900"></textarea>
   <label id="ds"></label><input id="ts" maxlength="160">
   <div class="r"><button class="btn g" data-act="dclose" id="dC"></button><button class="btn" data-act="dsave" id="dS"></button></div>
 </div></dialog>
@@ -132,24 +128,17 @@ const email=()=>(localStorage.getItem('userEmail')||'').trim().toLowerCase()||nu
 let lang=ls.get('baho_lang','rw'), fail=null, busy=false, hist=ls.get('baho_ai_hist',[]);
 const mine=new Set(ls.get('baho_mine',[])), learned=new Map(), mineSyn=new Set(ls.get('baho_minesyn',[]));
 let knowledge=[], past=[]; const docCache=new Map();
-let lastCuriosity=0;
 
-/* ===== VISITS COUNTER (welcome back) ===== */
-const visits=ls.get('baho_visits',0);
-ls.set('baho_visits',visits+1);
-
-/* ===== UI TEXT ===== */
+/* ===== UI TEXT (ongeraho indimi/amagambo hano) ===== */
 const UI={
 rw:{sub:'Gushakisha • Inama • Kwiga',ph:'Baza ikibazo cyangwa ushakishe…',h:'Muraho! Mbaza <em>icyo ushaka cyose</em>',p:'Nshakisha mu masomo, akazi, abaganga, amasomo ya CPD n\'ibindi, kandi ntanga inama z\'ubuzima. Nkomeza kwiga kuri buri kibazo.',tip:'💡 Inama:',
  chips:['Kuribwa umutwe','Umuriro','Akazi k\'ubuzima','CPD amasomo','Umuganga','BMI yanjye'],
- found:n=>pick([`Nabonye ibisubizo ${n} bikwiye.`,`Dore ibisubizo ${n} nabonye.`,`Byiza! Mfite ibisubizo ${n}.`,`Hari ${n} byagutse. Reba:`,`Nabonye ${n} bishobora kugufasha:`,`Aha ni ${n} bisubizo nabonye:`]),
- none:q=>pick([`"${q}" sinsobanukiwe neza ubu — ariko ikibazo cyawe narakibitse kugira ngo nkiga.`,`Nta kintu nabonye kuri "${q}" ubu. Nta kibazo, ndakiga!`,`"${q}" ntibiri mu bwikiro bwanjye ubu, ariko narabikuye mu kibazo cyawe.`,`Ndiga kuri "${q}" ubu — nzakubwira vuba.`]),
- ask:()=>pick(['Wabimbwira ukundi, nk\'uko wabibwira inshuti? Cyangwa hitamo hano:','Ngerageza kubyumva neza — wongere ubimbwire mu buryo butandukanye:','Nshaka kugufasha neza — hitamo kimwe cyangwa wongere ubimbwire:']),
- more:'Erekana ibindi',similar:'Abandi babajije ibisa n\'ibi:',helped:'Byagufashije?',thx:'Murakoze! 💙',sorry:'Mbabarira. Ongera ubimbwire ukundi, ndagerageza.',
- follow:'Ibindi ushobora kubaza:',think:['Ndashakisha...','Ntekereza...','Reka nrebe...','Ndareba mu bwikiro...','Ndabona...'],
+ found:n=>pick([`Nabonye ibisubizo ${n} bikwiye.`,`Dore ibisubizo ${n} nabonye.`,`Byiza! Mfite ibisubizo ${n}.`]),
+ none:q=>pick([`"${q}" sinsobanukiwe neza ubu — ariko ikibazo cyawe narakibitse kugira ngo nkiga.`,`Nta kintu nabonye kuri "${q}" ubu. Nta kibazo, ndakiga!`]),
+ ask:'Wabimbwira ukundi, nk\'uko wabibwira inshuti? Cyangwa hitamo hano:',more:'Erekana ibindi',similar:'Abandi babajije ibisa n\'ibi:',helped:'Byagufashije?',thx:'Murakoze! 💙',sorry:'Mbabarira. Ongera ubimbwire ukundi, ndagerageza.',
  cats:[['Amasomo','cpd'],['Akazi','jobs'],['Abaganga','doctor'],['Inama z\'ubuzima','health']],
  curious:w=>`Nabonye ijambo "${w}" — ushaka kuvuga iki? (Nzabyibuka ubutaha 😊)`,gave:'Emeza',learnt:'Murakoze, narabyize! 🎓',
- teachQ:'Uzi igisubizo? Nyigishe',dT:'Yigishe Baho AI',dP:'Andika igisubizo mu ndimi 3 — cyangwa imwe gusa. Icyo wongeyeho kizafasha abandi nyuma yo kwemezwa.',dq:'Ikibazo / amagambo',ds:'Andi magambo asobanura kimwe (atandukanyijwe n\'akabago ,)',dC:'Funga',dS:'Bika',saved:'Byabitswe. Murakoze! 🎓',
+ teachQ:'Uzi igisubizo? Nyigishe',dT:'Yigishe Baho AI',dP:'Icyo wongeyeho kizafasha n\'abandi nyuma yo kwemezwa.',dq:'Ikibazo / amagambo',da:'Igisubizo',ds:'Andi magambo asobanura kimwe (atandukanyijwe n\'akabago ,)',dC:'Funga',dS:'Bika',saved:'Byabitswe. Murakoze! 🎓',
  comm:'Byigishijwe n\'abakoresha',gen:'Iyi ni inama rusange, si isuzuma ry\'ubuvuzi.',em:'🚨 Niba ari ihutirwa: hamagara 912 (SAMU) cyangwa ujye ku bitaro bikwegereye ako kanya.',
  login:'Banza winjire (login) kugira ngo mbone umwirondoro wawe.',greet:n=>`Muraho${n}! Ndi Baho AI. Mbaza ikibazo cy'ubuzima cyangwa unsabe gushakisha ikintu.`,
  tips:['Inywa amazi byibura litiro 2 buri munsi.','Kora siporo nibura iminota 30 buri munsi.','Ruhuka amasaha 7–8 buri joro.'],exp:'Baho AI ikiganiro',foot:'Baho AI ishobora kwibeshya. Mu bihutirwa jya kwa muganga.',cleared:'Ikiganiro cyasibwe',
@@ -157,14 +146,12 @@ rw:{sub:'Gushakisha • Inama • Kwiga',ph:'Baza ikibazo cyangwa ushakishe…',
  bmi:(v,c)=>`BMI yawe ni ${v} (${c}). Irinde kurya nabi, kandi ukore siporo.`,bmic:['Ufite ibiro bike','Ibiro bisanzwe','Ibiro byinshi','Ibiro byinshi cyane'],nobmi:'Ibiro n\'uburebure ntibiri mu mwirondoro wawe. Ubishyiremo mbone kubara.'},
 en:{sub:'Search • Advice • Learning',ph:'Ask a question or search…',h:'Hello! Ask me <em>anything</em>',p:'I search courses, jobs, doctors, CPD modules and more, and give health advice. I keep learning from every question.',tip:'💡 Tip:',
  chips:['Headache','Fever','Health jobs','CPD courses','Find a doctor','My BMI'],
- found:n=>pick([`Found ${n} match${n==1?'':'es'} for you.`,`Here ${n==1?'is':'are'} ${n} result${n==1?'':'s'}.`,`Great! I've got ${n}.`,`Here's what I found — ${n} result${n==1?'':'s'}:`,`Looking good! ${n} result${n==1?'':'s'} came up:`]),
- none:q=>pick([`I don't fully get "${q}" yet — but I've saved it so I can learn.`,`Nothing for "${q}" right now. No worries, I'm learning it!`,`"${q}" isn't in my memory yet, but I've noted it.`,`I'm learning "${q}" — I'll answer you soon.`]),
- ask:()=>pick(['Could you say it another way, like to a friend? Or pick one:','Let me try again — rephrase it and I\'ll do better:','I want to help — pick one or rephrase:']),
- more:'Show more',similar:'Others asked something similar:',helped:'Was this helpful?',thx:'Thank you! 💙',sorry:'Sorry about that. Try rephrasing and I\'ll do better.',
- follow:'You might also ask:',think:['Searching...','Thinking...','Let me see...','Looking...','One moment...'],
+ found:n=>pick([`Found ${n} match${n==1?'':'es'} for you.`,`Here ${n==1?'is':'are'} ${n} result${n==1?'':'s'}.`,`Great! I've got ${n}.`]),
+ none:q=>pick([`I don't fully get "${q}" yet — but I've saved it so I can learn.`,`Nothing for "${q}" right now. No worries, I'm learning it!`]),
+ ask:'Could you say it another way, like to a friend? Or pick one:',more:'Show more',similar:'Others asked something similar:',helped:'Was this helpful?',thx:'Thank you! 💙',sorry:'Sorry about that. Try rephrasing and I\'ll do better.',
  cats:[['Courses','cpd'],['Jobs','jobs'],['Doctors','doctor'],['Health tips','health']],
  curious:w=>`I noticed the word "${w}" — what do you mean by it? (I'll remember 😊)`,gave:'Confirm',learnt:'Thanks, I learned something! 🎓',
- teachQ:'Know the answer? Teach me',dT:'Teach Baho AI',dP:'Write the answer in 3 languages — or just one. What you add helps others once confirmed.',dq:'Question / keywords',ds:'Other words meaning the same (comma separated)',dC:'Close',dS:'Save',saved:'Saved. Thank you! 🎓',
+ teachQ:'Know the answer? Teach me',dT:'Teach Baho AI',dP:'What you add helps others once confirmed.',dq:'Question / keywords',da:'Answer',ds:'Other words meaning the same (comma separated)',dC:'Close',dS:'Save',saved:'Saved. Thank you! 🎓',
  comm:'Taught by users',gen:'General guidance, not a medical diagnosis.',em:'🚨 If this is an emergency: call 912 (SAMU) or go to the nearest hospital now.',
  login:'Please log in first so I can see your profile.',greet:n=>`Hello${n}! I'm Baho AI. Ask a health question or tell me what to find.`,
  tips:['Drink at least 2 litres of water daily.','Exercise 30 minutes every day.','Sleep 7–8 hours every night.'],exp:'Baho AI chat',foot:'Baho AI can make mistakes. For emergencies see a doctor.',cleared:'Chat cleared',
@@ -172,14 +159,12 @@ en:{sub:'Search • Advice • Learning',ph:'Ask a question or search…',h:'Hel
  bmi:(v,c)=>`Your BMI is ${v} (${c}). Keep a balanced diet and stay active.`,bmic:['Underweight','Normal weight','Overweight','Obese'],nobmi:'Weight and height are missing from your profile. Add them and I can calculate.'},
 fr:{sub:'Recherche • Conseils • Apprentissage',ph:'Posez une question ou cherchez…',h:'Bonjour ! Demandez-moi <em>tout</em>',p:'Je cherche dans les cours, emplois, médecins, modules CPD et plus, et je donne des conseils santé. J\'apprends de chaque question.',tip:'💡 Astuce :',
  chips:['Mal de tête','Fièvre','Emplois santé','Cours CPD','Trouver un médecin','Mon IMC'],
- found:n=>pick([`J'ai trouvé ${n} résultat${n==1?'':'s'}.`,`Voici ${n} résultat${n==1?'':'s'}.`,`Super ! ${n} correspondance${n==1?'':'s'}.`,`Regardez — ${n} résultat${n==1?'':'s'} :`]),
- none:q=>pick([`Je ne comprends pas encore "${q}" — mais je l'ai enregistré pour apprendre.`,`Rien pour "${q}" pour l'instant. Je l'apprends !`,`"${q}" n'est pas encore dans ma mémoire, mais c'est noté.`]),
- ask:()=>pick(['Pouvez-vous le dire autrement, comme à un ami ? Ou choisissez :','Réessayons — reformulez :','Je veux aider — choisissez une option :']),
- more:'Voir plus',similar:'D\'autres ont demandé :',helped:'Utile ?',thx:'Merci ! 💙',sorry:'Désolé. Reformulez et je ferai mieux.',
- follow:'Vous pourriez aussi demander :',think:['Recherche...','Réflexion...','Laissez-moi voir...','Un instant...','Je regarde...'],
+ found:n=>pick([`J'ai trouvé ${n} résultat${n==1?'':'s'}.`,`Voici ${n} résultat${n==1?'':'s'}.`,`Super ! ${n} correspondance${n==1?'':'s'}.`]),
+ none:q=>pick([`Je ne comprends pas encore "${q}" — mais je l'ai enregistré pour apprendre.`,`Rien pour "${q}" pour l'instant. Je l'apprends !`]),
+ ask:'Pouvez-vous le dire autrement, comme à un ami ? Ou choisissez :',more:'Voir plus',similar:'D\'autres ont demandé :',helped:'Utile ?',thx:'Merci ! 💙',sorry:'Désolé. Reformulez et je ferai mieux.',
  cats:[['Cours','cpd'],['Emplois','jobs'],['Médecins','doctor'],['Conseils santé','health']],
  curious:w=>`J'ai remarqué le mot "${w}" — que voulez-vous dire ? (Je m'en souviendrai 😊)`,gave:'Valider',learnt:'Merci, j\'ai appris ! 🎓',
- teachQ:'Vous connaissez la réponse ? Apprenez-moi',dT:'Apprendre à Baho AI',dP:'Écrivez la réponse en 3 langues — ou une seule. Votre ajout aidera les autres.',dq:'Question / mots-clés',ds:'Autres mots équivalents (séparés par ,)',dC:'Fermer',dS:'Enregistrer',saved:'Enregistré. Merci ! 🎓',
+ teachQ:'Vous connaissez la réponse ? Apprenez-moi',dT:'Apprendre à Baho AI',dP:'Votre ajout aidera les autres une fois confirmé.',dq:'Question / mots-clés',da:'Réponse',ds:'Autres mots équivalents (séparés par ,)',dC:'Fermer',dS:'Enregistrer',saved:'Enregistré. Merci ! 🎓',
  comm:'Appris des utilisateurs',gen:'Conseil général, pas un diagnostic.',em:'🚨 En cas d\'urgence : appelez le 912 (SAMU) ou allez à l\'hôpital le plus proche.',
  login:'Connectez-vous d\'abord pour que je voie votre profil.',greet:n=>`Bonjour${n} ! Je suis Baho AI. Posez une question santé ou dites-moi quoi chercher.`,
  tips:['Buvez au moins 2 litres d\'eau par jour.','Faites 30 minutes d\'exercice par jour.','Dormez 7 à 8 heures par nuit.'],exp:'Baho AI discussion',foot:'Baho AI peut se tromper. Urgence : consultez un médecin.',cleared:'Discussion effacée',
@@ -187,34 +172,30 @@ fr:{sub:'Recherche • Conseils • Apprentissage',ph:'Posez une question ou che
  bmi:(v,c)=>`Votre IMC est ${v} (${c}). Mangez équilibré et restez actif.`,bmic:['Insuffisance pondérale','Poids normal','Surpoids','Obésité'],nobmi:'Poids et taille manquent dans votre profil.'}
 };
 const T=()=>UI[lang];
+const L2={
+rw:{mixed:'Ibyo nize',hint:'Ndagufasha ntakubwiye igisubizo — dore ibijyanye n\'iki kibazo:',noplan:'Nta care plan nabonye ku cyo ushaka. Ushobora kuyinyigisha (hitamo "Nursing care plan") cyangwa uyisange kuri bcp.html.',drill:'🎓 Nsuzume (drill)',show:'Erekana igisubizo',drillq:(t,k)=>`${t}: "${k}" ni iki? Gerageza kwibuka mbere yo kureba.`},
+en:{mixed:'What I\'ve learned',hint:'I\'ll guide you without giving the answer — here is related material:',noplan:'I found no care plan for that. You can teach me one (choose "Nursing care plan") or open bcp.html.',drill:'🎓 Quiz me (drill)',show:'Show answer',drillq:(t,k)=>`${t}: what is "${k}"? Try recalling before you look.`},
+fr:{mixed:'Ce que j\'ai appris',hint:'Je vous guide sans donner la réponse — voici des éléments liés :',noplan:'Aucun plan de soins trouvé. Vous pouvez m\'en apprendre un (choisissez « Nursing care plan ») ou ouvrir bcp.html.',drill:'🎓 Interrogez-moi (drill)',show:'Voir la réponse',drillq:(t,k)=>`${t} : qu'est-ce que « ${k} » ? Essayez de vous rappeler avant de regarder.`}};
+const X=()=>({...L2[lang],adv:ADV[lang]});
+const PLAN_RX=/care ?plan|nursing care|bcp|plan y'? ?ubuvuzi|plan de soins|diagnostic infirmier|nursing diagnosis|nanda|adpie/;
 
-/* ===== BUILT-IN HEALTH KNOWLEDGE ===== */
+/* ===== BUILT-IN HEALTH KNOWLEDGE (ongeraho ingingo nshya hano) ===== */
 const KB=[
 {k:'umutwe headache migraine mal de tete',rw:'Kuribwa umutwe akenshi guterwa n\'umunaniro, kubura amazi cyangwa ibitotsi. Ruhuka, nywa amazi, wirinde urusaku n\'urumuri. Jya kwa muganga vuba niba watewe n\'inkoni mu mutwe, ufite ijosi rinangiye, umuriro mwinshi, cyangwa ububabare butigeze kubaho.',en:'Headaches are often caused by fatigue, dehydration or poor sleep. Rest, drink water, avoid noise and bright light. See a doctor quickly after a head injury, with a stiff neck, high fever, or a sudden severe headache.',fr:'Le mal de tête vient souvent de la fatigue, de la déshydratation ou du manque de sommeil. Reposez-vous, buvez de l\'eau. Consultez vite après un choc, avec raideur de la nuque, forte fièvre ou douleur soudaine intense.'},
-{k:'umuriro grippe flu fever fievre',rw:'Umuriro na grippe bisaba kuruhuka no kunywa amazi menshi. Niba umuriro urenze iminsi 2–3, ari mwinshi cyane, cyangwa uhumeka nabi, jya kwa muganga. Ahari malariya, ipimishe.',en:'Fever and flu need rest and plenty of fluids. See a doctor if fever lasts over 2–3 days, is very high, or you struggle to breathe. In malaria areas, get tested.',fr:'Fièvre et grippe demandent repos et hydratation. Consultez si la fièvre dure plus de 2–3 jours, est très élevée ou si vous respirez mal.'},
-{k:'umunaniro fatigue ananiwe tired',rw:'Umunaniro ushobora guterwa no kubura ibitotsi, stress, kutarya neza cyangwa kubura amaraso. Ruhuka, urye neza, unywe amazi. Niba umaze ibyumweru byinshi unaniwe, genda wisuzumishe.',en:'Fatigue can come from poor sleep, stress, poor diet or anaemia. Rest, eat well, hydrate. If it lasts for weeks, get checked.',fr:'La fatigue peut venir du manque de sommeil, du stress, d\'une mauvaise alimentation ou d\'une anémie. Reposez-vous, mangez bien.'},
-{k:'inkorora cough toux igituntu tb',rw:'Inkorora imaze iminsi irenga 14, irimo amaraso, cyangwa iherekejwe no kunanuka no kubira ibyuya nijoro isaba kwipimisha (harimo igituntu). Nywa ibinyobwa bishyushye kandi ruhuka.',en:'A cough lasting over 14 days, with blood, weight loss or night sweats needs testing (including TB). Drink warm fluids and rest.',fr:'Une toux de plus de 14 jours, avec du sang, un amaigrissement ou des sueurs nocturnes nécessite un test.'},
-{k:'impiswi diarrhea diarrhee ors',rw:'Impiswi: nywa ORS (cyangwa amazi arimo umunyu n\'isukari) kenshi. Abana, abasaza n\'abagore batwite bajye kwa muganga vuba, cyane niba hari amaraso cyangwa batabasha kunywa.',en:'Diarrhoea: drink ORS (or water with salt and sugar) often. Children, elders and pregnant women should see a doctor quickly.',fr:'Diarrhée : buvez souvent du SRO. Enfants, aînés et femmes enceintes doivent consulter vite.'},
-{k:'malariya malaria paludisme umubu',rw:'Malariya iterwa n\'umubu. Ibimenyetso: umuriro, gutengurwa, kuribwa umutwe, kuruka. Jya ku kigo nderabuzima wipimishe vuba; ntugafate imiti utabanje kwipimisha.',en:'Malaria is spread by mosquitoes. Signs: fever, chills, headache, vomiting. Get tested at a health centre quickly; don\'t self-medicate.',fr:'Le paludisme est transmis par les moustiques. Fièvre, frissons, maux de tête. Faites un test rapidement.'},
-{k:'umuvuduko hypertension tension pression hta',rw:'Umuvuduko w\'amaraso ukabije ugabanywa no kugabanya umunyu, gukora siporo, kureka itabi n\'inzoga, no gufata imiti nk\'uko muganga yabitegetse.',en:'High blood pressure improves with less salt, exercise, no smoking or alcohol, and taking medicine as prescribed.',fr:'L\'hypertension s\'améliore avec moins de sel, du sport, sans tabac ni alcool, et le traitement prescrit.'},
-{k:'diyabete diabetes diabete isukari sugar',rw:'Diyabete: genzura isukari mu maraso, wirinde ibinyobwa birimo isukari nyinshi, kora siporo, fata imiti uko wabitegetswe kandi wisuzumishe buri gihe.',en:'Diabetes: monitor blood sugar, avoid sugary drinks, exercise, take medicine as prescribed.',fr:'Diabète : surveillez la glycémie, évitez les boissons sucrées, suivez votre traitement.'},
-{k:'imiti umuti medicine medicament drug dosage',rw:'Jya ubaza muganga cyangwa umufarumasiye mbere yo gufata umuti. Soma amabwiriza, ntugasangire imiti n\'abandi kandi ntukarenze urugero.',en:'Ask a doctor or pharmacist before taking any medicine. Read the label, never share medicines.',fr:'Demandez à un médecin ou pharmacien avant tout médicament.'}
+{k:'umuriro grippe flu fever fievre',rw:'Umuriro na grippe bisaba kuruhuka no kunywa amazi menshi. Niba umuriro urenze iminsi 2–3, ari mwinshi cyane, cyangwa uhumeka nabi, jya kwa muganga. Ahari malariya, ipimishe.',en:'Fever and flu need rest and plenty of fluids. See a doctor if fever lasts over 2–3 days, is very high, or you struggle to breathe. In malaria areas, get tested.',fr:'Fièvre et grippe demandent repos et hydratation. Consultez si la fièvre dure plus de 2–3 jours, est très élevée ou si vous respirez mal. En zone de paludisme, faites un test.'},
+{k:'umunaniro fatigue fatigue ananiwe tired',rw:'Umunaniro ushobora guterwa no kubura ibitotsi, stress, kutarya neza cyangwa kubura amaraso. Ruhuka, urye neza, unywe amazi. Niba umaze ibyumweru byinshi unaniwe, genda wisuzumishe.',en:'Fatigue can come from poor sleep, stress, poor diet or anaemia. Rest, eat well, hydrate. If it lasts for weeks, get checked.',fr:'La fatigue peut venir du manque de sommeil, du stress, d\'une mauvaise alimentation ou d\'une anémie. Reposez-vous, mangez bien. Si elle dure des semaines, consultez.'},
+{k:'inkorora cough toux igituntu tb',rw:'Inkorora imaze iminsi irenga 14, irimo amaraso, cyangwa iherekejwe no kunanuka no kubira ibyuya nijoro isaba kwipimisha (harimo igituntu). Nywa ibinyobwa bishyushye kandi ruhuka.',en:'A cough lasting over 14 days, with blood, weight loss or night sweats needs testing (including TB). Drink warm fluids and rest.',fr:'Une toux de plus de 14 jours, avec du sang, un amaigrissement ou des sueurs nocturnes nécessite un test (dont la TB). Buvez chaud et reposez-vous.'},
+{k:'impiswi diarrhea diarrhee ors',rw:'Impiswi: nywa ORS (cyangwa amazi arimo umunyu n\'isukari) kenshi. Abana, abasaza n\'abagore batwite bajye kwa muganga vuba, cyane niba hari amaraso cyangwa batabasha kunywa.',en:'Diarrhoea: drink ORS (or water with salt and sugar) often. Children, elders and pregnant women should see a doctor quickly, especially with blood or if unable to drink.',fr:'Diarrhée : buvez souvent du SRO (ou eau salée-sucrée). Enfants, aînés et femmes enceintes doivent consulter vite, surtout avec du sang.'},
+{k:'malariya malaria paludisme umubu',rw:'Malariya iterwa n\'umubu. Ibimenyetso: umuriro, gutengurwa, kuribwa umutwe, kuruka. Jya ku kigo nderabuzima wipimishe vuba; ntugafate imiti utabanje kwipimisha. Rara mu nzitiramubu.',en:'Malaria is spread by mosquitoes. Signs: fever, chills, headache, vomiting. Get tested at a health centre quickly; don\'t self-medicate. Sleep under a net.',fr:'Le paludisme est transmis par les moustiques. Signes : fièvre, frissons, maux de tête, vomissements. Faites un test rapidement ; pas d\'automédication. Dormez sous moustiquaire.'},
+{k:'umuvuduko hypertension tension pression hta',rw:'Umuvuduko w\'amaraso ukabije ugabanywa no kugabanya umunyu, gukora siporo, kureka itabi n\'inzoga, no gufata imiti nk\'uko muganga yabitegetse. Ntuyihagarike wenyine.',en:'High blood pressure improves with less salt, exercise, no smoking or alcohol, and taking medicine as prescribed. Never stop it on your own.',fr:'L\'hypertension s\'améliore avec moins de sel, du sport, sans tabac ni alcool, et le traitement prescrit. Ne l\'arrêtez jamais seul.'},
+{k:'diyabete diabetes diabete isukari sugar',rw:'Diyabete: genzura isukari mu maraso, wirinde ibinyobwa birimo isukari nyinshi, kora siporo, fata imiti uko wabitegetswe kandi wisuzumishe buri gihe.',en:'Diabetes: monitor blood sugar, avoid sugary drinks, exercise, take medicine as prescribed and have regular check-ups.',fr:'Diabète : surveillez la glycémie, évitez les boissons sucrées, faites du sport, suivez votre traitement et vos contrôles.'},
+{k:'imiti umuti medicine medicament drug dosage',rw:'Jya ubaza muganga cyangwa umufarumasiye mbere yo gufata umuti. Soma amabwiriza, ntugasangire imiti n\'abandi kandi ntukarenze urugero.',en:'Ask a doctor or pharmacist before taking any medicine. Read the label, never share medicines and never exceed the dose.',fr:'Demandez à un médecin ou pharmacien avant tout médicament. Lisez la notice, ne partagez pas vos médicaments et respectez la dose.'}
 ];
 const EMERG=/ihutirwa|byihutirwa|emergency|urgence|urgent|nafashwe|ntahumeka|can'?t breathe|unconscious|yataye ubwenge|ambulance|samu|912/;
 
-/* ===== STOPWORDS & SEED SYNONYMS ===== */
+/* ===== STOPWORDS & SEED SYNONYMS (ongeraho amagambo hano) ===== */
 const STOP=new Set('the a an is are was be to of in on for and or my me i you do does can how what where when who with about please show find tell is it this that les des une est que qui pour dans avec sur mon ma mes je tu nous vous le la un du de et ou ni na ku mu kuri ya wa ba bya cya rya iki uko nde he ese ko se ubu'.split(' '));
 const GROUPS=[['umuriro','fever','fievre','grippe','flu'],['umutwe','headache','migraine'],['akazi','job','jobs','emploi','emplois','imirimo'],['amasomo','cpd','course','courses','cours','module','modules'],['umuganga','abaganga','doctor','doctors','medecin','muganga'],['inkorora','cough','toux'],['impiswi','diarrhea','diarrhee'],['malariya','malaria','paludisme'],['icyemezo','certificate','certificat'],['ibiro','weight','poids'],['imiti','umuti','medicine','medicament','drug']];
-
-/* ===== TOPIC DETECTION & FOLLOW-UPS ===== */
-const TOPIC_MAP=[['umuriro','fever','fievre','grippe','flu'],['umutwe','headache','migraine'],['akazi','job','jobs','emploi','emplois','imirimo'],['cpd','amasomo','course','courses','cours','module'],['umuganga','abaganga','doctor','doctors','medecin'],['malariya','malaria','paludisme'],['inkorora','cough','toux'],['impiswi','diarrhea','diarrhee'],['umuvuduko','hypertension','pressure','pression'],['diyabete','diabetes','sukari','sucre'],['imiti','medicine','medicament']];
-function detectTopic(tk){for(let i=0;i<TOPIC_MAP.length;i++){if(tk.some(t=>TOPIC_MAP[i].includes(t)))return i}return -1}
-const FOLLOW_UPS={
-rw:{0:['Nakora iki niba umuriro utazira?','Ese ni malariya?','Nafata imiti?'],1:['Bitewe n\'iki?','Nafata imiti?','Byakira ryari?'],2:['Akazi ka nurse','Akazi ka doctor','Akazi mu bitaro'],3:['CPD za nursing','Ibyemezo bya CPD','Modules zose'],4:['Abaganga i Kigali','Abaganga b\'indwara y\'umutima'],5:['Bimenyetso bya malariya','Imiti ya malariya','Ubirinda ute?'],6:['Imiti y\'inkorora','Inkorora y\'igituntu','Ryari kujya kwa muganga?'],7:['ORS ni iki?','Impiswi ku bana','Ryari kujya kwa muganga?'],8:['Kugabanya umunyu','Siporo','Imiti y\'umuvuduko'],9:['Isukari mu maraso','Kurya neza','Imiti ya diyabete'],10:['Dosage','Ingaruka','Kubaza umufarumasiye'],'-1':['Mbaza ikindi','Nshaka inama','Erekana ibindi']},
-en:{0:['What if fever persists?','Is it malaria?','Any medicine?'],1:['What causes it?','Any medicine?','When will it heal?'],2:['Nurse jobs','Doctor jobs','Hospital jobs'],3:['Nursing CPD','CPD certificates','All modules'],4:['Doctors in Kigali','Heart specialists'],5:['Malaria symptoms','Malaria medicine','How to prevent it?'],6:['Cough medicine','TB cough','When to see a doctor?'],7:['What is ORS?','Diarrhea in children','When to see a doctor?'],8:['Less salt','Exercise','BP medicine'],9:['Blood sugar','Healthy eating','Diabetes medicine'],10:['Dosage','Side effects','Ask a pharmacist'],'-1':['Ask something else','Health tips','Show more']},
-fr:{0:['Et si la fièvre persiste ?','Est-ce le paludisme ?','Un médicament ?'],1:['Quelle cause ?','Un médicament ?','Quand guérir ?'],2:['Emplois infirmier','Emplois médecin','Emplois hôpital'],3:['CPD infirmier','Certificats CPD','Tous les modules'],4:['Médecins à Kigali','Cardiologues'],5:['Symptômes du paludisme','Médicament antipaludique','Comment prévenir ?'],6:['Sirop contre la toux','Toux tuberculeuse','Quand consulter ?'],7:['Qu\'est-ce que le SRO ?','Diarrhée chez l\'enfant','Quand consulter ?'],8:['Moins de sel','Exercice','Médicament HTA'],9:['Glycémie','Alimentation saine','Médicament diabète'],10:['Posologie','Effets secondaires','Demander au pharmacien'],'-1':['Autre question','Conseils santé','Voir plus']}
-};
-function getFollowUps(tk){const idx=detectTopic(tk);const arr=FOLLOW_UPS[lang]||FOLLOW_UPS.rw;return arr[idx]||arr['-1']}
 
 /* ===== LEARNED SYNONYMS ===== */
 const addSyn=(w,m,c=1)=>{if(!w||!m||w===m)return;if(!learned.has(w))learned.set(w,new Map());const x=learned.get(w);x.set(m,(x.get(m)||0)+c)};
@@ -234,21 +215,7 @@ function expand(tk){
   return [...out];
 }
 
-/* ===== MULTI-LANGUAGE ANSWER READER ===== */
-function getAnswer(k){
-  if(!k)return '';
-  if(k.responses&&typeof k.responses==='object'){
-    if(k.responses[lang])return k.responses[lang];
-    const fallback=['rw','en','fr'].find(l=>k.responses[l]);
-    if(fallback){
-      const FLAG={rw:'🇷🇼',en:'🇬🇧',fr:'🇫🇷'};
-      return FLAG[fallback]+' '+k.responses[fallback];
-    }
-  }
-  return k.answer||'';
-}
-
-/* ===== STATIC PAGES & COLLECTIONS ===== */
+/* ===== STATIC PAGES & COLLECTIONS (ongeraho paji/collection nshya hano) ===== */
 const SITE=[
 ['Home','Baho Health Hub home','index.html','fa-home','#0062ff','home ahabanza accueil'],
 ['CPD Learning Hub','Earn CPD certificates from verified teachers','cpd-dashboard.html','fa-graduation-cap','#a855f7','cpd learning certificate module course teacher kwiga amasomo'],
@@ -273,9 +240,12 @@ const SITE=[
 ['Contact Us','Reach the Baho team','contact.html','fa-envelope','#dc3545','contact email support twandikire'],
 ['Profile','Your profile and settings','profile.html','fa-user-cog','#0062ff','profile settings umwirondoro'],
 ['Login / Register','Sign in or create account','quiz-reg.html','fa-user','#0062ff','login register injira kwiyandikisha'],
+['Clinical Lab (NCP)','Nursing care plans by members','tools/ncp.html','fa-notes-medical','#db2777','ncp care plan nursing clinical lab diagnosis interventions'],
+['Baho AI','Smart search and health assistant','bahoai.html','fa-wand-magic-sparkles','#a855f7','ai assistant search shakisha'],
 ['Donate','Support free access','donate.html','fa-heart','#28a745','donate inkunga']
 ].map(([title,desc,url,icon,color,kw])=>({title,desc,link:url,icon,color,kw,label:'Page',static:1}));
 const hex=(c)=>c+'22';
+const CAREPLAN_COL='global_ncp'; // NCP ya tools/ncp.html
 const COLS=[
 {name:'health_education',label:'Blog',icon:'fa-newspaper',color:'#dc2626',f:['title','content','description','category'],t:'title',link:d=>`details.html?id=${d.id}&col=health_education`},
 {name:'library',label:'Library',icon:'fa-book-medical',color:'#16a34a',f:['title','description','category'],t:'title',link:d=>d.link||'library.html'},
@@ -287,7 +257,11 @@ const COLS=[
 {name:'announcements',label:'News',icon:'fa-bullhorn',color:'#f59e0b',f:['text','title'],t:'text',link:()=>'notification.html'},
 {name:'movies',label:'Film',icon:'fa-film',color:'#ffc107',f:['title','description','category'],t:'title',link:()=>'baho-films.html'},
 {name:'quiz-profile',label:'Partner',icon:'fa-user-md',color:'#10b981',f:['name','hubServiceName','hubBio','specialty','hubCategory'],t:'hubServiceName',filter:d=>d.status==='approved',link:d=>`profile.html?email=${encodeURIComponent(d.id)}`,meta:d=>[d.hubCategory,d.hubLocation]}
+,{name:'baho_ai_quizbank',label:'Quiz',icon:'fa-file-signature',color:'#0062ff',f:['q','optsText','correct','exp'],t:'q',quiz:1,tk:'qb',link:d=>d.url||'quiz-center.html',meta:d=>[d.quizId]},
+{name:CAREPLAN_COL,label:'NCP',icon:'fa-notes-medical',color:'#db2777',f:['title','sub','obj','diag','plan','int','eval','patho'],t:'title',plan:1,tk:'ncp',link:d=>`tools/ncp.html?id=${d.id}`,meta:d=>[d.authorName]}
+/* ⭐ Ongeraho collection nshya hano */
 ];
+
 async function loadCol(c){
   if(docCache.has(c.name))return docCache.get(c.name);
   let arr=[];try{(await getDocs(query(collection(db,c.name),limit(80)))).forEach(d=>{const x={id:d.id,...d.data()};if(!c.filter||c.filter(x))arr.push(x)})}catch(e){}
@@ -301,21 +275,28 @@ function snip(text,tk,max=170){
   tk.forEach(t=>{if(t.length>2)h=h.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});
   return(i>50?'…':'')+h+(text.length>s.length?'…':'');
 }
+const flat=v=>Array.isArray(v)?v.map(flat).join('; '):(v&&typeof v==='object'?(v.seconds?'':Object.values(v).map(flat).join(' ')):(typeof v==='string'||typeof v==='number'?String(v):''));
+const TR={}; // translations learned from Google Translate: 'qb:<id>:<field>|<lang>' -> text
+const trk=(c,d,f)=>c&&c.tk?TR[c.tk+':'+d.id+':'+f+'|'+lang]:undefined;
+const g=(r,f)=>trk(r.c,r.raw,f)||flat(r.raw[f]);
+const vals=(c,d)=>(c.f||Object.keys(d)).map(f=>[flat(d[f]),trk(c,d,f)].filter(Boolean).join(' ')).filter(Boolean).join(' · ');
+const ttl=(c,d)=>String(trk(c,d,c.t)||d[c.t]||d.title||d.name||d.diagnosis||d.condition||'—');
 async function searchAll(tk){
   const res=[];
   SITE.forEach(p=>{const pool=norm(p.title+' '+p.desc+' '+p.kw);const s=score(pool,norm(p.title),tk);if(s)res.push({...p,score:s,snip:snip(p.desc,tk),meta:[]})});
   const all=await Promise.all(COLS.map(async c=>(await loadCol(c)).map(d=>{
-    const pool=norm(c.f.map(f=>d[f]).filter(Boolean).join(' '));const ti=norm(d[c.t]||d.title||d.name);const s=score(pool,ti,tk);
-    return s?{score:s,title:String(d[c.t]||d.title||d.name||'—').slice(0,120),label:c.label,icon:c.icon,color:c.color,link:c.link(d),snip:snip(c.f.map(f=>d[f]).filter(Boolean).join(' · '),tk),meta:(c.meta?c.meta(d):[]).filter(Boolean)}:null})));
+    const v=vals(c,d),s=score(norm(v),norm(ttl(c,d)),tk);
+    return s?{score:s,title:ttl(c,d).slice(0,120),label:c.label,icon:c.icon,color:c.color,link:c.link(d),snip:snip(v,tk),meta:(c.meta?c.meta(d):[]).filter(Boolean),raw:d,quiz:c.quiz,plan:c.plan,c}:null})));
   all.forEach(a=>a.forEach(x=>x&&res.push(x)));
   return res.sort((a,b)=>b.score-a.score);
 }
 const card=r=>`<a class="rc" href="${esc(r.link)}"><div class="ri" style="background:${hex(r.color)};color:${r.color}"><i class="fas ${r.icon}"></i></div><div style="min-width:0"><h4>${esc(r.title)}</h4><p>${r.snip}</p><div class="mt"><span style="color:${r.color};font-weight:700">${esc(r.label)}</span>${r.meta.map(m=>`<span>${esc(m)}</span>`).join('')}</div></div></a>`;
 
-/* ===== MEMORY ===== */
+/* ===== MEMORY: load / save ===== */
 async function loadMemory(){
+  loadFreq();loadTR();
   try{(await getDocs(query(collection(db,C_SYN),limit(500)))).forEach(d=>{const x=d.data();addSyn(x.word,x.means,x.count||1)})}catch(e){}
-  try{(await getDocs(query(collection(db,C_KNOW),limit(200)))).forEach(d=>{const x=d.data();knowledge.push({id:d.id,...x})})}catch(e){}
+  try{(await getDocs(query(collection(db,C_KNOW),limit(200)))).forEach(d=>{const x=d.data();if(x.answer)knowledge.push({id:d.id,...x})})}catch(e){}
   try{(await getDocs(query(collection(db,C_CONV),limit(100)))).forEach(d=>past.push(d.data()))}catch(e){}
 }
 const visible=k=>k.status==='approved'||mine.has(k.id)||((k.up||0)>=2&&(k.up||0)>(k.down||0));
@@ -337,12 +318,32 @@ function findPast(tk,q){
 async function saveConv(q,tk,res){const x={userEmail:email()||'anonymous',query:q,tokens:tk,lang,resultCount:res.length,topResults:res.slice(0,3).map(r=>({title:r.title,link:r.link})),createdAt:serverTimestamp()};past.push(x);try{await addDoc(collection(db,C_CONV),x)}catch(e){}}
 async function saveLearn(q,tk){try{await addDoc(collection(db,C_LEARN),{query:q,tokens:tk,lang,askedBy:email()||'anonymous',status:'pending',createdAt:serverTimestamp()})}catch(e){}}
 
-/* ===== THINKING (varied pace) ===== */
-async function think(query){
-  const n=query.trim().split(/\s+/).length;
-  const isQ=/^(what|how|why|when|where|who|which|kuki|iki|nde|he|nini|pourquoi|comment|quand|où|qui)\b/i.test(query);
-  await sleep(300+Math.min(n*50,600)+Math.random()*400+(isQ?200:0));
+/* ===== WORD MEMORY & SENTENCE SYNTHESIS (ntibibagirwa: bibikwa muri Firestore + localStorage) ===== */
+const freq=ls.get('baho_freq',{});
+function bump(tk){if(!tk.length)return;tk.forEach(w=>freq[w]=(freq[w]||0)+1);ls.set('baho_freq',freq);try{setDoc(doc(db,'baho_ai_stats','words'),{w:Object.fromEntries(tk.map(w=>[w,increment(1)]))},{merge:true}).catch(()=>{})}catch(e){}}
+async function loadFreq(){try{const s=await getDoc(doc(db,'baho_ai_stats','words'));if(s.exists()){const w=s.data().w||{};for(const k in w)freq[k]=Math.max(freq[k]||0,w[k])}}catch(e){}}
+function sentences(noQuiz){
+  const src=[];KB.forEach(e=>src.push(e[lang]));knowledge.filter(visible).forEach(k=>src.push(k.answer));
+  [noQuiz?null:'baho_ai_quizbank',CAREPLAN_COL].filter(Boolean).forEach(n=>(docCache.get(n)||[]).forEach(d=>Object.entries(d).forEach(([k,v])=>{const f=flat(v);if(f.length>40&&k!=='optsText')src.push(f)})));
+  Object.keys(TR).forEach(k=>{if(k.endsWith('|'+lang)&&!(noQuiz&&k.startsWith('qb:')))src.push(TR[k])});
+  const out=new Set();src.forEach(t=>String(t).split(/(?<=[.!?])\s+/).forEach(x=>{x=x.trim();if(x.length>=30&&x.length<=240)out.add(x)}));return[...out];
 }
+const CONN={rw:['Byongeye,','Wibuke ko','Ikindi cy\'ingenzi:','Mu by\'ukuri,'],en:['Also,','Remember:','Worth knowing:','In practice,'],fr:['De plus,','À retenir :','Bon à savoir :','En pratique,']};
+function synth(ex,skip='',n=2,min=1,noQuiz){
+  const sk=norm(skip),c=[];
+  sentences(noQuiz).forEach(x=>{const nx=norm(x);if(sk.includes(nx.slice(0,40)))return;let sc=0;ex.forEach(w=>{if(nx.includes(w))sc+=1+Math.log(1+(freq[w]||0))});if(sc>=min)c.push([sc,x])});
+  c.sort((a,b)=>b[0]-a[0]);const top=c.slice(0,6),out=[];
+  while(out.length<n&&top.length)out.push(top.splice(Math.floor(Math.random()*Math.min(top.length,4)),1)[0][1]);
+  return out.map((x,i)=>i?pick(CONN[lang])+' '+x.charAt(0).toLowerCase()+x.slice(1):x).join(' ');
+}
+const SKIP=new Set(['id','createdAt','updatedAt','timestamp','uid','email','userEmail','by']);
+const PL={sub:'Assessment (S)',obj:'Assessment (O)',diag:'Nursing diagnosis',plan:'Planning (SMART)',int:'Interventions',eval:'Evaluation',patho:'Pathophysiology'};
+const planCard=(title,get)=>`<div class="ans"><span class="tag"><i class="fas fa-notes-medical"></i> Nursing care plan</span><br><b>${esc(title)}</b>${Object.entries(PL).map(([k,l])=>{const v=get(k);return v?`<div style="margin-top:6px"><b>${l}:</b> ${esc(String(v).slice(0,320))}</div>`:''}).join('')}</div>`;
+async function loadTR(){try{(await getDocs(query(collection(db,'baho_ai_translations'),limit(800)))).forEach(d=>{const x=d.data();if(x.key&&x.text)TR[x.key+'|'+x.lang]=x.text})}catch(e){}}
+const LM={fr:/(le|la|les|des|une|est|quel|quelle|comment|pour|dans|avec|sur|que|qui|pourquoi|du|au|je|mon|ma)/g,en:/(the|is|are|what|how|why|which|of|and|with|for|my|do|does|can|where|when)/g,rw:/(ni|ese|mu|ku|uko|iki|nde|kuki|nta|ndashaka|mbwira|none|cyangwa|ibi|iyi|uyu|wa|ya|bya)/g};
+function detectLang(n){const sc=Object.entries(LM).map(([l,r])=>[l,(n.match(r)||[]).length]).sort((a,b)=>b[1]-a[1]);return sc[0][1]>=2&&sc[0][1]>sc[1][1]?sc[0][0]:null}
+function setLang(l){lang=l;ls.set('baho_lang',l);$('lang').value=l;$('sub').textContent=T().sub;$('inp').placeholder=T().ph;$('foot').textContent=T().foot}
+const ADV={rw:m=>m?'Intego ntiragerwaho neza: subiramo ingamba (interventions), uhindure ibitari gukora, usuzume umurwayi ukundi.':'Intego yagezweho: komeza kwita ku murwayi, wandike ibyakozwe kandi ukomeze kumukurikirana.',en:m=>m?'The goal was not fully met: re-assess the patient and adjust the interventions.':'Goal met: keep monitoring, document care and maintain the plan.',fr:m=>m?'Objectif non atteint : réévaluez le patient et ajustez les interventions.':'Objectif atteint : poursuivez la surveillance et documentez les soins.'};
 
 /* ===== RENDER ===== */
 const stream=$('stream');
@@ -354,10 +355,7 @@ function bot(html,text){
   stream.insertAdjacentHTML('beforeend',`<div class="row" id="${id}"><div class="orb sm"><i class="fas fa-wand-magic-sparkles"></i></div><div class="col">${html}<div class="meta">Baho AI • ${time()}</div></div></div>`);scroll();
   if(text!==null&&text!==undefined)save('bot',text||html.replace(/<[^>]+>/g,' ').slice(0,300));return id;
 }
-const typing=()=>{
-  const p=pick(T().think||['…']);
-  return bot(`<div class="b"><span style="font-size:12px;color:var(--mu)">${esc(p)}</span> <span class="dots"><span></span><span></span><span></span></span></div>`,null);
-};
+const typing=()=>bot('<div class="b"><span class="dots"><span></span><span></span><span></span></span></div>',null);
 function save(who,text){hist.push({who,text});hist=hist.slice(-40);ls.set('baho_ai_hist',hist)}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
 const chips=(arr,cls='')=>`<div class="ch">${arr.map(([l,v,a])=>`<button class="chip ${cls}" data-act="${a||'ask'}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
@@ -365,11 +363,11 @@ const fb=(q,kid='')=>`<div class="fb">${T().helped}<button data-act="up" data-q=
 
 /* ===== MAIN BRAIN ===== */
 async function respond(raw){
-  const q=raw.trim(),n=norm(q),tk=tokens(q),ex=expand(tk),t=T();
+  const q=raw.trim(),n=norm(q);const dl=detectLang(n);if(dl&&dl!==lang)setLang(dl);const tk=tokens(q),ex=expand(tk),t=T();
   const wasFail=fail&&Date.now()-fail.t<180000?fail:null;
   const tid=typing();
   const rm=()=>document.getElementById(tid)?.remove();
-  await think(q);
+  await sleep(350);
 
   if(/^(muraho|mwaramutse|mwiriwe|amakuru|bite|hello|hi|hey|bonjour|salut|bonsoir)\b/.test(n)&&tk.length<=1){rm();const nm=ls.get('baho_name','');return bot(`<div class="b">${esc(t.greet(nm?' '+nm:''))}</div>`+chips(t.chips.slice(0,4).map(c=>[c,c])),'greet')}
   const warn=EMERG.test(n)?`<div class="b" style="border-color:#ef4444">${esc(t.em)}</div>`:'';
@@ -383,32 +381,36 @@ async function respond(raw){
     return bot(`<div class="b">${esc(t.prof(p))}</div>`,'profile');
   }
 
-  /* answers: taught -> built-in */
+  /* answers: taught -> quiz bank -> built-in -> synthesized */
   let ans='',kid='',srcTag='';
   const kn=findKnowledge(ex);
-  if(kn){ans=getAnswer(kn);kid=kn.id;srcTag=t.comm}else{const kb=findKB(n);if(kb)ans=kb[lang]+'\n'}
-  /* search */
   const res=await searchAll(ex);
+  const qz=res.find(r=>r.quiz&&r.score>=3),pl=res.find(r=>r.plan&&r.score>=2);
+  if(kn){ans=kn.answer;kid=kn.id;srcTag=(kn.kind==='plan'?'Nursing care plan • ':'')+t.comm}
+  else if(qz){ans='✅ '+g(qz,'correct')+'\n\n'+g(qz,'exp');srcTag='Quiz '+(qz.raw.quizId||'')}
+  else{const kb=findKB(n);if(kb)ans=kb[lang]+'\n'}
+  bump(tk);
+  let mix=synth(ex,ans,2,ans?1.5:2.5);
+  if(!ans&&!pl&&mix){ans=mix;srcTag=X().mixed;mix=''}
   rm();
-
+  if(PLAN_RX.test(n)&&!pl&&!ans){fail={t:Date.now(),tokens:tk.slice(0,4),q};saveLearn(q,ex);return bot(`<div class="b">${esc(X().noplan)}</div>${chips([[t.teachQ,q,'teach']],'ai')}`,X().noplan)}
   let html=warn;
   if(ans)html+=`<div class="ans"><span class="tag"><i class="fas fa-heart-pulse"></i> ${esc(srcTag||'Baho AI')}</span><br>${esc(ans.trim())}<small>${esc(t.gen)}</small></div>`;
+  if(pl)html+=planCard(g(pl,'title'),k=>g(pl,k))+chips([[X().drill,pl.raw.id+'||','drill']],'ai');
+  if(mix)html+=`<div class="ans"><span class="tag"><i class="fas fa-brain"></i> ${esc(X().mixed)}</span><br>${esc(mix)}</div>`;
   if(res.length){
     html+=`<div class="b" style="margin-top:8px">${esc(t.found(res.length))}</div>`+res.slice(0,5).map(card).join('');
     if(res.length>5)html+=chips([[t.more+' ('+(res.length-5)+')',q,'more']],'ai');
   }
-  const ok=ans||res.length;
+  const ok=ans||res.length||pl;
   if(ok){
-    // Follow-up suggestions
-    const fu=getFollowUps(ex);
-    if(fu.length)html+=`<div class="meta" style="margin-top:10px">${esc(t.follow)}</div>`+chips(fu.map(f=>[f,f]));
     html+=fb(q,kid);
     const sp=findPast(ex,q);if(sp.length)html+=`<div class="meta" style="margin-top:8px">${esc(t.similar)}</div>`+chips(sp.map(s=>[s,s]));
     const id=bot(html,ans||t.found(res.length));
     saveConv(q,ex,res);
-    if(wasFail){const keys=tk.slice(0,3);wasFail.tokens.forEach(w=>keys.forEach(m=>learnSyn(w,m)));fail=null;}
-    else if(res.length&&Date.now()-lastCuriosity>60000&&Math.random()<.22){
-      lastCuriosity=Date.now();
+    if(wasFail){ // silent learning: failed words ≙ new successful words
+      const keys=tk.slice(0,3);wasFail.tokens.forEach(w=>keys.forEach(m=>learnSyn(w,m)));fail=null;
+    }else if(res.length&&Math.random()<.22){ // curiosity
       const pool=norm(res.slice(0,5).map(r=>r.title+' '+r.snip).join(' '));
       const unk=tk.find(w=>w.length>=4&&!pool.includes(w)&&!learned.has(w)&&!GROUPS.some(g=>g.includes(w))&&!KB.some(e=>e.k.includes(w)));
       if(unk){await sleep(700);bot(`<div class="b">${esc(t.curious(unk))}</div><div class="learn"><input data-w="${esc(unk)}" id="lw" maxlength="60"><button class="btn" data-act="learnword" data-w="${esc(unk)}">${esc(t.gave)}</button></div>`,'curious')}
@@ -419,7 +421,7 @@ async function respond(raw){
   fail={t:Date.now(),tokens:tk.slice(0,4),q};
   saveLearn(q,ex);
   const sp=findPast(ex,q);
-  bot(`<div class="b">${esc(t.none(q))}</div><div class="b" style="margin-top:8px">${esc(t.ask())}</div>${chips(t.cats.map(([l,v])=>[l,v]))}${sp.length?`<div class="meta" style="margin-top:8px">${esc(t.similar)}</div>`+chips(sp.map(s=>[s,s])):''}${chips([[t.teachQ,q,'teach']],'ai')}`,t.none(q));
+  bot(`<div class="b">${esc(t.none(q))}</div><div class="b" style="margin-top:8px">${esc(t.ask)}</div>${chips(t.cats.map(([l,v])=>[l,v]))}${sp.length?`<div class="meta" style="margin-top:8px">${esc(t.similar)}</div>`+chips(sp.map(s=>[s,s])):''}${chips([[t.teachQ,q,'teach']],'ai')}`,t.none(q));
 }
 
 async function send(text){
@@ -430,27 +432,15 @@ async function send(text){
 }
 
 /* ===== TEACH DIALOG ===== */
-function openTeach(q=''){
-  const t=T();
-  $('dT').textContent=t.dT;$('dP').textContent=t.dP;$('dq').textContent=t.dq;$('ds').textContent=t.ds;$('dC').textContent=t.dC;$('dS').textContent=t.dS;
-  $('tq').value=q;$('tRW').value='';$('tEN').value='';$('tFR').value='';
-  const map={rw:'tRW',en:'tEN',fr:'tFR'};
-  setTimeout(()=>$(map[lang])?.focus(),100);
-  $('dlg').showModal();
-}
+function openTeach(q=''){const t=T();$('dT').textContent=t.dT;$('dP').textContent=t.dP;$('dq').textContent=t.dq;$('da').textContent=t.da;$('ds').textContent=t.ds;$('dC').textContent=t.dC;$('dS').textContent=t.dS;$('tq').value=q;$('ta').value='';$('ts').value='';$('dlg').showModal()}
 async function saveTeach(){
-  const q=$('tq').value.trim();
-  const rw=$('tRW').value.trim(),en=$('tEN').value.trim(),fr=$('tFR').value.trim();
-  if(!q||(!rw&&!en&&!fr))return;
+  const q=$('tq').value.trim(),a=$('ta').value.trim();if(!q||!a)return;
   const tk=tokens(q),syn=$('ts').value.split(',').map(norm).filter(Boolean);
-  const responses={};if(rw)responses.rw=rw;if(en)responses.en=en;if(fr)responses.fr=fr;
-  const answer=responses[lang]||responses.rw||responses.en||responses.fr||'';
-  const k={q,answer,responses,tokens:tk,lang,status:'pending',up:0,down:0,by:email()||'anonymous'};
-  let id='local'+Date.now();
-  try{const r=await addDoc(collection(db,C_KNOW),{...k,createdAt:serverTimestamp()});id=r.id}catch(e){}
+  const k={q,answer:a,tokens:tk,kind:$('tk').value,lang,status:'pending',up:0,down:0,by:email()||'anonymous'};
+  let id='local'+Date.now();try{const r=await addDoc(collection(db,C_KNOW),{...k,createdAt:serverTimestamp()});id=r.id}catch(e){}
   mine.add(id);ls.set('baho_mine',[...mine]);knowledge.push({id,...k});
   syn.forEach(s=>tk.forEach(w=>learnSyn(s,w)));
-  $('dlg').close();toast(T().saved);
+  bump(tokens(q+' '+a));$('dlg').close();toast(T().saved);
 }
 
 /* ===== EVENTS ===== */
@@ -463,6 +453,8 @@ document.addEventListener('click',async e=>{
   else if(a==='down'){b.parentElement.innerHTML='';fail={t:Date.now(),tokens:tokens(q).slice(0,4),q};const k=b.dataset.k;bot(`<div class="b">${esc(T().sorry)}</div>${chips(T().cats.map(([l,x])=>[l,x]))}${chips([[T().teachQ,q,'teach']],'ai')}`,T().sorry)}
   else if(a==='teach')openTeach(v||'');
   else if(a==='learnword'){const inp=b.parentElement.querySelector('input');const m=tokens(inp.value);if(!m.length)return;m.forEach(x=>learnSyn(b.dataset.w,x));b.parentElement.outerHTML=`<div class="meta">${esc(T().learnt)}</div>`}
+  else if(a==='drill'){const arr=docCache.get(CAREPLAN_COL)||[];const d=arr.find(x=>x.id===v.split('||')[0])||pick(arr.length?arr:[null]);if(!d)return;const ks=Object.keys(PL).filter(k=>flat(d[k]).length>15);if(!ks.length)return;const k=pick(ks);bot(`<div class="b">🎓 ${esc(X().drillq(ttl({t:'title',tk:'ncp'},d),PL[k]))}</div>${chips([[X().show,d.id+'||'+k,'reveal']],'ai')}`,'drill')}
+  else if(a==='reveal'){const[id,k]=v.split('||');const d=(docCache.get(CAREPLAN_COL)||[]).find(x=>x.id===id);if(d)bot(`<div class="ans">${esc(trk({tk:'ncp'},d,k)||flat(d[k]))}</div>`+chips([[X().drill,id+'||','drill']],'ai'),'reveal')}
   else if(a==='dsave')saveTeach();
   else if(a==='dclose')$('dlg').close();
   else if(a==='dark'){document.body.classList.toggle('dark');ls.set('baho_dark',document.body.classList.contains('dark'))}
@@ -475,22 +467,40 @@ $('inp').addEventListener('input',e=>{e.target.style.height='auto';e.target.styl
 $('lang').onchange=e=>{lang=e.target.value;ls.set('baho_lang',lang);init(true)};
 
 /* ===== INIT ===== */
-let welcomeShown=false;
 function init(fresh){
   const t=T();$('lang').value=lang;$('sub').textContent=t.sub;$('inp').placeholder=t.ph;$('foot').textContent=t.foot;
   $('quick').innerHTML=t.chips.map(c=>`<button class="chip" data-act="ask" data-v="${esc(c)}">${esc(c)}</button>`).join('');
   stream.innerHTML=`<div class="hero"><div class="orb" style="margin:0 auto;width:56px;height:56px;border-radius:20px;font-size:24px"><i class="fas fa-wand-magic-sparkles"></i></div><h1>${t.h}</h1><p>${esc(t.p)}</p><div class="tip">${esc(t.tip)} ${esc(pick(t.tips))}</div></div>`;
   if(!fresh)hist.slice(-14).forEach(h=>h.who==='user'?user(h.text):stream.insertAdjacentHTML('beforeend',`<div class="row"><div class="orb sm"><i class="fas fa-wand-magic-sparkles"></i></div><div class="col"><div class="b">${esc(h.text)}</div></div></div>`));
-  // Welcome back (once per session)
-  if(!welcomeShown&&visits>0){
-    welcomeShown=true;
-    const name=ls.get('baho_name','');
-    const wb={rw:'Waragarutse',en:'Welcome back',fr:'Bon retour'};
-    const h=document.querySelector('.hero h1');
-    if(h)setTimeout(()=>{h.insertAdjacentHTML('afterend',`<small style="font-size:13px;font-weight:600;color:var(--mu);margin-top:8px;display:block">${esc(wb[lang]||wb.rw)}${name?', '+esc(name):''} 👋</small>`)},200);
-  }
 }
 if(ls.get('baho_dark',window.matchMedia('(prefers-color-scheme:dark)').matches))document.body.classList.add('dark');
+const P=new URLSearchParams(location.search);
+if(P.get('embed')){document.body.classList.add('embed');const bs=document.createElement('base');bs.target='_top';document.head.appendChild(bs)}
+if(['rw','en','fr'].includes(P.get('lang'))){lang=P.get('lang')}
+async function askQuiz(d){
+  const t=T(),q=d.question.replace(/^\d+\.\s*/,''),tk=tokens(q),ex=expand(tk),rev=d.mode==='review';
+  user((rev?'🤖 ':'💡 ')+q);save('user',q);
+  const id=typing();await sleep(450);document.getElementById(id)?.remove();
+  let html='';
+  if(rev){html=`<div class="ans"><span class="tag"><i class="fas fa-circle-check"></i> Quiz</span><br>✅ ${esc(d.options[d.answer])}\n\n${esc(d.explanation)}</div>`;if(d.picked!=null&&d.picked!=d.answer)html+=`<div class="b" style="margin-top:8px">❌ ${esc(d.options[d.picked])}</div>`}
+  else html=`<div class="b">${esc(X().hint)}</div>`;
+  const res=(await searchAll(ex)).filter(r=>!r.quiz);
+  const mix=synth(ex,rev?d.explanation:'',2,1.5,!rev);
+  if(mix)html+=`<div class="ans"><span class="tag"><i class="fas fa-brain"></i> ${esc(X().mixed)}</span><br>${esc(mix)}</div>`;
+  html+=res.slice(0,3).map(card).join('');bump(tk);bot(html,q);
+}
+async function askNcp(d){
+  const n=d.ncp,tk=tokens([n.title,n.diag].join(' ')),ex=expand(tk);
+  user('🩺 '+n.title);save('user',n.title);
+  const id=typing();await sleep(450);document.getElementById(id)?.remove();
+  await loadCol(COLS.find(c=>c.plan));
+  let html=planCard(n.title,k=>n[k])+`<div class="b" style="margin-top:8px">${esc(X().adv(/not|partial|pas |non /i.test(String(n.eval||''))))}</div>`;
+  const mix=synth(ex,[n.patho,n.int].join(' '),2,1.5);
+  if(mix)html+=`<div class="ans"><span class="tag"><i class="fas fa-brain"></i> ${esc(X().mixed)}</span><br>${esc(mix)}</div>`;
+  html+=chips([[X().drill,(d.id||'')+'||','drill']],'ai');
+  bump(tokens([n.title,n.sub,n.obj,n.diag,n.plan,n.int,n.patho].join(' ')));bot(html,n.title);
+}
+window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.type==='quiz-ask')askQuiz(e.data);else if(e.data.type==='ncp-ask')askNcp(e.data)});
 init();loadMemory();
 const q0=new URLSearchParams(location.search).get('q');if(q0)send(q0);
 </script>
