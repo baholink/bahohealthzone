@@ -74,6 +74,7 @@ dialog{border:0;border-radius:22px;padding:0;width:min(520px,94vw);background:va
 dialog::backdrop{background:rgba(8,12,24,.55);backdrop-filter:blur(4px)}
 .dlg{padding:20px;display:grid;gap:10px}.dlg h3{margin:0;font-weight:800}.dlg label{font-size:12px;font-weight:700;color:var(--mu)}.dlg .r{display:flex;gap:8px;justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;z-index:50;animation:in .2s}
+body.embed .top,body.embed .hero{display:none}body.embed #stream{padding-top:8px}
 </style>
 </head>
 <body>
@@ -101,6 +102,7 @@ dialog::backdrop{background:rgba(8,12,24,.55);backdrop-filter:blur(4px)}
 
 <dialog id="dlg"><div class="dlg">
   <h3 id="dT"></h3><p id="dP" style="margin:0;color:var(--mu);font-size:13px"></p>
+  <label>Type</label><select id="tk"><option value="qa">Q&amp;A</option><option value="plan">Nursing care plan (ADPIE)</option></select>
   <label id="dq"></label><input id="tq" maxlength="160">
   <label id="da"></label><textarea id="ta" rows="4" maxlength="900"></textarea>
   <label id="ds"></label><input id="ts" maxlength="160">
@@ -170,6 +172,12 @@ fr:{sub:'Recherche • Conseils • Apprentissage',ph:'Posez une question ou che
  bmi:(v,c)=>`Votre IMC est ${v} (${c}). Mangez équilibré et restez actif.`,bmic:['Insuffisance pondérale','Poids normal','Surpoids','Obésité'],nobmi:'Poids et taille manquent dans votre profil.'}
 };
 const T=()=>UI[lang];
+const L2={
+rw:{mixed:'Ibyo nize',hint:'Ndagufasha ntakubwiye igisubizo — dore ibijyanye n\'iki kibazo:',noplan:'Nta care plan nabonye ku cyo ushaka. Ushobora kuyinyigisha (hitamo "Nursing care plan") cyangwa uyisange kuri bcp.html.',drill:'🎓 Nsuzume (drill)',show:'Erekana igisubizo',drillq:(t,k)=>`${t}: "${k}" ni iki? Gerageza kwibuka mbere yo kureba.`},
+en:{mixed:'What I\'ve learned',hint:'I\'ll guide you without giving the answer — here is related material:',noplan:'I found no care plan for that. You can teach me one (choose "Nursing care plan") or open bcp.html.',drill:'🎓 Quiz me (drill)',show:'Show answer',drillq:(t,k)=>`${t}: what is "${k}"? Try recalling before you look.`},
+fr:{mixed:'Ce que j\'ai appris',hint:'Je vous guide sans donner la réponse — voici des éléments liés :',noplan:'Aucun plan de soins trouvé. Vous pouvez m\'en apprendre un (choisissez « Nursing care plan ») ou ouvrir bcp.html.',drill:'🎓 Interrogez-moi (drill)',show:'Voir la réponse',drillq:(t,k)=>`${t} : qu'est-ce que « ${k} » ? Essayez de vous rappeler avant de regarder.`}};
+const X=()=>({...L2[lang],adv:ADV[lang]});
+const PLAN_RX=/care ?plan|nursing care|bcp|plan y'? ?ubuvuzi|plan de soins|diagnostic infirmier|nursing diagnosis|nanda|adpie/;
 
 /* ===== BUILT-IN HEALTH KNOWLEDGE (ongeraho ingingo nshya hano) ===== */
 const KB=[
@@ -232,9 +240,12 @@ const SITE=[
 ['Contact Us','Reach the Baho team','contact.html','fa-envelope','#dc3545','contact email support twandikire'],
 ['Profile','Your profile and settings','profile.html','fa-user-cog','#0062ff','profile settings umwirondoro'],
 ['Login / Register','Sign in or create account','quiz-reg.html','fa-user','#0062ff','login register injira kwiyandikisha'],
+['Clinical Lab (NCP)','Nursing care plans by members','tools/ncp.html','fa-notes-medical','#db2777','ncp care plan nursing clinical lab diagnosis interventions'],
+['Baho AI','Smart search and health assistant','bahoai.html','fa-wand-magic-sparkles','#a855f7','ai assistant search shakisha'],
 ['Donate','Support free access','donate.html','fa-heart','#28a745','donate inkunga']
 ].map(([title,desc,url,icon,color,kw])=>({title,desc,link:url,icon,color,kw,label:'Page',static:1}));
 const hex=(c)=>c+'22';
+const CAREPLAN_COL='global_ncp'; // NCP ya tools/ncp.html
 const COLS=[
 {name:'health_education',label:'Blog',icon:'fa-newspaper',color:'#dc2626',f:['title','content','description','category'],t:'title',link:d=>`details.html?id=${d.id}&col=health_education`},
 {name:'library',label:'Library',icon:'fa-book-medical',color:'#16a34a',f:['title','description','category'],t:'title',link:d=>d.link||'library.html'},
@@ -246,6 +257,8 @@ const COLS=[
 {name:'announcements',label:'News',icon:'fa-bullhorn',color:'#f59e0b',f:['text','title'],t:'text',link:()=>'notification.html'},
 {name:'movies',label:'Film',icon:'fa-film',color:'#ffc107',f:['title','description','category'],t:'title',link:()=>'baho-films.html'},
 {name:'quiz-profile',label:'Partner',icon:'fa-user-md',color:'#10b981',f:['name','hubServiceName','hubBio','specialty','hubCategory'],t:'hubServiceName',filter:d=>d.status==='approved',link:d=>`profile.html?email=${encodeURIComponent(d.id)}`,meta:d=>[d.hubCategory,d.hubLocation]}
+,{name:'baho_ai_quizbank',label:'Quiz',icon:'fa-file-signature',color:'#0062ff',f:['q','optsText','correct','exp'],t:'q',quiz:1,tk:'qb',link:d=>d.url||'quiz-center.html',meta:d=>[d.quizId]},
+{name:CAREPLAN_COL,label:'NCP',icon:'fa-notes-medical',color:'#db2777',f:['title','sub','obj','diag','plan','int','eval','patho'],t:'title',plan:1,tk:'ncp',link:d=>`tools/ncp.html?id=${d.id}`,meta:d=>[d.authorName]}
 /* ⭐ Ongeraho collection nshya hano */
 ];
 
@@ -262,12 +275,18 @@ function snip(text,tk,max=170){
   tk.forEach(t=>{if(t.length>2)h=h.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});
   return(i>50?'…':'')+h+(text.length>s.length?'…':'');
 }
+const flat=v=>Array.isArray(v)?v.map(flat).join('; '):(v&&typeof v==='object'?(v.seconds?'':Object.values(v).map(flat).join(' ')):(typeof v==='string'||typeof v==='number'?String(v):''));
+const TR={}; // translations learned from Google Translate: 'qb:<id>:<field>|<lang>' -> text
+const trk=(c,d,f)=>c&&c.tk?TR[c.tk+':'+d.id+':'+f+'|'+lang]:undefined;
+const g=(r,f)=>trk(r.c,r.raw,f)||flat(r.raw[f]);
+const vals=(c,d)=>(c.f||Object.keys(d)).map(f=>[flat(d[f]),trk(c,d,f)].filter(Boolean).join(' ')).filter(Boolean).join(' · ');
+const ttl=(c,d)=>String(trk(c,d,c.t)||d[c.t]||d.title||d.name||d.diagnosis||d.condition||'—');
 async function searchAll(tk){
   const res=[];
   SITE.forEach(p=>{const pool=norm(p.title+' '+p.desc+' '+p.kw);const s=score(pool,norm(p.title),tk);if(s)res.push({...p,score:s,snip:snip(p.desc,tk),meta:[]})});
   const all=await Promise.all(COLS.map(async c=>(await loadCol(c)).map(d=>{
-    const pool=norm(c.f.map(f=>d[f]).filter(Boolean).join(' '));const ti=norm(d[c.t]||d.title||d.name);const s=score(pool,ti,tk);
-    return s?{score:s,title:String(d[c.t]||d.title||d.name||'—').slice(0,120),label:c.label,icon:c.icon,color:c.color,link:c.link(d),snip:snip(c.f.map(f=>d[f]).filter(Boolean).join(' · '),tk),meta:(c.meta?c.meta(d):[]).filter(Boolean)}:null})));
+    const v=vals(c,d),s=score(norm(v),norm(ttl(c,d)),tk);
+    return s?{score:s,title:ttl(c,d).slice(0,120),label:c.label,icon:c.icon,color:c.color,link:c.link(d),snip:snip(v,tk),meta:(c.meta?c.meta(d):[]).filter(Boolean),raw:d,quiz:c.quiz,plan:c.plan,c}:null})));
   all.forEach(a=>a.forEach(x=>x&&res.push(x)));
   return res.sort((a,b)=>b.score-a.score);
 }
@@ -275,6 +294,7 @@ const card=r=>`<a class="rc" href="${esc(r.link)}"><div class="ri" style="backgr
 
 /* ===== MEMORY: load / save ===== */
 async function loadMemory(){
+  loadFreq();loadTR();
   try{(await getDocs(query(collection(db,C_SYN),limit(500)))).forEach(d=>{const x=d.data();addSyn(x.word,x.means,x.count||1)})}catch(e){}
   try{(await getDocs(query(collection(db,C_KNOW),limit(200)))).forEach(d=>{const x=d.data();if(x.answer)knowledge.push({id:d.id,...x})})}catch(e){}
   try{(await getDocs(query(collection(db,C_CONV),limit(100)))).forEach(d=>past.push(d.data()))}catch(e){}
@@ -295,8 +315,49 @@ function findPast(tk,q){
   past.map(p=>({p,o:(p.tokens||[]).filter(t=>tk.includes(t)).length})).filter(x=>x.o>0).sort((a,b)=>b.o-a.o).forEach(({p})=>{const k=norm(p.query);if(!seen.has(k)&&out.length<3){seen.add(k);out.push(p.query)}});
   return out;
 }
-async function saveConv(q,tk,res){const x={userEmail:email()||'anonymous',query:q,tokens:tk,lang,resultCount:res.length,topResults:res.slice(0,3).map(r=>({title:r.title,link:r.link})),createdAt:serverTimestamp()};past.push(x);try{await addDoc(collection(db,C_CONV),x)}catch(e){}}
-async function saveLearn(q,tk){try{await addDoc(collection(db,C_LEARN),{query:q,tokens:tk,lang,askedBy:email()||'anonymous',status:'pending',createdAt:serverTimestamp()})}catch(e){}}
+async function saveConv(q,tk,res){const x={userEmail:email()?'member':'anonymous',query:q.slice(0,500),tokens:tk.slice(0,20),lang,resultCount:res.length,topResults:res.filter(r=>!r.quiz).slice(0,3).map(r=>({title:r.title,link:r.link})),createdAt:serverTimestamp()};past.push(x);try{await addDoc(collection(db,C_CONV),x)}catch(e){}}
+async function saveLearn(q,tk){try{await addDoc(collection(db,C_LEARN),{query:q.slice(0,500),tokens:tk.slice(0,20),lang,askedBy:email()?'member':'anonymous',status:'pending',createdAt:serverTimestamp()})}catch(e){}}
+
+/* ===== WORD MEMORY & SENTENCE SYNTHESIS (ntibibagirwa: bibikwa muri Firestore + localStorage) ===== */
+const freq=ls.get('baho_freq',{});
+function bump(tk){if(!tk.length)return;tk.forEach(w=>freq[w]=(freq[w]||0)+1);ls.set('baho_freq',freq);try{setDoc(doc(db,'baho_ai_stats','words'),{w:Object.fromEntries(tk.map(w=>[w,increment(1)]))},{merge:true}).catch(()=>{})}catch(e){}}
+async function loadFreq(){try{const s=await getDoc(doc(db,'baho_ai_stats','words'));if(s.exists()){const w=s.data().w||{};for(const k in w)freq[k]=Math.max(freq[k]||0,w[k])}}catch(e){}}
+function sentences(noQuiz){
+  const src=[];KB.forEach(e=>src.push(e[lang]));knowledge.filter(visible).forEach(k=>src.push(k.answer));
+  [noQuiz?null:'baho_ai_quizbank',CAREPLAN_COL].filter(Boolean).forEach(n=>(docCache.get(n)||[]).filter(d=>n!=='baho_ai_quizbank'||access(d).ok).forEach(d=>Object.entries(d).forEach(([k,v])=>{const f=flat(v);if(f.length>40&&k!=='optsText')src.push(f)})));
+  Object.keys(TR).forEach(k=>{if(k.endsWith('|'+lang)&&!(k.startsWith('qb:')&&(noQuiz||!access({access:k.startsWith('qb:sheet-')?'members':'open'}).ok)))src.push(TR[k])});
+  const out=new Set();src.forEach(t=>String(t).split(/(?<=[.!?])\s+/).forEach(x=>{x=x.trim();if(x.length>=30&&x.length<=240)out.add(x)}));return[...out];
+}
+const CONN={rw:['Byongeye,','Wibuke ko','Ikindi cy\'ingenzi:','Mu by\'ukuri,'],en:['Also,','Remember:','Worth knowing:','In practice,'],fr:['De plus,','À retenir :','Bon à savoir :','En pratique,']};
+function synth(ex,skip='',n=2,min=1,noQuiz){
+  const sk=norm(skip),c=[];
+  sentences(noQuiz).forEach(x=>{const nx=norm(x);if(sk.includes(nx.slice(0,40)))return;let sc=0;ex.forEach(w=>{if(nx.includes(w))sc+=1+Math.log(1+(freq[w]||0))});if(sc>=min)c.push([sc,x])});
+  c.sort((a,b)=>b[0]-a[0]);const top=c.slice(0,6),out=[];
+  while(out.length<n&&top.length)out.push(top.splice(Math.floor(Math.random()*Math.min(top.length,4)),1)[0][1]);
+  return out.map((x,i)=>i?pick(CONN[lang])+' '+x.charAt(0).toLowerCase()+x.slice(1):x).join(' ');
+}
+const SKIP=new Set(['id','createdAt','updatedAt','timestamp','uid','email','userEmail','by']);
+const PL={sub:'Assessment (S)',obj:'Assessment (O)',diag:'Nursing diagnosis',plan:'Planning (SMART)',int:'Interventions',eval:'Evaluation',patho:'Pathophysiology'};
+const planCard=(title,get)=>`<div class="ans"><span class="tag"><i class="fas fa-notes-medical"></i> Nursing care plan</span><br><b>${esc(title)}</b>${Object.entries(PL).map(([k,l])=>{const v=get(k);return v?`<div style="margin-top:6px"><b>${l}:</b> ${esc(String(v).slice(0,320))}</div>`:''}).join('')}</div>`;
+async function loadTR(){try{(await getDocs(query(collection(db,'baho_ai_translations'),limit(800)))).forEach(d=>{const x=d.data();if(x.key&&x.text)TR[x.key+'|'+x.lang]=x.text})}catch(e){}}
+const LM={fr:/(le|la|les|des|une|est|quel|quelle|comment|pour|dans|avec|sur|que|qui|pourquoi|du|au|je|mon|ma)/g,en:/(the|is|are|what|how|why|which|of|and|with|for|my|do|does|can|where|when)/g,rw:/(ni|ese|mu|ku|uko|iki|nde|kuki|nta|ndashaka|mbwira|none|cyangwa|ibi|iyi|uyu|wa|ya|bya)/g};
+function detectLang(n){const sc=Object.entries(LM).map(([l,r])=>[l,(n.match(r)||[]).length]).sort((a,b)=>b[1]-a[1]);return sc[0][1]>=2&&sc[0][1]>sc[1][1]?sc[0][0]:null}
+function setLang(l){lang=l;ls.set('baho_lang',l);$('lang').value=l;$('sub').textContent=T().sub;$('inp').placeholder=T().ph;$('foot').textContent=T().foot}
+/* ===== 🔒 QUIZ ACCESS (same unlock rules as quiz.html / quiz_engine.html) ===== */
+let me=null;
+const meReady=(async()=>{const raw=(localStorage.getItem('userEmail')||'').trim();for(const e of new Set([raw,raw.toLowerCase()])){if(!e)continue;try{const sn=await getDoc(doc(db,'quiz-profile',e));if(sn.exists()){me=sn.data();return}}catch(x){}}})();
+const isAdm=m=>!!m&&(m.role==='admin'||m.isAdmin===true||m.isSuperAdmin===true||m.adminRole===true||m.superAdmin===true);
+function access(d){
+  if(!email())return{ok:false,why:'login'};if(!me)return{ok:false,why:'register'};if(isAdm(me))return{ok:true};
+  if(me.status!=='approved')return{ok:false,why:'pending'};if(!me.requirementSubmitted)return{ok:false,why:'req'};
+  if(d&&d.access==='members'&&!me.donationCompleted)return{ok:false,why:'donate'};return{ok:true};
+}
+const L3={rw:{head:'🔒 Ibibazo n\'ibisubizo bya quiz ni iby\'abanyamuryango.',login:'Injira (login) kugira ngo ubibone.',register:'Konti yawe ntiyabonetse — iyandikishe.',pending:'Konti yawe itegereje kwemezwa n\'umuyobozi.',req:'Banza wuzuze ibisabwa (requirements).',donate:'Uzuza inkunga (donation) kugira ngo ufungurirwe quiz.',go:'Komeza'},
+en:{head:'🔒 Quiz questions and answers are for members.',login:'Log in to see them.',register:'Account not found — please register.',pending:'Your account is awaiting admin approval.',req:'Please complete your requirements first.',donate:'Complete your donation to unlock quizzes.',go:'Continue'},
+fr:{head:'🔒 Les questions et réponses des quiz sont réservées aux membres.',login:'Connectez-vous pour les voir.',register:'Compte introuvable — inscrivez-vous.',pending:'Votre compte attend l\'approbation de l\'administrateur.',req:'Complétez d\'abord vos exigences.',donate:'Effectuez votre don pour débloquer les quiz.',go:'Continuer'}};
+const LINK={login:'/quiz-reg.html',register:'/quiz-reg.html',pending:'https://wa.me/250780382909',req:'/requirements.html',donate:'/donate.html'};
+const lockedHtml=why=>`<div class="b" style="margin-top:8px;border-color:#f59e0b">${esc(L3[lang].head)} ${esc(L3[lang][why]||'')}</div>${chips([[L3[lang].go,LINK[why]||'/quiz-reg.html','go']],'ai')}`;
+const ADV={rw:m=>m?'Intego ntiragerwaho neza: subiramo ingamba (interventions), uhindure ibitari gukora, usuzume umurwayi ukundi.':'Intego yagezweho: komeza kwita ku murwayi, wandike ibyakozwe kandi ukomeze kumukurikirana.',en:m=>m?'The goal was not fully met: re-assess the patient and adjust the interventions.':'Goal met: keep monitoring, document care and maintain the plan.',fr:m=>m?'Objectif non atteint : réévaluez le patient et ajustez les interventions.':'Objectif atteint : poursuivez la surveillance et documentez les soins.'};
 
 /* ===== RENDER ===== */
 const stream=$('stream');
@@ -316,7 +377,7 @@ const fb=(q,kid='')=>`<div class="fb">${T().helped}<button data-act="up" data-q=
 
 /* ===== MAIN BRAIN ===== */
 async function respond(raw){
-  const q=raw.trim(),n=norm(q),tk=tokens(q),ex=expand(tk),t=T();
+  const q=raw.trim(),n=norm(q);const dl=detectLang(n);if(dl&&dl!==lang)setLang(dl);const tk=tokens(q),ex=expand(tk),t=T();
   const wasFail=fail&&Date.now()-fail.t<180000?fail:null;
   const tid=typing();
   const rm=()=>document.getElementById(tid)?.remove();
@@ -334,21 +395,31 @@ async function respond(raw){
     return bot(`<div class="b">${esc(t.prof(p))}</div>`,'profile');
   }
 
-  /* answers: taught -> built-in */
+  /* answers: taught -> quiz bank -> built-in -> synthesized */
   let ans='',kid='',srcTag='';
   const kn=findKnowledge(ex);
-  if(kn){ans=kn.answer;kid=kn.id;srcTag=t.comm}else{const kb=findKB(n);if(kb)ans=kb[lang]+'\n'}
-  /* search */
-  const res=await searchAll(ex);
+  const res0=await searchAll(ex);await meReady;
+  const res=res0.filter(r=>!r.quiz||access(r.raw).ok);
+  const blocked=res0.find(r=>r.quiz&&r.score>=2&&!access(r.raw).ok);
+  const qz=res.find(r=>r.quiz&&r.score>=3),pl=res.find(r=>r.plan&&r.score>=2);
+  if(kn){ans=kn.answer;kid=kn.id;srcTag=(kn.kind==='plan'?'Nursing care plan • ':'')+t.comm}
+  else if(qz){ans='✅ '+g(qz,'correct')+'\n\n'+g(qz,'exp');srcTag='Quiz '+(qz.raw.quizId||'')}
+  else{const kb=findKB(n);if(kb)ans=kb[lang]+'\n'}
+  bump(tk);
+  let mix=synth(ex,ans,2,ans?1.5:2.5,!access({}).ok);
+  if(!ans&&!pl&&mix){ans=mix;srcTag=X().mixed;mix=''}
   rm();
-
+  if(PLAN_RX.test(n)&&!pl&&!ans){fail={t:Date.now(),tokens:tk.slice(0,4),q};saveLearn(q,ex);return bot(`<div class="b">${esc(X().noplan)}</div>${chips([[t.teachQ,q,'teach']],'ai')}`,X().noplan)}
   let html=warn;
   if(ans)html+=`<div class="ans"><span class="tag"><i class="fas fa-heart-pulse"></i> ${esc(srcTag||'Baho AI')}</span><br>${esc(ans.trim())}<small>${esc(t.gen)}</small></div>`;
+  if(pl)html+=planCard(g(pl,'title'),k=>g(pl,k))+chips([[X().drill,pl.raw.id+'||','drill']],'ai');
+  if(mix)html+=`<div class="ans"><span class="tag"><i class="fas fa-brain"></i> ${esc(X().mixed)}</span><br>${esc(mix)}</div>`;
   if(res.length){
     html+=`<div class="b" style="margin-top:8px">${esc(t.found(res.length))}</div>`+res.slice(0,5).map(card).join('');
     if(res.length>5)html+=chips([[t.more+' ('+(res.length-5)+')',q,'more']],'ai');
   }
-  const ok=ans||res.length;
+  if(blocked)html+=lockedHtml(access(blocked.raw).why);
+  const ok=ans||res.length||pl;
   if(ok){
     html+=fb(q,kid);
     const sp=findPast(ex,q);if(sp.length)html+=`<div class="meta" style="margin-top:8px">${esc(t.similar)}</div>`+chips(sp.map(s=>[s,s]));
@@ -363,6 +434,7 @@ async function respond(raw){
     }
     return id;
   }
+  if(blocked)return bot(lockedHtml(access(blocked.raw).why),'locked');
   /* nothing: covert teaching flow */
   fail={t:Date.now(),tokens:tk.slice(0,4),q};
   saveLearn(q,ex);
@@ -382,23 +454,26 @@ function openTeach(q=''){const t=T();$('dT').textContent=t.dT;$('dP').textConten
 async function saveTeach(){
   const q=$('tq').value.trim(),a=$('ta').value.trim();if(!q||!a)return;
   const tk=tokens(q),syn=$('ts').value.split(',').map(norm).filter(Boolean);
-  const k={q,answer:a,tokens:tk,lang,status:'pending',up:0,down:0,by:email()||'anonymous'};
+  if(!tk.length)return toast('⚠️');
+  const k={q:q.slice(0,500),answer:a.slice(0,1900),tokens:tk.slice(0,20),kind:$('tk').value,lang,status:'pending',up:0,down:0,by:email()?'member':'anonymous'};
   let id='local'+Date.now();try{const r=await addDoc(collection(db,C_KNOW),{...k,createdAt:serverTimestamp()});id=r.id}catch(e){}
   mine.add(id);ls.set('baho_mine',[...mine]);knowledge.push({id,...k});
   syn.forEach(s=>tk.forEach(w=>learnSyn(s,w)));
-  $('dlg').close();toast(T().saved);
+  bump(tokens(q+' '+a));$('dlg').close();toast(T().saved);
 }
 
 /* ===== EVENTS ===== */
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v,q=b.dataset.q;
   if(a==='ask')send(v);
-  else if(a==='go')location.href=v;
+  else if(a==='go')(window.top||window).location.href=v;
   else if(a==='more'){const tk=expand(tokens(v));const r=await searchAll(tk);b.closest('.ch').outerHTML=r.slice(5,20).map(card).join('')}
   else if(a==='up'){b.parentElement.innerHTML=T().thx;const k=b.dataset.k;if(k&&!k.startsWith('local'))try{await updateDoc(doc(db,C_KNOW,k),{up:increment(1)})}catch(e){}}
   else if(a==='down'){b.parentElement.innerHTML='';fail={t:Date.now(),tokens:tokens(q).slice(0,4),q};const k=b.dataset.k;bot(`<div class="b">${esc(T().sorry)}</div>${chips(T().cats.map(([l,x])=>[l,x]))}${chips([[T().teachQ,q,'teach']],'ai')}`,T().sorry)}
   else if(a==='teach')openTeach(v||'');
   else if(a==='learnword'){const inp=b.parentElement.querySelector('input');const m=tokens(inp.value);if(!m.length)return;m.forEach(x=>learnSyn(b.dataset.w,x));b.parentElement.outerHTML=`<div class="meta">${esc(T().learnt)}</div>`}
+  else if(a==='drill'){const arr=docCache.get(CAREPLAN_COL)||[];const d=arr.find(x=>x.id===v.split('||')[0])||pick(arr.length?arr:[null]);if(!d)return;const ks=Object.keys(PL).filter(k=>flat(d[k]).length>15);if(!ks.length)return;const k=pick(ks);bot(`<div class="b">🎓 ${esc(X().drillq(ttl({t:'title',tk:'ncp'},d),PL[k]))}</div>${chips([[X().show,d.id+'||'+k,'reveal']],'ai')}`,'drill')}
+  else if(a==='reveal'){const[id,k]=v.split('||');const d=(docCache.get(CAREPLAN_COL)||[]).find(x=>x.id===id);if(d)bot(`<div class="ans">${esc(trk({tk:'ncp'},d,k)||flat(d[k]))}</div>`+chips([[X().drill,id+'||','drill']],'ai'),'reveal')}
   else if(a==='dsave')saveTeach();
   else if(a==='dclose')$('dlg').close();
   else if(a==='dark'){document.body.classList.toggle('dark');ls.set('baho_dark',document.body.classList.contains('dark'))}
@@ -418,6 +493,33 @@ function init(fresh){
   if(!fresh)hist.slice(-14).forEach(h=>h.who==='user'?user(h.text):stream.insertAdjacentHTML('beforeend',`<div class="row"><div class="orb sm"><i class="fas fa-wand-magic-sparkles"></i></div><div class="col"><div class="b">${esc(h.text)}</div></div></div>`));
 }
 if(ls.get('baho_dark',window.matchMedia('(prefers-color-scheme:dark)').matches))document.body.classList.add('dark');
+const P=new URLSearchParams(location.search);
+if(P.get('embed')){document.body.classList.add('embed');const bs=document.createElement('base');bs.target='_top';document.head.appendChild(bs)}
+if(['rw','en','fr'].includes(P.get('lang'))){lang=P.get('lang')}
+async function askQuiz(d){
+  const t=T(),q=d.question.replace(/^\d+\.\s*/,''),tk=tokens(q),ex=expand(tk),rev=d.mode==='review';
+  user((rev?'🤖 ':'💡 ')+q);save('user',q);
+  const id=typing();await sleep(450);document.getElementById(id)?.remove();
+  let html='';
+  if(rev){html=`<div class="ans"><span class="tag"><i class="fas fa-circle-check"></i> Quiz</span><br>✅ ${esc(d.options[d.answer])}\n\n${esc(d.explanation)}</div>`;if(d.picked!=null&&d.picked!=d.answer)html+=`<div class="b" style="margin-top:8px">❌ ${esc(d.options[d.picked])}</div>`}
+  else html=`<div class="b">${esc(X().hint)}</div>`;
+  const res=(await searchAll(ex)).filter(r=>!r.quiz);
+  const mix=synth(ex,rev?d.explanation:'',2,1.5,!rev);
+  if(mix)html+=`<div class="ans"><span class="tag"><i class="fas fa-brain"></i> ${esc(X().mixed)}</span><br>${esc(mix)}</div>`;
+  html+=res.slice(0,3).map(card).join('');bump(tk);bot(html,q);
+}
+async function askNcp(d){
+  const n=d.ncp,tk=tokens([n.title,n.diag].join(' ')),ex=expand(tk);
+  user('🩺 '+n.title);save('user',n.title);
+  const id=typing();await sleep(450);document.getElementById(id)?.remove();
+  await loadCol(COLS.find(c=>c.plan));
+  let html=planCard(n.title,k=>n[k])+`<div class="b" style="margin-top:8px">${esc(X().adv(/not|partial|pas |non /i.test(String(n.eval||''))))}</div>`;
+  const mix=synth(ex,[n.patho,n.int].join(' '),2,1.5);
+  if(mix)html+=`<div class="ans"><span class="tag"><i class="fas fa-brain"></i> ${esc(X().mixed)}</span><br>${esc(mix)}</div>`;
+  html+=chips([[X().drill,(d.id||'')+'||','drill']],'ai');
+  bump(tokens([n.title,n.sub,n.obj,n.diag,n.plan,n.int,n.patho].join(' ')));bot(html,n.title);
+}
+window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.type==='quiz-ask')askQuiz(e.data);else if(e.data.type==='ncp-ask')askNcp(e.data)});
 init();loadMemory();
 const q0=new URLSearchParams(location.search).get('q');if(q0)send(q0);
 </script>
