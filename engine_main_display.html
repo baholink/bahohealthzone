@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baho-H-Zone | Smart Quiz Engine Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<style>
+:root{--primary:#0062ff;--success:#28a745;--danger:#dc3545;--bg:#f4f7fb;--glass:rgba(255,255,255,.9)}
+body{background:var(--bg);font-family:'Inter',sans-serif;padding-bottom:100px;margin:0}
+#google_translate_element{display:none!important}.skiptranslate iframe,.goog-te-banner-frame{display:none!important}body{top:0!important}
+.translate-wrapper{position:fixed;top:20px;right:20px;z-index:3000;background:#fff;padding:6px 16px;border-radius:50px;box-shadow:0 5px 25px rgba(0,0,0,.15);border:2px solid var(--primary);display:flex;align-items:center;gap:10px;animation:slideIn .5s ease-out}
+@keyframes slideIn{from{transform:translateX(100px);opacity:0}to{transform:none;opacity:1}}
+.translate-wrapper i{color:var(--primary);font-size:1.2rem}
+.baho-lang-select{border:0;font-weight:600;font-size:13px;background:transparent;outline:0;cursor:pointer;color:#444;padding-right:5px}
+.q-card{background:#fff;border-radius:30px;padding:30px;margin-top:20px;box-shadow:0 10px 40px rgba(0,0,0,.05);border:0;position:relative}
+.option-btn{display:block;width:100%;text-align:left;padding:20px;margin-bottom:15px;border:2px solid #edf2f7;border-radius:20px;background:#fff;font-weight:600;transition:.2s cubic-bezier(.4,0,.2,1);cursor:pointer;overflow-wrap:anywhere}
+.option-btn:hover:not(:disabled){background:#f8fbff;border-color:var(--primary);transform:translateX(10px)}
+.correct{background:#d4edda!important;border-color:var(--success)!important;color:#155724!important}
+.wrong{background:#f8d7da!important;border-color:var(--danger)!important;color:#721c24!important}
+.explanation-box{background:#e7f3ff;border-left:6px solid var(--primary);padding:20px;border-radius:18px;margin-top:20px;display:none;animation:fadeIn .4s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.nav-footer{position:fixed;bottom:0;left:0;width:100%;background:var(--glass);backdrop-filter:blur(10px);padding:20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 -5px 25px rgba(0,0,0,.05);z-index:1000}
+.progress{height:10px;border-radius:10px;margin-bottom:15px;background:#e2e8f0}
+.score-pill{background:#f1f5f9;color:var(--primary);padding:5px 15px;border-radius:50px;font-weight:800}
+.timer-badge{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;padding:5px 14px;border-radius:50px;background:#f1f5f9;color:var(--primary)}
+.timer-badge.low{background:#fde8e8;color:var(--danger);animation:pt 1s infinite}@keyframes pt{50%{opacity:.5}}
+.review-item{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;border-left:5px solid #e2e8f0;text-align:left}
+.review-item.review-correct{border-left-color:var(--success)}.review-item.review-wrong{border-left-color:var(--danger)}
+.review-item .rq-label{font-size:11px;font-weight:800;text-transform:uppercase;color:#94a3b8;margin-bottom:4px}
+.ask-ai{border:1.5px solid rgba(168,85,247,.5);background:rgba(168,85,247,.08);color:#a855f7;font-weight:800}.ask-ai:hover{background:#a855f7;color:#fff}
+.dr{position:fixed;top:0;right:0;height:100%;width:min(430px,100%);z-index:4000;background:#fff;border-left:1px solid #e2e8f0;box-shadow:-20px 0 50px rgba(0,0,0,.25);transform:translateX(105%);transition:transform .3s;display:flex;flex-direction:column}
+.dr.open{transform:none}.dh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e2e8f0;font-weight:800}
+.dh .o{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;color:#fff;background:conic-gradient(from 210deg,#0062ff,#a855f7,#14b8a6,#0062ff)}
+.dh button{margin-left:auto;border:0;background:#f1f5f9;width:34px;height:34px;border-radius:10px;cursor:pointer}.dr iframe{flex:1;border:0;width:100%}
+</style>
+</head>
+<body>
+
+<div class="translate-wrapper shadow">
+  <i class="fas fa-language"></i>
+  <select class="baho-lang-select" id="bahoLanguageSelector" onchange="changeBahoLanguage(this.value)">
+    <option value="en">English</option><option value="rw">Kinyarwanda</option><option value="fr">Français</option><option value="sw">Kiswahili</option>
+  </select>
+  <div id="google_translate_element"></div>
+</div>
+
+<div class="container mt-4" id="quiz-ui">
+  <div class="progress"><div id="quiz-progress" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width:0%"></div></div>
+  <div id="main-content">
+    <div class="q-card">
+      <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <span class="badge bg-primary rounded-pill px-3" id="q-count">Loading...</span>
+        <div class="d-flex gap-2 align-items-center">
+          <button class="btn btn-sm ask-ai rounded-pill px-3" onclick="askAI()"><i class="fas fa-wand-magic-sparkles"></i> Ask AI</button>
+          <span class="timer-badge" id="timer-badge"><i class="far fa-clock"></i> <span id="timer-value">60</span>s</span>
+        </div>
+      </div>
+      <h4 id="question-text" class="fw-bold mb-4">Fetching your questions...</h4>
+      <div id="options-container"></div>
+      <div id="explanation-container" class="explanation-box">
+        <h6 class="fw-bold text-primary"><i class="fas fa-lightbulb text-warning me-2"></i> Explanation:</h6>
+        <p id="explanation-text" class="small mb-0 text-dark"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nav-footer" id="navigation">
+  <button class="btn btn-light rounded-pill px-4 fw-bold" id="prev-btn" disabled><i class="fas fa-chevron-left me-2"></i> Prev</button>
+  <div class="score-pill">Score: <span id="score-counter">0</span></div>
+  <button class="btn btn-primary rounded-pill px-4 fw-bold" id="next-btn">Next <i class="fas fa-chevron-right ms-2"></i></button>
+  <button class="btn btn-success rounded-pill px-4 d-none fw-bold" id="submit-btn">Finish Result</button>
+</div>
+
+<aside class="dr" id="dr"><div class="dh"><span class="o"><i class="fas fa-wand-magic-sparkles"></i></span> Baho AI<button onclick="document.getElementById('dr').classList.remove('open')"><i class="fas fa-xmark"></i></button></div><iframe id="fr" title="Baho AI"></iframe></aside>
+
+<script>
+function googleTranslateElementInit(){
+  new google.translate.TranslateElement({pageLanguage:'auto',autoDisplay:false},'google_translate_element');
+  const m=document.cookie.match('(^|;)\\s*googtrans\\s*=\\s*([^;]+)');
+  if(m){const s=document.getElementById('bahoLanguageSelector');if(s)s.value=m[2].split('/').pop()}
+}
+/* '/auto/' lets Google detect the sheet's own language (FR/EN/RW…) instead of assuming English */
+function changeBahoLanguage(l){
+  localStorage.setItem('preferredLang',l);
+  document.cookie="googtrans=/auto/"+l+"; path=/";
+  document.cookie="googtrans=/auto/"+l+"; domain="+location.hostname+"; path=/";
+  location.reload();
+}
+</script>
+<script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+<script type="module" src="/baho-learn.js"></script>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import {getFirestore,doc,getDoc,setDoc,collection,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+const db=getFirestore(initializeApp({apiKey:"AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",authDomain:"bahohealthzone-6b910.firebaseapp.com",projectId:"bahohealthzone-6b910",storageBucket:"bahohealthzone-6b910.firebasestorage.app",messagingSenderId:"932152774042",appId:"1:932152774042:web:8b4bb34584d9b28dffbe23"}));
+const MEMBERS_COLLECTION="quiz-profile";
+const $=id=>document.getElementById(id);
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)};
+
+let questions=[],currentIndex=0,userAnswers=[],score=0,sheetUrl=null,progressKey=null,QID='sheet';
+const TIME_PER_Q=60;let timeLeft=TIME_PER_Q,timerInterval=null;
+
+async function verifyAndStart(){
+  sheetUrl=new URLSearchParams(location.search).get('sheet');
+  if(!sheetUrl){$('question-text').innerText="Invalid Link";return}
+  const email=localStorage.getItem('userEmail');
+  if(!email)return redirectToGuard('login');
+  try{
+    const snap=await getDoc(doc(db,MEMBERS_COLLECTION,email));
+    const p=snap.exists()?snap.data():null;
+    if(!(p&&p.status==='approved'&&p.requirementSubmitted&&p.donationCompleted))return redirectToGuard('locked');
+  }catch(e){return redirectToGuard('locked')}
+  let link=decodeURIComponent(sheetUrl);
+  if(link.includes("docs.google.com/spreadsheets")&&!link.includes("pub?"))link=link.split('/edit')[0]+"/export?format=csv";
+  QID='sheet-'+hash(link);                       // ✅ unique per sheet (old key collided: same 40-char prefix)
+  progressKey='baho_quiz_progress_'+QID;
+  loadQuiz(link);
+}
+/* ✅ old code redirected to quiz_engine.html itself → endless loop */
+function redirectToGuard(why){location.href=why==='login'?'quiz-reg.html':'quiz-center.html'}
+verifyAndStart();
+
+function loadQuiz(url){
+  Papa.parse(url,{download:true,header:false,skipEmptyLines:true,complete:r=>{
+    questions=r.data.slice(1).map(c=>{
+      if(c.length<6)return null;
+      const v=(c[5]||"").trim().toUpperCase();
+      const a=(v==="A"||v==="0")?0:(v==="B"||v==="1")?1:(v==="C"||v==="2")?2:3;
+      return{q:c[0],opts:[c[1],c[2],c[3],c[4]],ansIndex:a,exp:c[6]||"No explanation provided for this question."};
+    }).filter(Boolean);
+    userAnswers=new Array(questions.length).fill(null);
+    registerBank();checkForSavedProgress();
+  }});
+}
+
+/* 🤖 Let Baho AI read this quiz (access:'members' → AI only shows it to unlocked members) */
+async function registerBank(){
+  const flag='baho_bank_v1_'+QID+'_'+questions.length;
+  if(localStorage.getItem(flag)==='1')return;
+  const url='quiz_engine.html?sheet='+encodeURIComponent(sheetUrl);
+  const res=await Promise.allSettled(questions.map((q,i)=>setDoc(doc(db,'baho_ai_quizbank',QID+'_'+(i+1)),{
+    quizId:QID,n:i+1,q:String(q.q||'').slice(0,1000),opts:q.opts.map(o=>String(o||'').slice(0,300)),optsText:q.opts.join(' | ').slice(0,3000),
+    correct:String(q.opts[q.ansIndex]||'').slice(0,600),exp:String(q.exp||'').slice(0,4000),url,access:'members',updatedAt:serverTimestamp()},{merge:true})));
+  if(res.every(r=>r.status==='fulfilled'))localStorage.setItem(flag,'1');
+}
+
+function checkForSavedProgress(){
+  const raw=localStorage.getItem(progressKey);
+  if(raw){try{
+    const s=JSON.parse(raw);
+    if(s.total===questions.length&&s.currentIndex>0){
+      Swal.fire({title:'Resume where you left off?',text:`You were on question ${s.currentIndex+1} of ${questions.length}.`,icon:'question',showCancelButton:true,confirmButtonText:'Resume',cancelButtonText:'Start Over'}).then(r=>{
+        if(r.isConfirmed){currentIndex=s.currentIndex;userAnswers=s.userAnswers;score=s.score;$('score-counter').innerText=score}else localStorage.removeItem(progressKey);
+        renderQuestion();
+      });return;
+    }
+  }catch(e){}}
+  renderQuestion();
+}
+const saveProgress=()=>{if(progressKey)localStorage.setItem(progressKey,JSON.stringify({currentIndex,userAnswers,score,total:questions.length}))};
+
+function startTimer(){clearInterval(timerInterval);timeLeft=TIME_PER_Q;updateTimerUI();timerInterval=setInterval(()=>{timeLeft--;updateTimerUI();if(timeLeft<=0){clearInterval(timerInterval);handleTimeout()}},1000)}
+function updateTimerUI(){$('timer-value').innerText=timeLeft;$('timer-badge').classList.toggle('low',timeLeft<=10)}
+function handleTimeout(){
+  if(userAnswers[currentIndex]!==null)return;
+  userAnswers[currentIndex]=-1;const q=questions[currentIndex],o=document.querySelectorAll('.option-btn');
+  o.forEach(b=>b.disabled=true);if(o[q.ansIndex])o[q.ansIndex].classList.add('correct');
+  showExplanation(q.exp,q.exp+" (Time's up!)");saveProgress();
+  setTimeout(()=>{if(currentIndex<questions.length-1){currentIndex++;renderQuestion()}},1800);
+}
+function renderQuestion(){
+  const q=questions[currentIndex],c=$('options-container');
+  $('question-text').innerText=q.q;$('q-count').innerText=`Question ${currentIndex+1} of ${questions.length}`;
+  $('quiz-progress').style.width=`${(currentIndex+1)/questions.length*100}%`;
+  c.innerHTML='';$('explanation-container').style.display='none';clearInterval(timerInterval);
+  q.opts.forEach((opt,i)=>{
+    const b=document.createElement('button');b.className='option-btn';
+    const l=document.createElement('span');l.className='me-2 text-primary';l.textContent=String.fromCharCode(65+i)+'.';
+    const t=document.createElement('span');t.className='ot';t.textContent=opt;b.append(l,t);   // textContent: sheet text can't inject HTML
+    if(userAnswers[currentIndex]!==null){
+      b.disabled=true;if(i===q.ansIndex)b.classList.add('correct');
+      if(i===userAnswers[currentIndex]&&i!==q.ansIndex)b.classList.add('wrong');
+      showExplanation(q.exp);
+    }else b.onclick=()=>{
+      clearInterval(timerInterval);userAnswers[currentIndex]=i;showExplanation(q.exp);
+      if(i===q.ansIndex){score++;$('score-counter').innerText=score;b.classList.add('correct');saveProgress();setTimeout(()=>{if(currentIndex<questions.length-1){currentIndex++;renderQuestion()}},1800)}
+      else{b.classList.add('wrong');document.querySelectorAll('.option-btn')[q.ansIndex].classList.add('correct');saveProgress()}
+      document.querySelectorAll('.option-btn').forEach(x=>x.disabled=true);
+    };
+    c.appendChild(b);
+  });
+  $('prev-btn').disabled=currentIndex===0;const last=currentIndex===questions.length-1;
+  $('next-btn').classList.toggle('d-none',last);$('submit-btn').classList.toggle('d-none',!last);
+  if(userAnswers[currentIndex]===null){$('timer-badge').style.visibility='visible';startTimer()}else $('timer-badge').style.visibility='hidden';
+}
+function showExplanation(orig,shown){const b=$('explanation-container');b.style.display='block';$('explanation-text').dataset.orig=orig;$('explanation-text').innerText=shown||orig}
+$('next-btn').onclick=()=>{currentIndex++;renderQuestion()};
+$('prev-btn').onclick=()=>{currentIndex--;renderQuestion()};
+$('submit-btn').onclick=()=>showFinalResults();
+
+async function showFinalResults(){
+  clearInterval(timerInterval);
+  const percent=Math.round(score/questions.length*100),email=localStorage.getItem('userEmail');
+  if(email){try{await addDoc(collection(db,"quiz_results"),{email,percent,score,total:questions.length,timestamp:serverTimestamp()})}catch(e){console.error("Database Error: ",e)}}
+  localStorage.removeItem(progressKey);
+  if(percent>=80&&window.confetti)confetti({particleCount:150,spread:90,origin:{y:.6}});
+  const bc=percent>=80?"bg-success":(percent>=50?"bg-primary":"bg-danger");
+  $('navigation').style.display='none';
+  $('main-content').innerHTML=`<div class="q-card text-center shadow-lg"><div class="badge ${bc} p-3 rounded-pill mb-3">${percent>=80?"🏆 MASTER LEVEL":"🎯 COMPLETED"}</div>
+    <h1 class="display-1 fw-bold text-primary mt-2">${percent}%</h1><p class="h5 text-secondary mb-4">You got ${score} out of ${questions.length} correct!</p>
+    <div class="d-grid gap-3">${percent>=80?`<button onclick="location.href='certificate.html'" class="btn btn-warning btn-lg rounded-pill py-3 fw-bold shadow">🎓 GET CERTIFICATE</button>`:`<div class="alert alert-info rounded-4 small">Reach 80% to earn your professional certificate.</div>`}
+    <button onclick="showReview()" class="btn btn-dark rounded-pill py-3 fw-bold"><i class="fas fa-list-check me-2"></i>REVIEW ANSWERS</button>
+    <button onclick="location.reload()" class="btn btn-primary rounded-pill py-3 fw-bold">RETRY QUIZ</button>
+    <button onclick="location.href='quiz-center.html'" class="btn btn-outline-secondary rounded-pill py-3">BACK TO HUB</button></div></div><div id="review-section" class="mt-4"></div>`;
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.showReview=()=>{
+  const s=$('review-section');
+  s.innerHTML=questions.map((q,i)=>{
+    const u=userAnswers[i],ok=u===q.ansIndex,ut=u===-1?'<em>Not answered (time out)</em>':(u!==null?esc(q.opts[u]):'<em>Not answered</em>');
+    return`<div class="review-item ${ok?'review-correct':'review-wrong'}"><div class="rq-label">Question ${i+1} — ${ok?'Correct':'Incorrect'}</div><p class="fw-bold mb-2">${esc(q.q)}</p><p class="small mb-1"><strong>Your answer:</strong> ${ut}</p>${!ok?`<p class="small mb-1 text-success"><strong>Correct answer:</strong> ${esc(q.opts[q.ansIndex])}</p>`:''}<p class="small text-muted mb-0">${esc(q.exp)}</p></div>`;
+  }).join('');
+  s.scrollIntoView({behavior:'smooth'});
+};
+
+/* ===== 🤖 ASK AI (hint before answering, full explanation after) ===== */
+window.askAI=()=>{
+  const q=questions[currentIndex];if(!q)return;
+  const f=$('fr'),l=localStorage.getItem('preferredLang')||'en';
+  const msg={type:'quiz-ask',mode:userAnswers[currentIndex]!==null?'review':'hint',question:q.q,options:q.opts,answer:q.ansIndex,explanation:q.exp,picked:userAnswers[currentIndex]===-1?null:userAnswers[currentIndex],quizId:QID};
+  $('dr').classList.add('open');
+  if(f.dataset.ready)f.contentWindow.postMessage(msg,location.origin);
+  else{f.onload=()=>{f.dataset.ready=1;f.contentWindow.postMessage(msg,location.origin)};f.src='/bahoai.html?embed=1&lang='+(['rw','fr','en'].includes(l)?l:'en')}
+};
+/* 🌍 save what Google Translate produced for the question on screen (keys match the quiz bank ids) */
+window.addEventListener('load',()=>window.BahoLearn&&BahoLearn.watch(()=>{
+  const q=questions[currentIndex];if(!q)return[];const b=QID+'_'+(currentIndex+1),ex=$('explanation-text');
+  const out=[{key:`qb:${b}:q`,el:$('question-text'),original:q.q},{key:`qb:${b}:correct`,el:document.querySelectorAll('.option-btn')[q.ansIndex]?.querySelector('.ot'),original:q.opts[q.ansIndex]}];
+  if($('explanation-container').style.display==='block')out.push({key:`qb:${b}:exp`,el:ex,original:ex.dataset.orig});
+  return out;
+},'auto'));
+</script>
+</body>
+</html>
