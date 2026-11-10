@@ -74,7 +74,7 @@ dialog{border:0;border-radius:22px;padding:0;width:min(520px,94vw);background:va
 dialog::backdrop{background:rgba(8,12,24,.55);backdrop-filter:blur(4px)}
 .dlg{padding:20px;display:grid;gap:10px}.dlg h3{margin:0;font-weight:800}.dlg label{font-size:12px;font-weight:700;color:var(--mu)}.dlg .r{display:flex;gap:8px;justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;z-index:50;animation:in .2s}
-body.embed .top,body.embed .hero{display:none}body.embed #stream{padding-top:8px}
+body.embed .top,body.embed .hero{display:none}.src{margin-top:8px;font-size:11.5px;color:var(--mu);line-height:1.7}.src a{color:var(--pri);font-weight:700;text-decoration:none}.src a:hover{text-decoration:underline}body.embed #stream{padding-top:8px}
 </style>
 </head>
 <body>
@@ -259,6 +259,7 @@ const COLS=[
 {name:'quiz-profile',label:'Partner',icon:'fa-user-md',color:'#10b981',f:['name','hubServiceName','hubBio','specialty','hubCategory'],t:'hubServiceName',filter:d=>d.status==='approved',link:d=>`profile.html?email=${encodeURIComponent(d.id)}`,meta:d=>[d.hubCategory,d.hubLocation]}
 ,{name:'baho_ai_quizbank',label:'Quiz',icon:'fa-file-signature',color:'#0062ff',f:['q','optsText','correct','exp'],t:'q',quiz:1,tk:'qb',link:d=>d.url||'quiz-center.html',meta:d=>[d.quizId]},
 {name:CAREPLAN_COL,label:'NCP',icon:'fa-notes-medical',color:'#db2777',f:['title','sub','obj','diag','plan','int','eval','patho'],t:'title',plan:1,tk:'ncp',link:d=>`tools/ncp.html?id=${d.id}`,meta:d=>[d.authorName]}
+,{name:'cpd_modules',label:'CPD',icon:'fa-graduation-cap',color:'#7c3aed',f:['title','description','category','lessons'],t:'title',filter:d=>d.status==='published',link:d=>`cpd-module.html?id=${d.id}`,meta:d=>[d.category,d.teacherName]}
 /* ⭐ Ongeraho collection nshya hano */
 ];
 
@@ -288,6 +289,9 @@ async function searchAll(tk){
     const v=vals(c,d),s=score(norm(v),norm(ttl(c,d)),tk);
     return s?{score:s,title:ttl(c,d).slice(0,120),label:c.label,icon:c.icon,color:c.color,link:c.link(d),snip:snip(v,tk),meta:(c.meta?c.meta(d):[]).filter(Boolean),raw:d,quiz:c.quiz,plan:c.plan,c}:null})));
   all.forEach(a=>a.forEach(x=>x&&res.push(x)));
+  await Promise.race([siteReady,sleep(4000)]);
+  res.forEach(r=>{if(r.static){const cp=SITEIDX.pages.find(p=>p.path==='/'+r.link);if(cp)r.page=cp}});
+  siteResults(tk).forEach(x=>res.push(x));
   return res.sort((a,b)=>b.score-a.score);
 }
 const card=r=>`<a class="rc" href="${esc(r.link)}"><div class="ri" style="background:${hex(r.color)};color:${r.color}"><i class="fas ${r.icon}"></i></div><div style="min-width:0"><h4>${esc(r.title)}</h4><p>${r.snip}</p><div class="mt"><span style="color:${r.color};font-weight:700">${esc(r.label)}</span>${r.meta.map(m=>`<span>${esc(m)}</span>`).join('')}</div></div></a>`;
@@ -347,7 +351,9 @@ function setLang(l){lang=l;ls.set('baho_lang',l);$('lang').value=l;$('sub').text
 let me=null;
 const meReady=(async()=>{const raw=(localStorage.getItem('userEmail')||'').trim();for(const e of new Set([raw,raw.toLowerCase()])){if(!e)continue;try{const sn=await getDoc(doc(db,'quiz-profile',e));if(sn.exists()){me=sn.data();return}}catch(x){}}})();
 const isAdm=m=>!!m&&(m.role==='admin'||m.isAdmin===true||m.isSuperAdmin===true||m.adminRole===true||m.superAdmin===true);
-function access(d){
+const QUIZ_PUBLIC=true; // true = everyone (guests too) can get quiz answers from the AI · false = members only
+const access=d=>QUIZ_PUBLIC?{ok:true}:accessStrict(d);
+function accessStrict(d){
   if(!email())return{ok:false,why:'login'};if(!me)return{ok:false,why:'register'};if(isAdm(me))return{ok:true};
   if(me.status!=='approved')return{ok:false,why:'pending'};if(!me.requirementSubmitted)return{ok:false,why:'req'};
   if(d&&d.access==='members'&&!me.donationCompleted)return{ok:false,why:'donate'};return{ok:true};
@@ -358,6 +364,115 @@ fr:{head:'🔒 Les questions et réponses des quiz sont réservées aux membres.
 const LINK={login:'/quiz-reg.html',register:'/quiz-reg.html',pending:'https://wa.me/250780382909',req:'/requirements.html',donate:'/donate.html'};
 const lockedHtml=why=>`<div class="b" style="margin-top:8px;border-color:#f59e0b">${esc(L3[lang].head)} ${esc(L3[lang][why]||'')}</div>${chips([[L3[lang].go,LINK[why]||'/quiz-reg.html','go']],'ai')}`;
 const ADV={rw:m=>m?'Intego ntiragerwaho neza: subiramo ingamba (interventions), uhindure ibitari gukora, usuzume umurwayi ukundi.':'Intego yagezweho: komeza kwita ku murwayi, wandike ibyakozwe kandi ukomeze kumukurikirana.',en:m=>m?'The goal was not fully met: re-assess the patient and adjust the interventions.':'Goal met: keep monitoring, document care and maintain the plan.',fr:m=>m?'Objectif non atteint : réévaluez le patient et ajustez les interventions.':'Objectif atteint : poursuivez la surveillance et documentez les soins.'};
+
+/* ===== 🧭 SITE LEARNING — the AI reads the website itself (static HTML + Help Center), cached 12 h =====
+   • starts at /index.html and follows same-origin links (2 levels) → any NEW page linked from the menu is learned automatically
+   • optional /pages.json  ["/new-page.html", ...]  for pages that are not linked anywhere
+   • skipped: paths containing admin/test/offline, and pages with <meta name="robots" content="noindex">
+   • only the STATIC html is read (never the logged-in screen), so no personal data can leak */
+const SITE_KEY='baho_site_v1',SITE_TTL=12*3600*1000,SKIP_PAGE=/admin|test|offline|service-worker/i;
+let SITEIDX=ls.get(SITE_KEY,{pages:[],help:[],at:0});
+const cleanTxt=e=>(e.textContent||'').replace(/\s+/g,' ').trim();
+const pgPath=(h,base)=>{try{const u=new URL(h,location.origin+base);if(u.origin!==location.origin)return null;let p=u.pathname;if(p==='/')p='/index.html';return/\.html$/.test(p)&&!SKIP_PAGE.test(p)?p:null}catch(e){return null}};
+function describePage(html,path){
+  const d=new DOMParser().parseFromString(html,'text/html');
+  if(/noindex/i.test((d.querySelector('meta[name=robots]')||{}).content||''))return null;
+  d.querySelectorAll('script,style,noscript,svg,template').forEach(e=>e.remove());
+  const u=a=>[...new Set(a.map(x=>(x||'').trim()).filter(x=>x.length>=2&&x.length<=90))];
+  const links=[];d.querySelectorAll('a[href]').forEach(a=>{const p=pgPath(a.getAttribute('href'),path),t=cleanTxt(a);if(p&&t&&t.length<=60)links.push([p,t])});
+  return{path,title:(d.title||path).replace(/\s*[|·–-]\s*Baho.*$/i,'').trim()||path,desc:((d.querySelector('meta[name=description]')||{}).content||'').slice(0,300),
+    heads:u([...d.querySelectorAll('h1,h2,h3')].map(cleanTxt)).slice(0,14),
+    acts:u([...d.querySelectorAll('button,a.btn,[role=button],input[type=submit]')].map(e=>cleanTxt(e)||e.value)).slice(0,16),
+    labels:u([...d.querySelectorAll('label')].map(cleanTxt)).slice(0,10),access:((d.querySelector('meta[name=baho-access]')||{}).content||''),links};
+}
+async function loadHelp(){
+  try{
+    const t=await(await fetch('/faq.html')).text(),a=t.indexOf('const FAQS'),b=t.indexOf('function renderCategories');
+    if(a<0||b<a)return[];
+    const FAQ=new Function(t.slice(a,b)+'\nreturn FAQS;')();                       // same-origin file we own
+    const frag=h=>new DOMParser().parseFromString('<div>'+h+'</div>','text/html');
+    const steps=h=>[...frag(h).querySelectorAll('.faq-steps li')].map(cleanTxt);
+    const plain=h=>{const d=frag(h);d.querySelectorAll('.faq-steps,.faq-screenshot-wrap').forEach(e=>e.remove());return cleanTxt(d.body)};
+    return FAQ.map(f=>({id:f.id,cat:f.category,q:{en:f.q_en,rw:f.q_rw},steps:{en:steps(f.a_en),rw:steps(f.a_rw)},text:{en:plain(f.a_en),rw:plain(f.a_rw)},images:(f.images||[]).map(i=>i.src)}));
+  }catch(e){return[]}
+}
+async function crawlSite(force){
+  if(!force&&SITEIDX.pages.length&&Date.now()-SITEIDX.at<SITE_TTL)return;
+  const depth={'/index.html':0},queue=['/index.html'],pages=[],names={};
+  try{const j=await(await fetch('/pages.json')).json();(j.pages||j).forEach(x=>{const p=pgPath(x,'/');if(p&&!(p in depth)){depth[p]=1;queue.push(p)}})}catch(e){}
+  while(queue.length&&pages.length<80){
+    await Promise.all(queue.splice(0,6).map(async p=>{try{
+      const r=await fetch(p);if(!r.ok)return;const d=describePage(await r.text(),p);if(!d)return;pages.push(d);
+      d.links.forEach(([lp,lt])=>{(names[lp]=names[lp]||new Set()).add(lt);if(depth[p]<2&&!(lp in depth)){depth[lp]=depth[p]+1;queue.push(lp)}});
+    }catch(e){}}));
+  }
+  const help=await loadHelp();
+  SITEIDX={at:Date.now(),help,pages:pages.map(({links,...x})=>({...x,names:[...(names[x.path]||[])].filter(n=>n.toLowerCase()!==x.title.toLowerCase()).slice(0,6)}))};
+  ls.set(SITE_KEY,SITEIDX);
+}
+const siteReady=crawlSite(new URLSearchParams(location.search).has('rescan')).catch(()=>{});
+function siteResults(tk){
+  const out=[],Lg=lang==='rw'?'rw':'en';
+  SITEIDX.help.forEach(h=>{const pool=norm([h.q.en,h.q.rw,h.text.en,h.text.rw,h.steps.en.join(' '),h.steps.rw.join(' ')].join(' ')),s=score(pool,norm(h.q[Lg]||h.q.en),tk);
+    if(s)out.push({score:s+1,title:h.q[Lg]||h.q.en,label:'Help',icon:'fa-circle-question',color:'#0062ff',link:'/faq.html#'+h.id,snip:snip(h.text[Lg]||h.text.en||(h.steps[Lg]||h.steps.en).join(' '),tk),meta:[h.cat],help:h})});
+  const known=new Set(SITE.map(x=>'/'+x.link));
+  SITEIDX.pages.forEach(p=>{if(known.has(p.path)||p.path==='/faq.html')return;const pool=norm([p.title,p.desc,p.heads.join(' '),p.acts.join(' '),p.labels.join(' '),(p.names||[]).join(' ')].join(' ')),s=score(pool,norm(p.title+' '+(p.names||[]).join(' ')),tk);
+    if(s)out.push({score:s,title:p.title,label:'Page',icon:'fa-file-lines',color:'#14b8a6',link:p.path,snip:snip(p.desc||p.heads.join(' · '),tk),meta:[],page:p})});
+  return out;
+}
+const L4={rw:{sec:'Ibice',act:'Ushobora',menu:'Ubisanga muri menu nka',open:'Fungura paji',help:'Fungura Help Center'},en:{sec:'Sections',act:'You can',menu:'Find it in the menu as',open:'Open page',help:'Open Help Center'},fr:{sec:'Sections',act:'Vous pouvez',menu:'Dans le menu :',open:'Ouvrir la page',help:'Ouvrir le centre d\'aide'}};
+const HOW_RX=/\b(how|nakora|nkora|nashaka|nafata|nashyira|nemeza|nibagiwe|uko|comment|where|ahe|nasanga|guide|help|ubufasha|aide|ni iki|what is|c'est quoi|fungura|gukoresha|use)\b|\bnte\b/;
+const imgSrc=s=>'/'+String(s||'').replace(/[^A-Za-z0-9_./-]/g,'').replace(/^\/+/,'');
+function helpCard(r){
+  const h=r.help,Lg=lang==='rw'?'rw':'en',st=(h.steps[Lg]&&h.steps[Lg].length?h.steps[Lg]:h.steps.en),tx=h.text[Lg]||h.text.en;
+  return`<div class="ans"><span class="tag"><i class="fas fa-circle-question"></i> Help</span><br><b>${esc(h.q[Lg]||h.q.en)}</b>${tx?`<div style="margin-top:6px">${esc(tx.slice(0,260))}</div>`:''}
+  <ol style="margin:8px 0 0 18px;padding:0">${st.slice(0,10).map(x=>`<li style="margin:4px 0">${esc(x)}</li>`).join('')}</ol>
+  ${h.images.slice(0,3).map(i=>`<img src="${esc(imgSrc(i))}" alt="" loading="lazy" style="max-width:100%;border-radius:10px;margin-top:8px;border:1px solid var(--bd)" onerror="this.remove()">`).join('')}</div>`;
+}
+function pageCard(r){
+  const p=r.page,H=L4[lang]||L4.en;
+  return`<div class="ans"><span class="tag"><i class="fas fa-file-lines"></i> Page</span><br><b>${esc(p.title)}</b>${p.desc?`<div style="margin-top:6px">${esc(p.desc)}</div>`:''}
+  ${p.heads.length?`<div style="margin-top:6px;font-size:12.5px;color:var(--mu)">${esc(H.sec)}: ${esc(p.heads.slice(0,6).join(' · '))}</div>`:''}
+  ${p.acts.length?`<div style="margin-top:4px;font-size:12.5px">${esc(H.act)}: ${esc(p.acts.slice(0,8).join(' · '))}</div>`:''}
+  ${(p.names||[]).length?`<div style="margin-top:4px;font-size:12px;color:var(--mu)">${esc(H.menu)}: ${esc(p.names.slice(0,3).join(', '))}</div>`:''}</div>`;
+}
+
+/* ===== 💬 CONVERSATION + 📚 SOURCES + 🔒 GATE ON OPENING PAGES ===== */
+const TALK={
+rw:{help:['Reka nkwereke uko bikorwa, intambwe ku yindi:','Nta kibazo — dore uko ubikora:','Biroroshye, kurikiza izi ntambwe:'],quiz:['Narakibonye muri quiz yacu! Dore igisubizo n\'impamvu yacyo:','Iki kibazo kiri muri quiz yacu. Dore igisubizo n\'ibisobanuro:'],plan:['Dore care plan ijyanye n\'ibyo ushaka, ndayigusobanurira:','Narayibonye — nguko uko iteye:'],page:['Iyi paji ishobora kugufasha, dore icyo ikora:','Nayibonye — dore uko ikora:'],kn:['Abakoresha ba Baho batwigishije ibi:','Dore icyo nzi kuri ibi:'],kb:['Dore icyo nzi kuri ibi:','Reka mbikubwire mu magambo make:'],mix:['Mu byo namenye ku rubuga:','Nguko uko mbibona mu byo nize:'],gen:[''],bye:['Hari ikindi wumva utasobanukiwe?','Ushaka ko nkubwira byinshi kuri ibi?','Mbaza ikindi icyo ari cyo cyose 😊'],src:'Aho mbikuye'},
+en:{help:['Let me walk you through it step by step:','No problem — here\'s how to do it:','It\'s easy, just follow these steps:'],quiz:['Found it in our quizzes! Here\'s the answer and why:','This one is in our quiz bank. Here\'s the answer with the explanation:'],plan:['Here\'s a care plan for what you asked, let me explain it:','Found it — here\'s how it looks:'],page:['That page can help — here\'s what it does:','Found it — here\'s how it works:'],kn:['Baho users taught me this:','Here\'s what I know about this:'],kb:['Here\'s what I know about this:','Let me put it simply:'],mix:['From what I\'ve learned on the site:','Here\'s how I understand it:'],gen:[''],bye:['Anything still unclear?','Want me to go deeper on this?','Ask me anything else 😊'],src:'Sources'},
+fr:{help:['Je vous explique étape par étape :','Pas de souci — voici comment faire :','C\'est simple, suivez ces étapes :'],quiz:['Je l\'ai trouvé dans nos quiz ! Voici la réponse et pourquoi :','Cette question est dans notre banque de quiz. Voici la réponse expliquée :'],plan:['Voici un plan de soins pour votre demande, je vous l\'explique :','Trouvé — voici à quoi il ressemble :'],page:['Cette page peut vous aider — voici ce qu\'elle fait :','Trouvé — voici comment elle fonctionne :'],kn:['Des utilisateurs Baho m\'ont appris ceci :','Voici ce que je sais :'],kb:['Voici ce que je sais :','Je vous le dis simplement :'],mix:['D\'après ce que j\'ai appris sur le site :','Voici ma compréhension :'],gen:[''],bye:['Quelque chose n\'est pas clair ?','Voulez-vous que j\'approfondisse ?','Posez-moi une autre question 😊'],src:'Sources'}};
+function sourcesHtml(list){
+  if(!list.length)return'';
+  return`<div class="src"><b>${esc((TALK[lang]||TALK.en).src)}:</b> ${list.slice(0,5).map(x=>x.h?`<a href="${esc(x.h)}">${esc(x.t)}</a>`:`<span>${esc(x.t)}</span>`).join(' · ')}</div>`;
+}
+/* pages that need an account to OPEN (the AI itself stays open to everyone). Edit this list, or put
+   <meta name="baho-access" content="members"> in any new page and the AI will learn it automatically. */
+const MEMBER_PAGES=/quiz_engine|quiz-center|\/quiz\/quiz|\/midwife\/|education-hub|library\.html|baho_driving|cpd-module|community\.html|notification|business-record|profile\.html|requirements/i;
+let meLoaded=false;meReady.finally(()=>{meLoaded=true});
+function loginState(){
+  if(!email())return'login';if(!meLoaded)return'ok';if(!me)return'register';if(isAdm(me))return'ok';
+  if(me.status!=='approved')return'pending';if(!me.requirementSubmitted)return'req';return'ok';
+}
+function needsLogin(href){
+  try{const u=new URL(href,location.origin);if(u.origin!==location.origin)return false;const pth=u.pathname;
+    return MEMBER_PAGES.test(pth)||((SITEIDX.pages.find(x=>x.path===pth)||{}).access==='members')}catch(e){return false}
+}
+const L5={
+ rw:{head:'🔒 Kugira ngo ufungure iyi paji ukeneye konti.',login:'Fungura konti y\'ubuntu cyangwa winjire — bifata umunota umwe. Dushobora gukomeza kuganira no mu gihe utarayifungura.',register:'Konti yawe ntiyabonetse — iyandikishe.',pending:'Konti yawe itegereje kwemezwa n\'umuyobozi.',req:'Banza wuzuze ibisabwa (requirements).',reg:'Fungura konti / Injira',go:'Komeza'},
+ en:{head:'🔒 You need an account to open this page.',login:'Create a free account or log in — it takes a minute. We can keep chatting meanwhile.',register:'Account not found — please register.',pending:'Your account is awaiting admin approval.',req:'Please complete your requirements first.',reg:'Create account / Log in',go:'Continue'},
+ fr:{head:'🔒 Il faut un compte pour ouvrir cette page.',login:'Créez un compte gratuit ou connectez-vous — une minute suffit. On peut continuer à discuter.',register:'Compte introuvable — inscrivez-vous.',pending:'Votre compte attend l\'approbation de l\'administrateur.',req:'Complétez d\'abord vos exigences.',reg:'Créer un compte / Se connecter',go:'Continuer'}};
+function gateOpen(href){
+  if(!needsLogin(href))return false;const st=loginState();if(st==='ok')return false;
+  const m=L5[lang]||L5.en,target=(st==='login'||st==='register')?'/quiz-reg.html?return='+encodeURIComponent(href):(LINK[st]||'/quiz-reg.html');
+  bot(`<div class="b" style="border-color:#f59e0b">${esc(m.head)} ${esc(m[st==='register'?'register':st]||m.login)}</div>${chips([[st==='login'||st==='register'?m.reg:m.go,target,'go']],'ai')}`,'gate');
+  return true;
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a.rc,.src a,[data-act="go"]');if(!a)return;
+  const href=a.dataset&&a.dataset.act==='go'?a.dataset.v:a.getAttribute('href');
+  if(href&&gateOpen(href)){e.preventDefault();e.stopImmediatePropagation()}
+},true);
 
 /* ===== RENDER ===== */
 const stream=$('stream');
@@ -396,28 +511,43 @@ async function respond(raw){
   }
 
   /* answers: taught -> quiz bank -> built-in -> synthesized */
-  let ans='',kid='',srcTag='';
+  let ans='',kid='',srcTag='',srcKind='';
   const kn=findKnowledge(ex);
   const res0=await searchAll(ex);await meReady;
   const res=res0.filter(r=>!r.quiz||access(r.raw).ok);
   const blocked=res0.find(r=>r.quiz&&r.score>=2&&!access(r.raw).ok);
   const qz=res.find(r=>r.quiz&&r.score>=3),pl=res.find(r=>r.plan&&r.score>=2);
-  if(kn){ans=kn.answer;kid=kn.id;srcTag=(kn.kind==='plan'?'Nursing care plan • ':'')+t.comm}
-  else if(qz){ans='✅ '+g(qz,'correct')+'\n\n'+g(qz,'exp');srcTag='Quiz '+(qz.raw.quizId||'')}
-  else{const kb=findKB(n);if(kb)ans=kb[lang]+'\n'}
+  const how=HOW_RX.test(n),hp=res.find(r=>r.help&&r.score>=(how?2:4));
+  if(kn){ans=kn.answer;kid=kn.id;srcTag=(kn.kind==='plan'?'Nursing care plan • ':'')+t.comm;srcKind='kn'}
+  else if(qz){ans='✅ '+g(qz,'correct')+'\n\n'+g(qz,'exp');srcTag='Quiz '+(qz.raw.quizId||'');srcKind='qz'}
+  else{const kb=findKB(n);if(kb){ans=kb[lang]+'\n';srcKind='kb'}}
   bump(tk);
   let mix=synth(ex,ans,2,ans?1.5:2.5,!access({}).ok);
-  if(!ans&&!pl&&mix){ans=mix;srcTag=X().mixed;mix=''}
+  if(!ans&&!pl&&mix){ans=mix;srcTag=X().mixed;mix='';srcKind='mix'}
   rm();
   if(PLAN_RX.test(n)&&!pl&&!ans){fail={t:Date.now(),tokens:tk.slice(0,4),q};saveLearn(q,ex);return bot(`<div class="b">${esc(X().noplan)}</div>${chips([[t.teachQ,q,'teach']],'ai')}`,X().noplan)}
-  let html=warn;
+  const T5=TALK[lang]||TALK.en;
+  const pg=!hp&&(how||!ans)?res.find(r=>r.page&&r.score>=4):null;
+  const kind=hp?'help':srcKind==='qz'?'quiz':pl?'plan':pg?'page':srcKind==='kn'?'kn':srcKind==='kb'?'kb':srcKind==='mix'?'mix':'gen';
+  let html=warn+(kind!=='gen'?`<div class="b">${esc(pick(T5[kind]))}</div>`:'');
   if(ans)html+=`<div class="ans"><span class="tag"><i class="fas fa-heart-pulse"></i> ${esc(srcTag||'Baho AI')}</span><br>${esc(ans.trim())}<small>${esc(t.gen)}</small></div>`;
-  if(pl)html+=planCard(g(pl,'title'),k=>g(pl,k))+chips([[X().drill,pl.raw.id+'||','drill']],'ai');
+  if(pl)html+=planCard(g(pl,'title'),k=>g(pl,k))+chips([[X().drill,pl.raw.id+'||','drill'],['Clinical Lab ↗','/tools/ncp.html?id='+pl.raw.id,'go']],'ai');
+  if(hp)html+=helpCard(hp)+chips([[(L4[lang]||L4.en).help,hp.link,'go']],'ai');
+  else if(pg)html+=pageCard(pg)+chips([[(L4[lang]||L4.en).open,pg.link.startsWith('/')?pg.link:'/'+pg.link,'go']],'ai');
   if(mix)html+=`<div class="ans"><span class="tag"><i class="fas fa-brain"></i> ${esc(X().mixed)}</span><br>${esc(mix)}</div>`;
   if(res.length){
-    html+=`<div class="b" style="margin-top:8px">${esc(t.found(res.length))}</div>`+res.slice(0,5).map(card).join('');
+    html+=(kind==='gen'?`<div class="b" style="margin-top:8px">${esc(t.found(res.length))}</div>`:'')+res.slice(0,5).map(card).join('');
     if(res.length>5)html+=chips([[t.more+' ('+(res.length-5)+')',q,'more']],'ai');
   }
+  const S=[],addS=(tt,h)=>{if(tt&&!S.some(x=>x.t===tt))S.push({t:tt,h})};
+  if(srcKind==='kn')addS(t.comm,null);
+  if(srcKind==='kb')addS('Baho health guide',null);
+  if(srcKind==='qz')addS('Quiz '+(qz.raw.quizId||'')+' · #'+(qz.raw.n||''),qz.link);
+  if(hp)addS('Help Center — '+hp.title.slice(0,50),hp.link);
+  if(pl)addS('NCP — '+String(g(pl,'title')).slice(0,50),pl.link);
+  if(pg)addS('Page — '+pg.title.slice(0,50),pg.link.startsWith('/')?pg.link:'/'+pg.link);
+  res.slice(0,3).forEach(r=>addS(r.label+' — '+String(r.title).slice(0,50),r.link));
+  if(res.length||ans)html+=sourcesHtml(S)+`<div class="meta" style="margin-top:6px">${esc(pick(T5.bye))}</div>`;
   if(blocked)html+=lockedHtml(access(blocked.raw).why);
   const ok=ans||res.length||pl;
   if(ok){
@@ -519,7 +649,7 @@ async function askNcp(d){
   html+=chips([[X().drill,(d.id||'')+'||','drill']],'ai');
   bump(tokens([n.title,n.sub,n.obj,n.diag,n.plan,n.int,n.patho].join(' ')));bot(html,n.title);
 }
-window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.type==='quiz-ask')askQuiz(e.data);else if(e.data.type==='ncp-ask')askNcp(e.data)});
+window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.type==='quiz-ask')askQuiz(e.data);else if(e.data.type==='ncp-ask')askNcp(e.data);else if(e.data.type==='ask'&&e.data.text&&!busy)send(String(e.data.text).slice(0,300))});
 init();loadMemory();
 const q0=new URLSearchParams(location.search).get('q');if(q0)send(q0);
 </script>
