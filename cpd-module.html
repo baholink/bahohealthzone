@@ -200,32 +200,6 @@ body.dark-mode .mn-nav { background: rgba(11,15,23,0.88); }
 .mn-pdf-wrap { border-radius:14px; overflow:hidden; margin-bottom:20px; border:1px solid var(--border); }
 .mn-pdf-wrap iframe { width:100%; height:600px; display:block; border:0; }
 
-/* ⭐ Document card (PDF / DOCX / PPTX / etc.) */
-.mn-doc-card {
-    background:var(--surface-2); border:1px solid var(--border);
-    border-radius:16px; padding:16px; margin-bottom:20px;
-}
-.mn-doc-head {
-    display:flex; align-items:center; gap:14px;
-    padding-bottom:12px; border-bottom:1px solid var(--border);
-}
-.mn-doc-icon {
-    width:48px; height:48px; border-radius:13px;
-    background:linear-gradient(135deg,#ef4444,#dc2626); color:#fff;
-    display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0;
-}
-.mn-doc-info { flex:1; min-width:0; }
-.mn-doc-title { font-weight:900; font-size:13.5px; margin:0 0 3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.mn-doc-meta { font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
-.mn-doc-btn {
-    display:inline-flex; align-items:center; gap:6px;
-    padding:8px 14px; border-radius:50px;
-    background:var(--primary); color:#fff; font-weight:800; font-size:11.5px;
-    text-decoration:none; transition:.2s; white-space:nowrap;
-}
-.mn-doc-btn:hover { background:var(--primary-dark); color:#fff; transform:translateY(-2px); }
-@media(max-width:600px){ .mn-pdf-wrap iframe { height:400px; } }
-    
 /* ============ CONTENT FOOTER ============ */
 .mn-content-footer {
     padding:16px 22px; border-top:1px solid var(--border);
@@ -441,6 +415,7 @@ body.dark-mode .mn-nav { background: rgba(11,15,23,0.88); }
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, collection, query, where, onSnapshot, addDoc, serverTimestamp, getDocs, updateDoc, increment, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { cpdImg, normalizeSettings, resolvePolicy, buildAttempt, gradeAttempt, retryGate, fmtRemaining, autoMinSeconds, nextBox, dueCards, makeCertNumber, newSeed, shuffle } from "./cpd-shared.js";
 
 /* ---------- FIREBASE ---------- */
 const firebaseConfig = {
@@ -471,6 +446,8 @@ let currentLessonIndex = 0;
 let viewState = 'lesson';
 let quizState = { current: 0, answers: [], submitted: false, score: 0, passed: false };
 let lastCertificate = null;
+let cpdSettings = null, policy = null, attempt = null, quizTimerInt = null, tabSwitches = 0, lastResult = null, quizStartedMs = 0, confidence = [];
+const lessonSecs = {};
 let currentLang = localStorage.getItem('baho_lang') || 'en';
 
 /* ---------- HELPERS ---------- */
@@ -498,34 +475,6 @@ function extractYoutubeId(url){
     return m ? m[1] : null;
 }
 function normalizeLesson(l, idx){
-    // ⭐ Support for contentBlocks — array of {type, url, text, caption}
-    let blocks = Array.isArray(l.blocks) ? l.blocks 
-               : Array.isArray(l.contentBlocks) ? l.contentBlocks 
-               : null;
-    
-    // If no blocks, build implicit single block from legacy fields
-    if (!blocks) {
-        blocks = [];
-        const legacyType = (l.type || 'text').toLowerCase();
-        if (legacyType === 'video' && (l.videoUrl || l.video)) {
-            blocks.push({ type: 'video', url: l.videoUrl || l.video });
-        } else if (legacyType === 'image' && (l.imageUrl || l.image)) {
-            blocks.push({ type: 'image', url: l.imageUrl || l.image, caption: l.imageCaption || l.caption || '' });
-        } else if (legacyType === 'pdf' && (l.pdfUrl || l.pdf)) {
-            blocks.push({ type: 'pdf', url: l.pdfUrl || l.pdf });
-        } else if (legacyType === 'link' && (l.linkUrl || l.link)) {
-            blocks.push({ type: 'link', url: l.linkUrl || l.link, label: l.linkLabel || '' });
-        }
-        // Always append text content if present
-        if (l.content || l.text) {
-            blocks.push({ type: 'text', content: l.content || l.text });
-        }
-        // If still empty, add placeholder
-        if (blocks.length === 0) {
-            blocks.push({ type: 'text', content: '<p style="color:var(--muted)">No content provided.</p>' });
-        }
-    }
-    
     return {
         id: l.id || ('l'+idx),
         title: l.title || ('Lesson ' + (idx+1)),
@@ -538,7 +487,8 @@ function normalizeLesson(l, idx){
         linkUrl: l.linkUrl || l.link || '',
         linkLabel: l.linkLabel || '',
         duration: l.duration || '',
-        blocks: blocks,
+        check: l.check || null,
+        minSeconds: l.minSeconds || 0,
         _index: idx
     };
 }
@@ -757,8 +707,14 @@ async function init(){
         return;
     }
 
-    /* ---------- STEP 4: Load quiz ---------- */
+    /* ---------- ⭐ Module itaratangazwa ntigaragara ku banyeshuri (owner/admin gusa) ---------- */
+    if (moduleDoc.status !== 'published' && moduleDoc.teacherEmail !== userEmail && userEmail !== 'rupaaime@gmail.com') {
+        showError(t('module_not_found'), t('module_not_found_body')); return;
+    }
+
+    /* ---------- STEP 4: Load quiz + policy ---------- */
     await loadQuiz();
+    await setupPolicy();
 
     /* ---------- STEP 5: Keep profile in sync (real-time) ---------- */
     onSnapshot(doc(db, MEMBERS, userEmail), (s) => {
@@ -800,6 +756,7 @@ async function init(){
     onSnapshot(enrollRef, (s) => {
         if (!s.exists()) return;
         enrollment = { id: s.id, ...s.data() };
+        if (enrollment.blocked) { showError(tx('Kwinjira byahagaritswe', 'Access suspended'), enrollment.blockedReason || tx('Vugana na mwarimu cyangwa admin.', 'Contact the teacher or admin.')); return; }
         if (!enrollment.quizPassed && viewState === 'lesson') {
             const list = lessonList();
             for (let i = 0; i < list.length; i++) {
@@ -964,7 +921,6 @@ function lessonViewHtml(){
     const list = lessonList();
     const l = list[currentLessonIndex];
     if (!l) return `<div class="empty-state" style="margin:22px;"><i class="fas fa-book-open"></i><h5>No lessons yet</h5><p>This module has no lessons added.</p></div>`;
-
     const isDone = isLessonCompleted(currentLessonIndex);
     const typeLabel = l.type === 'video' ? t('lesson_type_video')
         : l.type === 'image' ? t('lesson_type_image')
@@ -972,8 +928,37 @@ function lessonViewHtml(){
         : l.type === 'link'  ? t('lesson_type_link')
         : t('lesson_type_text');
 
-    // ⭐ Render each block
-    const blocksHtml = (l.blocks || []).map(b => renderBlock(b)).join('');
+    let body = '';
+    if (l.type === 'video') {
+        const ytid = extractYoutubeId(l.videoUrl);
+        body = ytid
+            ? `<div class="mn-video-wrap"><iframe src="https://www.youtube.com/embed/${ytid}?rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>${l.content ? `<div class="mn-lesson-text">${l.content}</div>` : ''}`
+            : `<div class="empty-state"><i class="fas fa-video-slash"></i><h5>Video unavailable</h5><p>The lesson video link is missing or invalid.</p></div>`;
+    } else if (l.type === 'image') {
+        body = `<div class="mn-image-wrap">
+                    <img src="${esc(l.imageUrl)}" alt="${esc(l.title)}" onerror="this.style.display='none'">
+                    ${l.imageCaption ? `<div class="mn-image-cap">${esc(l.imageCaption)}</div>` : ''}
+                </div>
+                ${l.content ? `<div class="mn-lesson-text">${l.content}</div>` : ''}`;
+    } else if (l.type === 'pdf') {
+        body = `<div class="mn-pdf-wrap"><iframe src="${esc(l.pdfUrl)}#view=FitH" title="${esc(l.title)}"></iframe></div>
+                ${l.content ? `<div class="mn-lesson-text">${l.content}</div>` : ''}
+                <div style="text-align:center; margin-top:12px;">
+                    <a href="${esc(l.pdfUrl)}" target="_blank" class="mn-btn mn-btn-ghost"><i class="fas fa-external-link-alt"></i> Open in new tab</a>
+                </div>`;
+    } else if (l.type === 'link') {
+        body = `<a href="${esc(l.linkUrl)}" target="_blank" class="mn-link-card">
+                    <div class="mn-link-icon"><i class="fas fa-external-link-alt"></i></div>
+                    <div class="mn-link-info">
+                        <h6>${esc(l.linkLabel || 'External Resource')}</h6>
+                        <small>${esc(l.linkUrl)}</small>
+                    </div>
+                    <i class="fas fa-chevron-right" style="color:var(--muted);"></i>
+                </a>
+                ${l.content ? `<div class="mn-lesson-text">${l.content}</div>` : ''}`;
+    } else {
+        body = `<div class="mn-lesson-text">${l.content || '<p style="color:var(--muted)">No content provided.</p>'}</div>`;
+    }
 
     const prevDisabled = currentLessonIndex === 0 ? 'disabled' : '';
     const nextDisabled = !isLessonUnlocked(currentLessonIndex + 1) && !isDone ? 'disabled' : '';
@@ -990,14 +975,14 @@ function lessonViewHtml(){
                 ${isDone ? `<span style="color:var(--green); font-weight:800;"><i class="fas fa-check-circle"></i> ${t('completed')}</span>` : ''}
             </div>
         </div>
-        <div class="mn-lesson-body">${blocksHtml}</div>
+        <div class="mn-lesson-body">${body}</div>
         <div class="mn-content-footer">
             <button class="mn-btn mn-btn-ghost" ${prevDisabled} onclick="prevLesson()">
                 <i class="fas fa-chevron-left"></i> ${t('prev_lesson')}
             </button>
             <div style="display:flex; gap:8px;">
                 ${!isDone ? `<button class="mn-btn mn-btn-primary" onclick="markComplete(${currentLessonIndex})">
-                    <i class="fas fa-check"></i> ${t('mark_complete')}
+                    <i class="fas fa-check"></i> <span id="markBtnLbl">${t('mark_complete')}</span>
                 </button>` : ''}
                 <button class="mn-btn ${isDone || nextDisabled===''?'mn-btn-success':'mn-btn-ghost'}" ${(!isDone && nextDisabled)?'disabled':''} onclick="nextLesson()">
                     ${nextLabel} <i class="fas fa-chevron-right"></i>
@@ -1005,173 +990,207 @@ function lessonViewHtml(){
             </div>
         </div>`;
 }
-   /* ⭐ RENDER ONE CONTENT BLOCK */
-    
-function renderBlock(b){
-    if (!b || !b.type) return '';
 
-    // Helper to detect file type from URL
-    function fileTypeFromUrl(url){
-        if (!url) return '';
-        const clean = url.split('?')[0].split('#')[0].toLowerCase();
-        const ext = clean.substring(clean.lastIndexOf('.') + 1);
-        return ext;
-    }
-
-    // Google Docs viewer supports: pdf, doc, docx, ppt, pptx, xls, xlsx, txt
-    function gdocsViewer(url){
-        return `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
-    }
-
-    if (b.type === 'video') {
-        const ytid = extractYoutubeId(b.url);
-        if (ytid) {
-            return `<div class="mn-video-wrap"><iframe src="https://www.youtube.com/embed/${ytid}?rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
-        }
-        // Try direct video file
-        if (b.url.match(/\.(mp4|webm|ogg|mov)$/i)) {
-            return `<video controls style="width:100%; border-radius:14px; margin-bottom:20px; background:#000;" src="${esc(b.url)}"></video>`;
-        }
-        return `<div class="empty-state" style="margin-bottom:20px;"><i class="fas fa-video-slash"></i><h5>Video unavailable</h5><p>Invalid video URL.</p></div>`;
-    }
-
-    if (b.type === 'image') {
-        return `<div class="mn-image-wrap">
-            <img src="${esc(b.url)}" alt="${esc(b.caption||'')}" onerror="this.style.display='none'">
-            ${b.caption ? `<div class="mn-image-cap">${esc(b.caption)}</div>` : ''}
-        </div>`;
-    }
-
-    if (b.type === 'pdf') {
-        const ext = fileTypeFromUrl(b.url);
-        const isDirectPdf = ext === 'pdf';
-        const viewerUrl = isDirectPdf ? `${b.url}#view=FitH` : gdocsViewer(b.url);
-        const fileIcon = ext === 'pdf' ? 'fa-file-pdf' : (['doc','docx'].includes(ext) ? 'fa-file-word' : (['ppt','pptx'].includes(ext) ? 'fa-file-powerpoint' : (['xls','xlsx'].includes(ext) ? 'fa-file-excel' : 'fa-file-lines')));
-        
-        return `<div class="mn-doc-card">
-            <div class="mn-doc-head">
-                <div class="mn-doc-icon"><i class="fas ${fileIcon}"></i></div>
-                <div class="mn-doc-info">
-                    <div class="mn-doc-title">${esc(b.title || b.label || 'Document')}</div>
-                    <div class="mn-doc-meta">${ext.toUpperCase() || 'FILE'} · Click to open</div>
-                </div>
-                <a href="${esc(b.url)}" target="_blank" class="mn-doc-btn"><i class="fas fa-external-link-alt"></i> Open</a>
-            </div>
-            <div class="mn-pdf-wrap" style="margin-top:12px;">
-                <iframe src="${esc(viewerUrl)}" title="Document" loading="lazy"></iframe>
-            </div>
-        </div>`;
-    }
-
-    if (b.type === 'link') {
-        return `<a href="${esc(b.url)}" target="_blank" class="mn-link-card">
-            <div class="mn-link-icon"><i class="fas fa-external-link-alt"></i></div>
-            <div class="mn-link-info">
-                <h6>${esc(b.label || b.title || 'External Resource')}</h6>
-                <small>${esc(b.url)}</small>
-            </div>
-            <i class="fas fa-chevron-right" style="color:var(--muted);"></i>
-        </a>`;
-    }
-
-    if (b.type === 'text') {
-        return `<div class="mn-lesson-text">${b.content || ''}</div>`;
-    }
-
-    return '';
-} 
+/* ============================================================
+   ⭐ CPD v2 — QUIZ VIEWS (intro / question / result)
+   Ikoresha cpd-shared.js: kuvanga, pool, traps, critical, CBM
+   ============================================================ */
+const tx = (rw, en, fr) => currentLang === 'rw' ? rw : (currentLang === 'fr' ? (fr || en) : en);
 
 function quizIntroHtml(){
-    const qCount = quiz.questions.length;
-    const pass = quiz.passingScore;
+    const total = quiz.questions.length;
+    const n = (policy.drawCount && policy.drawCount < total) ? policy.drawCount : total;
+    const gate = retryGate(enrollment, policy);
+    const attemptsLeft = Math.max(0, policy.maxAttempts - (gate.reset ? 0 : (enrollment?.attemptsUsed || 0)));
     const last = enrollment?.quizScore;
+    const due = dueCards(enrollment?.reviewCards).length;
+    const weakIdx = (enrollment?.weakLessonIds || [])
+        .map(id => lessonList().findIndex(l => l.id === id)).filter(i => i >= 0);
+    const lessonsOk = allLessonsDone();
+
+    const rules = [
+        tx(`Ibibazo ${n}, bivanze kuri buri gerageza (ibibazo n'ibisubizo bihinduka).`,
+           `${n} questions, reshuffled on every attempt (questions and answers change order).`),
+        tx(`Ukeneye ${policy.passingScore}% cyangwa hejuru kugira ngo utsinde.`,
+           `You need ${policy.passingScore}% or more to pass.`),
+        tx(`Hari ibibazo by'umutekano w'umurwayi ("critical"): kubikosa ni ugutsindwa nubwo amanota yaba menshi.`,
+           `Some questions are patient-safety ("critical"): getting one wrong fails the attempt even with a high score.`),
+        tx(`Hari imitego: ibisubizo bisa nk'ukuri ariko atari byo. Soma neza.`,
+           `Some questions contain traps: plausible but wrong answers. Read carefully.`),
+        policy.confidenceMode ? tx(`Nyuma y'igisubizo, hitamo uko wizeye. Kwiyizera ukosa bigabanya amanota kurusha gukeka.`,
+           `After each answer, rate your confidence. Being confidently wrong costs more than being unsure.`) : '',
+        policy.timeLimitMin ? tx(`Igihe: iminota ${policy.timeLimitMin}.`, `Time limit: ${policy.timeLimitMin} minutes.`) : '',
+        tx(`Kuva kuri page cyangwa gukoporora bibarwa nk'uguhuzagurika; igerageza ritangiye rirabarwa nubwo wasohoka.`,
+           `Leaving the tab or copying is logged; an attempt that has started counts even if you leave.`),
+        tx(`Inshuro: ${attemptsLeft}/${policy.maxAttempts}. Nyuma yo gukosa utegereza iminota ${policy.retryWaitMinutes} ugasubiramo amasomo.`,
+           `Attempts left: ${attemptsLeft}/${policy.maxAttempts}. After a fail you wait ${policy.retryWaitMinutes} min and review the lessons.`)
+    ].filter(Boolean).map(r => `<li>${esc(r)}</li>`).join('');
+
+    let startBtn;
+    if (!lessonsOk) {
+        startBtn = `<button class="mn-btn mn-btn-ghost" disabled><i class="fas fa-lock"></i> ${esc(tx('Banza urangize amasomo yose', 'Finish all lessons first'))}</button>`;
+    } else if (!gate.ok) {
+        startBtn = `<button class="mn-btn mn-btn-ghost" disabled id="quizGateBtn" data-until="${gate.untilMs}">
+            <i class="fas fa-hourglass-half"></i> <span id="quizGateTxt">${esc(tx('Tegereza', 'Wait'))} ${fmtRemaining(gate.untilMs - Date.now())}</span></button>`;
+    } else {
+        startBtn = `<button class="mn-btn mn-btn-primary" onclick="startQuiz()"><i class="fas fa-play"></i> ${last != null ? t('quiz_retake') : t('quiz_start')}</button>`;
+    }
+
+    const weakHtml = weakIdx.length ? `
+        <div style="max-width:520px; margin:0 auto 18px; text-align:left; background:rgba(239,68,68,.06); border:1px solid rgba(239,68,68,.25); border-radius:14px; padding:12px 14px;">
+            <div style="font-weight:800; font-size:12.5px; margin-bottom:8px; color:#b91c1c;"><i class="fas fa-triangle-exclamation"></i> ${esc(tx('Subiramo ayo masomo mbere yo kongera kugerageza:', 'Review these lessons before retrying:'))}</div>
+            ${weakIdx.map(i => `<button class="mn-btn mn-btn-ghost" style="margin:3px 4px 3px 0; padding:6px 12px; font-size:12px;" onclick="goToLesson(${i})">${esc(lessonList()[i].title)}</button>`).join('')}
+        </div>` : '';
+
     return `
     <div class="quiz-intro pop-in">
         <div class="quiz-intro-icon"><i class="fas fa-pen-fancy"></i></div>
         <h3>${t('quiz_intro_title')}</h3>
-        <p>${t('quiz_intro_body')}</p>
+        <ul style="text-align:left; max-width:520px; margin:0 auto 18px; font-size:13px; line-height:1.7; color:var(--muted);">${rules}</ul>
         <div class="quiz-facts">
-            <div class="quiz-fact"><div class="quiz-fact-num">${qCount}</div><div class="quiz-fact-lbl">${t('questions')}</div></div>
-            <div class="quiz-fact"><div class="quiz-fact-num">${pass}%</div><div class="quiz-fact-lbl">${t('passing_score')}</div></div>
-            ${last !== null && last !== undefined ? `<div class="quiz-fact"><div class="quiz-fact-num" style="color:${last>=pass?'var(--green)':'var(--red)'}">${last}%</div><div class="quiz-fact-lbl">Last Score</div></div>` : ''}
+            <div class="quiz-fact"><div class="quiz-fact-num">${n}</div><div class="quiz-fact-lbl">${t('questions')}</div></div>
+            <div class="quiz-fact"><div class="quiz-fact-num">${policy.passingScore}%</div><div class="quiz-fact-lbl">${t('passing_score')}</div></div>
+            ${last != null ? `<div class="quiz-fact"><div class="quiz-fact-num" style="color:${last >= policy.passingScore ? 'var(--green)' : 'var(--red)'}">${last}%</div><div class="quiz-fact-lbl">${esc(tx('Amanota meza', 'Best score'))}</div></div>` : ''}
         </div>
+        ${weakHtml}
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
             <button class="mn-btn mn-btn-ghost" onclick="backToLessons()"><i class="fas fa-arrow-left"></i> ${t('back_to_lessons')}</button>
-            <button class="mn-btn mn-btn-primary" onclick="startQuiz()">
-                <i class="fas fa-play"></i> ${last ? t('quiz_retake') : t('quiz_start')}
-            </button>
+            ${due ? `<button class="mn-btn mn-btn-ghost" onclick="startReview()"><i class="fas fa-brain"></i> ${esc(tx('Subiramo', 'Review'))} (${due})</button>` : ''}
+            ${startBtn}
         </div>
     </div>`;
 }
 
 function quizHtml(){
-    const q = quiz.questions[quizState.current];
-    const total = quiz.questions.length;
+    const items = attempt.items;
+    const it = items[quizState.current];
+    const q = it.view;
+    const total = items.length;
     const progress = ((quizState.current + 1) / total) * 100;
-    const answers = quizState.answers;
-    const selected = answers[quizState.current];
+    const sel = quizState.answers[quizState.current];
+    const selArr = Array.isArray(sel) ? sel : (sel === undefined ? [] : [sel]);
+    const answered = selArr.length > 0;
+    const confOk = !policy.confidenceMode || confidence[quizState.current];
     const isLast = quizState.current === total - 1;
-    const isFirst = quizState.current === 0;
-    const options = (q.options || []).map((opt, i) => {
-        const sel = selected === i;
-        return `
-            <div class="quiz-option ${sel ? 'selected' : ''}" data-opt="${i}" onclick="selectAnswer(${i})">
-                <div class="quiz-option-letter">${String.fromCharCode(65+i)}</div>
-                <div>${esc(opt)}</div>
-            </div>`;
+
+    const hint = q.type === 'multi'
+        ? tx('Hitamo IBISUBIZO BYOSE by\'ukuri (bishobora kuba byinshi).', 'Select ALL correct answers (there may be several).')
+        : q.type === 'truefalse' ? tx('Ni ukuri cyangwa si ukuri?', 'True or false?')
+        : tx('Hitamo igisubizo kimwe.', 'Choose one answer.');
+
+    const options = q.options.map((opt, i) => `
+        <div class="quiz-option ${selArr.includes(i) ? 'selected' : ''}" onclick="selectAnswer(${i})">
+            <div class="quiz-option-letter">${q.type === 'multi' ? (selArr.includes(i) ? '✓' : '☐') : String.fromCharCode(65 + i)}</div>
+            <div>${esc(opt)}</div>
+        </div>`).join('');
+
+    const confHtml = (policy.confidenceMode && answered) ? `
+        <div style="margin:-10px 0 22px;">
+            <div style="font-size:11.5px; font-weight:800; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.06em;">${esc(tx('Wizeye ute?', 'How sure are you?'))}</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                ${[[1, tx('Simbizi neza', 'Not sure')], [2, tx('Ndakeka', 'Fairly sure')], [3, tx('Nzi neza', 'Certain')]].map(([v, l]) =>
+                    `<button class="mn-btn ${confidence[quizState.current] === v ? 'mn-btn-primary' : 'mn-btn-ghost'}" style="padding:7px 14px; font-size:12.5px;" onclick="setConfidence(${v})">${esc(l)}</button>`).join('')}
+            </div>
+        </div>` : '';
+
+    const palette = items.map((_, i) => {
+        const a = quizState.answers[i];
+        const done = Array.isArray(a) ? a.length > 0 : a !== undefined;
+        const cur = i === quizState.current;
+        return `<button onclick="quizGo(${i})" style="width:30px; height:30px; border-radius:9px; border:2px solid ${cur ? 'var(--primary)' : 'var(--border)'}; background:${done ? 'rgba(16,185,129,.15)' : 'var(--surface)'}; font-size:11.5px; font-weight:800; color:var(--text); cursor:pointer;">${i + 1}</button>`;
     }).join('');
+
     return `
         <div class="mn-content-head" style="padding-bottom:12px;">
-            <div class="mn-lesson-eyebrow">${quiz.title || 'Quiz'}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <div class="mn-lesson-eyebrow">${esc(quiz.title || 'Quiz')}</div>
+                <div id="quizTimer" style="font-weight:900; font-size:13px; color:var(--primary);"></div>
+            </div>
             <div class="quiz-progress-bar"><div class="quiz-progress-fill" style="width:${progress}%"></div></div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:10px;">${palette}</div>
         </div>
-        <div class="mn-lesson-body quiz-question">
-            <div class="quiz-q-num">${t('lesson')} ${quizState.current+1} ${t('of')} ${total}</div>
-            <div class="quiz-q-text">${esc(q.question || q.text || '')}</div>
+        <div class="mn-lesson-body quiz-question" style="user-select:none; -webkit-user-select:none;">
+            <div class="quiz-q-num">${esc(tx('Ikibazo', 'Question'))} ${quizState.current + 1} ${t('of')} ${total}</div>
+            ${q.scenario ? `<div style="background:rgba(0,98,255,.06); border-left:4px solid var(--primary); padding:12px 14px; border-radius:10px; font-size:13.5px; line-height:1.65; margin-bottom:14px;"><b>${esc(tx('Inkuru', 'Case'))}:</b> ${esc(q.scenario)}</div>` : ''}
+            <div class="quiz-q-text">${esc(q.text)}</div>
+            <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin:-10px 0 12px;">${esc(hint)}</div>
             <div class="quiz-options">${options}</div>
+            ${confHtml}
         </div>
         <div class="mn-content-footer">
-            <button class="mn-btn mn-btn-ghost" ${isFirst?'disabled':''} onclick="quizPrev()">
+            <button class="mn-btn mn-btn-ghost" ${quizState.current === 0 ? 'disabled' : ''} onclick="quizPrev()">
                 <i class="fas fa-chevron-left"></i> ${t('prev_question')}
             </button>
             ${isLast
-                ? `<button class="mn-btn mn-btn-primary" ${selected===undefined?'disabled':''} onclick="confirmSubmitQuiz()">
-                        <i class="fas fa-paper-plane"></i> ${t('submit_quiz')}
-                   </button>`
-                : `<button class="mn-btn mn-btn-primary" ${selected===undefined?'disabled':''} onclick="quizNext()">
-                        ${t('next_question')} <i class="fas fa-chevron-right"></i>
-                   </button>`
-            }
+                ? `<button class="mn-btn mn-btn-primary" ${(answered && confOk) ? '' : 'disabled'} onclick="confirmSubmitQuiz()"><i class="fas fa-paper-plane"></i> ${t('submit_quiz')}</button>`
+                : `<button class="mn-btn mn-btn-primary" ${(answered && confOk) ? '' : 'disabled'} onclick="quizNext()">${t('next_question')} <i class="fas fa-chevron-right"></i></button>`}
         </div>`;
 }
 
+const REASON_TEXT = () => ({
+    score: tx('Amanota ntiyagezeho ku ntarengwa.', 'Score below the pass mark.'),
+    critical: tx('Wakosheje ikibazo cy\'umutekano w\'umurwayi (critical).', 'You missed a patient-safety (critical) question.'),
+    rushed: tx('Wasubije vuba cyane — ntibishoboka gusoma ibibazo byose.', 'You answered too fast to have read the questions.'),
+    tab_switching: tx('Wavuye kuri page inshuro nyinshi mu gihe cya quiz.', 'You left the page too many times during the quiz.'),
+    overtime: tx('Igihe cyarenze.', 'Time limit exceeded.'),
+    pattern_answers: tx('Ibisubizo bisa nk\'ibikekwa (pattern imwe).', 'Answers look like a repeated guessing pattern.')
+});
+
 function quizResultHtml(){
-    const passed = quizState.passed;
-    const score = quizState.score;
-    const r = 60, circ = 2 * Math.PI * r;
-    const dashoffset = circ * (1 - score/100);
+    const r = lastResult;
+    const passed = r ? r.passed : true;
+    const score = r ? r.percent : (enrollment?.quizScore || 0);
+    const rad = 60, circ = 2 * Math.PI * rad;
+    const dashoffset = circ * (1 - Math.max(0, Math.min(100, score)) / 100);
+
+    let reasonHtml = '', weakHtml = '', reviewHtml = '', waitHtml = '';
+    if (r && !passed) {
+        const RT = REASON_TEXT();
+        reasonHtml = `<ul style="text-align:left; max-width:460px; margin:0 auto 14px; font-size:13px; color:var(--muted); line-height:1.7;">${r.reasons.map(x => `<li>${esc(RT[x] || x)}</li>`).join('')}</ul>`;
+        const idx = r.weakLessonIds.map(id => lessonList().findIndex(l => l.id === id)).filter(i => i >= 0);
+        if (idx.length) weakHtml = `<div style="margin-bottom:14px;"><div style="font-weight:800; font-size:12.5px; margin-bottom:6px;">${esc(tx('Subiramo:', 'Revisit:'))}</div>${idx.map(i => `<button class="mn-btn mn-btn-ghost" style="margin:3px; padding:6px 12px; font-size:12px;" onclick="goToLesson(${i})">${esc(lessonList()[i].title)}</button>`).join('')}</div>`;
+        const g = retryGate(enrollment, policy);
+        if (!g.ok) waitHtml = `<div style="font-size:12.5px; color:var(--muted); margin-bottom:12px;"><i class="fas fa-hourglass-half"></i> ${esc(tx('Ushobora kongera kugerageza nyuma ya', 'You can retry in'))} ${fmtRemaining(g.untilMs - Date.now())}</div>`;
+        const trapMiss = r.detail.filter(d => !d.correct && d.trap).length;
+        if (trapMiss) reasonHtml += `<div style="font-size:12.5px; color:#b45309; margin-bottom:10px;"><i class="fas fa-bug"></i> ${esc(tx(`Wagwiriye mu mitego ${trapMiss}.`, `You fell for ${trapMiss} trap question(s).`))}</div>`;
+    }
+    if (r && passed && policy.showAnswersAfterPass) {
+        reviewHtml = `
+        <details style="text-align:left; max-width:640px; margin:16px auto 0;">
+            <summary style="cursor:pointer; font-weight:800; font-size:13px;">${esc(tx('Reba ibisubizo n\'ibisobanuro', 'Review answers & explanations'))}</summary>
+            ${r.detail.map((d, i) => `
+                <div style="border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-top:8px; font-size:12.5px; background:${d.correct ? 'rgba(16,185,129,.06)' : 'rgba(239,68,68,.06)'};">
+                    <b>${i + 1}. ${esc(d.text)}</b><br>
+                    <span style="color:var(--muted);">${esc(tx('Igisubizo cyawe', 'Your answer'))}:</span> ${esc(d.picked.map(p => d.options[p]).join(' / ') || '—')}<br>
+                    <span style="color:var(--green); font-weight:700;">${esc(tx('Igisubizo nyakuri', 'Correct'))}: ${esc(d.correctIdx.map(p => d.options[p]).join(' / '))}</span>
+                    ${d.explanation ? `<div style="margin-top:4px; color:var(--muted);">${esc(d.explanation)}</div>` : ''}
+                </div>`).join('')}
+        </details>`;
+    }
+
     return `
     <div class="quiz-result ${passed ? 'pass pop-in' : 'fail pop-in'}">
-        <div class="quiz-result-ring ${passed?'pass':'fail'}">
+        <div class="quiz-result-ring ${passed ? 'pass' : 'fail'}">
             <svg viewBox="0 0 140 140">
-                <circle class="bgc" cx="70" cy="70" r="${r}"></circle>
-                <circle class="fgc" cx="70" cy="70" r="${r}" stroke-dasharray="${circ}" stroke-dashoffset="${dashoffset}"></circle>
+                <circle class="bgc" cx="70" cy="70" r="${rad}"></circle>
+                <circle class="fgc" cx="70" cy="70" r="${rad}" stroke-dasharray="${circ}" stroke-dashoffset="${dashoffset}"></circle>
             </svg>
             <div class="quiz-result-pct">
-                <div class="val" style="color:${passed?'var(--green)':'var(--red)'}">${score}%</div>
-                <div class="lbl">${passed ? t('quiz_passed') : 'Keep Trying'}</div>
+                <div class="val" style="color:${passed ? 'var(--green)' : 'var(--red)'}">${score}%</div>
+                <div class="lbl">${passed ? t('quiz_passed') : esc(tx('Gerageza nanone', 'Keep Trying'))}</div>
             </div>
         </div>
         <h3>${passed ? t('quiz_result_pass') : t('quiz_result_fail')}</h3>
         <p class="sub">${passed ? t('quiz_result_pass_body') : t('quiz_result_fail_body')}</p>
+        ${reasonHtml}${weakHtml}${waitHtml}
         <div class="actions">
             ${passed
                 ? `<button class="mn-btn mn-btn-gold" onclick="openCertificateFromEnrollment()"><i class="fas fa-award"></i> ${t('view_certificate')}</button>
                    <button class="mn-btn mn-btn-ghost" onclick="backToLessons()"><i class="fas fa-book-open"></i> ${t('back_to_lessons')}</button>`
                 : `<button class="mn-btn mn-btn-ghost" onclick="backToLessons()"><i class="fas fa-book-open"></i> ${t('back_to_lessons')}</button>
-                   <button class="mn-btn mn-btn-primary" onclick="startQuiz()"><i class="fas fa-redo"></i> ${t('retake_quiz')}</button>`
-            }
+                   <button class="mn-btn mn-btn-primary" onclick="viewState='quiz-intro';renderApp();"><i class="fas fa-redo"></i> ${t('retake_quiz')}</button>`}
         </div>
+        ${reviewHtml}
     </div>`;
 }
 
@@ -1231,6 +1250,7 @@ window.nextLesson = () => {
 
 window.markComplete = async (idx) => {
     if (!enrollment || !userEmail) return;
+    if (!(await passLessonGate(idx))) return;
     const list = lessonList();
     const lessonId = list[idx]?.id;
     if (!lessonId) return;
@@ -1266,148 +1286,279 @@ function progressPctAfter(completedArr, quizPassed){
     return Math.round(lessonPart + quizPart);
 }
 
-/* ---------- QUIZ ACTIONS ---------- */
-window.startQuiz = () => {
+/* ============================================================
+   ⭐ CPD v2 — QUIZ ACTIONS + LESSON GATE + REVIEW
+   ============================================================ */
+async function setupPolicy(){
+    try {
+        const s = await getDoc(doc(db, 'cpd_settings', 'global'));
+        cpdSettings = normalizeSettings(s.exists() ? s.data() : {});
+    } catch(e) { cpdSettings = normalizeSettings({}); }
+    policy = resolvePolicy(cpdSettings.quizPolicy, moduleDoc?.quiz?.policy || {}, { passingScore: quiz?.passingScore });
+    // Baho AI button (kubaza AI kuri iri somo)
+    const fab = $('aiFab');
+    if (fab) fab.href = 'bahoai.html?q=' + encodeURIComponent((tx('Nsobanurira ', 'Explain ') + (moduleDoc?.title || '')));
+}
+
+/* ---------- Kwirinda kopi / kuva kuri page mu gihe cya quiz ---------- */
+document.addEventListener('visibilitychange', () => {
+    if (viewState === 'quiz' && document.hidden) {
+        tabSwitches++;
+        toast('⚠ ' + tx('Kuva kuri page bibarwa.', 'Leaving the page is logged.') + ` (${tabSwitches}/${policy?.maxTabSwitches ?? 6})`);
+    }
+});
+['copy', 'cut', 'contextmenu', 'dragstart'].forEach(ev => document.addEventListener(ev, (e) => {
+    if (viewState === 'quiz') e.preventDefault();
+}));
+
+/* ---------- Isaha ya quiz ---------- */
+function startQuizTimer(){
+    clearInterval(quizTimerInt);
+    quizTimerInt = setInterval(() => {
+        if (viewState !== 'quiz') { clearInterval(quizTimerInt); return; }
+        const el = $('quizTimer');
+        const used = Math.floor((Date.now() - quizStartedMs) / 1000);
+        if (policy.timeLimitMin) {
+            const left = policy.timeLimitMin * 60 - used;
+            if (el) { el.textContent = '⏱ ' + fmtRemaining(left * 1000); el.style.color = left < 60 ? 'var(--red)' : 'var(--primary)'; }
+            if (left <= 0) { clearInterval(quizTimerInt); toast(tx('Igihe kirarangiye', 'Time is up')); submitQuiz(true); }
+        } else if (el) {
+            el.textContent = '⏱ ' + fmtRemaining(used * 1000);
+        }
+        // Ticker y'intro (kuba witeguye gutangira)
+        const gb = $('quizGateBtn');
+        if (gb) { const left = Number(gb.dataset.until) - Date.now(); if (left <= 0) renderContent(); }
+    }, 1000);
+}
+setInterval(() => {                       // intro: kugaragaza igihe gisigaye cyo gutegereza
+    if (viewState !== 'quiz-intro') return;
+    const gb = $('quizGateBtn'); if (!gb) return;
+    const left = Number(gb.dataset.until) - Date.now();
+    if (left <= 0) { renderContent(); return; }
+    const tt = $('quizGateTxt'); if (tt) tt.textContent = tx('Tegereza ', 'Wait ') + fmtRemaining(left);
+}, 1000);
+
+window.startQuiz = async () => {
+    if (enrollment?.blocked) { Swal.fire('Blocked', enrollment.blockedReason || tx('Konti yawe yahagaritswe kuri iri somo.', 'Your access to this module is suspended.'), 'warning'); return; }
+    if (!allLessonsDone()) { toast(tx('Banza urangize amasomo yose', 'Finish all lessons first')); return; }
+    const g = retryGate(enrollment, policy);
+    if (!g.ok) { toast(tx('Tegereza mbere yo kongera kugerageza', 'Please wait before retrying')); renderContent(); return; }
+    const used = (g.reset ? 0 : (enrollment?.attemptsUsed || 0)) + 1;
+    const seed = newSeed(userEmail, moduleId);
+    attempt = buildAttempt(quiz.questions, policy, seed);
+    if (!attempt.items.length) { Swal.fire('Quiz', tx('Quiz ntiruzura. Vugana na mwarimu.', 'This quiz is not ready yet. Contact the teacher.'), 'info'); return; }
+    // ⭐ Igerageza ribarwa ako kanya (kwirinda "reload kugira ngo ubone ibindi")
+    try {
+        const upd = { attemptsUsed: used, lastAttemptAtMs: Date.now(), activeSeed: seed, lastActivityAt: serverTimestamp() };
+        if (used >= policy.maxAttempts) upd.lockedUntilMs = Date.now() + policy.cooldownHours * 3600e3;
+        else upd.lockedUntilMs = 0;
+        await updateDoc(doc(db, ENROLLS, enrollment.id), upd);
+        Object.assign(enrollment, upd);
+    } catch(e) { Swal.fire('Error', e.message, 'error'); return; }
     quizState = { current: 0, answers: [], submitted: false, score: 0, passed: false };
+    confidence = []; tabSwitches = 0; lastResult = null; quizStartedMs = Date.now();
     viewState = 'quiz';
     renderApp();
-    window.scrollTo({ top: 0, behavior:'smooth' });
+    startQuizTimer();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 };
+
 window.selectAnswer = (i) => {
-    quizState.answers[quizState.current] = i;
+    const q = attempt.items[quizState.current].view;
+    if (q.type === 'multi') {
+        const cur = Array.isArray(quizState.answers[quizState.current]) ? quizState.answers[quizState.current].slice() : [];
+        const k = cur.indexOf(i);
+        if (k >= 0) cur.splice(k, 1); else cur.push(i);
+        quizState.answers[quizState.current] = cur;
+    } else {
+        quizState.answers[quizState.current] = i;
+    }
     renderContent();
 };
+window.setConfidence = (v) => { confidence[quizState.current] = v; renderContent(); };
+window.quizGo = (i) => { quizState.current = i; renderContent(); };
 window.quizNext = () => {
-    if (quizState.answers[quizState.current] === undefined) return;
-    if (quizState.current < quiz.questions.length - 1) {
-        quizState.current++;
-        renderContent();
-    }
+    const a = quizState.answers[quizState.current];
+    const has = Array.isArray(a) ? a.length > 0 : a !== undefined;
+    if (!has) return;
+    if (policy.confidenceMode && !confidence[quizState.current]) return;
+    if (quizState.current < attempt.items.length - 1) { quizState.current++; renderContent(); }
 };
-window.quizPrev = () => {
-    if (quizState.current > 0) {
-        quizState.current--;
-        renderContent();
-    }
-};
+window.quizPrev = () => { if (quizState.current > 0) { quizState.current--; renderContent(); } };
+
 window.confirmSubmitQuiz = async () => {
-    const un = quiz.questions.findIndex((_, i) => quizState.answers[i] === undefined);
+    const un = attempt.items.findIndex((_, i) => {
+        const a = quizState.answers[i];
+        return Array.isArray(a) ? a.length === 0 : a === undefined;
+    });
     if (un !== -1) {
-        Swal.fire('Missing answers', `You haven't answered question ${un+1}.`, 'warning');
+        Swal.fire(tx('Hari ibitasubijwe', 'Missing answers'), tx(`Ntiwasubije ikibazo ${un + 1}.`, `You haven't answered question ${un + 1}.`), 'warning');
+        quizState.current = un; renderContent();
         return;
     }
     const c = await Swal.fire({
-        title: t('quiz_confirm_submit'),
-        text: t('quiz_confirm_body'),
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: t('submit_quiz'),
-        confirmButtonColor: '#0062ff'
+        title: t('quiz_confirm_submit'), text: t('quiz_confirm_body'), icon: 'question',
+        showCancelButton: true, confirmButtonText: t('submit_quiz'), confirmButtonColor: '#0062ff'
     });
     if (!c.isConfirmed) return;
-    submitQuiz();
+    submitQuiz(false);
 };
 
-async function submitQuiz(){
-    // Score
-    let correct = 0;
-    quiz.questions.forEach((q, i) => {
-        if (quizState.answers[i] === q.correctIndex) correct++;
-    });
-    const total = quiz.questions.length;
-    const score = Math.round((correct/total) * 100);
-    const passed = score >= (quiz.passingScore || 70);
-    quizState.score = score;
-    quizState.passed = passed;
+async function submitQuiz(auto){
+    clearInterval(quizTimerInt);
+    if (quizState.submitted) return;
     quizState.submitted = true;
+    const elapsedSec = Math.round((Date.now() - quizStartedMs) / 1000);
+    const res = gradeAttempt(quiz.questions, attempt, quizState.answers, policy.confidenceMode ? confidence : null, policy, { elapsedSec, tabSwitches });
+    lastResult = res;
+    quizState.score = res.percent; quizState.passed = res.passed;
 
     try {
-        // ============================================================
-        // ⭐ STEP 1: UPDATE ENROLLMENT FIRST (this unlocks certificate rule)
-        // ============================================================
-        const progressValue = passed
-            ? 100
-            : Math.round(((enrollment.completedLessons||[]).length / lessonList().length) * 80);
-
-        await updateDoc(doc(db, ENROLLS, enrollment.id), {
-            quizScore: score,
-            quizPassed: passed,
-            progress: progressValue,
-            lastActivityAt: serverTimestamp()
+        // 1) Andika igerageza (kuri mwarimu: item analysis; kuri admin: integrity)
+        await addDoc(collection(db, 'cpd_attempts'), {
+            userEmail, userName: userProfile?.name || userEmail.split('@')[0],
+            moduleId, moduleTitle: moduleDoc.title || '', teacherEmail: moduleDoc.teacherEmail || '',
+            attemptNo: enrollment.attemptsUsed || 1, seed: attempt.seed,
+            percent: res.percent, passed: res.passed, criticalWrong: res.criticalWrong,
+            flags: res.flags, reasons: res.reasons, elapsedSec, tabSwitches, auto: !!auto,
+            total: res.total, correctCount: res.correctCount,
+            detail: res.detail.map(d => ({ qid: d.qid, correct: d.correct, confidence: d.confidence, lessonId: d.lessonId || '', critical: d.critical, trap: d.trap, text: String(d.text || '').slice(0, 140) })),
+            createdAt: serverTimestamp()
         });
 
-        // ============================================================
-        // ⭐ STEP 2: NOW create certificate (rule will now pass)
-        // ============================================================
-        if (passed && !enrollment.certificateId) {
-            const certNum = certNumber();
-            const certRef = await addDoc(collection(db, CERTS), {
-                userEmail,
-                userName: userProfile?.name || userEmail.split('@')[0],
-                moduleId,
-                moduleTitle: moduleDoc.title || '',
-                moduleCategory: moduleDoc.category || '',
-                teacherName: moduleDoc.teacherName || '',
-                teacherEmail: moduleDoc.teacherEmail || '',
-                score,
-                passingScore: quiz.passingScore || 70,
-                certificateNumber: certNum,
-                issuedAt: serverTimestamp()
-            });
-            
-            lastCertificate = {
-                id: certRef.id,
-                userEmail,
-                userName: userProfile?.name || userEmail.split('@')[0],
-                moduleTitle: moduleDoc.title || '',
-                teacherName: moduleDoc.teacherName || '',
-                score,
-                certificateNumber: certNum,
-                issuedAt: { seconds: Date.now()/1000 }
-            };
-            
-            // ============================================================
-            // ⭐ STEP 3: Save certificateId back to enrollment
-            // ============================================================
-            await updateDoc(doc(db, ENROLLS, enrollment.id), {
-                certificateId: certRef.id
-            });
+        // 2) Leitner: ibibazo byakosheje bijya mu byo gusubiramo (ukoresheje lesson checks gusa — reba startReview)
+        const updates = {
+            quizScore: Math.max(enrollment.quizScore || 0, res.percent),
+            lastActivityAt: serverTimestamp(),
+            weakLessonIds: res.passed ? [] : res.weakLessonIds
+        };
+
+        if (res.passed) {
+            let certId = enrollment.certificateId;
+            if (!certId) {
+                const certNum = makeCertNumber();
+                const certRef = await addDoc(collection(db, CERTS), {
+                    userEmail,
+                    userName: userProfile?.name || userEmail.split('@')[0],
+                    moduleId, moduleTitle: moduleDoc.title || '', moduleCategory: moduleDoc.category || '',
+                    teacherName: moduleDoc.teacherName || '', teacherEmail: moduleDoc.teacherEmail || '',
+                    score: res.percent, passingScore: policy.passingScore,
+                    attemptNo: enrollment.attemptsUsed || 1, integrity: 'clean',
+                    certificateNumber: certNum, revoked: false,
+                    issuedAt: serverTimestamp()
+                });
+                certId = certRef.id;
+                lastCertificate = { id: certId, userEmail, userName: userProfile?.name || userEmail.split('@')[0], moduleTitle: moduleDoc.title || '', teacherName: moduleDoc.teacherName || '', score: res.percent, certificateNumber: certNum };
+            }
+            updates.quizPassed = true; updates.certificateId = certId; updates.progress = 100;
+        } else {
+            updates.progress = Math.round(((enrollment.completedLessons || []).length / Math.max(1, lessonList().length)) * 80);
         }
+        await updateDoc(doc(db, ENROLLS, enrollment.id), updates);
+        Object.assign(enrollment, updates);
+    } catch(e) {
+        Swal.fire('Error', e.message, 'error');
+    }
+    viewState = 'quiz-result';
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
-        viewState = 'quiz-result';
-        renderApp();
-        window.scrollTo({ top: 0, behavior:'smooth' });
-    } catch(e){
-        console.error('[submitQuiz] Error:', {
-            code: e.code,
-            message: e.message,
-            userEmail,
-            enrollmentId: enrollment?.id,
-            moduleId
+/* ---------- LESSON GATE: igihe + ikibazo cy'isomo ---------- */
+setInterval(() => {
+    if (document.hidden || viewState !== 'lesson') return;
+    const l = lessonList()[currentLessonIndex]; if (!l) return;
+    lessonSecs[l.id] = (lessonSecs[l.id] || 0) + 1;
+    const lbl = $('markBtnLbl');
+    if (lbl) {
+        const rem = autoMinSeconds(l) - lessonSecs[l.id];
+        lbl.textContent = rem > 0 ? tx(`Soma… ${rem}s`, `Reading… ${rem}s`) : t('mark_complete');
+    }
+}, 1000);
+
+async function passLessonGate(idx){
+    const l = lessonList()[idx];
+    if (!l) return true;
+    const need = autoMinSeconds(l), have = lessonSecs[l.id] || 0;
+    if (have < need) {
+        Swal.fire({ icon: 'info', title: tx('Soma isomo neza', 'Read the lesson properly'),
+            text: tx(`Subira usome: hasigaye amasegonda ${need - have}.`, `Keep reading: ${need - have}s left.`), timer: 2200, showConfirmButton: false });
+        return false;
+    }
+    if (l.check && l.check.question && Array.isArray(l.check.options) && l.check.options.length >= 2) {
+        return await askLessonCheck(l, true);
+    }
+    return true;
+}
+
+/* Ikibazo cy'isomo (retrieval practice). Gisubirwamo kugeza gisubijwe neza. */
+async function askLessonCheck(l, mustPass){
+    const c = l.check;
+    const order = shuffle(c.options.map((_, i) => i));
+    const inputOptions = {};
+    order.forEach((oi, k) => { inputOptions[k] = c.options[oi]; });
+    let firstTry = true;
+    while (true) {
+        const r = await Swal.fire({
+            title: tx('Igenzura ry\'isomo', 'Lesson check'),
+            html: `<div style="font-size:14px; text-align:left;">${esc(c.question)}</div>`,
+            input: 'radio', inputOptions,
+            inputValidator: v => (v === undefined || v === null || v === '') ? tx('Hitamo igisubizo', 'Pick an answer') : undefined,
+            confirmButtonText: tx('Emeza', 'Submit'), showCancelButton: !!mustPass, cancelButtonText: tx('Subira mu isomo', 'Back to lesson')
         });
-        Swal.fire({
-            icon: 'error',
-            title: 'Could not submit quiz',
-            html: `<div style="font-size:13px; text-align:left; line-height:1.6;">
-                <p style="margin:0 0 8px;"><b>Error:</b> ${esc(e.message)}</p>
-                ${e.code === 'permission-denied' ? `
-                    <div style="background:rgba(239,68,68,0.08); border-radius:10px; padding:10px 12px; font-size:12px;">
-                        <b>Possible causes:</b><br>
-                        • Your account is not approved<br>
-                        • Enrollment doesn't exist yet<br>
-                        • Missing quiz data
-                    </div>
-                ` : ''}
-            </div>`,
-            confirmButtonText: 'Contact Admin',
-            showCancelButton: true,
-            cancelButtonText: 'Close',
-            confirmButtonColor: '#0062ff'
-        }).then(r => {
-            if (r.isConfirmed) window.open('https://wa.me/250780382909', '_blank');
-        });
+        if (!r.isConfirmed) return false;
+        const ok = order[Number(r.value)] === (Number(c.correctIndex) || 0);
+        if (ok) {
+            await Swal.fire({ icon: 'success', title: tx('Neza!', 'Correct!'), text: c.explanation || '', timer: c.explanation ? 3500 : 1100, showConfirmButton: !!c.explanation });
+            recordReviewCard(l.id, firstTry);
+            return true;
+        }
+        firstTry = false;
+        await Swal.fire({ icon: 'error', title: tx('Si ko', 'Not quite'), text: tx('Subiramo isomo ugerageze nanone.', 'Re-read the lesson and try again.') });
+        recordReviewCard(l.id, false);
+        if (!mustPass) return false;
     }
 }
+
+/* ---------- LEITNER (spaced repetition) ---------- */
+async function recordReviewCard(lessonId, correct){
+    try {
+        const cards = Array.isArray(enrollment?.reviewCards) ? enrollment.reviewCards.slice() : [];
+        const k = cards.findIndex(c => c.id === lessonId);
+        const base = k >= 0 ? cards[k] : { id: lessonId, box: 1, dueMs: 0 };
+        const nx = nextBox(base, correct);
+        if (k >= 0) cards[k] = nx; else cards.push(nx);
+        enrollment.reviewCards = cards;
+        await updateDoc(doc(db, ENROLLS, enrollment.id), { reviewCards: cards });
+    } catch(e) {}
+}
+window.startReview = async () => {
+    const due = dueCards(enrollment?.reviewCards);
+    if (!due.length) { toast(tx('Nta byo gusubiramo uyu munsi', 'Nothing to review today')); return; }
+    for (const card of due) {
+        const l = lessonList().find(x => x.id === card.id);
+        if (!l || !l.check) continue;
+        const ok = await askLessonCheck(l, false);
+        if (ok === false && !document.querySelector('.swal2-container')) { /* cancelled */ }
+    }
+    renderContent();
+};
+
+/* ---------- ICYEMEZO: kujya kuri page ya certificate ---------- */
+window.openCertificateFromEnrollment = async () => {
+    if (!enrollment?.certificateId) {
+        Swal.fire(tx('Nta cyemezo', 'No certificate'), tx('Banza utsinde quiz.', 'Pass the quiz first.'), 'info');
+        return;
+    }
+    let num = lastCertificate?.certificateNumber;
+    if (!num || lastCertificate.id !== enrollment.certificateId) {
+        const snap = await getDoc(doc(db, CERTS, enrollment.certificateId));
+        if (!snap.exists()) { Swal.fire('Not found', 'Certificate not found.', 'error'); return; }
+        num = snap.data().certificateNumber;
+        lastCertificate = { id: snap.id, ...snap.data() };
+    }
+    location.href = 'cpd-certificates.html?id=' + encodeURIComponent(num);
+};
 
 window.backToLessons = () => {
     viewState = 'lesson';
@@ -1495,7 +1646,7 @@ window.shareCertificateWA = () => {
         `👨‍🏫 Teacher: ${c.teacherName}\n` +
         `🎯 Score: ${c.score}%\n` +
         `🆔 Certificate: ${c.certificateNumber}\n\n` +
-        `Learn more at bahohealthzone.pages.dev`
+        `Verify: ${location.origin}${location.pathname.replace(/[^/]*$/, '')}cpd-certificates.html?id=${encodeURIComponent(c.certificateNumber)}`
     );
     window.open(`https://wa.me/?text=${msg}`, '_blank');
 };
@@ -1555,7 +1706,7 @@ function showApprovalScreen(status){
             body: t('blocked_body')
         }
     };
-    const c = map[status] || map.pending;
+    const c = map[(status === 'suspended' || status === 'rejected') ? 'blocked' : status] || map.pending;
 
     $('app').innerHTML = `
     <div class="approval-screen">
@@ -1613,5 +1764,6 @@ function showExpiredScreen(expiresAt){
 /* ---------- BOOT ---------- */
 init();
 </script>
+<a id="aiFab" href="bahoai.html" target="_blank" title="Baho AI" style="position:fixed; right:16px; bottom:18px; z-index:1040; background:linear-gradient(135deg,#0062ff,#7c3aed); color:#fff; border-radius:999px; padding:12px 18px; font-weight:800; font-size:13px; text-decoration:none; box-shadow:0 10px 28px rgba(0,98,255,.35);"><i class="fas fa-robot"></i> Baho AI</a>
 </body>
 </html>
