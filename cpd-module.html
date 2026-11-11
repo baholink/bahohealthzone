@@ -416,6 +416,7 @@ body.dark-mode .mn-nav { background: rgba(11,15,23,0.88); }
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, collection, query, where, onSnapshot, addDoc, serverTimestamp, getDocs, updateDoc, increment, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { cpdImg, normalizeSettings, resolvePolicy, buildAttempt, gradeAttempt, retryGate, fmtRemaining, autoMinSeconds, nextBox, dueCards, makeCertNumber, newSeed, shuffle } from "./cpd-shared.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js";
 
 /* ---------- FIREBASE ---------- */
 const firebaseConfig = {
@@ -768,9 +769,11 @@ async function init(){
 }
 
 async function loadQuiz(){
-    if (moduleDoc?.quiz && Array.isArray(moduleDoc.quiz.questions) && moduleDoc.quiz.questions.length) {
+    // ⭐ Ibibazo bibikwa kuri server. Hano tubona umubare gusa (placeholder) — ibisubizo ntibigera kuri browser.
+    const qn = Math.max(Number(moduleDoc?.quiz?.count) || 0, (moduleDoc?.quiz?.questions || []).length);
+    if (moduleDoc?.quiz && qn > 0) {
         quiz = {
-            questions: moduleDoc.quiz.questions,
+            questions: (moduleDoc.quiz.questions || []).length ? moduleDoc.quiz.questions : new Array(qn).fill(null),
             passingScore: moduleDoc.quiz.passingScore || moduleDoc.passingScore || 70,
             title: moduleDoc.quiz.title || 'Module Quiz'
         };
@@ -1338,25 +1341,28 @@ setInterval(() => {                       // intro: kugaragaza igihe gisigaye cy
     const tt = $('quizGateTxt'); if (tt) tt.textContent = tx('Tegereza ', 'Wait ') + fmtRemaining(left);
 }, 1000);
 
+const cpdFns = getFunctions(app);
+const callFn = async (name, data) => {
+    try { return (await httpsCallable(cpdFns, name)({ email: userEmail, ...data })).data; }
+    catch(e) { throw new Error(e.message || String(e)); }
+};
+
 window.startQuiz = async () => {
     if (enrollment?.blocked) { Swal.fire('Blocked', enrollment.blockedReason || tx('Konti yawe yahagaritswe kuri iri somo.', 'Your access to this module is suspended.'), 'warning'); return; }
     if (!allLessonsDone()) { toast(tx('Banza urangize amasomo yose', 'Finish all lessons first')); return; }
     const g = retryGate(enrollment, policy);
     if (!g.ok) { toast(tx('Tegereza mbere yo kongera kugerageza', 'Please wait before retrying')); renderContent(); return; }
-    const used = (g.reset ? 0 : (enrollment?.attemptsUsed || 0)) + 1;
-    const seed = newSeed(userEmail, moduleId);
-    attempt = buildAttempt(quiz.questions, policy, seed);
-    if (!attempt.items.length) { Swal.fire('Quiz', tx('Quiz ntiruzura. Vugana na mwarimu.', 'This quiz is not ready yet. Contact the teacher.'), 'info'); return; }
-    // ⭐ Igerageza ribarwa ako kanya (kwirinda "reload kugira ngo ubone ibindi")
-    try {
-        const upd = { attemptsUsed: used, lastAttemptAtMs: Date.now(), activeSeed: seed, lastActivityAt: serverTimestamp() };
-        if (used >= policy.maxAttempts) upd.lockedUntilMs = Date.now() + policy.cooldownHours * 3600e3;
-        else upd.lockedUntilMs = 0;
-        await updateDoc(doc(db, ENROLLS, enrollment.id), upd);
-        Object.assign(enrollment, upd);
-    } catch(e) { Swal.fire('Error', e.message, 'error'); return; }
+    Swal.fire({ title: tx('Dutegura isuzuma…', 'Preparing your quiz…'), allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    let r;
+    try { r = await callFn('startQuizAttempt', { moduleId }); }
+    catch(e) { Swal.fire('Quiz', e.message, 'error'); return; }
+    Swal.close();
+    // ⭐ Server yatanze ibibazo bivanze, NTA bisubizo; igerageza ryabaruwe kuri server
+    attempt = { attemptId: r.attemptId, items: r.items.map(v => ({ qid: v.id, view: v })), total: r.items.length };
+    policy = { ...policy, ...r.policy };
+    enrollment.attemptsUsed = (enrollment.attemptsUsed || 0) + 1; enrollment.lastAttemptAtMs = Date.now();
     quizState = { current: 0, answers: [], submitted: false, score: 0, passed: false };
-    confidence = []; tabSwitches = 0; lastResult = null; quizStartedMs = Date.now();
+    confidence = []; tabSwitches = 0; lastResult = null; quizStartedMs = r.startedAtMs || Date.now();
     viewState = 'quiz';
     renderApp();
     startQuizTimer();
@@ -1408,56 +1414,27 @@ async function submitQuiz(auto){
     clearInterval(quizTimerInt);
     if (quizState.submitted) return;
     quizState.submitted = true;
-    const elapsedSec = Math.round((Date.now() - quizStartedMs) / 1000);
-    const res = gradeAttempt(quiz.questions, attempt, quizState.answers, policy.confidenceMode ? confidence : null, policy, { elapsedSec, tabSwitches });
-    lastResult = res;
-    quizState.score = res.percent; quizState.passed = res.passed;
-
+    Swal.fire({ title: tx('Turimo gukosora…', 'Grading…'), allowOutsideClick: false, didOpen: () => Swal.showLoading() });
     try {
-        // 1) Andika igerageza (kuri mwarimu: item analysis; kuri admin: integrity)
-        await addDoc(collection(db, 'cpd_attempts'), {
-            userEmail, userName: userProfile?.name || userEmail.split('@')[0],
-            moduleId, moduleTitle: moduleDoc.title || '', teacherEmail: moduleDoc.teacherEmail || '',
-            attemptNo: enrollment.attemptsUsed || 1, seed: attempt.seed,
-            percent: res.percent, passed: res.passed, criticalWrong: res.criticalWrong,
-            flags: res.flags, reasons: res.reasons, elapsedSec, tabSwitches, auto: !!auto,
-            total: res.total, correctCount: res.correctCount,
-            detail: res.detail.map(d => ({ qid: d.qid, correct: d.correct, confidence: d.confidence, lessonId: d.lessonId || '', critical: d.critical, trap: d.trap, text: String(d.text || '').slice(0, 140) })),
-            createdAt: serverTimestamp()
+        const res = await callFn('submitQuizAttempt', {
+            attemptId: attempt.attemptId,
+            answers: attempt.items.map((_, i) => quizState.answers[i] === undefined ? null : quizState.answers[i]),
+            confidence: policy.confidenceMode ? attempt.items.map((_, i) => confidence[i] || 0) : null,
+            tabSwitches
         });
-
-        // 2) Leitner: ibibazo byakosheje bijya mu byo gusubiramo (ukoresheje lesson checks gusa — reba startReview)
-        const updates = {
-            quizScore: Math.max(enrollment.quizScore || 0, res.percent),
-            lastActivityAt: serverTimestamp(),
-            weakLessonIds: res.passed ? [] : res.weakLessonIds
-        };
-
+        Swal.close();
+        lastResult = res;
+        quizState.score = res.percent; quizState.passed = res.passed;
+        Object.assign(enrollment, { quizScore: res.quizScore, weakLessonIds: res.weakLessonIds || [] });
         if (res.passed) {
-            let certId = enrollment.certificateId;
-            if (!certId) {
-                const certNum = makeCertNumber();
-                const certRef = await addDoc(collection(db, CERTS), {
-                    userEmail,
-                    userName: userProfile?.name || userEmail.split('@')[0],
-                    moduleId, moduleTitle: moduleDoc.title || '', moduleCategory: moduleDoc.category || '',
-                    teacherName: moduleDoc.teacherName || '', teacherEmail: moduleDoc.teacherEmail || '',
-                    score: res.percent, passingScore: policy.passingScore,
-                    attemptNo: enrollment.attemptsUsed || 1, integrity: 'clean',
-                    certificateNumber: certNum, revoked: false,
-                    issuedAt: serverTimestamp()
-                });
-                certId = certRef.id;
-                lastCertificate = { id: certId, userEmail, userName: userProfile?.name || userEmail.split('@')[0], moduleTitle: moduleDoc.title || '', teacherName: moduleDoc.teacherName || '', score: res.percent, certificateNumber: certNum };
-            }
-            updates.quizPassed = true; updates.certificateId = certId; updates.progress = 100;
-        } else {
-            updates.progress = Math.round(((enrollment.completedLessons || []).length / Math.max(1, lessonList().length)) * 80);
+            Object.assign(enrollment, { quizPassed: true, certificateId: res.certificateId, progress: 100 });
+            lastCertificate = { id: res.certificateId, userEmail, userName: userProfile?.name || userEmail.split('@')[0], moduleTitle: moduleDoc.title || '', teacherName: moduleDoc.teacherName || '', score: res.percent, certificateNumber: res.certificateNumber };
         }
-        await updateDoc(doc(db, ENROLLS, enrollment.id), updates);
-        Object.assign(enrollment, updates);
     } catch(e) {
-        Swal.fire('Error', e.message, 'error');
+        Swal.close();
+        quizState.submitted = false;
+        Swal.fire('Error', e.message + ' — ' + tx('igerageza ryawe ryarabaruwe. Gerageza kohereza nanone cyangwa vugana na mwarimu.', 'your attempt was counted. Retry sending or contact the teacher.'), 'error');
+        return;
     }
     viewState = 'quiz-result';
     renderApp();
