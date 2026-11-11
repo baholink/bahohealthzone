@@ -876,7 +876,7 @@ function renderModules(){
 
     wrap.innerHTML = list.map(m => {
         const lessons = (m.lessons||[]).length;
-        const quizQs = ((m.quiz?.questions)||[]).length;
+        const quizQs = Math.max(Number(m.quiz?.count)||0, ((m.quiz?.questions)||[]).length);
         const stuCount = enrolls.filter(e => e.moduleId === m.id).length;
         const isPub = m.status === 'published';
         return `
@@ -1118,7 +1118,7 @@ window.toggleModulePublish = async (id) => {
     const willPublish = m.status !== 'published';
     if (willPublish) {
         if (!(m.lessons||[]).length) return Swal.fire('Cannot publish', 'This module has no lessons.', 'warning');
-        if (!((m.quiz?.questions||[]).length)) return Swal.fire('Cannot publish', 'This module has no quiz questions.', 'warning');
+        if (!(Math.max(Number(m.quiz?.count)||0, (m.quiz?.questions||[]).length))) return Swal.fire('Cannot publish', 'This module has no quiz questions.', 'warning');
     }
     try {
         await updateDoc(doc(db, MODULES, id), {
@@ -1351,7 +1351,7 @@ window.setUserStatus = async (email, status) => {
 /* ---------- MODULES: review queue ---------- */
 window.approveModule = async (id) => {
     const m = modules.find(x => x.id === id); if (!m) return;
-    if (!(m.lessons || []).length || !((m.quiz?.questions || []).length)) return Swal.fire('Ntibishoboka', 'Module igomba kugira amasomo na quiz.', 'warning');
+    if (!(m.lessons || []).length || !(Math.max(Number(m.quiz?.count)||0, (m.quiz?.questions || []).length))) return Swal.fire('Ntibishoboka', 'Module igomba kugira amasomo na quiz.', 'warning');
     try {
         await updateDoc(doc(db, MODULES, id), { status: 'published', publishedAt: serverTimestamp(), reviewedBy: 'admin', reviewNote: '', updatedAt: serverTimestamp() });
         toast('🚀 Module yatangajwe');
