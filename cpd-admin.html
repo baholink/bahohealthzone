@@ -304,15 +304,24 @@ body.dark-mode .adm-nav { background:rgba(11,15,23,0.9); }
             <div class="adm-toolbar">
                 <input type="text" id="userSearch" placeholder="Search name, email…" oninput="renderUsers()">
                 <select id="userRoleFilter" onchange="renderUsers()">
-                    <option value="">All roles</option>
-                    <option value="teacher">Teachers only</option>
-                    <option value="student">Students only</option>
-                    <option value="pending">Pending approval</option>
-                    <option value="approved">Approved</option>
-                    <option value="rejected">Rejected</option>
+                    <option value="">Roles zose</option>
+                    <option value="admin">Admin</option>
+                    <option value="teacher">Abarimu (Teachers)</option>
+                    <option value="partner">Partners</option>
+                    <option value="student">Abanyeshuri basanzwe</option>
+                    <option value="applied">Basabye kuba abarimu</option>
+                    <option value="notapplied">Batarasabye (abanyeshuri basanzwe)</option>
+                </select>
+                <select id="userStatusFilter" onchange="renderUsers()">
+                    <option value="">Status zose</option>
+                    <option value="pending">Pending (itegereje)</option>
+                    <option value="approved">Approved (yemewe)</option>
+                    <option value="rejected">Rejected (yahakanwe)</option>
                     <option value="blocked">Blocked / suspended</option>
+                    <option value="nostatus">Nta status</option>
                 </select>
             </div>
+            <div id="userChips" style="display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px;"></div>
             <div class="adm-table">
                 <div class="adm-row head row-users">
                     <div>User</div>
@@ -774,15 +783,36 @@ function renderUsers(){
     const wrap = $('usersRows');
     const s = ($('userSearch').value||'').toLowerCase().trim();
     const role = $('userRoleFilter').value;
+    const stF = $('userStatusFilter').value;
 
-    let list = users.slice();
-    if (s) list = list.filter(u => (u.name||'').toLowerCase().includes(s) || (u.email||'').toLowerCase().includes(s));
-    if (role === 'teacher') list = list.filter(u => u.cpdProvider === true);
-    if (role === 'student') list = list.filter(u => u.cpdProvider !== true);
-    if (role === 'pending') list = list.filter(u => u.status === 'pending');
-    if (role === 'approved') list = list.filter(u => u.status === 'approved');
-    if (role === 'rejected') list = list.filter(u => u.status === 'rejected');
-    if (role === 'blocked') list = list.filter(u => u.status === 'blocked' || u.status === 'suspended');
+    // ⭐ Role ya buri muntu (admin / teacher / partner / student)
+    const isAdminU = (u) => u.role === 'admin' || u.isAdmin === true || u.isSuperAdmin === true || u.adminRole === true || u.superAdmin === true || u.email === ADMIN_EMAIL;
+    const roleOf = (u) => isAdminU(u) ? 'admin' : (u.cpdProvider === true ? 'teacher' : (u.role === 'partner' ? 'partner' : 'student'));
+    const applied = new Set(apps.map(a => a.userEmail));
+    const stOf = (u) => (u.status === 'suspended' ? 'blocked' : (u.status || 'nostatus'));
+
+    let base = users.slice();
+    if (s) base = base.filter(u => (u.name||'').toLowerCase().includes(s) || (u.email||'').toLowerCase().includes(s));
+    const roleMatch = (u) => !role || (role === 'applied' ? applied.has(u.email) : role === 'notapplied' ? (roleOf(u) === 'student' && !applied.has(u.email)) : roleOf(u) === role);
+    const statusMatch = (u) => !stF || stOf(u) === stF;
+    let list = base.filter(u => roleMatch(u) && statusMatch(u));
+
+    // Chips: umubare wa buri role/status (bikanda)
+    const cnt = (fn) => base.filter(fn).length;
+    const chip = (label, n, sel, val, on) => `<button class="adm-btn ${on ? 'adm-btn-primary' : 'adm-btn-ghost'} adm-btn-sm" onclick="setUserFilter('${sel}','${val}')">${label} <b>${n}</b></button>`;
+    $('userChips').innerHTML =
+        chip('Bose', base.length, 'userRoleFilter', '', !role) +
+        chip('Admin', cnt(u => roleOf(u) === 'admin'), 'userRoleFilter', 'admin', role === 'admin') +
+        chip('Abarimu', cnt(u => roleOf(u) === 'teacher'), 'userRoleFilter', 'teacher', role === 'teacher') +
+        chip('Partners', cnt(u => roleOf(u) === 'partner'), 'userRoleFilter', 'partner', role === 'partner') +
+        chip('Abanyeshuri', cnt(u => roleOf(u) === 'student'), 'userRoleFilter', 'student', role === 'student') +
+        chip('Batarasabye', cnt(u => roleOf(u) === 'student' && !applied.has(u.email)), 'userRoleFilter', 'notapplied', role === 'notapplied') +
+        ' <span style="width:100%;height:0"></span>' +
+        chip('Pending', cnt(u => stOf(u) === 'pending'), 'userStatusFilter', 'pending', stF === 'pending') +
+        chip('Approved', cnt(u => stOf(u) === 'approved'), 'userStatusFilter', 'approved', stF === 'approved') +
+        chip('Rejected', cnt(u => stOf(u) === 'rejected'), 'userStatusFilter', 'rejected', stF === 'rejected') +
+        chip('Blocked', cnt(u => stOf(u) === 'blocked'), 'userStatusFilter', 'blocked', stF === 'blocked') +
+        chip('Status zose', base.length, 'userStatusFilter', '', !stF);
 
     $('usersCountLabel').textContent = `${list.length} of ${users.length} users`;
 
@@ -793,13 +823,15 @@ function renderUsers(){
 
     wrap.innerHTML = list.map(u => {
         const isTeacher = u.cpdProvider === true;
+        const rOf = roleOf(u);
         const statusPill = u.status === 'approved' ? '<span class="pill pill-green"><i class="fas fa-check"></i> Approved</span>'
             : u.status === 'pending' ? '<span class="pill pill-amber"><i class="fas fa-hourglass-half"></i> Pending</span>'
             : u.status === 'rejected' ? '<span class="pill pill-red"><i class="fas fa-times"></i> Rejected</span>'
             : (u.status === 'blocked' || u.status === 'suspended') ? '<span class="pill pill-red"><i class="fas fa-ban"></i> Blocked</span>'
             : '<span class="pill pill-gray">—</span>';
-        const rolePill = isTeacher
-            ? '<span class="pill pill-purple"><i class="fas fa-user-tie"></i> Teacher</span>'
+        const rolePill = rOf === 'admin' ? '<span class="pill pill-red"><i class="fas fa-user-shield"></i> Admin</span>'
+            : rOf === 'teacher' ? '<span class="pill pill-purple"><i class="fas fa-user-tie"></i> Teacher</span>'
+            : rOf === 'partner' ? '<span class="pill pill-amber"><i class="fas fa-handshake"></i> Partner</span>'
             : '<span class="pill pill-blue"><i class="fas fa-user-graduate"></i> Student</span>';
         return `
         <div class="adm-row row-users">
@@ -1531,6 +1563,14 @@ window.saveSettings = async () => {
 /* ---------- Gufungura tab biturutse kuri link (#settings) ---------- */
 if (location.hash) { const tb = location.hash.slice(1); if (document.getElementById('panel-' + tb)) window.switchTab(tb); }
 
+
+/* ⭐ Inline handlers (onchange/oninput) zikeneye kuba global — page ni module */
+window.setUserFilter = (id, v) => { $(id).value = v; renderUsers(); };
+window.renderCerts = renderCerts;
+window.renderEnrolls = renderEnrolls;
+window.renderModules = renderModules;
+window.renderTeachers = renderTeachers;
+window.renderUsers = renderUsers;
 </script>
 </body>
 </html>
