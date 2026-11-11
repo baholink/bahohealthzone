@@ -1344,7 +1344,14 @@ setInterval(() => {                       // intro: kugaragaza igihe gisigaye cy
 const cpdFns = getFunctions(app);
 const callFn = async (name, data) => {
     try { return (await httpsCallable(cpdFns, name)({ email: userEmail, ...data })).data; }
-    catch(e) { throw new Error(e.message || String(e)); }
+    catch(e) {
+        const code = e.code || '';
+        const raw = String(e.message || e);
+        if (code === 'functions/internal' && raw === 'internal' || code === 'functions/not-found' || code === 'functions/unavailable' || /Failed to fetch|NetworkError/i.test(raw)) {
+            throw new Error('Server function ntiboneka (ntiratangira kuri Firebase). Admin agomba gukora: firebase deploy --only functions. [' + name + ' / ' + (code || 'network') + ']');
+        }
+        throw new Error(raw.replace(/^functions\//, ''));
+    }
 };
 
 window.startQuiz = async () => {
