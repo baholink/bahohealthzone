@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baho-H-Zone | Ultimate Admin 2026</title>
+
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0062ff">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --navy: #0f172a; --blue: #0062ff; --soft-bg: #f1f5f9; --ai: #a855f7; }
+        body { background: var(--soft-bg); font-family: 'Inter', sans-serif; }
+
+        .sidebar { background: var(--navy); min-height: 100vh; width: 260px; position: fixed; color: white; z-index: 1000; transition: 0.3s; overflow-y: auto; }
+        .main-content { margin-left: 260px; padding: 30px; transition: 0.3s; }
+
+        .nav-link { color: #94a3b8; padding: 12px 20px; border-radius: 8px; margin: 5px 15px; cursor: pointer; border: none; background: transparent; display: flex; align-items: center; width: 88%; text-align: left; transition: 0.2s; }
+        .nav-link:hover, .nav-link.active { background: var(--blue); color: white; }
+
+        .stat-card { background: white; border-radius: 15px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); border: none; margin-bottom: 20px; }
+        .glass-panel { background: white; border-radius: 20px; padding: 25px; box-shadow: 0 10px 15px rgba(0,0,0,0.05); }
+
+        .user-row { padding: 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: 0.2s; border-radius: 10px; margin-bottom: 5px; background: white; }
+        .user-row:hover { background: #e2e8f0; }
+        .role-chip { font-size: 10px; padding: 2px 8px; border-radius: 100px; background: #e2e8f0; margin-right: 3px; font-weight: bold; text-transform: uppercase; }
+        .d-none { display: none !important; }
+
+        .mgr-item-row { display: flex; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
+        .mgr-item-row img { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+        .mgr-item-row .mgr-item-text { flex: 1; min-width: 0; font-size: 0.82rem; }
+        .mgr-item-row .mgr-item-text .mgr-title { font-weight: 700; color: #0f172a; }
+        .mgr-item-row .mgr-item-text small { color: #64748b; word-break: break-all; }
+        .mgr-empty { text-align: center; color: #94a3b8; font-size: 0.8rem; padding: 14px 0; }
+        .live-preview-badge { font-size: 9px; letter-spacing: .5px; }
+
+        /* ========== ANNOUNCEMENT EDITOR ========== */
+        .ann-editor-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border-radius: 22px; padding: 22px; color: white; position: relative; overflow: hidden;
+        }
+        .ann-editor-card::before {
+            content: ''; position: absolute; top: -50%; right: -20%; width: 60%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1), transparent 60%); pointer-events: none;
+        }
+        .ann-editor-card .badge { background: var(--blue); }
+        .ann-live-preview {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white; border-radius: 20px; padding: 20px;
+        }
+        .ann-live-preview h6 { font-weight: 800; }
+        .ann-status-dot {
+            display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+            margin-right: 6px; animation: pulse 1.5s infinite;
+        }
+        .ann-status-dot.live { background: #22c55e; }
+        .ann-status-dot.off { background: #94a3b8; animation: none; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+
+        /* ========== NOTIFICATION CENTER ========== */
+        .notif-type-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 14px; border-radius: 12px; font-size: 12px; font-weight: 700;
+            border: 2px solid transparent; cursor: pointer; transition: 0.15s;
+            background: #f8fafc; color: #475569;
+        }
+        .notif-type-chip:hover { background: #f1f5f9; }
+        .notif-type-chip.active { border-color: currentColor; background: white; }
+
+        .notif-preview-card {
+            background: white; border-radius: 20px; padding: 16px; display: flex; gap: 14px;
+            border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+        .notif-preview-card .icon-box {
+            width: 50px; height: 50px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+            font-size: 18px;
+        }
+        .notif-preview-title { font-size: 15px; font-weight: 700; color: #1e293b; }
+        .notif-preview-msg { font-size: 13px; color: #64748b; margin: 4px 0; line-height: 1.4; }
+        .notif-preview-time { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+
+        .recent-sent-item {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+            padding: 10px 12px; margin-bottom: 8px; display: flex; gap: 10px; align-items: flex-start;
+        }
+        .recent-sent-item .rs-icon {
+            width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+            flex-shrink: 0; font-size: 13px;
+        }
+        .recent-sent-item .rs-title { font-size: 13px; font-weight: 700; color: #1e293b; }
+        .recent-sent-item .rs-msg { font-size: 11.5px; color: #64748b; margin-top: 2px; }
+        .recent-sent-item .rs-meta { font-size: 10.5px; color: #94a3b8; margin-top: 4px; text-transform: uppercase; letter-spacing: .3px; }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 70px; }
+            .sidebar span, .sidebar h5 { display: none; }
+            .main-content { margin-left: 70px; padding: 16px; }
+            .nav-link { margin: 5px; justify-content: center; }
+            .nav-link i { margin: 0 !important; }
+        }
+    </style>
+</head>
+
+<body class="d-none" id="admin-body">
+
+    <div class="sidebar">
+        <div class="p-4 text-center border-bottom border-secondary">
+            <img src="icons/icon-192.png" alt="Baho Health Hub" width="34" class="mb-2 rounded-circle">
+            <h5 class="fw-bold m-0 text-white">BAHO CONTROL</h5>
+            <small class="text-info">v7.0 Ultimate</small>
+        </div>
+        <nav class="mt-3">
+            <button class="nav-link active" onclick="showPage('overview', this)"><i class="fas fa-chart-pie me-3"></i> <span>Dashboard</span></button>
+            <button class="nav-link" onclick="showPage('announcement', this)"><i class="fas fa-bullhorn me-3 text-warning"></i> <span>Official Announcement</span></button>
+            <button class="nav-link" onclick="showPage('notifications', this)"><i class="fas fa-paper-plane me-3 text-info"></i> <span>Notification Center</span></button>
+            <button class="nav-link" onclick="showPage('requests', this)"><i class="fas fa-rocket me-3"></i> <span>Pro Requests</span> <span id="r-badge" class="badge bg-danger ms-auto d-none">0</span></button>
+            <button class="nav-link" onclick="showPage('withdrawals', this)"><i class="fas fa-wallet me-3"></i> <span>Withdrawals</span> <span id="w-badge" class="badge bg-warning text-dark ms-auto d-none">0</span></button>
+            <button class="nav-link" onclick="showPage('users', this)"><i class="fas fa-users me-3"></i> <span>Users Database</span></button>
+            <button class="nav-link" onclick="showPage('content', this)"><i class="fas fa-folder-plus me-3"></i> <span>Content Manager</span></button>
+            <button class="nav-link" onclick="showPage('marketing', this)"><i class="fas fa-images me-3 text-info"></i> <span>News, Ads & Gallery</span></button>
+            <button class="nav-link" onclick="showPage('bioverify', this)"><i class="fas fa-circle-check me-3 text-primary"></i> <span>Bio Verification</span></button>
+            <button class="nav-link" onclick="showPage('add-new', this)"><i class="fas fa-user-plus me-3 text-warning"></i> <span>New Professional</span></button>
+            <button class="nav-link" onclick="showPage('support', this)">
+                <i class="fas fa-comment-dots me-3"></i> <span>Support</span>
+                <span id="support-badge" class="badge bg-danger ms-auto d-none">0</span>
+            </button>
+            <button class="nav-link" onclick="showPage('pro-apps', this)">
+                <i class="fas fa-file-signature me-3"></i> <span>Badge Requests</span>
+                <span id="app-badge" class="badge bg-danger ms-auto d-none">0</span>
+            </button>
+            <button class="nav-link text-danger mt-5" id="logoutBtn"><i class="fas fa-power-off me-3"></i> <span>Sohoka</span></button>
+        </nav>
+    </div>
+
+    <div class="main-content">
+
+        <!-- ==================== OVERVIEW ==================== -->
+        <div id="page-overview">
+            <h4 class="fw-bold mb-4">Platform Intelligence</h4>
+            <div class="row g-3">
+                <div class="col-md-3"><div class="stat-card"><h6>Total Users</h6><h2 id="s-users" class="fw-bold">0</h2></div></div>
+                <div class="col-md-3"><div class="stat-card"><h6>Tokens in Apps</h6><h2 id="s-tokens" class="fw-bold text-primary">0</h2></div></div>
+                <div class="col-md-3"><div class="stat-card"><h6>PRO Members</h6><h2 id="s-pro" class="fw-bold text-success">0</h2></div></div>
+                <div class="col-md-3"><div class="stat-card"><h6>Pending Pay</h6><h2 id="s-withdraw" class="fw-bold text-danger">0</h2></div></div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="stat-card border-start border-info border-4 d-flex justify-content-between align-items-center">
+                        <div><h6 class="mb-1"><i class="fas fa-bullhorn text-info me-1"></i> News Ticker Items</h6><h3 id="s-news" class="fw-bold mb-0">0</h3></div>
+                        <button class="btn btn-sm btn-outline-info rounded-pill" onclick="showPage('marketing', document.querySelector('[onclick*=marketing]'))">Manage</button>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card border-start border-warning border-4 d-flex justify-content-between align-items-center">
+                        <div><h6 class="mb-1"><i class="fas fa-rectangle-ad text-warning me-1"></i> Active Ads</h6><h3 id="s-ads" class="fw-bold mb-0">0</h3></div>
+                        <button class="btn btn-sm btn-outline-warning rounded-pill" onclick="showPage('marketing', document.querySelector('[onclick*=marketing]'))">Manage</button>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card border-start border-primary border-4 d-flex justify-content-between align-items-center">
+                        <div><h6 class="mb-1"><i class="fas fa-images text-primary me-1"></i> Gallery Photos</h6><h3 id="s-gallery" class="fw-bold mb-0">0</h3></div>
+                        <button class="btn btn-sm btn-outline-primary rounded-pill" onclick="showPage('marketing', document.querySelector('[onclick*=marketing]'))">Manage</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Announcement status card -->
+            <div class="stat-card mt-3 border-start border-warning border-4 d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-1"><i class="fas fa-bullhorn text-warning me-2"></i> Official Announcement</h6>
+                    <small id="ann-overview-status" class="text-muted">
+                        <span class="ann-status-dot off"></span> Loading...
+                    </small>
+                </div>
+                <button class="btn btn-sm btn-warning fw-bold rounded-pill px-3" onclick="showPage('announcement', document.querySelector('[onclick*=announcement]'))">
+                    <i class="fas fa-pen me-1"></i> Edit
+                </button>
+            </div>
+
+            <!-- Notification quick card -->
+            <div class="stat-card mt-3 border-start border-info border-4 d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="fw-bold mb-1"><i class="fas fa-paper-plane text-info me-2"></i> Send Notification</h6>
+                    <small class="text-muted">Broadcast to all users, pro members, or a specific user</small>
+                </div>
+                <button class="btn btn-sm btn-info text-white fw-bold rounded-pill px-3" onclick="showPage('notifications', document.querySelector('[onclick*=notifications]'))">
+                    <i class="fas fa-arrow-right me-1"></i> Open Center
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== OFFICIAL ANNOUNCEMENT ==================== -->
+        <div id="page-announcement" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h4 class="fw-bold m-0">Official Announcement</h4>
+                    <small class="text-muted">Ibi bigaragara hejuru kuri <code>notification.html</code> kuri bose (na guests).</small>
+                </div>
+                <a href="notification.html" target="_blank" class="btn btn-outline-primary btn-sm fw-bold">
+                    <i class="fas fa-external-link-alt me-1"></i> View Live
+                </a>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-7">
+                    <div class="glass-panel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold m-0">Edit Announcement</h6>
+                            <span id="ann-status-badge" class="badge bg-secondary">Loading...</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="small fw-bold">Title</label>
+                            <input type="text" id="ann-input-title" class="form-control" placeholder="e.g. New CPD Modules Are Live!" maxlength="120">
+                        </div>
+                        <div class="mb-3">
+                            <label class="small fw-bold">Message</label>
+                            <textarea id="ann-input-text" class="form-control" rows="3" placeholder="A short message shown below the title..." maxlength="300"></textarea>
+                            <small class="text-muted"><span id="ann-char-count">0</span>/300</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small fw-bold">Link (optional)</label>
+                            <input type="url" id="ann-input-link" class="form-control" placeholder="https://... or cpd-dashboard.html">
+                        </div>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="ann-enabled" checked>
+                            <label class="form-check-label small fw-bold" for="ann-enabled">Show on notification.html</label>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary fw-bold px-4 flex-grow-1" onclick="saveAnnouncement()">
+                                <i class="fas fa-save me-1"></i> Save & Publish
+                            </button>
+                            <button class="btn btn-outline-danger fw-bold" onclick="removeAnnouncement()">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-5">
+                    <div class="glass-panel">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-eye text-primary me-1"></i> Live Preview</h6>
+                        <div class="ann-live-preview">
+                            <span class="badge bg-primary mb-2">OFFICIAL ANNOUNCEMENT</span>
+                            <h6 id="ann-preview-title" class="fw-bold fs-5 mb-2">Your title here</h6>
+                            <p id="ann-preview-text" class="small opacity-75 mb-3">Your message here...</p>
+                            <span id="ann-preview-link" class="btn btn-sm btn-light rounded-pill px-4 fw-bold d-none" style="pointer-events:none">
+                                Open Details <i class="fas fa-external-link-alt ms-2"></i>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel mt-3">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-bolt text-warning me-1"></i> Quick Templates</h6>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-secondary btn-sm text-start" onclick="applyTemplate('welcome')">
+                                👋 <b>Welcome</b> — New members greeting
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm text-start" onclick="applyTemplate('cpd')">
+                                🎓 <b>CPD Update</b> — New CPD modules
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm text-start" onclick="applyTemplate('maintenance')">
+                                🔧 <b>Maintenance</b> — Scheduled downtime
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm text-start" onclick="applyTemplate('event')">
+                                🎉 <b>Event</b> — Special event notice
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== NOTIFICATION CENTER ==================== -->
+        <div id="page-notifications" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h4 class="fw-bold m-0">Notification Center</h4>
+                    <small class="text-muted">Ohereza ubutumwa kuri bose, Pro, cyangwa umuntu umwe. Bugaragara kuri <code>notification.html</code>.</small>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-7">
+                    <div class="glass-panel">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-bullseye text-primary me-1"></i> Target Audience</h6>
+
+                        <div class="mb-3">
+                            <label class="small fw-bold mb-2">Who should receive this?</label>
+                            <select id="notif-target" class="form-select" onchange="toggleNotifTarget()">
+                                <option value="all">🌍 Every User (Broadcast — all profiles + quiz members)</option>
+                                <option value="pro">⭐ Pro Members Only</option>
+                                <option value="single-uid">👤 Specific User (by UID)</option>
+                                <option value="single-email">📧 Specific User (by Email)</option>
+                            </select>
+                        </div>
+
+                        <div id="notif-single-uid" class="mb-3 d-none">
+                            <label class="small fw-bold mb-1">User UID (profiles doc id)</label>
+                            <input type="text" id="target-uid" class="form-control" placeholder="Paste User UID here">
+                        </div>
+                        <div id="notif-single-email" class="mb-3 d-none">
+                            <label class="small fw-bold mb-1">User Email</label>
+                            <input type="email" id="target-email" class="form-control" placeholder="user@example.com">
+                        </div>
+
+                        <hr class="my-4">
+
+                        <h6 class="fw-bold mb-3"><i class="fas fa-tag text-primary me-1"></i> Notification Type</h6>
+                        <div class="d-flex flex-wrap gap-2 mb-4" id="notif-type-chips">
+                            <button type="button" class="notif-type-chip active" data-type="alert" data-color="#ef4444" style="color:#ef4444">
+                                <i class="fas fa-triangle-exclamation"></i> Alert
+                            </button>
+                            <button type="button" class="notif-type-chip" data-type="success" data-color="#16a34a" style="color:#16a34a">
+                                <i class="fas fa-circle-check"></i> Success
+                            </button>
+                            <button type="button" class="notif-type-chip" data-type="chat" data-color="#2563eb" style="color:#2563eb">
+                                <i class="fas fa-comments"></i> Chat
+                            </button>
+                            <button type="button" class="notif-type-chip" data-type="support" data-color="#0288d1" style="color:#0288d1">
+                                <i class="fas fa-headset"></i> Support
+                            </button>
+                            <button type="button" class="notif-type-chip" data-type="cpd_module" data-color="#7c3aed" style="color:#7c3aed">
+                                <i class="fas fa-graduation-cap"></i> CPD
+                            </button>
+                            <button type="button" class="notif-type-chip" data-type="ai_discovery" data-color="#a855f7" style="color:#a855f7">
+                                <i class="fas fa-wand-magic-sparkles"></i> AI Discovery
+                            </button>
+                        </div>
+
+                        <h6 class="fw-bold mb-3"><i class="fas fa-pen text-primary me-1"></i> Content</h6>
+                        <div class="mb-3">
+                            <label class="small fw-bold">Title</label>
+                            <input type="text" id="notif-title" class="form-control" placeholder="e.g. New Feature Released!" maxlength="100" oninput="updateNotifPreview()">
+                        </div>
+                        <div class="mb-3">
+                            <label class="small fw-bold">Message</label>
+                            <textarea id="notif-msg" class="form-control" rows="3" placeholder="Write your message here..." maxlength="300" oninput="updateNotifPreview()"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="small fw-bold">Link (optional)</label>
+                            <input type="url" id="notif-link" class="form-control" placeholder="e.g. cpd-dashboard.html or https://...">
+                        </div>
+
+                        <button id="send-notif-btn" class="btn btn-primary w-100 fw-bold py-3 mt-2" onclick="sendSmartNotification()">
+                            <i class="fas fa-paper-plane me-2"></i> SEND NOTIFICATION
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-5">
+                    <div class="glass-panel">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-eye text-primary me-1"></i> Live Preview <span class="badge bg-success live-preview-badge">LIVE</span></h6>
+                        <div class="notif-preview-card">
+                            <div class="icon-box" id="preview-icon" style="background:#fef2f2;color:#ef4444">
+                                <i class="fas fa-triangle-exclamation"></i>
+                            </div>
+                            <div style="flex:1; min-width:0;">
+                                <div class="notif-preview-title" id="preview-title">Notification title</div>
+                                <div class="notif-preview-msg" id="preview-msg">Your message will appear here...</div>
+                                <div class="notif-preview-time">Just now • Baho Health Hub</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel mt-3">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-history text-secondary me-1"></i> Recently Sent</h6>
+                        <div id="recent-sent-list">
+                            <div class="mgr-empty">Nta butumwa bwoherejwe ubu.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== USERS ==================== -->
+        <div id="page-users" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold">Users Management</h4>
+                <input type="text" id="user-search" class="form-control w-25" placeholder="Search name or email..." onkeyup="filterUsers()">
+            </div>
+            <div id="users-list-container" class="row g-2"></div>
+        </div>
+
+        <!-- ==================== ADD NEW PRO ==================== -->
+        <div id="page-add-new" class="d-none">
+            <h4 class="fw-bold mb-4 text-warning">Create Specialized Account</h4>
+            <div class="glass-panel mx-auto" style="max-width: 700px;">
+                <form id="newUserForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="small fw-bold">Full Name</label>
+                            <input type="text" id="nu-name" class="form-control" placeholder="Urugero: Dr. Aimé RUPA" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="small fw-bold">Email</label>
+                            <input type="email" id="nu-email" class="form-control" placeholder="example@baho.com" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold mb-2 text-dark">Select Specializations (Roles)</label>
+                        <div class="row g-2 p-3 border rounded bg-light" id="role-checkboxes-container" style="max-height: 200px; overflow-y: auto;"></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="small fw-bold text-danger">Give Admin Privileges?</label>
+                            <select id="nu-admin" class="form-select border-danger">
+                                <option value="false">No (Professional Only)</option>
+                                <option value="true">Yes (Full Admin Control)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="small fw-bold">Temporary Password</label>
+                            <input type="text" id="nu-pass" class="form-control" value="Baho2026!">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100 fw-bold py-3 mt-2 shadow-sm">
+                        <i class="fas fa-user-shield me-2"></i> CREATE ACCOUNT & ACTIVATE PRO
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== WITHDRAWALS ==================== -->
+        <div id="page-withdrawals" class="d-none">
+            <h4 class="fw-bold mb-4">Payout Requests</h4>
+            <div class="glass-panel">
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>User</th><th>MoMo Number</th><th>Amount</th><th>Payable (85%)</th><th>Action</th></tr></thead>
+                        <tbody id="withdrawal-list"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PRO REQUESTS ==================== -->
+        <div id="page-requests" class="d-none">
+            <h4 class="fw-bold mb-4">PRO Upgrade Detection</h4>
+            <div id="pro-requests-list" class="row g-3"></div>
+        </div>
+
+        <!-- ==================== PRO APPS ==================== -->
+        <div id="page-pro-apps" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold">Professional Applications</h4>
+                <span class="badge bg-warning text-dark p-2" id="app-count">0 New Requests</span>
+            </div>
+            <div id="pro-apps-list" class="row g-3"></div>
+        </div>
+
+        <!-- ==================== MARKETING ==================== -->
+        <div id="page-marketing" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h4 class="fw-bold m-0">News, Ads & Gallery</h4>
+                    <small class="text-muted">Ibi bihindura ako kanya ibigaragara kuri index.html — News Ticker, Ads Carousel, na Photo Gallery.</small>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="glass-panel p-4 border-top border-info border-4 shadow-sm h-100">
+                        <h5 class="fw-bold mb-1"><i class="fas fa-bullhorn me-2 text-info"></i> News Ticker</h5>
+                        <p class="small text-muted mb-3">Umurongo utambuka munsi ya search bar kuri index.html.</p>
+                        <div class="input-group mb-3">
+                            <input type="text" id="ticker-input-text" class="form-control" placeholder="Urugero: Kora Quiz z'ubuzima ubuntu...">
+                            <button class="btn btn-info text-white fw-bold" onclick="addTickerItem()"><i class="fas fa-plus"></i></button>
+                        </div>
+                        <div id="ticker-list" style="max-height: 320px; overflow-y: auto;"><div class="mgr-empty">Turi gupakira...</div></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="glass-panel p-4 border-top border-warning border-4 shadow-sm h-100">
+                        <h5 class="fw-bold mb-1"><i class="fas fa-rectangle-ad me-2 text-warning"></i> Ads Carousel</h5>
+                        <p class="small text-muted mb-3">Amashusho ya ads atambuka munsi ya News Ticker.</p>
+                        <div class="mb-2">
+                            <input type="url" id="ad-input-image" class="form-control form-control-sm mb-2" placeholder="Image URL (ngombwa)">
+                            <input type="text" id="ad-input-label" class="form-control form-control-sm mb-2" placeholder="Label (si ngombwa)">
+                            <input type="url" id="ad-input-link" class="form-control form-control-sm mb-2" placeholder="Ihuza/Link (si ngombwa)">
+                            <button class="btn btn-warning w-100 fw-bold btn-sm" onclick="addAdItem()"><i class="fas fa-plus me-1"></i> Add Ad</button>
+                        </div>
+                        <div id="ads-list" class="mt-3" style="max-height: 260px; overflow-y: auto;"><div class="mgr-empty">Turi gupakira...</div></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="glass-panel p-4 border-top border-primary border-4 shadow-sm h-100">
+                        <h5 class="fw-bold mb-1"><i class="fas fa-images me-2 text-primary"></i> Photo Gallery</h5>
+                        <p class="small text-muted mb-3">Amafoto atambitse muri slideshow, munsi ya Ads.</p>
+                        <div class="mb-2">
+                            <input type="url" id="gallery-input-image" class="form-control form-control-sm mb-2" placeholder="Image URL (ngombwa)">
+                            <input type="text" id="gallery-input-caption" class="form-control form-control-sm mb-2" placeholder="Caption (si ngombwa)">
+                            <input type="url" id="gallery-input-link" class="form-control form-control-sm mb-2" placeholder="Link igafunguka ukanze (si ngombwa)">
+                            <button class="btn btn-primary w-100 fw-bold btn-sm" onclick="addGalleryItem()"><i class="fas fa-plus me-1"></i> Add Photo</button>
+                        </div>
+                        <div id="gallery-list" class="mt-3" style="max-height: 260px; overflow-y: auto;"><div class="mgr-empty">Turi gupakira...</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== BIO VERIFICATION ==================== -->
+        <div id="page-bioverify" class="d-none">
+            <div class="mb-4">
+                <h4 class="fw-bold m-0">Bio Verification</h4>
+                <small class="text-muted">Grant or revoke the blue verified checkmark shown next to a member's name on their Baho bio (profile.html).</small>
+            </div>
+            <div class="glass-panel" style="max-width:520px;">
+                <label class="small fw-bold mb-1 d-block">Search by member email</label>
+                <div class="input-group mb-3">
+                    <input type="email" id="bv-email-input" class="form-control" placeholder="member@example.com" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchBioProfile();}">
+                    <button class="btn btn-primary fw-bold" onclick="searchBioProfile()"><i class="fas fa-search"></i></button>
+                </div>
+                <div id="bv-result"></div>
+            </div>
+        </div>
+
+        <!-- ==================== CONTENT MANAGER ==================== -->
+        <div id="page-content" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold m-0">Content Manager</h4>
+                <button class="btn btn-dark btn-sm" onclick="quickAddContent()"><i class="fas fa-plus me-1"></i> Add Health Article</button>
+            </div>
+            <div class="glass-panel">
+                <p class="small text-muted mb-3">Content management is organized by collection. Click "Add Health Article" for the main blog, or manage specific collections from <code>marketing</code> page (news, ads, gallery) or <code>notification.html</code> (CPD modules).</p>
+                <div class="row g-3">
+                    <div class="col-md-4"><div class="stat-card border-start border-danger border-4"><h6 class="mb-1">Health Articles</h6><p class="small text-muted mb-0">Collection: <code>health_education</code></p><button class="btn btn-sm btn-outline-danger mt-2 w-100" onclick="quickAddContent()"><i class="fas fa-plus"></i> Add</button></div></div>
+                    <div class="col-md-4"><div class="stat-card border-start border-success border-4"><h6 class="mb-1">Library</h6><p class="small text-muted mb-0">Collection: <code>library</code></p><small class="text-muted d-block mt-2">Manage via site pages</small></div></div>
+                    <div class="col-md-4"><div class="stat-card border-start border-primary border-4"><h6 class="mb-1">Videos</h6><p class="small text-muted mb-0">Collection: <code>videos</code></p><small class="text-muted d-block mt-2">Manage via site pages</small></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SUPPORT ==================== -->
+        <div id="page-support" class="d-none">
+            <h4 class="fw-bold mb-4">Support Inbox</h4>
+            <div id="support-list" class="row g-3"></div>
+        </div>
+
+    </div>
+
+    <div class="modal fade" id="userModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" id="modal-ui"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script type="module">
+        import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import {
+            getFirestore, collection, doc, onSnapshot, updateDoc, increment,
+            addDoc, serverTimestamp, getDoc, setDoc, deleteDoc, query, where,
+            getDocs, writeBatch, limit, orderBy
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import {
+            getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
+            authDomain: "bahohealthzone-6b910.firebaseapp.com",
+            projectId: "bahohealthzone-6b910",
+            storageBucket: "bahohealthzone-6b910.firebasestorage.app",
+            messagingSenderId: "932152774042",
+            appId: "1:932152774042:web:8b4bb34584d9b28dffbe23",
+            measurementId: "G-E47GN9H5GJ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const userModal = new bootstrap.Modal(document.getElementById('userModal'));
+        const NOTIF_COL = "notifications";
+        const ANN_DOC = doc(db, "settings", "announcement");
+
+        /* ============================================================
+           HELPERS
+           ============================================================ */
+        const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+        const timeAgo = (date) => {
+            if (!date) return '';
+            const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
+            if (diffMin < 1) return 'Just now';
+            if (diffMin < 60) return diffMin + 'm ago';
+            if (diffMin < 1440) return Math.floor(diffMin / 60) + 'h ago';
+            return Math.floor(diffMin / 1440) + 'd ago';
+        };
+
+        /**
+         * Central helper — every notification must set recipientEmail OR userId.
+         * Always sets BOTH when possible, so notification.html picks it up.
+         */
+        async function notify({ uid = null, email = null, title, message, type = 'alert', link = '' }) {
+            if (!uid && !email) return null;
+            const data = {
+                title: title || 'Notification',
+                message: message || '',
+                type,
+                read: false,
+                link: link || '',
+                createdAt: serverTimestamp()
+            };
+            if (uid) data.userId = uid;
+            if (email) data.recipientEmail = email;
+            return addDoc(collection(db, NOTIF_COL), data);
+        }
+
+        /* ============================================================
+           NAVIGATION
+           ============================================================ */
+        window.showPage = (id, el) => {
+            document.querySelectorAll('.main-content > div').forEach(d => d.classList.add('d-none'));
+            const targetPage = document.getElementById(`page-${id}`);
+            if (targetPage) targetPage.classList.remove('d-none');
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            if (el) el.classList.add('active');
+        };
+
+        /* ============================================================
+           AUTH
+           ============================================================ */
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userRef = doc(db, "profiles", user.uid);
+                const snap = await getDoc(userRef);
+                if (snap.exists() && (snap.data().isAdmin === true || user.email === "rupaaime@gmail.com")) {
+                    document.getElementById('admin-body').classList.remove('d-none');
+                    startLiveSync();
+                    loadAnnouncement();
+                    wireNotificationUI();
+                } else {
+                    Swal.fire('Access Denied', 'Ntabwo uri Admin!', 'error')
+                        .then(() => signOut(auth).then(() => location.href = "login.html"));
+                }
+            } else {
+                location.href = "auth.html";
+            }
+        });
+
+        /* ============================================================
+           LIVE SYNC
+           ============================================================ */
+        function startLiveSync() {
+            loadTickerAdmin();
+            loadAdsAdmin();
+            loadGalleryAdmin();
+
+            // --- Profiles stats + user list ---
+            onSnapshot(collection(db, "profiles"), (snap) => {
+                let totalTokens = 0, proCount = 0, html = "";
+                snap.forEach(d => {
+                    const u = d.data();
+                    totalTokens += (u.tokens || 0);
+                    if (u.isPro) proCount++;
+                    const roleBadges = (u.roles || []).map(r => {
+                        let color = 'bg-secondary';
+                        if (r === 'doctor') color = 'bg-primary';
+                        else if (r === 'nurse') color = 'bg-info';
+                        else if (r === 'mentor') color = 'bg-success';
+                        else if (r === 'admin') color = 'bg-danger';
+                        return `<span class="badge ${color}" style="font-size: 9px; margin-right: 2px;">${r.toUpperCase()}</span>`;
+                    }).join('');
+                    html += `
+                    <div class="col-md-6 user-item">
+                        <div class="user-row d-flex justify-content-between align-items-center" onclick="window.manageUser('${d.id}')">
+                            <div class="d-flex align-items-center">
+                                <div class="position-relative">
+                                    <img src="${u.photoURL || 'https://ui-avatars.com/api/?name='+encodeURIComponent(u.name||'U')}" class="rounded-circle me-3 border" width="45">
+                                    ${u.isVerified ? '<i class="fas fa-certificate text-primary position-absolute bottom-0 end-0 bg-white rounded-circle" style="font-size: 14px; right: 12px !important;"></i>' :
+                                      u.isPro ? '<i class="fas fa-check-circle text-info position-absolute bottom-0 end-0 bg-white rounded-circle" style="font-size: 12px; right: 15px !important;"></i>' : ''}
+                                </div>
+                                <div>
+                                    <div class="fw-bold text-dark d-flex align-items-center">
+                                        ${escapeHtml(u.name || 'User')}
+                                        ${u.isVerified ? '<span class="ms-1 text-primary" title="Verified"><i class="fas fa-check-decagram"></i></span>' : ''}
+                                        ${u.isBanned ? '<span class="ms-2 badge bg-dark text-white" style="font-size:8px">BANNED</span>' : ''}
+                                    </div>
+                                    <div class="mt-1">${roleBadges}</div>
+                                    <small class="text-muted" style="font-size: 11px;">${escapeHtml(u.email || '')}</small>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                                    ${(u.tokens || 0).toLocaleString()} 🪙
+                                </span>
+                            </div>
+                        </div>
+                    </div>`;
+                });
+                const sUsers = document.getElementById('s-users');
+                const sTokens = document.getElementById('s-tokens');
+                const sPro = document.getElementById('s-pro');
+                const uContainer = document.getElementById('users-list-container');
+                if (sUsers) sUsers.innerText = snap.size;
+                if (sTokens) sTokens.innerText = totalTokens.toLocaleString();
+                if (sPro) sPro.innerText = proCount;
+                if (uContainer) uContainer.innerHTML = html;
+            });
+
+            // --- Deposit requests ---
+            onSnapshot(query(collection(db, "deposit_requests"), where("status", "==", "pending")), (snap) => {
+                const container = document.getElementById('pro-requests-list');
+                const badge = document.getElementById('r-badge');
+                if (snap.size > 0) { badge.innerText = snap.size; badge.classList.remove('d-none'); }
+                else { badge.classList.add('d-none'); }
+                container.innerHTML = "";
+                snap.forEach(docSnap => {
+                    const r = docSnap.data();
+                    container.innerHTML += `
+                        <div class="col-md-4">
+                            <div class="stat-card border-start border-primary border-4 shadow-sm">
+                                <h6 class="fw-bold text-primary">Token Purchase</h6>
+                                <small class="fw-bold">${escapeHtml(r.userName || '')}</small><br>
+                                <span class="h5">${r.tokenAmount} 🪙</span> <small>= ${r.rwfAmount} RWF</small>
+                                <div class="d-flex gap-2 mt-3">
+                                    <button class="btn btn-sm btn-success w-100" onclick="approveDeposit('${docSnap.id}', '${r.userId}', ${r.tokenAmount})">Confirm</button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteDoc(doc(db, 'deposit_requests', '${docSnap.id}'))">X</button>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+            });
+
+            // --- Withdrawals ---
+            onSnapshot(query(collection(db, "withdrawals"), where("status", "==", "pending")), (snap) => {
+                const list = document.getElementById('withdrawal-list');
+                const badge = document.getElementById('w-badge');
+                document.getElementById('s-withdraw').innerText = snap.size;
+                if (snap.size > 0) { badge.innerText = snap.size; badge.classList.remove('d-none'); }
+                else { badge.classList.add('d-none'); }
+                list.innerHTML = "";
+                snap.forEach(d => {
+                    const w = d.data();
+                    const payout = Math.round((w.amount || 0) * 0.85);
+                    list.innerHTML += `<tr>
+                        <td><b>${escapeHtml(w.userName || '')}</b></td>
+                        <td><code class="text-primary">${escapeHtml(w.phoneNumber || '')}</code></td>
+                        <td><span class="text-danger fw-bold">-${w.amount} 🪙</span></td>
+                        <td><mark class="fw-bold bg-success-subtle text-success">${payout} RWF</mark></td>
+                        <td><button class="btn btn-dark btn-sm rounded-pill" onclick="window.payUser('${d.id}', '${w.userId}', ${payout})">PAY</button></td>
+                    </tr>`;
+                });
+            });
+
+            // --- Support messages ---
+            onSnapshot(query(collection(db, "support_messages"), where("status", "==", "unread")), (snap) => {
+                const container = document.getElementById('support-list');
+                const badge = document.getElementById('support-badge');
+                if (snap.size > 0) { badge.innerText = snap.size; badge.classList.remove('d-none'); }
+                else { badge.classList.add('d-none'); }
+                container.innerHTML = "";
+                snap.forEach(docSnap => {
+                    const m = docSnap.data();
+                    container.innerHTML += `
+                        <div class="col-md-6">
+                            <div class="stat-card border-start border-danger border-4">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="fw-bold text-danger">${escapeHtml(m.userName || 'User')}</span>
+                                    <small class="text-muted">Support</small>
+                                </div>
+                                <p class="small bg-light p-2 rounded">${escapeHtml(m.message || '')}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-info text-dark">${m.tokensRequested || 0} Tokens</span>
+                                    <button class="btn btn-sm btn-dark" onclick="replyToUser('${m.userId}', '${escapeHtml(m.userName || '').replace(/'/g,"\\'")}', '${docSnap.id}')">Reply & Done</button>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+            });
+
+            // --- Partner applications ---
+            onSnapshot(query(collection(db, "partner_applications"), where("status", "==", "pending")), (snap) => {
+                const container = document.getElementById('pro-apps-list');
+                const badge = document.getElementById('app-badge');
+                const countText = document.getElementById('app-count');
+                if (snap.size > 0) {
+                    badge.innerText = snap.size;
+                    badge.classList.remove('d-none');
+                    countText.innerText = `${snap.size} New Requests`;
+                } else {
+                    badge.classList.add('d-none');
+                    container.innerHTML = "<div class='text-center p-5 opacity-50'><h6>Nta busabe bushya buhari.</h6></div>";
+                    return;
+                }
+                container.innerHTML = "";
+                snap.forEach(docSnap => {
+                    const app = docSnap.data();
+                    container.innerHTML += `
+                        <div class="col-md-6">
+                            <div class="stat-card border-top border-info border-4">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <div>
+                                        <h6 class="fw-bold m-0">${escapeHtml(app.fullName || '')}</h6>
+                                        <small class="badge bg-info-subtle text-info">${escapeHtml(app.category || '')}</small>
+                                        <small class="text-muted ms-2">${escapeHtml(app.appType || '')}</small>
+                                    </div>
+                                    <i class="fas fa-id-card fa-2x text-light"></i>
+                                </div>
+                                <div class="small mb-3">
+                                    <div><strong>License:</strong> ${escapeHtml(app.licenseNo || '')}</div>
+                                    <div><strong>Specialty:</strong> ${escapeHtml(app.specialty || '')}</div>
+                                    <div><strong>Workplace:</strong> ${escapeHtml(app.address || '')}</div>
+                                    <div class="mt-2 text-muted fst-italic">"${escapeHtml(app.description || '')}"</div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-primary btn-sm w-100" onclick="approveBadge('${docSnap.id}', '${app.uid}', '${escapeHtml(app.category || '').replace(/'/g,"\\'")}')">Approve Badge</button>
+                                    <button class="btn btn-outline-danger btn-sm" onclick="deleteDoc(doc(db, 'partner_applications', '${docSnap.id}'))">Reject</button>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+            });
+        }
+
+        /* ============================================================
+           OFFICIAL ANNOUNCEMENT EDITOR
+           ============================================================ */
+        let announcementCache = null;
+
+        function loadAnnouncement() {
+            onSnapshot(ANN_DOC, (snap) => {
+                const statusBadge = document.getElementById('ann-status-badge');
+                const overviewStatus = document.getElementById('ann-overview-status');
+                if (snap.exists()) {
+                    const d = snap.data();
+                    announcementCache = d;
+                    document.getElementById('ann-input-title').value = d.title || '';
+                    document.getElementById('ann-input-text').value = d.text || '';
+                    document.getElementById('ann-input-link').value = d.link || '';
+                    document.getElementById('ann-enabled').checked = true;
+                    if (statusBadge) {
+                        statusBadge.className = 'badge bg-success';
+                        statusBadge.innerText = '● LIVE';
+                    }
+                    if (overviewStatus) {
+                        overviewStatus.innerHTML = `<span class="ann-status-dot live"></span> Live — "${escapeHtml((d.title || '').slice(0, 40))}"`;
+                    }
+                } else {
+                    announcementCache = null;
+                    if (statusBadge) {
+                        statusBadge.className = 'badge bg-secondary';
+                        statusBadge.innerText = '○ Not published';
+                    }
+                    if (overviewStatus) {
+                        overviewStatus.innerHTML = `<span class="ann-status-dot off"></span> No announcement is showing on notification.html`;
+                    }
+                }
+                updateAnnPreview();
+            });
+        }
+
+        function updateAnnPreview() {
+            const title = document.getElementById('ann-input-title').value.trim() || 'Your title here';
+            const text = document.getElementById('ann-input-text').value.trim() || 'Your message here...';
+            const link = document.getElementById('ann-input-link').value.trim();
+            document.getElementById('ann-preview-title').textContent = title;
+            document.getElementById('ann-preview-text').textContent = text;
+            const linkEl = document.getElementById('ann-preview-link');
+            if (link) linkEl.classList.remove('d-none');
+            else linkEl.classList.add('d-none');
+            const charCount = document.getElementById('ann-char-count');
+            if (charCount) charCount.textContent = document.getElementById('ann-input-text').value.length;
+        }
+
+        // Live preview updates as you type
+        document.getElementById('ann-input-title')?.addEventListener('input', updateAnnPreview);
+        document.getElementById('ann-input-text')?.addEventListener('input', updateAnnPreview);
+        document.getElementById('ann-input-link')?.addEventListener('input', updateAnnPreview);
+
+        window.saveAnnouncement = async () => {
+            const title = document.getElementById('ann-input-title').value.trim();
+            const text = document.getElementById('ann-input-text').value.trim();
+            const link = document.getElementById('ann-input-link').value.trim();
+            const enabled = document.getElementById('ann-enabled').checked;
+
+            if (!title || !text) {
+                return Swal.fire('Missing fields', 'Title and message are required.', 'warning');
+            }
+            if (!enabled) {
+                const res = await Swal.fire({
+                    title: 'Announcement is turned OFF',
+                    text: 'Do you want to remove the current announcement instead of saving?',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Remove it',
+                    cancelButtonText: 'Save anyway'
+                });
+                if (res.isConfirmed) return window.removeAnnouncement();
+            }
+            try {
+                await setDoc(ANN_DOC, {
+                    title, text, link: link || null,
+                    updatedAt: serverTimestamp(),
+                    updatedBy: auth.currentUser?.email || 'admin'
+                }, { merge: true });
+                Swal.fire({ icon: 'success', title: 'Announcement saved!', timer: 1500, showConfirmButton: false });
+            } catch (e) {
+                Swal.fire('Error', e.message, 'error');
+            }
+        };
+
+        window.removeAnnouncement = async () => {
+            const res = await Swal.fire({
+                title: 'Remove announcement?',
+                text: 'It will stop showing on notification.html for all users.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'Yes, remove'
+            });
+            if (!res.isConfirmed) return;
+            try {
+                await deleteDoc(ANN_DOC);
+                document.getElementById('ann-input-title').value = '';
+                document.getElementById('ann-input-text').value = '';
+                document.getElementById('ann-input-link').value = '';
+                updateAnnPreview();
+                Swal.fire({ icon: 'success', title: 'Removed', timer: 1200, showConfirmButton: false });
+            } catch (e) {
+                Swal.fire('Error', e.message, 'error');
+            }
+        };
+
+        window.applyTemplate = (type) => {
+            const templates = {
+                welcome: {
+                    title: '👋 Welcome to Baho Health Hub!',
+                    text: 'Explore free CPD modules, health articles, quizzes and jobs — all in one place. Start your journey today.',
+                    link: 'cpd-dashboard.html'
+                },
+                cpd: {
+                    title: '🎓 New CPD Modules Available',
+                    text: 'Fresh CPD modules have just been published by verified Rwandan teachers. Earn your certificates for free.',
+                    link: 'cpd-dashboard.html'
+                },
+                maintenance: {
+                    title: '🔧 Scheduled Maintenance',
+                    text: 'We are performing upgrades this weekend. Some features may be unavailable. Thank you for your patience.',
+                    link: ''
+                },
+                event: {
+                    title: '🎉 Special Event This Week',
+                    text: 'Join our health awareness event with free checkups, expert talks, and prizes. All members are welcome!',
+                    link: ''
+                }
+            };
+            const t = templates[type];
+            if (!t) return;
+            document.getElementById('ann-input-title').value = t.title;
+            document.getElementById('ann-input-text').value = t.text;
+            document.getElementById('ann-input-link').value = t.link;
+            document.getElementById('ann-enabled').checked = true;
+            updateAnnPreview();
+        };
+
+        /* ============================================================
+           NOTIFICATION CENTER
+           ============================================================ */
+        let selectedNotifType = 'alert';
+
+        function wireNotificationUI() {
+            // Type chips
+            document.querySelectorAll('#notif-type-chips .notif-type-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    document.querySelectorAll('#notif-type-chips .notif-type-chip').forEach(c => c.classList.remove('active'));
+                    chip.classList.add('active');
+                    selectedNotifType = chip.dataset.type;
+                    updateNotifPreview();
+                });
+            });
+
+            // Recent sent log listener
+            onSnapshot(
+                query(collection(db, NOTIF_COL), orderBy('createdAt', 'desc'), limit(12)),
+                (snap) => {
+                    const list = document.getElementById('recent-sent-list');
+                    if (!list) return;
+                    if (snap.empty) {
+                        list.innerHTML = '<div class="mgr-empty">Nta butumwa bwoherejwe ubu.</div>';
+                        return;
+                    }
+                    const meta = {
+                        alert: { icon: 'fa-triangle-exclamation', color: '#ef4444', bg: '#fef2f2' },
+                        success: { icon: 'fa-circle-check', color: '#16a34a', bg: '#f0fdf4' },
+                        chat: { icon: 'fa-comments', color: '#2563eb', bg: '#eff6ff' },
+                        support: { icon: 'fa-headset', color: '#0288d1', bg: '#f0f9ff' },
+                        cpd_module: { icon: 'fa-graduation-cap', color: '#7c3aed', bg: '#f5f3ff' },
+                        ai_discovery: { icon: 'fa-wand-magic-sparkles', color: '#a855f7', bg: '#faf5ff' }
+                    };
+                    list.innerHTML = snap.docs.map(d => {
+                        const n = d.data();
+                        const m = meta[n.type] || { icon: 'fa-bell', color: '#2563eb', bg: '#f8fafc' };
+                        const target = n.userId ? 'uid:' + String(n.userId).slice(0, 8) : (n.recipientEmail || '—');
+                        const date = n.createdAt?.toDate?.() || new Date();
+                        return `
+                            <div class="recent-sent-item">
+                                <div class="rs-icon" style="background:${m.bg};color:${m.color}"><i class="fas ${m.icon}"></i></div>
+                                <div style="flex:1; min-width:0;">
+                                    <div class="rs-title">${escapeHtml((n.title || '').slice(0, 60))}</div>
+                                    <div class="rs-msg">${escapeHtml((n.message || '').slice(0, 90))}</div>
+                                    <div class="rs-meta">${escapeHtml(target)} · ${timeAgo(date)} · ${n.read ? 'read' : 'unread'}</div>
+                                </div>
+                            </div>`;
+                    }).join('');
+                },
+                (err) => {
+                    const list = document.getElementById('recent-sent-list');
+                    if (list) list.innerHTML = `<div class="mgr-empty text-danger">${escapeHtml(err.message)}</div>`;
+                }
+            );
+
+            updateNotifPreview();
+        }
+
+        window.toggleNotifTarget = () => {
+            const t = document.getElementById('notif-target').value;
+            document.getElementById('notif-single-uid').classList.toggle('d-none', t !== 'single-uid');
+            document.getElementById('notif-single-email').classList.toggle('d-none', t !== 'single-email');
+        };
+
+        window.updateNotifPreview = () => {
+            const title = document.getElementById('notif-title').value.trim() || 'Notification title';
+            const msg = document.getElementById('notif-msg').value.trim() || 'Your message will appear here...';
+            const meta = {
+                alert: { icon: 'fa-triangle-exclamation', color: '#ef4444', bg: '#fef2f2' },
+                success: { icon: 'fa-circle-check', color: '#16a34a', bg: '#f0fdf4' },
+                chat: { icon: 'fa-comments', color: '#2563eb', bg: '#eff6ff' },
+                support: { icon: 'fa-headset', color: '#0288d1', bg: '#f0f9ff' },
+                cpd_module: { icon: 'fa-graduation-cap', color: '#7c3aed', bg: '#f5f3ff' },
+                ai_discovery: { icon: 'fa-wand-magic-sparkles', color: '#a855f7', bg: '#faf5ff' }
+            };
+            const m = meta[selectedNotifType] || meta.alert;
+            const iconEl = document.getElementById('preview-icon');
+            iconEl.style.background = m.bg;
+            iconEl.style.color = m.color;
+            iconEl.innerHTML = `<i class="fas ${m.icon}"></i>`;
+            document.getElementById('preview-title').textContent = title;
+            document.getElementById('preview-msg').textContent = msg;
+        };
+
+        document.getElementById('notif-title')?.addEventListener('input', updateNotifPreview);
+        document.getElementById('notif-msg')?.addEventListener('input', updateNotifPreview);
+
+        /**
+         * Builds the recipient list for a broadcast.
+         * - all: every profile + every quiz-profile (deduped by email)
+         * - pro: profiles where isPro
+         * - single-uid: one profile
+         * - single-email: one quiz-profile or profile by email
+         */
+        async function buildRecipients(targetType) {
+            const recipients = []; // { uid?, email? }
+
+            if (targetType === 'single-uid') {
+                const uid = document.getElementById('target-uid').value.trim();
+                if (!uid) throw new Error('User UID is required');
+                const snap = await getDoc(doc(db, 'profiles', uid));
+                if (snap.exists()) {
+                    const d = snap.data();
+                    recipients.push({ uid, email: d.email || null });
+                } else {
+                    recipients.push({ uid });
+                }
+                return recipients;
+            }
+
+            if (targetType === 'single-email') {
+                const email = document.getElementById('target-email').value.trim().toLowerCase();
+                if (!email) throw new Error('Email is required');
+                // Look in quiz-profile by doc id
+                const qpSnap = await getDoc(doc(db, 'quiz-profile', email));
+                let uid = null;
+                let finalEmail = email;
+                if (qpSnap.exists()) {
+                    finalEmail = qpSnap.data().email || email;
+                }
+                // Try to find the matching profile by email
+                const pSnap = await getDocs(query(collection(db, 'profiles'), where('email', '==', email), limit(1)));
+                if (!pSnap.empty) uid = pSnap.docs[0].id;
+                recipients.push({ uid, email: finalEmail });
+                return recipients;
+            }
+
+            if (targetType === 'pro') {
+                const snap = await getDocs(query(collection(db, 'profiles'), where('isPro', '==', true)));
+                snap.forEach(d => {
+                    const data = d.data();
+                    recipients.push({ uid: d.id, email: data.email || null });
+                });
+                return recipients;
+            }
+
+            // targetType === 'all'
+            const pSnap = await getDocs(collection(db, 'profiles'));
+            const emails = new Set();
+            pSnap.forEach(d => {
+                const data = d.data();
+                const email = (data.email || '').toLowerCase();
+                if (email) emails.add(email);
+                recipients.push({ uid: d.id, email: data.email || null });
+            });
+            // Add quiz-profile users not already in profiles
+            const qpSnap = await getDocs(collection(db, 'quiz-profile'));
+            qpSnap.forEach(d => {
+                const data = d.data();
+                const email = (data.email || d.id || '').toLowerCase();
+                if (email && !emails.has(email)) {
+                    emails.add(email);
+                    recipients.push({ email });
+                }
+            });
+            return recipients;
+        }
+
+        window.sendSmartNotification = async () => {
+            const targetType = document.getElementById('notif-target').value;
+            const title = document.getElementById('notif-title').value.trim();
+            const message = document.getElementById('notif-msg').value.trim();
+            const link = document.getElementById('notif-link').value.trim();
+
+            if (!title || !message) {
+                return Swal.fire('Missing fields', 'Both title and message are required.', 'warning');
+            }
+
+            // Confirm before sending
+            const targetLabels = {
+                'all': 'ALL users (profiles + quiz members)',
+                'pro': 'All PRO members',
+                'single-uid': 'One specific user (by UID)',
+                'single-email': 'One specific user (by email)'
+            };
+            const confirm = await Swal.fire({
+                title: 'Send this notification?',
+                html: `You are about to notify <b>${targetLabels[targetType]}</b>.<br><br>
+                       <div style="text-align:left; background:#f8fafc; padding:12px; border-radius:10px; margin-top:10px;">
+                         <b>${escapeHtml(title)}</b><br>
+                         <small style="color:#64748b">${escapeHtml(message)}</small>
+                       </div>`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, send now',
+                confirmButtonColor: '#0062ff'
+            });
+            if (!confirm.isConfirmed) return;
+
+            Swal.fire({
+                title: 'Sending...',
+                text: 'Delivering notifications, please wait.',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            try {
+                const recipients = await buildRecipients(targetType);
+                if (!recipients.length) throw new Error('No recipients found for this target.');
+
+                // Batch in chunks of 400
+                let sent = 0;
+                for (let i = 0; i < recipients.length; i += 400) {
+                    const batch = writeBatch(db);
+                    recipients.slice(i, i + 400).forEach(r => {
+                        const ref = doc(collection(db, NOTIF_COL));
+                        const data = {
+                            title,
+                            message,
+                            type: selectedNotifType,
+                            read: false,
+                            link: link || '',
+                            createdAt: serverTimestamp()
+                        };
+                        if (r.uid) data.userId = r.uid;
+                        if (r.email) data.recipientEmail = r.email;
+                        batch.set(ref, data);
+                    });
+                    await batch.commit();
+                    sent += Math.min(400, recipients.length - i);
+                }
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Sent!',
+                    text: `Notification delivered to ${sent} recipient${sent === 1 ? '' : 's'}.`,
+                    timer: 2200,
+                    showConfirmButton: false
+                });
+
+                // Reset
+                document.getElementById('notif-title').value = '';
+                document.getElementById('notif-msg').value = '';
+                document.getElementById('notif-link').value = '';
+                document.getElementById('target-uid').value = '';
+                document.getElementById('target-email').value = '';
+                updateNotifPreview();
+            } catch (e) {
+                console.error('[send notif]', e);
+                Swal.fire('Failed', e.message, 'error');
+            }
+        };
+
+        /* ============================================================
+           USER MANAGEMENT (modal)
+           ============================================================ */
+        window.manageUser = async (uid) => {
+            const userDoc = await getDoc(doc(db, "profiles", uid));
+            if (!userDoc.exists()) return;
+            const u = userDoc.data();
+            document.getElementById('modal-ui').innerHTML = `
+                <div class="modal-body p-4">
+                    <div class="text-center mb-3">
+                        <div class="position-relative d-inline-block">
+                            <img src="${u.photoURL || 'https://ui-avatars.com/api/?name='+encodeURIComponent(u.name||'U')}" class="rounded-circle mb-2 border shadow-sm" width="80" height="80">
+                            ${u.isVerified ? '<i class="fas fa-check-decagram text-primary position-absolute" style="bottom: 10px; right: 0; font-size: 20px; background: white; border-radius: 50%;"></i>' : ''}
+                        </div>
+                        <h5 class="fw-bold mb-0">${escapeHtml(u.name || 'User')}</h5>
+                        <p class="small text-muted mb-2">${escapeHtml(u.email || '')}</p>
+                        <div class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill">
+                            Current Balance: <b>${(u.tokens || 0).toLocaleString()} 🪙</b>
+                        </div>
+                    </div>
+                    <div class="bg-light p-3 rounded-4 mb-3 border">
+                        <label class="small fw-bold mb-2 d-block text-center">MANAGE TOKENS</label>
+                        <div class="input-group">
+                            <input type="number" id="token-amt" class="form-control" placeholder="Amount (e.g. 500 or -500)">
+                            <button class="btn btn-dark fw-bold" onclick="window.adjustTokens('${uid}')">Update</button>
+                        </div>
+                        <small class="text-muted d-block mt-1 text-center" style="font-size: 10px;">
+                            Ushaka kongeraho andika imibare isanzwe (50), ushaka gukuraho andika (-50).
+                        </small>
+                    </div>
+                    <label class="small fw-bold mb-2">Assign Specialization Badge:</label>
+                    <div class="row g-1 mb-3">
+                        ${['doctor', 'nurse', 'midwife', 'mentor', 'hospital', 'clinic', 'pharmacy', 'gym', 'shop'].map(r => `
+                            <div class="col-4">
+                                <button class="btn btn-sm ${u.roles?.includes(r) ? 'btn-success' : 'btn-outline-secondary'} w-100 py-1"
+                                        style="font-size:10px; text-transform: uppercase;" onclick="window.toggleRoleInModal('${uid}', '${r}')">
+                                    ${r}
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="d-grid gap-2">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <button class="btn btn-${u.isVerified ? 'primary' : 'outline-primary'} w-100 btn-sm fw-bold" onclick="window.updateField('${uid}', 'isVerified', ${!u.isVerified})">
+                                    ${u.isVerified ? 'REVOKE VERIFIED' : 'VERIFY USER'}
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-${u.isPro ? 'info text-white' : 'outline-info'} w-100 btn-sm fw-bold" onclick="window.updateField('${uid}', 'isPro', ${!u.isPro})">
+                                    ${u.isPro ? 'REVOKE PRO' : 'MAKE PRO'}
+                                </button>
+                            </div>
+                        </div>
+                        <button class="btn btn-${u.isAdmin ? 'warning' : 'outline-warning'} btn-sm fw-bold" onclick="window.updateField('${uid}', 'isAdmin', ${!u.isAdmin})">
+                            <i class="fas fa-user-shield me-2"></i> ${u.isAdmin ? 'DEMOTE FROM ADMIN' : 'PROMOTE TO ADMIN'}
+                        </button>
+                        <button class="btn btn-${u.isBanned ? 'success' : 'danger'} btn-sm fw-bold" onclick="window.updateField('${uid}', 'isBanned', ${!u.isBanned})">
+                            <i class="fas fa-ban me-2"></i> ${u.isBanned ? 'UNBAN ACCOUNT' : 'BAN ACCOUNT'}
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm fw-bold" onclick="userModal.hide(); sendQuickNotifTo('${uid}', '${escapeHtml(u.email || '').replace(/'/g, "\\'")}')">
+                            <i class="fas fa-paper-plane me-2"></i> Send Notification
+                        </button>
+                    </div>
+                </div>`;
+            userModal.show();
+        };
+
+        window.sendQuickNotifTo = async (uid, email) => {
+            const { value: form } = await Swal.fire({
+                title: 'Send Notification',
+                html: `
+                    <input id="qn-title" class="swal2-input" placeholder="Title" maxlength="80">
+                    <textarea id="qn-msg" class="swal2-textarea" placeholder="Message" rows="3"></textarea>
+                    <input id="qn-link" class="swal2-input" placeholder="Link (optional)">
+                `,
+                focusConfirm: false,
+                showCancelButton: true,
+                preConfirm: () => ({
+                    title: document.getElementById('qn-title').value.trim(),
+                    message: document.getElementById('qn-msg').value.trim(),
+                    link: document.getElementById('qn-link').value.trim()
+                })
+            });
+            if (!form || !form.title || !form.message) return;
+            try {
+                await notify({ uid, email, title: form.title, message: form.message, type: 'alert', link: form.link });
+                Swal.fire({ icon: 'success', title: 'Sent!', timer: 1200, showConfirmButton: false });
+            } catch (e) {
+                Swal.fire('Error', e.message, 'error');
+            }
+        };
+
+        window.adjustTokens = async (uid) => {
+            const amt = parseInt(document.getElementById('token-amt').value);
+            if (!amt || isNaN(amt)) return Swal.fire('Error', 'Please enter a valid number!', 'error');
+            try {
+                await updateDoc(doc(db, "profiles", uid), { tokens: increment(amt) });
+                userModal.hide();
+                Swal.fire({ title: 'Tokens Updated!', text: `Balance changed by ${amt} tokens.`, icon: 'success', timer: 2000 });
+            } catch (e) {
+                Swal.fire('Error', e.message, 'error');
+            }
+        };
+
+        window.toggleRoleInModal = async (uid, roleName) => {
+            const ref = doc(db, "profiles", uid);
+            const snap = await getDoc(ref);
+            let roles = snap.data().roles || [];
+            roles = roles.includes(roleName) ? roles.filter(r => r !== roleName) : [...roles, roleName];
+            await updateDoc(ref, { roles: roles, role: roles[0] || 'user' });
+            window.manageUser(uid);
+        };
+
+        window.updateField = async (uid, field, val) => {
+            await updateDoc(doc(db, "profiles", uid), { [field]: val });
+            userModal.hide();
+            Swal.fire('Updated!', 'Amakuru yahindutse.', 'success');
+        };
+
+        window.filterUsers = () => {
+            const v = document.getElementById('user-search').value.toLowerCase();
+            document.querySelectorAll('.user-item').forEach(el => el.style.display = el.innerText.toLowerCase().includes(v) ? '' : 'none');
+        };
+
+        /* ============================================================
+           APPROVALS & PAYMENTS — all create notifications with BOTH fields
+           ============================================================ */
+        window.approveBadge = async (appId, uid, category) => {
+            const confirm = await Swal.fire({
+                title: 'Confirm Full Activation?',
+                text: `This will grant the ${category} Badge, VERIFIED status, and PRO membership simultaneously.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3b82f6',
+                confirmButtonText: 'Yes, Activate All'
+            });
+            if (!confirm.isConfirmed) return;
+            try {
+                const userRef = doc(db, "profiles", uid);
+                const userSnap = await getDoc(userRef);
+                const userEmail = userSnap.exists() ? (userSnap.data().email || null) : null;
+
+                await updateDoc(userRef, {
+                    isPro: true,
+                    isVerified: true,
+                    role: category.toLowerCase(),
+                    roles: [category.toLowerCase()],
+                    updatedAt: serverTimestamp()
+                });
+                await updateDoc(doc(db, "partner_applications", appId), { status: "approved" });
+                await notify({
+                    uid, email: userEmail,
+                    title: "Professional Status Activated! 🎖️",
+                    message: `Congratulations! Your ${category} badge is active. You are now a Verified Pro member.`,
+                    type: 'success',
+                    link: 'profile.html'
+                });
+                Swal.fire('Success!', 'User is now a Verified Pro Professional.', 'success');
+            } catch (error) {
+                Swal.fire('Error', 'Update failed: ' + error.message, 'error');
+            }
+        };
+
+        window.approveDeposit = async (reqId, uid, tokens) => {
+            const res = await Swal.fire({ title: 'Emeza Ishyura', text: `Tugiye guha user tokens ${tokens}.`, showCancelButton: true });
+            if (!res.isConfirmed) return;
+            const userSnap = await getDoc(doc(db, "profiles", uid));
+            const userEmail = userSnap.exists() ? (userSnap.data().email || null) : null;
+            await updateDoc(doc(db, "profiles", uid), { tokens: increment(tokens), totalDeposited: increment(tokens * 10) });
+            await updateDoc(doc(db, "deposit_requests", reqId), { status: "approved" });
+            await notify({
+                uid, email: userEmail,
+                title: "Tokens Zagezeho! 🪙",
+                message: `Ubusabe bwa tokens ${tokens} bwemejwe.`,
+                type: 'success'
+            });
+            Swal.fire('Byagenze neza!', 'User yahawe tokens.', 'success');
+        };
+
+        window.replyToUser = async (uid, name, msgId) => {
+            const { value: text } = await Swal.fire({ title: `Subiza ${name}`, input: 'textarea', showCancelButton: true });
+            if (!text) return;
+            const userSnap = await getDoc(doc(db, "profiles", uid));
+            const userEmail = userSnap.exists() ? (userSnap.data().email || null) : null;
+            await notify({
+                uid, email: userEmail,
+                title: "Support Response 📩",
+                message: text,
+                type: 'support'
+            });
+            await updateDoc(doc(db, "support_messages", msgId), { status: "read" });
+            Swal.fire('Byoherejwe!', 'Ubutumwa bwageze kuri user.', 'success');
+        };
+
+        window.payUser = async (wid, uid, amt) => {
+            if (!confirm(`Emeza ko wishyuye ${amt} RWF?`)) return;
+            const userSnap = await getDoc(doc(db, "profiles", uid));
+            const userEmail = userSnap.exists() ? (userSnap.data().email || null) : null;
+            await updateDoc(doc(db, "withdrawals", wid), { status: 'completed' });
+            await notify({
+                uid, email: userEmail,
+                title: "Payment Done! 💰",
+                message: `Amafaranga yawe (${amt} RWF) yoherejwe kuri MoMo yawe.`,
+                type: 'success'
+            });
+        };
+
+        /* ============================================================
+           NEWS TICKER MANAGER
+           ============================================================ */
+        window.addTickerItem = async () => {
+            const input = document.getElementById('ticker-input-text');
+            const text = input.value.trim();
+            if (!text) return Swal.fire('Ntacyo wanditse', 'Andika ubutumwa mbere yo kongeraho.', 'warning');
+            try {
+                await addDoc(collection(db, "announcements"), { text, createdAt: serverTimestamp() });
+                input.value = "";
+            } catch (e) { Swal.fire('Error', e.message, 'error'); }
+        };
+        window.deleteTickerItem = async (id) => {
+            const res = await Swal.fire({ title: 'Gusiba iri tangazo?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Siba' });
+            if (res.isConfirmed) await deleteDoc(doc(db, "announcements", id));
+        };
+
+        function loadTickerAdmin() {
+            const list = document.getElementById('ticker-list');
+            const countEl = document.getElementById('s-news');
+            if (!list) return;
+            onSnapshot(query(collection(db, "announcements")), (snap) => {
+                if (countEl) countEl.innerText = snap.size;
+                if (snap.empty) { list.innerHTML = '<div class="mgr-empty">Nta matangazo ariho.</div>'; return; }
+                let html = "";
+                snap.forEach(d => {
+                    const v = d.data();
+                    html += `<div class="mgr-item-row">
+                        <div class="mgr-item-text"><span class="mgr-title">${escapeHtml(v.text || '')}</span></div>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteTickerItem('${d.id}')"><i class="fas fa-trash"></i></button>
+                    </div>`;
+                });
+                list.innerHTML = html;
+            }, () => { list.innerHTML = '<div class="mgr-empty text-danger">Ntibyashobotse gusoma.</div>'; });
+        }
+
+        /* ============================================================
+           ADS CAROUSEL MANAGER
+           ============================================================ */
+        window.addAdItem = async () => {
+            const image = document.getElementById('ad-input-image').value.trim();
+            const label = document.getElementById('ad-input-label').value.trim();
+            const link = document.getElementById('ad-input-link').value.trim();
+            if (!image) return Swal.fire('Ikibura', 'Ushyiremo Image URL.', 'warning');
+            try {
+                await addDoc(collection(db, "ads"), { image, label: label || null, link: link || null, createdAt: serverTimestamp() });
+                ['ad-input-image', 'ad-input-label', 'ad-input-link'].forEach(id => document.getElementById(id).value = '');
+            } catch (e) { Swal.fire('Error', e.message, 'error'); }
+        };
+        window.deleteAdItem = async (id) => {
+            const res = await Swal.fire({ title: 'Gusiba iyi ad?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Siba' });
+            if (res.isConfirmed) await deleteDoc(doc(db, "ads", id));
+        };
+        function loadAdsAdmin() {
+            const list = document.getElementById('ads-list');
+            const countEl = document.getElementById('s-ads');
+            if (!list) return;
+            onSnapshot(query(collection(db, "ads")), (snap) => {
+                if (countEl) countEl.innerText = snap.size;
+                if (snap.empty) { list.innerHTML = '<div class="mgr-empty">Nta ads zihari.</div>'; return; }
+                let html = "";
+                snap.forEach(d => {
+                    const v = d.data();
+                    html += `<div class="mgr-item-row">
+                        <img src="${escapeHtml(v.image || '')}" onerror="this.src='https://via.placeholder.com/46'">
+                        <div class="mgr-item-text"><span class="mgr-title">${escapeHtml(v.label || 'Ad')}</span><br><small>${escapeHtml(v.link || 'Nta link')}</small></div>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteAdItem('${d.id}')"><i class="fas fa-trash"></i></button>
+                    </div>`;
+                });
+                list.innerHTML = html;
+            }, () => { list.innerHTML = '<div class="mgr-empty text-danger">Ntibyashobotse gusoma.</div>'; });
+        }
+
+        /* ============================================================
+           PHOTO GALLERY MANAGER
+           ============================================================ */
+        window.addGalleryItem = async () => {
+            const image = document.getElementById('gallery-input-image').value.trim();
+            const caption = document.getElementById('gallery-input-caption').value.trim();
+            const link = document.getElementById('gallery-input-link').value.trim();
+            if (!image) return Swal.fire('Ikibura', 'Ushyiremo Image URL.', 'warning');
+            try {
+                await addDoc(collection(db, "gallery"), { image, caption: caption || null, link: link || null, createdAt: serverTimestamp() });
+                ['gallery-input-image', 'gallery-input-caption', 'gallery-input-link'].forEach(id => document.getElementById(id).value = '');
+            } catch (e) { Swal.fire('Error', e.message, 'error'); }
+        };
+        window.deleteGalleryItem = async (id) => {
+            const res = await Swal.fire({ title: 'Gusiba iyi foto?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Siba' });
+            if (res.isConfirmed) await deleteDoc(doc(db, "gallery", id));
+        };
+        function loadGalleryAdmin() {
+            const list = document.getElementById('gallery-list');
+            const countEl = document.getElementById('s-gallery');
+            if (!list) return;
+            onSnapshot(query(collection(db, "gallery")), (snap) => {
+                if (countEl) countEl.innerText = snap.size;
+                if (snap.empty) { list.innerHTML = '<div class="mgr-empty">Nta mafoto ariho.</div>'; return; }
+                let html = "";
+                snap.forEach(d => {
+                    const v = d.data();
+                    html += `<div class="mgr-item-row">
+                        <img src="${escapeHtml(v.image || '')}" onerror="this.src='https://via.placeholder.com/46'">
+                        <div class="mgr-item-text"><span class="mgr-title">${escapeHtml(v.caption || 'Baho Health Hub')}</span>${v.link ? `<br><small>${escapeHtml(v.link)}</small>` : ''}</div>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteGalleryItem('${d.id}')"><i class="fas fa-trash"></i></button>
+                    </div>`;
+                });
+                list.innerHTML = html;
+            }, () => { list.innerHTML = '<div class="mgr-empty text-danger">Ntibyashobotse gusoma.</div>'; });
+        }
+
+        /* ============================================================
+           BIO VERIFICATION
+           ============================================================ */
+        window.searchBioProfile = async () => {
+            const emailInput = document.getElementById('bv-email-input').value.trim().toLowerCase();
+            const resultBox = document.getElementById('bv-result');
+            if (!emailInput) return Swal.fire('Missing email', 'Enter the member\'s email to search.', 'warning');
+            resultBox.innerHTML = '<div class="text-center p-4"><div class="spinner-border spinner-border-sm text-primary"></div></div>';
+            try {
+                let snap = await getDoc(doc(db, "quiz-profile", emailInput));
+                let docId = emailInput;
+                if (!snap.exists()) {
+                    const qs = await getDocs(query(collection(db, "quiz-profile"), where("email", "==", emailInput), limit(1)));
+                    if (!qs.empty) { snap = qs.docs[0]; docId = qs.docs[0].id; }
+                }
+                if (!snap.exists()) {
+                    resultBox.innerHTML = '<p class="text-center text-muted small py-3">No bio profile found for that email.</p>';
+                    return;
+                }
+                renderBioVerifyResult(docId, snap.data());
+            } catch (e) {
+                resultBox.innerHTML = `<p class="text-center text-danger small py-3">${escapeHtml(e.message)}</p>`;
+            }
+        };
+
+        function renderBioVerifyResult(docId, d) {
+            const resultBox = document.getElementById('bv-result');
+            const isVerified = !!d.verifiedBadge;
+            const displayName = d.hubServiceName || d.name || docId;
+            resultBox.innerHTML = `
+                <div class="mgr-item-row" style="padding:14px;">
+                    <img src="${d.hubPhoto || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(displayName)}" onerror="this.src='https://via.placeholder.com/46'">
+                    <div class="mgr-item-text">
+                        <span class="mgr-title">${escapeHtml(displayName)} ${isVerified ? '<i class="fa-solid fa-circle-check" style="color:#1d9bf0"></i>' : ''}</span><br>
+                        <small>${escapeHtml(d.email || docId)}</small>
+                    </div>
+                    <button class="btn ${isVerified ? 'btn-outline-danger' : 'btn-primary'} btn-sm fw-bold rounded-pill" onclick="toggleBioVerified('${docId}', ${!isVerified})">
+                        ${isVerified ? 'Revoke' : 'Grant Verified'}
+                    </button>
+                </div>`;
+        }
+
+        window.toggleBioVerified = async (docId, newVal) => {
+            try {
+                await updateDoc(doc(db, "quiz-profile", docId), { verifiedBadge: newVal });
+                Swal.fire({ icon: 'success', title: newVal ? 'Verified badge granted!' : 'Verified badge revoked', timer: 1300, showConfirmButton: false });
+                const snap = await getDoc(doc(db, "quiz-profile", docId));
+                if (snap.exists()) renderBioVerifyResult(docId, snap.data());
+            } catch (e) {
+                Swal.fire('Error', e.message, 'error');
+            }
+        };
+
+        /* ============================================================
+           CONTENT — quick add health article
+           ============================================================ */
+        window.quickAddContent = async () => {
+            const { value: form } = await Swal.fire({
+                title: 'Add Health Article',
+                html: `
+                    <input id="ha-title" class="swal2-input" placeholder="Article title">
+                    <input id="ha-category" class="swal2-input" placeholder="Category (e.g. Nutrition)">
+                    <textarea id="ha-content" class="swal2-textarea" placeholder="Content..." rows="5"></textarea>
+                `,
+                focusConfirm: false,
+                showCancelButton: true,
+                confirmButtonText: 'Publish',
+                preConfirm: () => ({
+                    title: document.getElementById('ha-title').value.trim(),
+                    category: document.getElementById('ha-category').value.trim(),
+                    content: document.getElementById('ha-content').value.trim()
+                })
+            });
+            if (!form) return;
+            if (!form.title || !form.content) return Swal.fire('Missing fields', 'Title and content are required.', 'warning');
+            try {
+                await addDoc(collection(db, "health_education"), {
+                    title: form.title,
+                    category: form.category || 'General',
+                    content: form.content,
+                    createdAt: serverTimestamp()
+                });
+                Swal.fire({ icon: 'success', title: 'Article published!', timer: 1500, showConfirmButton: false });
+            } catch (e) {
+                Swal.fire('Error', e.message, 'error');
+            }
+        };
+
+        /* ============================================================
+           NEW USER FORM
+           ============================================================ */
+        const rolesToDisplay = ['doctor', 'nurse', 'midwife', 'mentor', 'hospital', 'clinic', 'pharmacy', 'gym', 'shop'];
+        document.getElementById('role-checkboxes-container').innerHTML = rolesToDisplay.map(r => `
+            <div class="col-6 col-md-4"><div class="form-check">
+                <input class="form-check-input role-item" type="checkbox" value="${r}" id="r-${r}">
+                <label class="form-check-label small fw-bold" for="r-${r}">${r.toUpperCase()}</label>
+            </div></div>`).join('');
+
+        document.getElementById('newUserForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('nu-email').value.trim();
+            const pass = document.getElementById('nu-pass').value;
+            const name = document.getElementById('nu-name').value.trim();
+            const isAdmin = document.getElementById('nu-admin').value === "true";
+            const roles = Array.from(document.querySelectorAll('.role-item:checked')).map(c => c.value);
+
+            let tempApp;
+            try {
+                Swal.fire({ title: 'Creating...', didOpen: () => Swal.showLoading() });
+                tempApp = initializeApp(firebaseConfig, "Temp_" + Date.now());
+                const res = await createUserWithEmailAndPassword(getAuth(tempApp), email, pass);
+                await setDoc(doc(db, "profiles", res.user.uid), {
+                    uid: res.user.uid, name, email, roles, role: roles[0] || 'user',
+                    isAdmin, isPro: true, tokens: 0, createdAt: serverTimestamp(),
+                    photoURL: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}`
+                });
+                await deleteApp(tempApp);
+                Swal.fire('Success!', 'Account created.', 'success');
+                e.target.reset();
+            } catch (err) {
+                Swal.fire('Error', err.message, 'error');
+            }
+        };
+
+        document.getElementById('logoutBtn').onclick = () => signOut(auth).then(() => location.href = "index.html");
+    </script>
+
+</body>
+</html>
