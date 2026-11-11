@@ -3,31 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ============================================================
-    // BAHO HEALTH HUB — FIRESTORE SECURITY RULES (FULL / MERGED)
-    // ============================================================
-    // Sections:
-    //   • HELPERS
-    //   • A. DRIVING SCHOOL
-    //   • B. EXISTING APP
-    //   • C. BAHO BIO
-    //   • D. QUIZ-PROFILE (MEMBERS)          ⭐ CHANGED (cpdSignature, cpdTitle)
-    //   • E. BAHO SOCIAL COMMUNITY
-    //   • F. BAHO FILMS (MOVIES + ADS + ANNOUNCEMENTS + GALLERY)
-    //   • G. VIDEO / LIBRARY / NCP
-    //   • H. PARTNER APPLICATIONS & DONATIONS
-    //   • I. BAHOHEALTHZONE CHAT
-    //   • J. OTHER PRESERVED
-    //   • K. BUSINESS RECORD & CASH BOOK
-    //   • L. REVIEWS
-    //   • M. BAHO FINANCE
-    //   • N. ANALYTICS & SESSIONS
-    //   • O. CPD LEARNING PLATFORM           ⭐ REWRITTEN (server-side quiz)
-    //   • P. CODE REQUESTS
-    //   • Q. TEAM PAGE
-    //   • R. ADMIN POPUPS
-    //   • S. BAHO PROPERTY (rentals)
-    //   • T. BAHO AI
-    //   • CATCH-ALL
+    // BAHO HEALTH HUB — FIRESTORE SECURITY RULES (MERGED, Option A)
     // ============================================================
 
     // ============================================================
@@ -37,7 +13,6 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Legacy owner check (by email only — kept for backward compatibility)
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email == "rupaaime@gmail.com";
@@ -59,14 +34,12 @@ service cloud.firestore {
         );
     }
 
-    // ⭐ Admin = owner email in Firebase Auth OR quiz-profile admin role
     function isAnyAdmin() {
       return isAdmin()
         || (request.auth != null
             && profileIsAdmin(request.auth.token.email));
     }
 
-    // ⭐ Check whether ANY given email has admin rights (used for analytics checks)
     function isAdminUserEmail(email) {
       return (email is string && email == "rupaaime@gmail.com")
         || profileIsAdmin(email);
@@ -84,6 +57,15 @@ service cloud.firestore {
     function isApprovedMember(email) {
       return isBahoMember(email)
         && get(/databases/$(database)/documents/quiz-profile/$(email)).data.status == 'approved';
+    }
+
+    // ⭐ NEW — Finance access: the email must be a real quiz-profile member
+    //    (used by personal finance + business cash book + inventory + contacts).
+    function isFinanceMember(email) {
+      return email is string
+        && email.size() > 3
+        && email.matches('.+@.+\\..+')
+        && exists(/databases/$(database)/documents/quiz-profile/$(email));
     }
 
     // ============================================================
@@ -158,7 +140,6 @@ service cloud.firestore {
                     && (request.auth.uid == userId || isAnyAdmin());
     }
 
-    // Old chat (auth-based)
     match /chats/{chatId} {
       allow read, write: if request.auth != null && (
         (resource != null && request.auth.uid in resource.data.participants)
@@ -237,14 +218,12 @@ service cloud.firestore {
       }
     }
 
-    // Appointments (public read/write)
     match /appointments/{appointmentId} {
       allow read, list: if true;
       allow create: if true;
       allow update, delete: if true;
     }
 
-    // NOTIFICATIONS — supports both old (userId) and new (recipientEmail) models
     match /notifications/{notifId} {
       allow read, list: if true;
 
@@ -264,8 +243,6 @@ service cloud.firestore {
     // ============================================================
     // SECTION C: BAHO BIO APP RULES
     // ============================================================
-    // NOTE: This collection (`profiles`) is SHARED with Section B above.
-    // Firestore evaluates both rules with OR logic, so the most permissive wins.
     match /profiles/{username} {
       allow read, list: if true;
       allow create: if true;
@@ -277,12 +254,6 @@ service cloud.firestore {
     // ============================================================
     // SECTION D: QUIZ-PROFILE (MEMBERS)
     // ============================================================
-    // ⚠️ admin-analytics.html calls getDocs(collection(db, "quiz-profile")) → needs `list`.
-    //   Reads are intentionally PUBLIC (admin analytics, team page, partner carousel,
-    //   and Baho AI all read profile data without a Firebase Auth session).
-    // ⭐ CHANGED: added 'cpdSignature', 'cpdTitle' (teacher's own certificate signature).
-    //   Admin-only CPD fields (cpdPerms, cpdSuspended, statusReason…) are written by the admin,
-    //   who is signed in with Firebase Auth → covered by isAnyAdmin().
     match /quiz-profile/{email} {
       allow read, list, create: if true;
 
@@ -325,7 +296,6 @@ service cloud.firestore {
     match /baho_social_community/{email} {
       allow read, list: if true;
 
-      // ⭐ Admin can create with any data (bypass strict field check)
       allow create: if isAnyAdmin() || (
         request.resource.data.email is string
         && request.resource.data.fullName is string
@@ -386,7 +356,7 @@ service cloud.firestore {
     }
 
     // ============================================================
-    // SECTION F: BAHO FILMS (MOVIES + ADS + ANNOUNCEMENTS + GALLERY)
+    // SECTION F: BAHO FILMS
     // ============================================================
     match /movies/{movieId} {
       allow read, list: if true;
@@ -479,7 +449,6 @@ service cloud.firestore {
       allow create, update, delete: if true;
     }
 
-    // ---------- STATUSES (24hr stories) ----------
     match /statuses/{statusId} {
       allow read: if true;
       allow create: if request.resource.data.keys()
@@ -489,7 +458,6 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ---------- GROUPS ----------
     match /groups/{groupId} {
       allow read, list: if true;
 
@@ -518,7 +486,6 @@ service cloud.firestore {
       }
     }
 
-    // ---------- CHANNELS ----------
     match /channels/{channelId} {
       allow read, list: if true;
       allow create: if request.resource.data.keys().hasAll(['name', 'createdBy', 'followers']);
@@ -545,20 +512,17 @@ service cloud.firestore {
       }
     }
 
-    // ---------- CHAT SUMMARIES ----------
     match /chatSummaries/{chatId} {
       allow read, list: if true;
       allow create, update: if request.resource.data.type in ['direct', 'group'];
       allow delete: if isAnyAdmin();
     }
 
-    // ---------- TYPING ----------
     match /typingStatus/{chatId} {
       allow read, list: if true;
       allow create, update, delete: if true;
     }
 
-    // ---------- REPORTS ----------
     match /reports/{reportId} {
       allow read, list: if isAnyAdmin();
       allow create: if request.resource.data.keys()
@@ -595,14 +559,36 @@ service cloud.firestore {
     }
 
     // ============================================================
-    // SECTION K: BUSINESS RECORD & CASH BOOK
+    // SECTION K: BUSINESS RECORD & CASH BOOK  (⭐ REPLACED)
     // ============================================================
+    // Each document must carry `userEmail` that exists in quiz-profile.
+    // userEmail cannot be changed on update (prevents data hijacking).
+
     match /business_records/{recordId} {
-      allow read, list: if true;
-      allow create: if true;
-      allow update, delete: if false;
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
     }
 
+    match /business_products/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    match /business_contacts/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    // Legacy cash book (kept as-is — not used by the unified app)
     match /cashbook_settings/{email} {
       allow read, write: if true;
     }
@@ -624,7 +610,7 @@ service cloud.firestore {
     }
 
     // ============================================================
-    // SECTION M: BAHO FINANCE
+    // SECTION M: BAHO FINANCE (legacy — loan_requests, investments)
     // ============================================================
     match /loan_requests/{docId} {
       allow read: if true;
@@ -644,10 +630,54 @@ service cloud.firestore {
     }
 
     // ============================================================
+    // SECTION M-2: PERSONAL FINANCE  (⭐ NEW)
+    // ============================================================
+    // The unified app uses these 5 collections. Same per-email rule
+    // as Section K above.
+
+    match /finance_transactions/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    match /finance_budgets/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    match /finance_goals/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    match /finance_loans/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    match /finance_investments/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    // ============================================================
     // SECTION N: ANALYTICS & SESSIONS
     // ============================================================
-    // Reads are PUBLIC because tracking.js writes anonymously and
-    // admin-analytics.html falls back to localStorage when Auth is missing.
     match /page_views/{docId} {
       allow read, list, create: if true;
       allow update, delete: if isAnyAdmin();
@@ -674,18 +704,11 @@ service cloud.firestore {
     }
 
     // ============================================================
-    // SECTION O: CPD LEARNING PLATFORM            ⭐ REWRITTEN
+    // SECTION O: CPD LEARNING PLATFORM
     // ============================================================
-    // Design:
-    //   • Quiz answers live ONLY in cpd_quiz_keys (locked). Cloud Functions (Admin SDK) read them,
-    //     start/grade attempts, write cpd_attempts, update quiz fields of enrollments and
-    //     create certificates. Browsers can no longer do any of that directly.
-    //   • Members still update their own lesson progress.
-
     match /cpd_modules/{moduleId} {
       allow read, list: if true;
 
-      // ⭐ FIX: 'pending_review' added (teacher submits for admin review)
       allow create: if isCpdTeacher(request.resource.data.teacherEmail)
                     && request.resource.data.title is string
                     && request.resource.data.status in ['draft', 'published', 'pending_review'];
@@ -698,9 +721,6 @@ service cloud.firestore {
       allow delete: if isAnyAdmin() || isCpdTeacher(resource.data.teacherEmail);
     }
 
-    // ⭐ FIX: members may NOT touch quiz fields (quizPassed, quizScore, certificateId,
-    //   attemptsUsed, lockedUntilMs, blocked…). Only lesson progress + review cards.
-    //   Document id must be  email_moduleId  (same id the cloud functions use).
     match /cpd_enrollments/{enrollId} {
       allow read, list: if true;
 
@@ -720,10 +740,6 @@ service cloud.firestore {
       allow delete: if isAnyAdmin();
     }
 
-    // ⭐ FIX: certificates are issued by the cloud function after a server-graded pass.
-    //   (The old rule required enrollment.quizPassed == true BEFORE the certificate was written,
-    //    but the client wrote the certificate first → "Missing or insufficient permissions"
-    //    exactly when an approved student passed.)
     match /cpd_certificates/{certId} {
       allow read, list: if true;
       allow create: if isAnyAdmin();
@@ -731,24 +747,19 @@ service cloud.firestore {
       allow delete: if isAnyAdmin();
     }
 
-    // ⭐ NEW — attempt log (written by cloud function). Admin reads it (Integrity tab).
     match /cpd_attempts/{attemptId} {
       allow read, list: if isAnyAdmin();
       allow write: if false;
     }
 
-    // ⭐ NEW — in-progress attempt sessions (server only)
     match /cpd_attempt_sessions/{sessionId} {
       allow read, list, write: if false;
     }
 
-    // ⭐ NEW — answer keys (server only). Teachers read/write through callable functions.
     match /cpd_quiz_keys/{moduleId} {
       allow read, list, write: if false;
     }
 
-    // Legacy quiz collection (kept for old modules). NOTE: publicly readable — migrate by
-    // re-saving the module from the teacher panel (moves answers to cpd_quiz_keys).
     match /cpd_quizzes/{quizId} {
       allow read, list: if true;
       allow create, update, delete: if isAnyAdmin()
@@ -759,11 +770,9 @@ service cloud.firestore {
       allow create: if request.resource.data.userEmail is string
                     && request.resource.data.status == 'pending';
 
-      // ⭐ the student dashboard checks its own previous applications (query by userEmail)
       allow read, list: if isAnyAdmin()
                         || (request.auth != null
-                            && resource.data.userEmail == request.auth.token.email)
-                        || true;
+                            && resource.data.userEmail == request.auth.token.email);
 
       allow update, delete: if isAnyAdmin();
     }
@@ -921,15 +930,6 @@ service cloud.firestore {
     // ============================================================
     // SECTION T: BAHO AI
     // ============================================================
-    // Model: anonymous access (same trust as the rest of Baho)
-    //   • READ   → anyone
-    //   • CREATE → anyone (strict shape + size validation)
-    //   • UPDATE → narrow (see each collection)
-    //   • DELETE → admin only
-    // Client rule: AI pages NEVER store member emails in these collections
-    // (they are publicly readable) — only 'member' / 'anonymous'.
-
-    // ---- Taught Q&A / nursing care plans (pending until 2+ confirmations) ----
     match /baho_ai_knowledge/{docId} {
       allow read, list: if true;
 
@@ -961,7 +961,6 @@ service cloud.firestore {
       allow delete: if isAnyAdmin();
     }
 
-    // ---- Successful searches (community memory) ----
     match /baho_ai_conversations/{docId} {
       allow read, list: if true;
 
@@ -976,7 +975,6 @@ service cloud.firestore {
       allow update, delete: if isAnyAdmin();
     }
 
-    // ---- Questions the AI could not answer (backlog) ----
     match /baho_ai_learnings/{docId} {
       allow read, list: if true;
 
@@ -990,7 +988,6 @@ service cloud.firestore {
       allow update, delete: if isAnyAdmin();
     }
 
-    // ---- Learned word links (word → means), count +1 per confirmation ----
     match /baho_ai_synonyms/{docId} {
       allow read, list: if true;
 
@@ -1010,9 +1007,6 @@ service cloud.firestore {
       allow delete: if isAnyAdmin();
     }
 
-    // Quiz bank: quiz pages register their questions so the AI can read every quiz.
-    //   • CREATE → anyone (shape validated); first write wins
-    //   • UPDATE → admin, or a harmless re-register (only `updatedAt` changes)
     match /baho_ai_quizbank/{docId} {
       allow read, list: if true;
 
@@ -1035,7 +1029,6 @@ service cloud.firestore {
       allow delete: if isAnyAdmin();
     }
 
-    // Translations captured from Google Translate (qb:<docId>:<field> / ncp:<docId>:<field>)
     match /baho_ai_translations/{docId} {
       allow read, list: if true;
 
@@ -1061,7 +1054,6 @@ service cloud.firestore {
       allow delete: if isAnyAdmin();
     }
 
-    // Word frequency memory (single doc: baho_ai_stats/words)
     match /baho_ai_stats/{docId} {
       allow read, list: if true;
 
@@ -1074,14 +1066,8 @@ service cloud.firestore {
     }
 
     // ============================================================
-    // CATCH-ALL RESTRICTION
+    // CATCH-ALL
     // ============================================================
-    // ⚠️ Firestore ORs every matching rule. This catch-all lets ANY signed-in user read
-    //   ANY unlisted collection — including cpd_quiz_keys / cpd_attempt_sessions (the
-    //   explicit `false` above cannot override it). Only people signed in with Firebase Auth
-    //   (admins and Baho Social / profiles users) are affected, but to close it fully change
-    //   the next line to:  allow read, list: if isAnyAdmin();
-    //   (do it after confirming no page relies on reading an unlisted collection).
     match /{document=**} {
       allow read, list: if request.auth != null;
       allow write: if isAnyAdmin();
