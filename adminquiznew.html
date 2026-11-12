@@ -97,6 +97,9 @@
         .recent-sent-item .rs-msg { font-size: 11.5px; color: #64748b; margin-top: 2px; }
         .recent-sent-item .rs-meta { font-size: 10.5px; color: #94a3b8; margin-top: 4px; text-transform: uppercase; letter-spacing: .3px; }
 
+        .pick-row { cursor: pointer; }
+        .pick-row:hover { background: #eef2ff; border-color: #c7d2fe; }
+
         @media (max-width: 768px) {
             .sidebar { width: 70px; }
             .sidebar span, .sidebar h5 { display: none; }
@@ -113,7 +116,7 @@
         <div class="p-4 text-center border-bottom border-secondary">
             <img src="icons/icon-192.png" alt="Baho Health Hub" width="34" class="mb-2 rounded-circle">
             <h5 class="fw-bold m-0 text-white">BAHO CONTROL</h5>
-            <small class="text-info">v7.0 Ultimate</small>
+            <small class="text-info">v7.1 Ultimate</small>
         </div>
         <nav class="mt-3">
             <button class="nav-link active" onclick="showPage('overview', this)"><i class="fas fa-chart-pie me-3"></i> <span>Dashboard</span></button>
@@ -188,7 +191,7 @@
             <div class="stat-card mt-3 border-start border-info border-4 d-flex justify-content-between align-items-center">
                 <div>
                     <h6 class="fw-bold mb-1"><i class="fas fa-paper-plane text-info me-2"></i> Send Notification</h6>
-                    <small class="text-muted">Broadcast to all users, pro members, or a specific user</small>
+                    <small class="text-muted">Broadcast to quiz members, auth users, pro members, or a specific user</small>
                 </div>
                 <button class="btn btn-sm btn-info text-white fw-bold rounded-pill px-3" onclick="showPage('notifications', document.querySelector('[onclick*=notifications]'))">
                     <i class="fas fa-arrow-right me-1"></i> Open Center
@@ -297,20 +300,30 @@
                         <div class="mb-3">
                             <label class="small fw-bold mb-2">Who should receive this?</label>
                             <select id="notif-target" class="form-select" onchange="toggleNotifTarget()">
-                                <option value="all">🌍 Every User (Broadcast — all profiles + quiz members)</option>
-                                <option value="pro">⭐ Pro Members Only</option>
-                                <option value="single-uid">👤 Specific User (by UID)</option>
-                                <option value="single-email">📧 Specific User (by Email)</option>
+                                <option value="all">🌍 Everyone</option>
+                                <option value="pro">⭐ Pro Members Only (Auth profiles)</option>
+                                <option value="single">👤 One specific user</option>
                             </select>
                         </div>
 
-                        <div id="notif-single-uid" class="mb-3 d-none">
-                            <label class="small fw-bold mb-1">User UID (profiles doc id)</label>
-                            <input type="text" id="target-uid" class="form-control" placeholder="Paste User UID here">
+                        <div id="notif-source-box" class="mb-3">
+                            <label class="small fw-bold mb-2">Abakira ubutumwa bakurwa he?</label>
+                            <select id="notif-source" class="form-select">
+                                <option value="quiz">📝 Quiz members only (quiz-profile)</option>
+                                <option value="both">🔗 Quiz members + Auth users</option>
+                                <option value="auth">🔐 Auth users only (profiles)</option>
+                            </select>
                         </div>
-                        <div id="notif-single-email" class="mb-3 d-none">
-                            <label class="small fw-bold mb-1">User Email</label>
-                            <input type="email" id="target-email" class="form-control" placeholder="user@example.com">
+
+                        <div id="notif-single-box" class="mb-3 d-none">
+                            <label class="small fw-bold mb-1">Search user (name or email)</label>
+                            <input type="text" id="user-pick-search" class="form-control" placeholder="Andika izina cyangwa email..." oninput="searchUserPick()">
+                            <div id="user-pick-results" class="mt-2"></div>
+                            <div id="user-pick-selected" class="mt-2"></div>
+                            <details class="mt-2">
+                                <summary class="small text-muted" style="cursor:pointer">Cyangwa andika email / UID</summary>
+                                <input type="text" id="target-manual" class="form-control mt-2" placeholder="email cyangwa UID">
+                            </details>
                         </div>
 
                         <hr class="my-4">
@@ -377,6 +390,9 @@
                         <div id="recent-sent-list">
                             <div class="mgr-empty">Nta butumwa bwoherejwe ubu.</div>
                         </div>
+                        <button class="btn btn-outline-secondary btn-sm w-100 mt-2" onclick="normalizeOldNotifications()">
+                            <i class="fas fa-wrench me-1"></i> Fix old notifications (lowercase emails)
+                        </button>
                     </div>
                 </div>
             </div>
@@ -580,6 +596,7 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
         const userModal = new bootstrap.Modal(document.getElementById('userModal'));
+        window.userModal = userModal;   // inline onclick handlers need this on window
         const NOTIF_COL = "notifications";
         const ANN_DOC = doc(db, "settings", "announcement");
 
@@ -587,6 +604,7 @@
            HELPERS
            ============================================================ */
         const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+        const normE = e => String(e || '').trim().toLowerCase();
         const timeAgo = (date) => {
             if (!date) return '';
             const diffMin = Math.floor((Date.now() - date.getTime()) / 60000);
@@ -598,7 +616,8 @@
 
         /**
          * Central helper — every notification must set recipientEmail OR userId.
-         * Always sets BOTH when possible, so notification.html picks it up.
+         * Email is ALWAYS stored lowercase (= quiz-profile doc id) so
+         * notification.html always finds it.
          */
         async function notify({ uid = null, email = null, title, message, type = 'alert', link = '' }) {
             if (!uid && !email) return null;
@@ -611,9 +630,15 @@
                 createdAt: serverTimestamp()
             };
             if (uid) data.userId = uid;
-            if (email) data.recipientEmail = email;
+            if (email) data.recipientEmail = normE(email);
             return addDoc(collection(db, NOTIF_COL), data);
         }
+
+        /** Used by inline "reject / X" buttons (module-scoped doc/db are not reachable from onclick) */
+        window.removeDocById = async (col, id) => {
+            try { await deleteDoc(doc(db, col, id)); }
+            catch (e) { Swal.fire('Error', e.message, 'error'); }
+        };
 
         /* ============================================================
            NAVIGATION
@@ -724,7 +749,7 @@
                                 <span class="h5">${r.tokenAmount} 🪙</span> <small>= ${r.rwfAmount} RWF</small>
                                 <div class="d-flex gap-2 mt-3">
                                     <button class="btn btn-sm btn-success w-100" onclick="approveDeposit('${docSnap.id}', '${r.userId}', ${r.tokenAmount})">Confirm</button>
-                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteDoc(doc(db, 'deposit_requests', '${docSnap.id}'))">X</button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="removeDocById('deposit_requests', '${docSnap.id}')">X</button>
                                 </div>
                             </div>
                         </div>`;
@@ -814,7 +839,7 @@
                                 </div>
                                 <div class="d-flex gap-2">
                                     <button class="btn btn-primary btn-sm w-100" onclick="approveBadge('${docSnap.id}', '${app.uid}', '${escapeHtml(app.category || '').replace(/'/g,"\\'")}')">Approve Badge</button>
-                                    <button class="btn btn-outline-danger btn-sm" onclick="deleteDoc(doc(db, 'partner_applications', '${docSnap.id}'))">Reject</button>
+                                    <button class="btn btn-outline-danger btn-sm" onclick="removeDocById('partner_applications', '${docSnap.id}')">Reject</button>
                                 </div>
                             </div>
                         </div>`;
@@ -968,6 +993,15 @@
            ============================================================ */
         let selectedNotifType = 'alert';
 
+        const NOTIF_META = {
+            alert: { icon: 'fa-triangle-exclamation', color: '#ef4444', bg: '#fef2f2' },
+            success: { icon: 'fa-circle-check', color: '#16a34a', bg: '#f0fdf4' },
+            chat: { icon: 'fa-comments', color: '#2563eb', bg: '#eff6ff' },
+            support: { icon: 'fa-headset', color: '#0288d1', bg: '#f0f9ff' },
+            cpd_module: { icon: 'fa-graduation-cap', color: '#7c3aed', bg: '#f5f3ff' },
+            ai_discovery: { icon: 'fa-wand-magic-sparkles', color: '#a855f7', bg: '#faf5ff' }
+        };
+
         function wireNotificationUI() {
             // Type chips
             document.querySelectorAll('#notif-type-chips .notif-type-chip').forEach(chip => {
@@ -989,18 +1023,10 @@
                         list.innerHTML = '<div class="mgr-empty">Nta butumwa bwoherejwe ubu.</div>';
                         return;
                     }
-                    const meta = {
-                        alert: { icon: 'fa-triangle-exclamation', color: '#ef4444', bg: '#fef2f2' },
-                        success: { icon: 'fa-circle-check', color: '#16a34a', bg: '#f0fdf4' },
-                        chat: { icon: 'fa-comments', color: '#2563eb', bg: '#eff6ff' },
-                        support: { icon: 'fa-headset', color: '#0288d1', bg: '#f0f9ff' },
-                        cpd_module: { icon: 'fa-graduation-cap', color: '#7c3aed', bg: '#f5f3ff' },
-                        ai_discovery: { icon: 'fa-wand-magic-sparkles', color: '#a855f7', bg: '#faf5ff' }
-                    };
                     list.innerHTML = snap.docs.map(d => {
                         const n = d.data();
-                        const m = meta[n.type] || { icon: 'fa-bell', color: '#2563eb', bg: '#f8fafc' };
-                        const target = n.userId ? 'uid:' + String(n.userId).slice(0, 8) : (n.recipientEmail || '—');
+                        const m = NOTIF_META[n.type] || { icon: 'fa-bell', color: '#2563eb', bg: '#f8fafc' };
+                        const target = n.recipientEmail || (n.userId ? 'uid:' + String(n.userId).slice(0, 8) : '—');
                         const date = n.createdAt?.toDate?.() || new Date();
                         return `
                             <div class="recent-sent-item">
@@ -1022,24 +1048,10 @@
             updateNotifPreview();
         }
 
-        window.toggleNotifTarget = () => {
-            const t = document.getElementById('notif-target').value;
-            document.getElementById('notif-single-uid').classList.toggle('d-none', t !== 'single-uid');
-            document.getElementById('notif-single-email').classList.toggle('d-none', t !== 'single-email');
-        };
-
         window.updateNotifPreview = () => {
             const title = document.getElementById('notif-title').value.trim() || 'Notification title';
             const msg = document.getElementById('notif-msg').value.trim() || 'Your message will appear here...';
-            const meta = {
-                alert: { icon: 'fa-triangle-exclamation', color: '#ef4444', bg: '#fef2f2' },
-                success: { icon: 'fa-circle-check', color: '#16a34a', bg: '#f0fdf4' },
-                chat: { icon: 'fa-comments', color: '#2563eb', bg: '#eff6ff' },
-                support: { icon: 'fa-headset', color: '#0288d1', bg: '#f0f9ff' },
-                cpd_module: { icon: 'fa-graduation-cap', color: '#7c3aed', bg: '#f5f3ff' },
-                ai_discovery: { icon: 'fa-wand-magic-sparkles', color: '#a855f7', bg: '#faf5ff' }
-            };
-            const m = meta[selectedNotifType] || meta.alert;
+            const m = NOTIF_META[selectedNotifType] || NOTIF_META.alert;
             const iconEl = document.getElementById('preview-icon');
             iconEl.style.background = m.bg;
             iconEl.style.color = m.color;
@@ -1051,75 +1063,116 @@
         document.getElementById('notif-title')?.addEventListener('input', updateNotifPreview);
         document.getElementById('notif-msg')?.addEventListener('input', updateNotifPreview);
 
+        /* ----- People directory: quiz-profile (key = lowercase email) + profiles (Auth) ----- */
+        let directory = null;
+        let pickResults = [];
+        let pickedUser = null;
+
+        async function loadDirectory(force = false) {
+            if (directory && !force) return directory;
+            const [qs, ps] = await Promise.all([
+                getDocs(collection(db, 'quiz-profile')),
+                getDocs(collection(db, 'profiles'))
+            ]);
+            const map = new Map();
+
+            // 1) quiz members — doc id is the identity
+            qs.forEach(d => {
+                const v = d.data();
+                const e = normE(d.id);
+                map.set(e, { email: e, name: v.name || v.hubServiceName || '', uid: v.uid || null, quiz: true, auth: false, isPro: false });
+            });
+
+            // 2) Auth profiles — merge into the quiz member when emails match
+            ps.forEach(d => {
+                const v = d.data();
+                const e = normE(v.email);
+                const rec = (e && map.get(e)) || { email: e || null, name: v.name || '', uid: null, quiz: false, auth: false, isPro: false };
+                rec.uid = d.id;
+                rec.auth = true;
+                rec.isPro = v.isPro === true;
+                if (!rec.name) rec.name = v.name || '';
+                map.set(e || ('uid:' + d.id), rec);
+            });
+
+            directory = Array.from(map.values());
+            return directory;
+        }
+
+        window.toggleNotifTarget = () => {
+            const t = document.getElementById('notif-target').value;
+            document.getElementById('notif-single-box').classList.toggle('d-none', t !== 'single');
+            document.getElementById('notif-source-box').classList.toggle('d-none', t !== 'all');
+        };
+
+        window.searchUserPick = async () => {
+            const q = normE(document.getElementById('user-pick-search').value);
+            const box = document.getElementById('user-pick-results');
+            if (q.length < 2) { box.innerHTML = ''; return; }
+            box.innerHTML = '<div class="mgr-empty">Searching...</div>';
+            try {
+                const dir = await loadDirectory();
+                pickResults = dir.filter(p =>
+                    (p.email || '').includes(q) || (p.name || '').toLowerCase().includes(q)).slice(0, 8);
+                box.innerHTML = pickResults.length ? pickResults.map((p, i) => `
+                    <div class="mgr-item-row pick-row" onclick="pickUser(${i})">
+                        <div class="mgr-item-text">
+                            <span class="mgr-title">${escapeHtml(p.name || '(no name)')}</span><br>
+                            <small>${escapeHtml(p.email || p.uid || '')} ${p.quiz ? '· quiz' : ''} ${p.auth ? '· auth' : ''}</small>
+                        </div>
+                    </div>`).join('') : '<div class="mgr-empty">Nta muntu uboneka.</div>';
+            } catch (e) {
+                box.innerHTML = `<div class="mgr-empty text-danger">${escapeHtml(e.message)}</div>`;
+            }
+        };
+
+        window.pickUser = (i) => {
+            pickedUser = pickResults[i];
+            document.getElementById('user-pick-results').innerHTML = '';
+            document.getElementById('user-pick-selected').innerHTML = `
+                <span class="badge bg-primary-subtle text-primary border px-3 py-2">
+                    ${escapeHtml(pickedUser.name || '')} · ${escapeHtml(pickedUser.email || pickedUser.uid || '')}
+                    <a href="#" class="ms-2 text-danger text-decoration-none" onclick="event.preventDefault(); clearPickedUser()">×</a>
+                </span>`;
+        };
+
+        window.clearPickedUser = () => {
+            pickedUser = null;
+            document.getElementById('user-pick-selected').innerHTML = '';
+        };
+
         /**
-         * Builds the recipient list for a broadcast.
-         * - all: every profile + every quiz-profile (deduped by email)
-         * - pro: profiles where isPro
-         * - single-uid: one profile
-         * - single-email: one quiz-profile or profile by email
+         * Builds the recipient list.
+         * - all   : by source → quiz-profile only / quiz + auth / auth only
+         * - pro   : Auth profiles with isPro (userId + email)
+         * - single: picked person (or manual email/UID matched against the directory)
          */
         async function buildRecipients(targetType) {
-            const recipients = []; // { uid?, email? }
+            const dir = await loadDirectory(true);
+            let list = [];
 
-            if (targetType === 'single-uid') {
-                const uid = document.getElementById('target-uid').value.trim();
-                if (!uid) throw new Error('User UID is required');
-                const snap = await getDoc(doc(db, 'profiles', uid));
-                if (snap.exists()) {
-                    const d = snap.data();
-                    recipients.push({ uid, email: d.email || null });
+            if (targetType === 'single') {
+                const manual = document.getElementById('target-manual').value.trim();
+                if (pickedUser) {
+                    list = [pickedUser];
+                } else if (manual) {
+                    const m = normE(manual);
+                    const found = dir.find(p => p.email === m || p.uid === manual);
+                    if (!found) throw new Error('Uyu muntu ntaboneka muri quiz-profile cyangwa profiles. Koresha Search kugira ngo uhitemo neza.');
+                    list = [found];
                 } else {
-                    recipients.push({ uid });
+                    throw new Error('Hitamo umuntu (Search) cyangwa wandike email/UID.');
                 }
-                return recipients;
+            } else if (targetType === 'pro') {
+                list = dir.filter(p => p.isPro);
+            } else {
+                const src = document.getElementById('notif-source').value;
+                list = dir.filter(p => src === 'both' ? true : (src === 'quiz' ? p.quiz : p.auth));
             }
 
-            if (targetType === 'single-email') {
-                const email = document.getElementById('target-email').value.trim().toLowerCase();
-                if (!email) throw new Error('Email is required');
-                // Look in quiz-profile by doc id
-                const qpSnap = await getDoc(doc(db, 'quiz-profile', email));
-                let uid = null;
-                let finalEmail = email;
-                if (qpSnap.exists()) {
-                    finalEmail = qpSnap.data().email || email;
-                }
-                // Try to find the matching profile by email
-                const pSnap = await getDocs(query(collection(db, 'profiles'), where('email', '==', email), limit(1)));
-                if (!pSnap.empty) uid = pSnap.docs[0].id;
-                recipients.push({ uid, email: finalEmail });
-                return recipients;
-            }
-
-            if (targetType === 'pro') {
-                const snap = await getDocs(query(collection(db, 'profiles'), where('isPro', '==', true)));
-                snap.forEach(d => {
-                    const data = d.data();
-                    recipients.push({ uid: d.id, email: data.email || null });
-                });
-                return recipients;
-            }
-
-            // targetType === 'all'
-            const pSnap = await getDocs(collection(db, 'profiles'));
-            const emails = new Set();
-            pSnap.forEach(d => {
-                const data = d.data();
-                const email = (data.email || '').toLowerCase();
-                if (email) emails.add(email);
-                recipients.push({ uid: d.id, email: data.email || null });
-            });
-            // Add quiz-profile users not already in profiles
-            const qpSnap = await getDocs(collection(db, 'quiz-profile'));
-            qpSnap.forEach(d => {
-                const data = d.data();
-                const email = (data.email || d.id || '').toLowerCase();
-                if (email && !emails.has(email)) {
-                    emails.add(email);
-                    recipients.push({ email });
-                }
-            });
-            return recipients;
+            return list
+                .filter(p => p.email || p.uid)
+                .map(p => ({ email: p.email || null, uid: p.uid || null }));
         }
 
         window.sendSmartNotification = async () => {
@@ -1132,17 +1185,23 @@
                 return Swal.fire('Missing fields', 'Both title and message are required.', 'warning');
             }
 
-            // Confirm before sending
-            const targetLabels = {
-                'all': 'ALL users (profiles + quiz members)',
-                'pro': 'All PRO members',
-                'single-uid': 'One specific user (by UID)',
-                'single-email': 'One specific user (by email)'
-            };
+            let recipients;
+            try {
+                Swal.fire({ title: 'Preparing...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                recipients = await buildRecipients(targetType);
+                if (!recipients.length) throw new Error('No recipients found for this target.');
+            } catch (e) {
+                return Swal.fire('Failed', e.message, 'error');
+            }
+
+            const srcLabel = { quiz: 'Quiz members', both: 'Quiz members + Auth users', auth: 'Auth users' };
+            const label = targetType === 'all' ? srcLabel[document.getElementById('notif-source').value]
+                : targetType === 'pro' ? 'PRO members' : 'One specific user';
+
             const confirm = await Swal.fire({
                 title: 'Send this notification?',
-                html: `You are about to notify <b>${targetLabels[targetType]}</b>.<br><br>
-                       <div style="text-align:left; background:#f8fafc; padding:12px; border-radius:10px; margin-top:10px;">
+                html: `Target: <b>${label}</b><br>Recipients: <b>${recipients.length}</b><br><br>
+                       <div style="text-align:left; background:#f8fafc; padding:12px; border-radius:10px;">
                          <b>${escapeHtml(title)}</b><br>
                          <small style="color:#64748b">${escapeHtml(message)}</small>
                        </div>`,
@@ -1161,15 +1220,11 @@
             });
 
             try {
-                const recipients = await buildRecipients(targetType);
-                if (!recipients.length) throw new Error('No recipients found for this target.');
-
-                // Batch in chunks of 400
                 let sent = 0;
                 for (let i = 0; i < recipients.length; i += 400) {
                     const batch = writeBatch(db);
-                    recipients.slice(i, i + 400).forEach(r => {
-                        const ref = doc(collection(db, NOTIF_COL));
+                    const slice = recipients.slice(i, i + 400);
+                    slice.forEach(r => {
                         const data = {
                             title,
                             message,
@@ -1179,11 +1234,11 @@
                             createdAt: serverTimestamp()
                         };
                         if (r.uid) data.userId = r.uid;
-                        if (r.email) data.recipientEmail = r.email;
-                        batch.set(ref, data);
+                        if (r.email) data.recipientEmail = normE(r.email);   // always lowercase
+                        batch.set(doc(collection(db, NOTIF_COL)), data);
                     });
                     await batch.commit();
-                    sent += Math.min(400, recipients.length - i);
+                    sent += slice.length;
                 }
 
                 Swal.fire({
@@ -1195,15 +1250,43 @@
                 });
 
                 // Reset
-                document.getElementById('notif-title').value = '';
-                document.getElementById('notif-msg').value = '';
-                document.getElementById('notif-link').value = '';
-                document.getElementById('target-uid').value = '';
-                document.getElementById('target-email').value = '';
+                ['notif-title', 'notif-msg', 'notif-link', 'target-manual', 'user-pick-search'].forEach(id => {
+                    const el = document.getElementById(id); if (el) el.value = '';
+                });
+                document.getElementById('user-pick-results').innerHTML = '';
+                clearPickedUser();
                 updateNotifPreview();
             } catch (e) {
                 console.error('[send notif]', e);
                 Swal.fire('Failed', e.message, 'error');
+            }
+        };
+
+        /** One-time fix: lowercase recipientEmail on old notifications so users can see them */
+        window.normalizeOldNotifications = async () => {
+            const ok = await Swal.fire({
+                title: 'Fix old notifications?',
+                text: 'Zose zifite recipientEmail irimo inyuguti nkuru zizahindurwa lowercase.',
+                icon: 'question',
+                showCancelButton: true
+            });
+            if (!ok.isConfirmed) return;
+            Swal.fire({ title: 'Working...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                const snap = await getDocs(collection(db, NOTIF_COL));
+                const bad = snap.docs.filter(d => {
+                    const e = d.data().recipientEmail;
+                    return typeof e === 'string' && e !== e.trim().toLowerCase();
+                });
+                for (let i = 0; i < bad.length; i += 400) {
+                    const batch = writeBatch(db);
+                    bad.slice(i, i + 400).forEach(d =>
+                        batch.update(d.ref, { recipientEmail: d.data().recipientEmail.trim().toLowerCase() }));
+                    await batch.commit();
+                }
+                Swal.fire('Done', `${bad.length} notification(s) fixed.`, 'success');
+            } catch (e) {
+                Swal.fire('Error', e.message, 'error');
             }
         };
 
@@ -1637,7 +1720,7 @@
                 tempApp = initializeApp(firebaseConfig, "Temp_" + Date.now());
                 const res = await createUserWithEmailAndPassword(getAuth(tempApp), email, pass);
                 await setDoc(doc(db, "profiles", res.user.uid), {
-                    uid: res.user.uid, name, email, roles, role: roles[0] || 'user',
+                    uid: res.user.uid, name, email: normE(email), roles, role: roles[0] || 'user',
                     isAdmin, isPro: true, tokens: 0, createdAt: serverTimestamp(),
                     photoURL: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}`
                 });
