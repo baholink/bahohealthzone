@@ -22,7 +22,7 @@
 </head>
 <body>
 <h1>🩺 CPD Diagnose</h1>
-<div class="sub">Iyi page igerageza buri kintu (Auth, rules, Cloud Functions) ikakubwira icyangiritse. Fungura, hanyuma ufate screenshot uyihe uwagufasha.</div>
+<div class="sub">Iyi page igerageza (Auth na rules) ikakubwira icyangiritse. Fungura, hanyuma ufate screenshot uyihe uwagufasha.</div>
 
 <div class="card">
   <label class="nm">Email y'umunyeshuri wo kugerageza (iyo ukoresha kuri quiz)</label>
@@ -39,7 +39,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import { getFirestore, collection, getDocs, getDoc, doc, query, limit } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js";
 
 const app = initializeApp({
     apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
@@ -49,7 +48,7 @@ const app = initializeApp({
     messagingSenderId: "932152774042",
     appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
 });
-const db = getFirestore(app), auth = getAuth(app), fns = getFunctions(app);
+const db = getFirestore(app), auth = getAuth(app);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 $('em').value = localStorage.getItem('userEmail') || '';
@@ -74,17 +73,6 @@ async function readTest(name, fn, expectDenied, fixDenied) {
     }
 }
 
-async function fnTest(name) {
-    try { await httpsCallable(fns, name)({}); add(true, `Function ${name}`, 'Yasubije.'); }
-    catch (e) {
-        const code = e.code || '', raw = String(e.message || e);
-        const reachable = ['functions/invalid-argument', 'functions/permission-denied', 'functions/not-found'].includes(code) && raw !== 'NOT FOUND' && !/not.?found$/i.test(raw) || code === 'functions/invalid-argument' || code === 'functions/permission-denied' || code === 'functions/failed-precondition';
-        if (reachable) add(true, `Function ${name}`, `Iboneka kuri server (yasubije: ${code} — ${raw}).`);
-        else add(false, `Function ${name}`, `${code} — ${raw}`, code === 'functions/internal' || code === 'functions/not-found' || code === 'functions/unavailable'
-            ? 'Function ntiratangira (deploy). Kora: firebase deploy --only functions (Blaze plan irakenewe).' : 'Reba logs: firebase functions:log');
-    }
-}
-
 $('go').onclick = async () => {
     results.length = 0; render();
     const email = $('em').value.trim().toLowerCase(), mid = $('mid').value.trim();
@@ -102,20 +90,19 @@ $('go').onclick = async () => {
     // 3) Ibigomba kuba bifunze / admin gusa
     const adminHint = user && user.email === 'rupaaime@gmail.com';
     await readTest('cpd_teacher_applications (admin gusa)', async () => (await getDocs(query(collection(db, 'cpd_teacher_applications'), limit(5)))).size, !adminHint);
-    await readTest('cpd_attempts (admin gusa)', async () => (await getDocs(query(collection(db, 'cpd_attempts'), limit(5)))).size, !adminHint);
-    await readTest('cpd_quiz_keys (bifunze)', async () => (await getDocs(query(collection(db, 'cpd_quiz_keys'), limit(1)))).size, true);
+    await readTest('cpd_attempts (list)', async () => (await getDocs(query(collection(db, 'cpd_attempts'), limit(5)))).size, false, 'Rules ntizari deployed (cpd_attempts nta rule ifite). Publish firestore.rules.');
 
     // 4) Umunyeshuri
     if (email) {
         try {
             const p = await getDoc(doc(db, 'quiz-profile', email));
             if (!p.exists()) add(false, 'Konti ya quiz-profile', 'Email ntiri muri quiz-profile', 'Email ya localStorage ('+email+') si yo yanditse. Injira nanone.');
-            else add(p.data().status === 'approved' ? true : false, 'Status ya konti', `status = ${p.data().status}`, p.data().status === 'approved' ? '' : 'Function yemera "approved" gusa.');
+            else add(p.data().status === 'approved' ? true : false, 'Status ya konti', `status = ${p.data().status}`, p.data().status === 'approved' ? '' : 'Quiz yemewe ku "approved" gusa.');
         } catch (e) { add(false, 'Gusoma profile', e.code || e.message); }
         if (mid) {
             try {
                 const e = await getDoc(doc(db, 'cpd_enrollments', `${email}_${mid}`));
-                if (!e.exists()) add(false, 'Enrollment', `Nta doc "${email}_${mid}"`, 'Function ishakira enrollment ifite id email_moduleId. Enrollment ya kera ishobora kuba ifite indi id — mbwire.');
+                if (!e.exists()) add(false, 'Enrollment', `Nta doc "${email}_${mid}"`, 'Enrollment igomba kugira id email_moduleId.');
                 else { const d = e.data(); add(true, 'Enrollment', `completedLessons=${(d.completedLessons || []).length}, attemptsUsed=${d.attemptsUsed || 0}, blocked=${!!d.blocked}, quizPassed=${!!d.quizPassed}`); }
                 const m = await getDoc(doc(db, 'cpd_modules', mid));
                 add(m.exists() && m.data().status === 'published', 'Module', m.exists() ? `status=${m.data().status}, lessons=${(m.data().lessons || []).length}, quiz.count=${m.data().quiz?.count ?? '—'}, quiz.questions=${(m.data().quiz?.questions || []).length}` : 'Ntibonetse');
@@ -123,8 +110,6 @@ $('go').onclick = async () => {
         }
     }
 
-    // 5) Cloud Functions
-    for (const n of ['startQuizAttempt', 'submitQuizAttempt', 'saveQuizKeys', 'getQuizKeys', 'manageEnrollment', 'getItemAnalysis']) await fnTest(n);
 };
 </script>
 </body>
