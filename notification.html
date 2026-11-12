@@ -350,6 +350,7 @@
             updateDoc, doc, getDoc, deleteDoc, writeBatch,
             getDocs, addDoc, serverTimestamp, enableIndexedDbPersistence
         } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
@@ -362,11 +363,15 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
+        const auth = getAuth(app);
 
         /* ============================================================
-           CONFIG — lowercase email, no composite index required
+           CONFIG
+           Identity = quiz-profile email (doc id, lowercase)
+           + optional Firebase Auth UID (when the admin targets Auth users)
            ============================================================ */
-        const currentUserEmail = (localStorage.getItem('userEmail') || '').trim().toLowerCase() || null;
+        const rawEmail = (localStorage.getItem('userEmail') || '').trim();
+        const currentUserEmail = rawEmail.toLowerCase() || null;
         const NOTIF = "notifications";
         const REMINDER_INTERVAL_HOURS = 20;
 
@@ -391,16 +396,11 @@
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
         }[c]));
         const pick = a => a[Math.floor(Math.random() * a.length)];
-
-        /** Generate case variants of an email — for backward compat with old data */
-        function emailVariants(email) {
-            const set = new Set();
-            if (!email) return [];
-            set.add(email);
-            set.add(email.toLowerCase());
-            set.add(email.toUpperCase());
-            return Array.from(set);
-        }
+        const chunk = (arr, n = 30) => {
+            const out = [];
+            for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
+            return out;
+        };
 
         /* ============================================================
            PUBLIC ANNOUNCEMENT (single doc — no index needed)
@@ -452,33 +452,62 @@
 
         /* ============================================================
            📥 NOTIFICATION LISTENER — ZERO composite index
-           • Multiple case variants for recipientEmail (backward compat)
-           • Multiple UID lookups (backward compat with old userId-only data)
-           • No orderBy → no composite index → sort client-side
+           • Identity = lowercase quiz-profile email (+ case variants for old data)
+           • + Firebase Auth UID / profiles UID (when admin targeted Auth users)
+           • `in` queries on ONE field → no composite index needed
+           • No orderBy → sort client-side
            • Per-listener doc tracking for correct removal
            ============================================================ */
         let notificationsCache = new Map();
         const listenerDocs = new Map();
 
+        /** Collect every email variant + UID that identifies this person */
+        async function collectIdentity(email) {
+            const emails = new Set();
+            const uids = new Set();
+            const addEmail = e => {
+                e = String(e || '').trim();
+                if (!e) return;
+                emails.add(e);
+                emails.add(e.toLowerCase());
+                emails.add(e.toUpperCase());
+            };
+            addEmail(email);
+            addEmail(rawEmail);
+
+            // 1) quiz-profile — main identity (doc id = lowercase email)
+            try {
+                const qp = await getDoc(doc(db, 'quiz-profile', email));
+                if (qp.exists()) {
+                    const d = qp.data();
+                    addEmail(d.email);
+                    if (d.uid) uids.add(d.uid);
+                }
+            } catch (e) { console.warn('[quiz-profile identity]', e.message); }
+
+            // 2) Firebase Auth (only if signed in)
+            try {
+                const u = await new Promise(res => {
+                    const off = onAuthStateChanged(auth, x => { off(); res(x); });
+                });
+                if (u) { uids.add(u.uid); addEmail(u.email); }
+            } catch (e) { /* silent */ }
+
+            // 3) profiles by email → UIDs (old / admin-created accounts)
+            for (const e of Array.from(emails)) {
+                try {
+                    const s = await getDocs(query(collection(db, 'profiles'), where('email', '==', e)));
+                    s.forEach(d => uids.add(d.id));
+                } catch (err) { /* silent */ }
+            }
+            return { emails: Array.from(emails), uids: Array.from(uids) };
+        }
+
         async function loadNotifications(email) {
             notificationsCache.clear();
             listenerDocs.clear();
 
-            // --- Look up ALL profile UIDs matching this email (any case) ---
-            const uids = [];
-            const variants = emailVariants(email);
-            for (const variant of variants) {
-                try {
-                    const pSnap = await getDocs(
-                        query(collection(db, 'profiles'), where('email', '==', variant))
-                    );
-                    pSnap.forEach(d => {
-                        if (!uids.includes(d.id)) uids.push(d.id);
-                    });
-                } catch (e) {
-                    console.warn('[profiles uid lookup]', e.message);
-                }
-            }
+            const { emails, uids } = await collectIdentity(email);
 
             function setupListener(listenerId, q) {
                 onSnapshot(q, snap => {
@@ -495,31 +524,16 @@
                     renderNotifications();
                 }, err => {
                     console.warn(`[notif listener ${listenerId}]`, err.message);
-                    // Still render — other listeners may have data
                     renderNotifications();
                 });
             }
 
-            // --- Listeners: recipientEmail (all case variants) ---
-            variants.forEach(v => {
-                setupListener(
-                    'email:' + v,
-                    query(collection(db, NOTIF), where('recipientEmail', '==', v))
-                );
-            });
+            chunk(emails).forEach((c, i) =>
+                setupListener('email:' + i, query(collection(db, NOTIF), where('recipientEmail', 'in', c))));
+            chunk(uids).forEach((c, i) =>
+                setupListener('uid:' + i, query(collection(db, NOTIF), where('userId', 'in', c))));
 
-            // --- Listeners: userId (for legacy admin-sent notifications) ---
-            uids.forEach(uid => {
-                setupListener(
-                    'uid:' + uid,
-                    query(collection(db, NOTIF), where('userId', '==', uid))
-                );
-            });
-
-            // If nothing to listen to, show empty state after a short delay
-            if (variants.length === 0 && uids.length === 0) {
-                setTimeout(renderNotifications, 300);
-            }
+            if (!emails.length && !uids.length) setTimeout(renderNotifications, 300);
         }
 
         function renderNotifications() {
@@ -776,7 +790,9 @@
                 if (snap.empty) return null;
                 const docs = snap.docs.filter(d => !src.filter || src.filter(d.data()));
                 if (!docs.length) return null;
-                return { id: docs[Math.floor(Math.random() * docs.length)].id, ...docs[Math.floor(Math.random() * docs.length)].data() };
+                // ⭐ FIX: one random pick → id and data always match
+                const picked = docs[Math.floor(Math.random() * docs.length)];
+                return { id: picked.id, ...picked.data() };
             } catch (e) { return null; }
         }
 
