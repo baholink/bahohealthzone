@@ -4,657 +4,201 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Admin · Partner Management | Baho Health Hub</title>
-
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="theme-color" content="#dc2626">
 <meta name="description" content="Admin panel — manage partner applications, grant or revoke roles, activate CPD access, and create new partners directly.">
-
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
 <style>
-:root {
-    --primary:#0062ff; --primary-dark:#0046b8;
-    --cpd:#a855f7; --cpd-dark:#7c3aed;
-    --gold:#ffc107; --green:#10b981; --red:#ef4444; --amber:#f59e0b; --teal:#14b8a6;
-    --bg:#f4f7fb; --surface:#fff; --surface-2:#f1f5f9;
-    --text:#0f172a; --muted:#64748b; --border:rgba(15,23,42,0.08);
-    --shadow:0 8px 24px rgba(15,23,42,0.06);
-    --shadow-lg:0 20px 48px rgba(15,23,42,0.12);
-}
-body.dark-mode {
-    --bg:#0b0f17; --surface:#131722; --surface-2:#1c2130;
-    --text:#f1f5f9; --muted:#94a3b8; --border:rgba(255,255,255,0.08);
-    --shadow:0 8px 24px rgba(0,0,0,0.4);
-    --shadow-lg:0 20px 48px rgba(0,0,0,0.6);
-}
-* { box-sizing:border-box; }
-body {
-    margin:0; background:var(--bg); color:var(--text);
-    font-family:'Plus Jakarta Sans',system-ui,sans-serif;
-    transition:background .3s, color .3s; overflow-x:hidden;
-    padding-bottom:60px;
-}
-a { text-decoration:none; color:inherit; }
-img { max-width:100%; display:block; }
-button { font-family:inherit; }
-
-/* ============ TOP BAR ============ */
-.ad-topbar {
-    position:sticky; top:0; z-index:100;
-    background:rgba(255,255,255,0.9); backdrop-filter:blur(16px);
-    border-bottom:1px solid var(--border); padding:11px 16px;
-}
-body.dark-mode .ad-topbar { background:rgba(11,15,23,0.9); }
-.ad-topbar-inner {
-    display:flex; justify-content:space-between; align-items:center; gap:10px;
-    max-width:1240px; margin:0 auto;
-}
-.ad-topbar-left { display:flex; align-items:center; gap:10px; min-width:0; }
-.ad-back {
-    width:38px; height:38px; border-radius:12px;
-    background:var(--surface-2); border:1px solid var(--border);
-    display:flex; align-items:center; justify-content:center;
-    cursor:pointer; color:var(--text); transition:.2s; flex-shrink:0;
-}
-.ad-back:hover { background:var(--red); color:#fff; border-color:var(--red); }
-.ad-logo { width:36px; height:36px; border-radius:11px; box-shadow:0 4px 12px rgba(220,38,38,0.25); }
-.ad-title { font-weight:900; font-style:italic; font-size:1rem; color:#dc2626; line-height:1; }
-.ad-sub { font-size:9.5px; font-weight:800; letter-spacing:.14em; color:var(--muted); text-transform:uppercase; margin-top:2px; }
-.ad-right { display:flex; align-items:center; gap:8px; }
-.ad-icon-btn {
-    width:38px; height:38px; border-radius:50%;
-    background:var(--surface-2); border:1px solid var(--border);
-    display:flex; align-items:center; justify-content:center;
-    color:var(--text); cursor:pointer; transition:.2s; font-size:14px; flex-shrink:0;
-}
-.ad-icon-btn:hover { background:var(--red); color:#fff; border-color:var(--red); }
-
-/* ============ HERO ============ */
-.ad-hero {
-    background:linear-gradient(135deg, #0f172a 0%, #7f1d1d 50%, #dc2626 100%);
-    color:#fff; padding:32px 20px 70px; position:relative; overflow:hidden;
-    border-radius:0 0 32px 32px;
-}
-@media (min-width:768px){ .ad-hero{ padding:42px 40px 90px; } }
-.ad-hero::before {
-    content:''; position:absolute; top:-45%; right:-15%; width:60%; height:200%;
-    background:radial-gradient(circle, rgba(255,193,7,0.25), transparent 60%); pointer-events:none;
-}
-.ad-hero-inner { max-width:1240px; margin:0 auto; position:relative; z-index:1; }
-.ad-hero h1 {
-    font-size:1.5rem; font-weight:900; font-style:italic; margin:0 0 6px;
-    letter-spacing:-.02em;
-}
-@media (min-width:768px){ .ad-hero h1{ font-size:2rem; } }
-.ad-hero p { font-size:13px; opacity:.9; max-width:600px; margin:0; line-height:1.55; }
-
-.ad-stats {
-    display:grid; grid-template-columns:repeat(2,1fr); gap:10px;
-    margin-top:24px;
-}
-@media (min-width:700px){ .ad-stats{ grid-template-columns:repeat(4,1fr); } }
-.ad-stat {
-    background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22);
-    border-radius:16px; padding:14px 16px; display:flex; gap:12px;
-    align-items:center;
-}
-.ad-stat-icon {
-    width:40px; height:40px; border-radius:12px;
-    background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.28);
-    display:flex; align-items:center; justify-content:center;
-    font-size:16px; flex-shrink:0;
-}
-.ad-stat-body .lbl {
-    font-size:9.5px; font-weight:800; text-transform:uppercase;
-    letter-spacing:.12em; opacity:.85;
-}
-.ad-stat-body .val { font-size:1.4rem; font-weight:900; margin-top:2px; line-height:1; }
-
-/* ============ MAIN ============ */
-.ad-main {
-    max-width:1240px; margin:-46px auto 0; padding:0 16px 40px;
-    position:relative; z-index:2;
-}
-@media (min-width:768px){ .ad-main{ padding:0 28px 40px; } }
-
-/* ============ TABS ============ */
-.ad-tabs {
-    display:flex; gap:8px; background:var(--surface); border:1px solid var(--border);
-    border-radius:18px; padding:6px; box-shadow:var(--shadow-lg);
-    margin-bottom:16px; overflow-x:auto; scrollbar-width:none;
-}
-.ad-tabs::-webkit-scrollbar { display:none; }
-.ad-tab {
-    flex:1; min-width:120px; padding:11px 14px; border:none;
-    background:transparent; color:var(--muted); font-weight:800; font-size:12.5px;
-    cursor:pointer; border-radius:13px; transition:.2s;
-    display:flex; align-items:center; justify-content:center; gap:7px;
-    white-space:nowrap;
-}
-.ad-tab:hover { color:var(--text); }
-.ad-tab.active { background:linear-gradient(135deg,#0f172a,#1e3a8a); color:#fff; }
-.ad-tab .tab-count {
-    background:rgba(255,255,255,0.2); border-radius:50px; padding:1px 8px;
-    font-size:10px; font-weight:900;
-}
-.ad-tab:not(.active) .tab-count {
-    background:var(--surface-2); color:var(--muted);
-}
-
-/* ============ TOOLBAR ============ */
-.ad-toolbar {
-    display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;
-}
-.ad-search {
-    flex:1; min-width:180px; position:relative;
-}
-.ad-search input {
-    width:100%; border-radius:14px; border:1px solid var(--border);
-    background:var(--surface); padding:12px 16px 12px 42px;
-    font-family:inherit; font-size:13.5px; font-weight:600;
-    color:var(--text); outline:none; transition:.2s;
-}
-.ad-search input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(0,98,255,0.12); }
-.ad-search i { position:absolute; left:15px; top:14px; color:var(--muted); font-size:14px; }
-.ad-select {
-    border-radius:14px; border:1px solid var(--border);
-    background:var(--surface); padding:12px 16px; font-weight:700;
-    font-size:12.5px; color:var(--text); cursor:pointer; outline:none;
-    font-family:inherit; min-width:140px;
-}
-.ad-refresh {
-    width:44px; height:44px; border-radius:14px;
-    background:var(--surface); border:1px solid var(--border);
-    display:flex; align-items:center; justify-content:center;
-    color:var(--text); cursor:pointer; transition:.2s;
-}
-.ad-refresh:hover { background:var(--primary); color:#fff; border-color:var(--primary); }
-
-/* ⭐ Create Partner Button */
-.ad-create-btn {
-    display:inline-flex; align-items:center; gap:8px;
-    padding:12px 20px; border-radius:14px;
-    background:linear-gradient(135deg,#10b981,#047857);
-    color:#fff; font-weight:900; font-size:13px;
-    border:none; cursor:pointer; transition:.25s;
-    box-shadow:0 6px 16px rgba(16,185,129,0.3);
-    white-space:nowrap;
-}
-.ad-create-btn:hover {
-    transform:translateY(-2px);
-    box-shadow:0 10px 24px rgba(16,185,129,0.4);
-    color:#fff;
-}
-.ad-create-btn i { font-size:14px; }
-
-/* ============ APPLICATION / USER CARD ============ */
-.ad-list { display:flex; flex-direction:column; gap:14px; }
-
-.ad-card {
-    background:var(--surface); border:1px solid var(--border);
-    border-radius:20px; overflow:hidden; box-shadow:var(--shadow);
-    transition:.25s;
-}
-.ad-card:hover { box-shadow:var(--shadow-lg); }
-.ad-card.pending { border-left:5px solid var(--amber); }
-.ad-card.approved { border-left:5px solid var(--green); }
-.ad-card.rejected { border-left:5px solid var(--red); opacity:.78; }
-.ad-card.admin-created { border-left:5px solid var(--teal); }
-
-.ad-card-head {
-    padding:16px 20px; cursor:pointer;
-    display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;
-    transition:.2s;
-}
-.ad-card-head:hover { background:var(--surface-2); }
-.ad-card-avatar {
-    width:52px; height:52px; border-radius:15px;
-    display:flex; align-items:center; justify-content:center;
-    font-weight:900; color:#fff; font-size:1.15rem;
-    background:linear-gradient(135deg,#0062ff,#0046b8);
-    flex-shrink:0;
-    position:relative;
-    overflow:hidden;
-}
-.ad-card-avatar.org { background:linear-gradient(135deg,#0d9488,#0f766e); }
-.ad-card-avatar img { width:100%; height:100%; object-fit:cover; }
-.ad-card-info { flex:1; min-width:200px; }
-.ad-card-name {
-    font-weight:900; font-size:14.5px; margin:0 0 5px;
-    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
-}
-.ad-card-name .badge-status {
-    font-size:9.5px; font-weight:800; padding:3px 10px;
-    border-radius:50px; text-transform:uppercase; letter-spacing:.05em;
-}
-.badge-status.pending { background:rgba(245,158,11,0.15); color:#b45309; }
-.badge-status.approved { background:rgba(16,185,129,0.15); color:#047857; }
-.badge-status.rejected { background:rgba(239,68,68,0.15); color:#b91c1c; }
-
-/* ⭐ SOURCE BADGE */
-.ad-source-badge {
-    display:inline-flex; align-items:center; gap:5px;
-    font-size:9.5px; font-weight:800;
-    padding:3px 10px; border-radius:50px;
-    text-transform:uppercase; letter-spacing:.04em;
-}
-.ad-source-badge.application { background:rgba(0,98,255,0.12); color:var(--primary); }
-.ad-source-badge.admin_created { background:rgba(20,184,166,0.15); color:#0d9488; }
-.ad-source-badge.admin_edited { background:rgba(168,85,247,0.12); color:#7c3aed; }
-.ad-source-badge.imported { background:rgba(100,116,139,0.15); color:#475569; }
-
-.ad-card-meta {
-    font-size:11.5px; color:var(--muted); font-weight:700;
-    display:flex; gap:12px; flex-wrap:wrap;
-}
-.ad-card-meta span { display:inline-flex; align-items:center; gap:4px; }
-
-/* ⭐ ROLE BADGES — always visible, big and clear */
-.ad-role-strip {
-    display:flex; gap:6px; flex-wrap:wrap;
-    margin-top:10px;
-    padding:8px 10px;
-    background:linear-gradient(135deg, rgba(0,98,255,0.04), rgba(168,85,247,0.03));
-    border:1px solid rgba(0,98,255,0.12);
-    border-radius:12px;
-}
-.ad-role-strip-label {
-    font-size:9.5px; font-weight:900; text-transform:uppercase;
-    letter-spacing:.1em; color:var(--muted);
-    display:inline-flex; align-items:center;
-    margin-right:4px;
-}
-.ad-role-pill {
-    display:inline-flex; align-items:center; gap:5px;
-    font-size:11px; font-weight:800;
-    padding:4px 11px; border-radius:50px;
-    letter-spacing:.02em;
-    border:1px solid transparent;
-}
-.ad-role-pill.health_pro { background:rgba(239,68,68,0.12); color:#dc2626; border-color:rgba(239,68,68,0.2); }
-.ad-role-pill.facility { background:rgba(20,184,166,0.12); color:#0d9488; border-color:rgba(20,184,166,0.2); }
-.ad-role-pill.cpd_teacher { background:rgba(168,85,247,0.12); color:#7c3aed; border-color:rgba(168,85,247,0.25); }
-.ad-role-pill.job_poster { background:rgba(16,185,129,0.12); color:#047857; border-color:rgba(16,185,129,0.2); }
-.ad-role-pill.content_creator { background:rgba(245,158,11,0.15); color:#b45309; border-color:rgba(245,158,11,0.25); }
-.ad-role-pill.finance_partner { background:rgba(139,92,246,0.12); color:#6d28d9; border-color:rgba(139,92,246,0.2); }
-.ad-role-pill.multi {
-    background:linear-gradient(135deg, rgba(255,193,7,0.15), rgba(245,158,11,0.1));
-    color:#92400e; border-color:rgba(255,193,7,0.4);
-    font-weight:900;
-}
-.ad-role-empty {
-    font-size:11px; font-weight:700; color:var(--muted);
-    font-style:italic;
-}
-
-.ad-card-toggle {
-    color:var(--muted); transition:.3s;
-    align-self:center;
-}
-.ad-card-toggle.open { transform:rotate(180deg); }
-
-/* Card body (expand) */
-.ad-card-body {
-    max-height:0; overflow:hidden;
-    transition:max-height .35s ease;
-    border-top:0 solid var(--border);
-}
-.ad-card-body.open {
-    max-height:3000px;
-    border-top:1px solid var(--border);
-}
-.ad-card-body-inner { padding:20px; }
-
-.ad-detail-grid {
-    display:grid; grid-template-columns:1fr; gap:12px;
-    margin-bottom:18px;
-}
-@media (min-width:600px){ .ad-detail-grid{ grid-template-columns:1fr 1fr; } }
-.ad-detail {
-    background:var(--surface-2); border:1px solid var(--border);
-    border-radius:14px; padding:12px 14px;
-}
-.ad-detail .lbl {
-    font-size:9.5px; font-weight:800; text-transform:uppercase;
-    letter-spacing:.12em; color:var(--muted); margin-bottom:4px;
-}
-.ad-detail .val { font-size:13px; font-weight:700; line-height:1.5; word-break:break-word; }
-.ad-detail.full { grid-column:1/-1; }
-.ad-detail .val a { color:var(--primary); }
-
-/* Actions bar */
-.ad-actions {
-    display:flex; gap:8px; flex-wrap:wrap;
-    padding-top:16px; border-top:1px solid var(--border);
-    margin-top:6px;
-}
-.ad-btn {
-    display:inline-flex; align-items:center; gap:7px;
-    padding:10px 18px; border-radius:50px;
-    font-weight:800; font-size:12.5px;
-    cursor:pointer; border:none; transition:.2s;
-    text-decoration:none;
-}
-.ad-btn.green { background:linear-gradient(135deg,#10b981,#047857); color:#fff; }
-.ad-btn.green:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(16,185,129,0.35); color:#fff; }
-.ad-btn.red { background:linear-gradient(135deg,#ef4444,#b91c1c); color:#fff; }
-.ad-btn.red:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(239,68,68,0.35); color:#fff; }
-.ad-btn.blue { background:linear-gradient(135deg,#0062ff,#0046b8); color:#fff; }
-.ad-btn.blue:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(0,98,255,0.35); color:#fff; }
-.ad-btn.purple { background:linear-gradient(135deg,#a855f7,#7c3aed); color:#fff; }
-.ad-btn.purple:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(168,85,247,0.35); color:#fff; }
-.ad-btn.ghost { background:var(--surface-2); color:var(--text); border:1px solid var(--border); }
-.ad-btn.ghost:hover { border-color:var(--primary); color:var(--primary); }
-.ad-btn.whatsapp { background:linear-gradient(135deg,#25d366,#128c3e); color:#fff; }
-.ad-btn.whatsapp:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(37,211,102,0.35); color:#fff; }
-
-/* ============ ROLE MANAGER (expanded) ============ */
-.ad-role-manager {
-    background:linear-gradient(135deg, rgba(0,98,255,0.04), rgba(168,85,247,0.02));
-    border:1px solid rgba(0,98,255,0.15);
-    border-radius:16px; padding:16px 18px;
-    margin-bottom:16px;
-}
-.ad-role-manager-title {
-    font-size:11px; font-weight:900; text-transform:uppercase;
-    letter-spacing:.1em; color:var(--primary);
-    display:flex; align-items:center; gap:7px; margin-bottom:12px;
-}
-.ad-role-grid {
-    display:grid; grid-template-columns:1fr; gap:8px;
-    margin-bottom:14px;
-}
-@media (min-width:560px){ .ad-role-grid{ grid-template-columns:1fr 1fr; } }
-.ad-role-toggle {
-    display:flex; align-items:center; gap:10px;
-    padding:10px 14px; border-radius:12px;
-    background:var(--surface); border:1.5px solid var(--border);
-    cursor:pointer; transition:.2s; user-select:none;
-}
-.ad-role-toggle:hover { border-color:rgba(0,98,255,0.4); }
-.ad-role-toggle.on { border-color:var(--primary); background:rgba(0,98,255,0.05); }
-.ad-role-toggle.on.cpd { border-color:var(--cpd); background:rgba(168,85,247,0.06); }
-.ad-role-toggle.on.green { border-color:var(--green); background:rgba(16,185,129,0.06); }
-.ad-role-toggle.on.gold { border-color:var(--amber); background:rgba(245,158,11,0.06); }
-.ad-role-toggle .rt-icon {
-    width:32px; height:32px; border-radius:10px;
-    display:flex; align-items:center; justify-content:center;
-    font-size:13px; flex-shrink:0;
-    background:var(--surface-2); color:var(--muted);
-}
-.ad-role-toggle.on .rt-icon { background:var(--primary); color:#fff; }
-.ad-role-toggle.on.cpd .rt-icon { background:var(--cpd); }
-.ad-role-toggle.on.green .rt-icon { background:var(--green); }
-.ad-role-toggle.on.gold .rt-icon { background:var(--amber); }
-.ad-role-toggle .rt-body { flex:1; min-width:0; }
-.ad-role-toggle .rt-title { font-weight:800; font-size:12.5px; color:var(--text); }
-.ad-role-toggle .rt-desc { font-size:10.5px; color:var(--muted); margin-top:1px; }
-.ad-role-toggle .rt-check {
-    width:20px; height:20px; border-radius:50%;
-    border:2px solid var(--border); flex-shrink:0;
-    display:flex; align-items:center; justify-content:center;
-    color:transparent; font-size:10px; transition:.2s;
-}
-.ad-role-toggle.on .rt-check { background:var(--primary); border-color:var(--primary); color:#fff; }
-.ad-role-toggle.on.cpd .rt-check { background:var(--cpd); border-color:var(--cpd); }
-.ad-role-toggle.on.green .rt-check { background:var(--green); border-color:var(--green); }
-.ad-role-toggle.on.gold .rt-check { background:var(--amber); border-color:var(--amber); }
-
-.ad-cpd-flags {
-    display:grid; grid-template-columns:repeat(2,1fr); gap:8px;
-    padding-top:14px; border-top:1px dashed rgba(168,85,247,0.3);
-    margin-top:12px;
-}
-.ad-flag-toggle {
-    display:flex; align-items:center; gap:8px;
-    padding:8px 12px; border-radius:11px;
-    background:var(--surface); border:1.5px solid var(--border);
-    cursor:pointer; font-size:11.5px; font-weight:800;
-    color:var(--text); transition:.2s;
-}
-.ad-flag-toggle:hover { border-color:var(--cpd); }
-.ad-flag-toggle.on { background:rgba(168,85,247,0.08); border-color:var(--cpd); color:var(--cpd); }
-.ad-flag-toggle .dot {
-    width:8px; height:8px; border-radius:50%; background:var(--muted); flex-shrink:0;
-}
-.ad-flag-toggle.on .dot { background:var(--cpd); box-shadow:0 0 0 3px rgba(168,85,247,0.2); }
-
-/* ============ EMPTY / LOADING ============ */
-.ad-empty {
-    background:var(--surface); border:1px dashed var(--border);
-    border-radius:22px; padding:60px 24px; text-align:center;
-}
-.ad-empty i { font-size:48px; color:var(--muted); opacity:.35; margin-bottom:14px; }
-.ad-empty h5 { font-weight:900; margin:0 0 6px; font-size:1rem; }
-.ad-empty p { color:var(--muted); font-size:12.5px; margin:0; }
-
-.ad-loading { text-align:center; padding:60px 24px; }
-.ad-loading .spin {
-    width:48px; height:48px; border:4px solid var(--surface-2);
-    border-top-color:var(--red); border-radius:50%;
-    animation:spin .9s linear infinite; margin:0 auto 14px;
-}
-@keyframes spin { to { transform:rotate(360deg); } }
-.ad-loading h5 { font-weight:800; font-size:14px; margin:0 0 4px; }
-.ad-loading p { color:var(--muted); font-size:12.5px; margin:0; }
-
-/* ============ DENIED SCREEN ============ */
-.ad-denied {
-    max-width:520px; margin:80px auto; padding:32px 24px;
-    background:var(--surface); border:1px solid var(--border);
-    border-radius:22px; text-align:center; box-shadow:var(--shadow-lg);
-}
-.ad-denied i.lock { font-size:52px; color:var(--red); margin-bottom:16px; opacity:.7; }
-.ad-denied h3 { font-weight:900; margin:0 0 8px; font-size:1.15rem; }
-.ad-denied p { color:var(--muted); font-size:13px; margin:0 0 20px; line-height:1.6; }
-.ad-denied .btn-back {
-    display:inline-flex; align-items:center; gap:8px;
-    padding:12px 24px; border-radius:50px;
-    background:var(--primary); color:#fff; font-weight:900;
-    font-size:13px; text-decoration:none;
-}
-.ad-denied .btn-back:hover { background:var(--primary-dark); color:#fff; }
-
-/* ============ CREATE PARTNER MODAL ============ */
-.ad-modal .modal-content {
-    border-radius:24px; border:none; background:var(--surface); color:var(--text);
-}
-.ad-modal .modal-header {
-    border-bottom:1px solid var(--border); padding:20px 24px;
-}
-.ad-modal .modal-title { font-weight:900; font-size:15.5px; display:flex; align-items:center; gap:10px; }
-.ad-modal .modal-body { padding:24px; max-height:70vh; overflow-y:auto; }
-.ad-modal .modal-footer {
-    border-top:1px solid var(--border); padding:16px 24px;
-    display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;
-}
-.ad-modal .form-label {
-    font-size:11px; font-weight:800; text-transform:uppercase;
-    letter-spacing:.08em; color:var(--muted); margin-bottom:6px;
-}
-.ad-modal .form-control, .ad-modal .form-select {
-    background:var(--surface-2); border:1px solid var(--border);
-    color:var(--text); border-radius:12px; padding:11px 14px;
-    font-weight:600; font-size:13.5px;
-}
-.ad-modal .form-control:focus, .ad-modal .form-select:focus {
-    background:var(--surface); border-color:var(--primary);
-    color:var(--text); box-shadow:0 0 0 3px rgba(0,98,255,0.12);
-}
-.ad-modal .form-control::placeholder { color:var(--muted); font-weight:500; }
-.ad-modal .section-title {
-    font-size:12px; font-weight:900; text-transform:uppercase;
-    letter-spacing:.1em; color:var(--primary);
-    margin:20px 0 12px; padding-bottom:8px;
-    border-bottom:1px solid var(--border);
-    display:flex; align-items:center; gap:8px;
-}
-.ad-modal .section-title:first-child { margin-top:0; }
-.ad-btn-cancel {
-    background:var(--surface-2); color:var(--text); border:1px solid var(--border);
-    padding:11px 22px; border-radius:50px; font-weight:800; font-size:13px;
-    cursor:pointer;
-}
-.ad-btn-cancel:hover { background:var(--surface); }
-.ad-btn-save {
-    background:linear-gradient(135deg,#10b981,#047857); color:#fff;
-    border:none; padding:11px 26px; border-radius:50px;
-    font-weight:900; font-size:13px; cursor:pointer;
-    display:inline-flex; align-items:center; gap:8px;
-}
-.ad-btn-save:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(16,185,129,0.35); }
-
-/* Role picker (in modal) */
-.ad-role-picker {
-    display:grid; grid-template-columns:1fr; gap:8px;
-}
-@media (min-width:560px){ .ad-role-picker{ grid-template-columns:1fr 1fr; } }
-.ad-role-picker .ad-role-toggle { padding:12px 14px; }
-
-/* Multi badge */
-.ad-multi-badge {
-    display:inline-flex; align-items:center; gap:5px;
-    background:linear-gradient(135deg,#ffc107,#f59e0b);
-    color:#78350f; font-weight:900; font-size:10px;
-    padding:3px 10px; border-radius:50px;
-    letter-spacing:.05em; text-transform:uppercase;
-}
-
-/* ============ TOAST ============ */
-.toast-soft {
-    position:fixed; bottom:24px; left:50%;
-    transform:translateX(-50%) translateY(100px);
-    background:var(--text); color:var(--bg);
-    padding:12px 22px; border-radius:50px;
-    font-weight:700; font-size:13px; z-index:9999;
-    opacity:0; transition:.35s; pointer-events:none;
-    box-shadow:var(--shadow-lg); max-width:90vw; text-align:center;
-}
-.toast-soft.show { transform:translateX(-50%) translateY(0); opacity:1; }
-
-.hidden { display:none !important; }
-.ad-tag-mini {
-    font-size:10px; font-weight:800; padding:2px 8px;
-    border-radius:50px; background:var(--surface-2); color:var(--muted);
-    display:inline-flex; align-items:center; gap:4px;
-}
+:root{--primary:#0062ff;--primary-dark:#0046b8;--cpd:#a855f7;--cpd-dark:#7c3aed;--gold:#ffc107;--green:#10b981;--red:#ef4444;--amber:#f59e0b;--teal:#14b8a6;--bg:#f4f7fb;--surface:#fff;--surface-2:#f1f5f9;--text:#0f172a;--muted:#64748b;--border:rgba(15,23,42,0.08);--shadow:0 8px 24px rgba(15,23,42,0.06);--shadow-lg:0 20px 48px rgba(15,23,42,0.12);}
+body.dark-mode{--bg:#0b0f17;--surface:#131722;--surface-2:#1c2130;--text:#f1f5f9;--muted:#94a3b8;--border:rgba(255,255,255,0.08);--shadow:0 8px 24px rgba(0,0,0,0.4);--shadow-lg:0 20px 48px rgba(0,0,0,0.6);}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif;transition:background .3s,color .3s;overflow-x:hidden;padding-bottom:60px;}
+a{text-decoration:none;color:inherit;} img{max-width:100%;display:block;} button{font-family:inherit;}
+.ad-topbar{position:sticky;top:0;z-index:100;background:rgba(255,255,255,0.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:11px 16px;}
+body.dark-mode .ad-topbar{background:rgba(11,15,23,0.9);}
+.ad-topbar-inner{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:1240px;margin:0 auto;}
+.ad-topbar-left{display:flex;align-items:center;gap:10px;min-width:0;}
+.ad-back{width:38px;height:38px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);transition:.2s;flex-shrink:0;}
+.ad-back:hover{background:var(--red);color:#fff;border-color:var(--red);}
+.ad-logo{width:36px;height:36px;border-radius:11px;box-shadow:0 4px 12px rgba(220,38,38,0.25);}
+.ad-title{font-weight:900;font-style:italic;font-size:1rem;color:#dc2626;line-height:1;}
+.ad-sub{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-top:2px;}
+.ad-right{display:flex;align-items:center;gap:8px;}
+.ad-icon-btn{width:38px;height:38px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text);cursor:pointer;transition:.2s;font-size:14px;flex-shrink:0;}
+.ad-icon-btn:hover{background:var(--red);color:#fff;border-color:var(--red);}
+.ad-hero{background:linear-gradient(135deg,#0f172a 0%,#7f1d1d 50%,#dc2626 100%);color:#fff;padding:32px 20px 70px;position:relative;overflow:hidden;border-radius:0 0 32px 32px;}
+@media(min-width:768px){.ad-hero{padding:42px 40px 90px;}}
+.ad-hero::before{content:'';position:absolute;top:-45%;right:-15%;width:60%;height:200%;background:radial-gradient(circle,rgba(255,193,7,0.25),transparent 60%);pointer-events:none;}
+.ad-hero-inner{max-width:1240px;margin:0 auto;position:relative;z-index:1;}
+.ad-hero h1{font-size:1.5rem;font-weight:900;font-style:italic;margin:0 0 6px;letter-spacing:-.02em;}
+@media(min-width:768px){.ad-hero h1{font-size:2rem;}}
+.ad-hero p{font-size:13px;opacity:.9;max-width:600px;margin:0;line-height:1.55;}
+.ad-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:24px;}
+@media(min-width:700px){.ad-stats{grid-template-columns:repeat(4,1fr);}}
+.ad-stat{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;}
+.ad-stat-icon{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.ad-stat-body .lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;opacity:.85;}
+.ad-stat-body .val{font-size:1.4rem;font-weight:900;margin-top:2px;line-height:1;}
+.ad-main{max-width:1240px;margin:-46px auto 0;padding:0 16px 40px;position:relative;z-index:2;}
+@media(min-width:768px){.ad-main{padding:0 28px 40px;}}
+.ad-tabs{display:flex;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:6px;box-shadow:var(--shadow-lg);margin-bottom:16px;overflow-x:auto;scrollbar-width:none;}
+.ad-tabs::-webkit-scrollbar{display:none;}
+.ad-tab{flex:1;min-width:120px;padding:11px 14px;border:none;background:transparent;color:var(--muted);font-weight:800;font-size:12.5px;cursor:pointer;border-radius:13px;transition:.2s;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;}
+.ad-tab:hover{color:var(--text);} .ad-tab.active{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;}
+.ad-tab .tab-count{background:rgba(255,255,255,0.2);border-radius:50px;padding:1px 8px;font-size:10px;font-weight:900;}
+.ad-tab:not(.active) .tab-count{background:var(--surface-2);color:var(--muted);}
+.ad-toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.ad-search{flex:1;min-width:180px;position:relative;}
+.ad-search input{width:100%;border-radius:14px;border:1px solid var(--border);background:var(--surface);padding:12px 16px 12px 42px;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--text);outline:none;transition:.2s;}
+.ad-search input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,98,255,0.12);}
+.ad-search i{position:absolute;left:15px;top:14px;color:var(--muted);font-size:14px;}
+.ad-select{border-radius:14px;border:1px solid var(--border);background:var(--surface);padding:12px 16px;font-weight:700;font-size:12.5px;color:var(--text);cursor:pointer;outline:none;font-family:inherit;min-width:140px;}
+.ad-refresh{width:44px;height:44px;border-radius:14px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text);cursor:pointer;transition:.2s;}
+.ad-refresh:hover{background:var(--primary);color:#fff;border-color:var(--primary);}
+.ad-create-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:14px;background:linear-gradient(135deg,#10b981,#047857);color:#fff;font-weight:900;font-size:13px;border:none;cursor:pointer;transition:.25s;box-shadow:0 6px 16px rgba(16,185,129,0.3);white-space:nowrap;}
+.ad-create-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(16,185,129,0.4);color:#fff;}
+.ad-list{display:flex;flex-direction:column;gap:14px;}
+.ad-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);transition:.25s;}
+.ad-card:hover{box-shadow:var(--shadow-lg);}
+.ad-card.pending{border-left:5px solid var(--amber);} .ad-card.approved{border-left:5px solid var(--green);} .ad-card.rejected{border-left:5px solid var(--red);opacity:.78;} .ad-card.admin-created{border-left:5px solid var(--teal);}
+.ad-card-head{padding:16px 20px;cursor:pointer;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;transition:.2s;}
+.ad-card-head:hover{background:var(--surface-2);}
+.ad-card-avatar{width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:1.15rem;background:linear-gradient(135deg,#0062ff,#0046b8);flex-shrink:0;position:relative;overflow:hidden;}
+.ad-card-avatar.org{background:linear-gradient(135deg,#0d9488,#0f766e);} .ad-card-avatar img{width:100%;height:100%;object-fit:cover;}
+.ad-card-info{flex:1;min-width:200px;}
+.ad-card-name{font-weight:900;font-size:14.5px;margin:0 0 5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.ad-card-name .badge-status{font-size:9.5px;font-weight:800;padding:3px 10px;border-radius:50px;text-transform:uppercase;letter-spacing:.05em;}
+.badge-status.pending{background:rgba(245,158,11,0.15);color:#b45309;} .badge-status.approved{background:rgba(16,185,129,0.15);color:#047857;} .badge-status.rejected{background:rgba(239,68,68,0.15);color:#b91c1c;}
+.ad-source-badge{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:800;padding:3px 10px;border-radius:50px;text-transform:uppercase;letter-spacing:.04em;}
+.ad-source-badge.application{background:rgba(0,98,255,0.12);color:var(--primary);} .ad-source-badge.admin_created{background:rgba(20,184,166,0.15);color:#0d9488;} .ad-source-badge.admin_edited{background:rgba(168,85,247,0.12);color:#7c3aed;} .ad-source-badge.imported{background:rgba(100,116,139,0.15);color:#475569;}
+.ad-card-meta{font-size:11.5px;color:var(--muted);font-weight:700;display:flex;gap:12px;flex-wrap:wrap;}
+.ad-card-meta span{display:inline-flex;align-items:center;gap:4px;}
+.ad-role-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding:8px 10px;background:linear-gradient(135deg,rgba(0,98,255,0.04),rgba(168,85,247,0.03));border:1px solid rgba(0,98,255,0.12);border-radius:12px;}
+.ad-role-strip-label{font-size:9.5px;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);display:inline-flex;align-items:center;margin-right:4px;}
+.ad-role-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:4px 11px;border-radius:50px;letter-spacing:.02em;border:1px solid transparent;}
+.ad-role-pill.health_pro{background:rgba(239,68,68,0.12);color:#dc2626;border-color:rgba(239,68,68,0.2);} .ad-role-pill.facility{background:rgba(20,184,166,0.12);color:#0d9488;border-color:rgba(20,184,166,0.2);} .ad-role-pill.cpd_teacher{background:rgba(168,85,247,0.12);color:#7c3aed;border-color:rgba(168,85,247,0.25);} .ad-role-pill.job_poster{background:rgba(16,185,129,0.12);color:#047857;border-color:rgba(16,185,129,0.2);} .ad-role-pill.content_creator{background:rgba(245,158,11,0.15);color:#b45309;border-color:rgba(245,158,11,0.25);} .ad-role-pill.finance_partner{background:rgba(139,92,246,0.12);color:#6d28d9;border-color:rgba(139,92,246,0.2);}
+.ad-role-empty{font-size:11px;font-weight:700;color:var(--muted);font-style:italic;}
+.ad-card-toggle{color:var(--muted);transition:.3s;align-self:center;} .ad-card-toggle.open{transform:rotate(180deg);}
+.ad-card-body{max-height:0;overflow:hidden;transition:max-height .35s ease;border-top:0 solid var(--border);}
+.ad-card-body.open{max-height:3000px;border-top:1px solid var(--border);}
+.ad-card-body-inner{padding:20px;}
+.ad-detail-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:18px;}
+@media(min-width:600px){.ad-detail-grid{grid-template-columns:1fr 1fr;}}
+.ad-detail{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:12px 14px;}
+.ad-detail .lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:4px;}
+.ad-detail .val{font-size:13px;font-weight:700;line-height:1.5;word-break:break-word;} .ad-detail.full{grid-column:1/-1;} .ad-detail .val a{color:var(--primary);}
+.ad-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:16px;border-top:1px solid var(--border);margin-top:6px;}
+.ad-btn{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:50px;font-weight:800;font-size:12.5px;cursor:pointer;border:none;transition:.2s;text-decoration:none;}
+.ad-btn.green{background:linear-gradient(135deg,#10b981,#047857);color:#fff;} .ad-btn.red{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;} .ad-btn.blue{background:linear-gradient(135deg,#0062ff,#0046b8);color:#fff;} .ad-btn.purple{background:linear-gradient(135deg,#a855f7,#7c3aed);color:#fff;} .ad-btn.whatsapp{background:linear-gradient(135deg,#25d366,#128c3e);color:#fff;}
+.ad-btn.green:hover,.ad-btn.red:hover,.ad-btn.blue:hover,.ad-btn.purple:hover,.ad-btn.whatsapp:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(15,23,42,0.25);color:#fff;}
+.ad-btn.ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--border);} .ad-btn.ghost:hover{border-color:var(--primary);color:var(--primary);}
+.ad-role-manager{background:linear-gradient(135deg,rgba(0,98,255,0.04),rgba(168,85,247,0.02));border:1px solid rgba(0,98,255,0.15);border-radius:16px;padding:16px 18px;margin-bottom:16px;}
+.ad-role-manager-title{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:var(--primary);display:flex;align-items:center;gap:7px;margin-bottom:12px;}
+.ad-role-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:14px;}
+@media(min-width:560px){.ad-role-grid{grid-template-columns:1fr 1fr;}}
+.ad-role-toggle{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--surface);border:1.5px solid var(--border);cursor:pointer;transition:.2s;user-select:none;}
+.ad-role-toggle:hover{border-color:rgba(0,98,255,0.4);} .ad-role-toggle.on{border-color:var(--primary);background:rgba(0,98,255,0.05);} .ad-role-toggle.on.cpd{border-color:var(--cpd);background:rgba(168,85,247,0.06);} .ad-role-toggle.on.green{border-color:var(--green);background:rgba(16,185,129,0.06);} .ad-role-toggle.on.gold{border-color:var(--amber);background:rgba(245,158,11,0.06);}
+.ad-role-toggle .rt-icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;background:var(--surface-2);color:var(--muted);}
+.ad-role-toggle.on .rt-icon{background:var(--primary);color:#fff;} .ad-role-toggle.on.cpd .rt-icon{background:var(--cpd);} .ad-role-toggle.on.green .rt-icon{background:var(--green);} .ad-role-toggle.on.gold .rt-icon{background:var(--amber);}
+.ad-role-toggle .rt-body{flex:1;min-width:0;} .ad-role-toggle .rt-title{font-weight:800;font-size:12.5px;color:var(--text);} .ad-role-toggle .rt-desc{font-size:10.5px;color:var(--muted);margin-top:1px;}
+.ad-role-toggle .rt-check{width:20px;height:20px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:transparent;font-size:10px;transition:.2s;}
+.ad-role-toggle.on .rt-check{background:var(--primary);border-color:var(--primary);color:#fff;} .ad-role-toggle.on.cpd .rt-check{background:var(--cpd);border-color:var(--cpd);} .ad-role-toggle.on.green .rt-check{background:var(--green);border-color:var(--green);} .ad-role-toggle.on.gold .rt-check{background:var(--amber);border-color:var(--amber);}
+.ad-cpd-flags{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding-top:14px;border-top:1px dashed rgba(168,85,247,0.3);margin-top:12px;}
+.ad-flag-toggle{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:11px;background:var(--surface);border:1.5px solid var(--border);cursor:pointer;font-size:11.5px;font-weight:800;color:var(--text);transition:.2s;}
+.ad-flag-toggle:hover{border-color:var(--cpd);} .ad-flag-toggle.on{background:rgba(168,85,247,0.08);border-color:var(--cpd);color:var(--cpd);}
+.ad-flag-toggle .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0;} .ad-flag-toggle.on .dot{background:var(--cpd);box-shadow:0 0 0 3px rgba(168,85,247,0.2);}
+.ad-empty{background:var(--surface);border:1px dashed var(--border);border-radius:22px;padding:60px 24px;text-align:center;}
+.ad-empty i{font-size:48px;color:var(--muted);opacity:.35;margin-bottom:14px;} .ad-empty h5{font-weight:900;margin:0 0 6px;font-size:1rem;} .ad-empty p{color:var(--muted);font-size:12.5px;margin:0;}
+.ad-loading{text-align:center;padding:60px 24px;}
+.ad-loading .spin{width:48px;height:48px;border:4px solid var(--surface-2);border-top-color:var(--red);border-radius:50%;animation:spin .9s linear infinite;margin:0 auto 14px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.ad-loading h5{font-weight:800;font-size:14px;margin:0 0 4px;} .ad-loading p{color:var(--muted);font-size:12.5px;margin:0;}
+.ad-denied{max-width:440px;margin:70px auto;padding:32px 24px;background:var(--surface);border:1px solid var(--border);border-radius:22px;text-align:center;box-shadow:var(--shadow-lg);}
+.ad-denied i.lock{font-size:48px;color:var(--red);margin-bottom:14px;opacity:.75;} .ad-denied h3{font-weight:900;margin:0 0 8px;font-size:1.15rem;} .ad-denied p{color:var(--muted);font-size:13px;margin:0 0 18px;line-height:1.6;}
+.ad-denied .form-control{border-radius:12px;padding:12px 14px;font-weight:600;font-size:13.5px;margin-bottom:10px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);}
+.ad-denied .btn-back,.ad-denied .btn-login{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;border-radius:50px;background:var(--primary);color:#fff;font-weight:900;font-size:13px;border:none;cursor:pointer;width:100%;}
+.ad-denied .btn-back{background:var(--surface-2);color:var(--text);border:1px solid var(--border);margin-top:10px;}
+.ad-denied .btn-login:hover{background:var(--primary-dark);}
+.ad-modal .modal-content{border-radius:24px;border:none;background:var(--surface);color:var(--text);}
+.ad-modal .modal-header{border-bottom:1px solid var(--border);padding:20px 24px;} .ad-modal .modal-title{font-weight:900;font-size:15.5px;display:flex;align-items:center;gap:10px;}
+.ad-modal .modal-body{padding:24px;max-height:70vh;overflow-y:auto;} .ad-modal .modal-footer{border-top:1px solid var(--border);padding:16px 24px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+.ad-modal .form-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px;}
+.ad-modal .form-control,.ad-modal .form-select{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:11px 14px;font-weight:600;font-size:13.5px;}
+.ad-modal .form-control:focus,.ad-modal .form-select:focus{background:var(--surface);border-color:var(--primary);color:var(--text);box-shadow:0 0 0 3px rgba(0,98,255,0.12);}
+.ad-modal .form-control::placeholder{color:var(--muted);font-weight:500;}
+.ad-modal .section-title{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:var(--primary);margin:20px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.ad-modal .section-title:first-child{margin-top:0;}
+.ad-btn-cancel{background:var(--surface-2);color:var(--text);border:1px solid var(--border);padding:11px 22px;border-radius:50px;font-weight:800;font-size:13px;cursor:pointer;}
+.ad-btn-save{background:linear-gradient(135deg,#10b981,#047857);color:#fff;border:none;padding:11px 26px;border-radius:50px;font-weight:900;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;}
+.ad-btn-save:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(16,185,129,0.35);}
+.ad-role-picker{display:grid;grid-template-columns:1fr;gap:8px;} @media(min-width:560px){.ad-role-picker{grid-template-columns:1fr 1fr;}} .ad-role-picker .ad-role-toggle{padding:12px 14px;}
+.ad-multi-badge{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#ffc107,#f59e0b);color:#78350f;font-weight:900;font-size:10px;padding:3px 10px;border-radius:50px;letter-spacing:.05em;text-transform:uppercase;}
+.toast-soft{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--text);color:var(--bg);padding:12px 22px;border-radius:50px;font-weight:700;font-size:13px;z-index:9999;opacity:0;transition:.35s;pointer-events:none;box-shadow:var(--shadow-lg);max-width:90vw;text-align:center;}
+.toast-soft.show{transform:translateX(-50%) translateY(0);opacity:1;}
+.hidden{display:none !important;}
+.ad-tag-mini{font-size:10px;font-weight:800;padding:2px 8px;border-radius:50px;background:var(--surface-2);color:var(--muted);display:inline-flex;align-items:center;gap:4px;}
 </style>
 </head>
 <body>
-
-<!-- ============ TOP BAR ============ -->
 <nav class="ad-topbar">
     <div class="ad-topbar-inner">
         <div class="ad-topbar-left">
-            <button class="ad-back" onclick="location.href='index.html'" title="Back">
-                <i class="fas fa-chevron-left"></i>
-            </button>
+            <button class="ad-back" onclick="location.href='index.html'" title="Back"><i class="fas fa-chevron-left"></i></button>
             <img src="icons/icon-192.png" class="ad-logo" alt="" onerror="this.style.background='#dc2626'">
-            <div>
-                <div class="ad-title">Admin · Partner Mgmt</div>
-                <div class="ad-sub">Baho Health Hub</div>
-            </div>
+            <div><div class="ad-title">Admin · Partner Mgmt</div><div class="ad-sub">Baho Health Hub</div></div>
         </div>
         <div class="ad-right">
-            <button class="ad-icon-btn" onclick="refreshAll()" title="Refresh">
-                <i class="fas fa-rotate"></i>
-            </button>
-            <button class="ad-icon-btn" onclick="toggleDark()" id="darkBtn" title="Theme">
-                <i class="fas fa-moon"></i>
-            </button>
-            <button class="ad-icon-btn" onclick="logoutAdmin()" title="Logout">
-                <i class="fas fa-power-off"></i>
-            </button>
+            <button class="ad-icon-btn" onclick="refreshAll()" title="Refresh"><i class="fas fa-rotate"></i></button>
+            <button class="ad-icon-btn" onclick="toggleDark()" id="darkBtn" title="Theme"><i class="fas fa-moon"></i></button>
+            <button class="ad-icon-btn" onclick="logoutAdmin()" title="Logout"><i class="fas fa-power-off"></i></button>
         </div>
     </div>
 </nav>
 
-<!-- ============ ACCESS DENIED ============ -->
-<div id="deniedScreen" class="hidden">
+<!-- ============ ADMIN LOGIN (Firebase Auth) ============ -->
+<div id="loginGate">
     <div class="ad-denied">
         <i class="fas fa-lock lock"></i>
-        <h3>Admin Access Required</h3>
-        <p>This page is only for the Baho Health Hub administrator. Sign in with an admin account to continue.</p>
-        <a href="index.html" class="btn-back">
-            <i class="fas fa-arrow-left"></i> Back to Home
-        </a>
+        <h3>Admin Login</h3>
+        <p id="gateMsg">Sign in with your admin account to manage partners.</p>
+        <div id="gateForm">
+            <input type="email" id="adminEmail" class="form-control" placeholder="Admin email" autocomplete="username">
+            <input type="password" id="adminPass" class="form-control" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter') loginAdmin()">
+            <button class="btn-login" id="gateBtn" onclick="loginAdmin()"><i class="fas fa-right-to-bracket"></i> Sign in</button>
+        </div>
+        <a href="index.html" class="btn-back"><i class="fas fa-arrow-left"></i> Back to Home</a>
     </div>
 </div>
 
-<!-- ============ MAIN ============ -->
 <div id="mainContent" class="hidden">
-
     <section class="ad-hero">
         <div class="ad-hero-inner">
             <h1>Partner Management</h1>
             <p>Review applications, grant or revoke roles, create partners directly, and see where every record came from.</p>
-
             <div class="ad-stats">
-                <div class="ad-stat">
-                    <div class="ad-stat-icon"><i class="fas fa-inbox"></i></div>
-                    <div class="ad-stat-body">
-                        <div class="lbl">Pending</div>
-                        <div class="val" id="statPending">0</div>
-                    </div>
-                </div>
-                <div class="ad-stat">
-                    <div class="ad-stat-icon"><i class="fas fa-check-circle"></i></div>
-                    <div class="ad-stat-body">
-                        <div class="lbl">Approved</div>
-                        <div class="val" id="statApproved">0</div>
-                    </div>
-                </div>
-                <div class="ad-stat">
-                    <div class="ad-stat-icon"><i class="fas fa-users"></i></div>
-                    <div class="ad-stat-body">
-                        <div class="lbl">All Users</div>
-                        <div class="val" id="statUsers">0</div>
-                    </div>
-                </div>
-                <div class="ad-stat">
-                    <div class="ad-stat-icon"><i class="fas fa-chalkboard-user"></i></div>
-                    <div class="ad-stat-body">
-                        <div class="lbl">CPD Teachers</div>
-                        <div class="val" id="statCpd">0</div>
-                    </div>
-                </div>
+                <div class="ad-stat"><div class="ad-stat-icon"><i class="fas fa-inbox"></i></div><div class="ad-stat-body"><div class="lbl">Pending</div><div class="val" id="statPending">0</div></div></div>
+                <div class="ad-stat"><div class="ad-stat-icon"><i class="fas fa-check-circle"></i></div><div class="ad-stat-body"><div class="lbl">Approved</div><div class="val" id="statApproved">0</div></div></div>
+                <div class="ad-stat"><div class="ad-stat-icon"><i class="fas fa-users"></i></div><div class="ad-stat-body"><div class="lbl">All Users</div><div class="val" id="statUsers">0</div></div></div>
+                <div class="ad-stat"><div class="ad-stat-icon"><i class="fas fa-chalkboard-user"></i></div><div class="ad-stat-body"><div class="lbl">CPD Teachers</div><div class="val" id="statCpd">0</div></div></div>
             </div>
         </div>
     </section>
 
     <main class="ad-main">
-
-        <!-- TABS -->
         <div class="ad-tabs" id="tabBar">
-            <button class="ad-tab active" data-tab="pending">
-                <i class="fas fa-inbox"></i> <span>Pending</span>
-                <span class="tab-count" id="tabPendingCount">0</span>
-            </button>
-            <button class="ad-tab" data-tab="approved">
-                <i class="fas fa-check-circle"></i> <span>Approved</span>
-                <span class="tab-count" id="tabApprovedCount">0</span>
-            </button>
-            <button class="ad-tab" data-tab="rejected">
-                <i class="fas fa-times-circle"></i> <span>Rejected</span>
-                <span class="tab-count" id="tabRejectedCount">0</span>
-            </button>
-            <button class="ad-tab" data-tab="users">
-                <i class="fas fa-users"></i> <span>All Users</span>
-                <span class="tab-count" id="tabUsersCount">0</span>
-            </button>
+            <button class="ad-tab active" data-tab="pending"><i class="fas fa-inbox"></i> <span>Pending</span> <span class="tab-count" id="tabPendingCount">0</span></button>
+            <button class="ad-tab" data-tab="approved"><i class="fas fa-check-circle"></i> <span>Approved</span> <span class="tab-count" id="tabApprovedCount">0</span></button>
+            <button class="ad-tab" data-tab="rejected"><i class="fas fa-times-circle"></i> <span>Rejected</span> <span class="tab-count" id="tabRejectedCount">0</span></button>
+            <button class="ad-tab" data-tab="users"><i class="fas fa-users"></i> <span>All Users</span> <span class="tab-count" id="tabUsersCount">0</span></button>
         </div>
 
-        <!-- TOOLBAR -->
         <div class="ad-toolbar">
-            <div class="ad-search">
-                <i class="fas fa-search"></i>
-                <input type="text" id="searchInput" placeholder="Search by name, email, phone, role..." oninput="applyFilters()">
-            </div>
+            <div class="ad-search"><i class="fas fa-search"></i><input type="text" id="searchInput" placeholder="Search by name, email, phone, role..." oninput="applyFilters()"></div>
             <select class="ad-select" id="roleFilter" onchange="applyFilters()">
                 <option value="">All roles</option>
                 <option value="health_pro">Health Professional</option>
@@ -670,97 +214,41 @@ body.dark-mode .ad-topbar { background:rgba(11,15,23,0.9); }
                 <option value="admin_created">Created by Admin</option>
                 <option value="admin_edited">Edited by Admin</option>
             </select>
-            <button class="ad-refresh" onclick="refreshAll()" title="Refresh">
-                <i class="fas fa-rotate"></i>
-            </button>
-            <button class="ad-create-btn" onclick="openCreatePartner()">
-                <i class="fas fa-plus"></i> Create Partner
-            </button>
+            <button class="ad-refresh" onclick="refreshAll()" title="Refresh"><i class="fas fa-rotate"></i></button>
+            <button class="ad-create-btn" onclick="openCreatePartner()"><i class="fas fa-plus"></i> Create Partner</button>
         </div>
 
-        <!-- LIST -->
-        <div id="listArea">
-            <div class="ad-loading">
-                <div class="spin"></div>
-                <h5>Loading…</h5>
-                <p>Fetching applications and users</p>
-            </div>
-        </div>
+        <div id="listArea"><div class="ad-loading"><div class="spin"></div><h5>Loading…</h5><p>Fetching applications and users</p></div></div>
     </main>
 </div>
 
-<!-- ============================================================
-     CREATE / EDIT PARTNER MODAL
-     ============================================================ -->
 <div class="modal fade ad-modal" id="createPartnerModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fas fa-user-plus" style="color:var(--green);"></i>
-                    <span id="cpModalTitle">Create New Partner</span>
-                </h5>
+                <h5 class="modal-title"><i class="fas fa-user-plus" style="color:var(--green);"></i><span id="cpModalTitle">Create New Partner</span></h5>
                 <button class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="cpEditEmail">
-
-                <!-- BASIC INFO -->
-                <div class="section-title">
-                    <i class="fas fa-id-card"></i> Basic Information
-                </div>
+                <div class="section-title"><i class="fas fa-id-card"></i> Basic Information</div>
                 <div class="row g-3">
-                    <div class="col-12 col-md-6">
-                        <label class="form-label">Full Name / Business Name *</label>
-                        <input type="text" class="form-control" id="cpName" placeholder="e.g. Dr. Alice Mukamana" required>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label">Email * (used as ID)</label>
-                        <input type="email" class="form-control" id="cpEmail" placeholder="email@example.com" required>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label">Phone</label>
-                        <input type="tel" class="form-control" id="cpPhone" placeholder="+250 7XX XXX XXX">
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label">Location</label>
-                        <input type="text" class="form-control" id="cpLocation" placeholder="Kigali, Nyarugenge…">
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label">Photo URL (optional)</label>
-                        <input type="url" class="form-control" id="cpPhoto" placeholder="https://…">
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label">Status</label>
-                        <select class="form-control" id="cpStatus">
-                            <option value="approved" selected>Approved (live)</option>
-                            <option value="pending">Pending</option>
-                        </select>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label">Short Bio / Specialty</label>
-                        <textarea class="form-control" id="cpBio" rows="2" placeholder="e.g. Pediatrician at King Faisal Hospital; also a CPD teacher for nursing modules."></textarea>
-                    </div>
+                    <div class="col-12 col-md-6"><label class="form-label">Full Name / Business Name *</label><input type="text" class="form-control" id="cpName" placeholder="e.g. Dr. Alice Mukamana"></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Email * (used as ID)</label><input type="email" class="form-control" id="cpEmail" placeholder="email@example.com"></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Phone</label><input type="tel" class="form-control" id="cpPhone" placeholder="+250 7XX XXX XXX"></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Location</label><input type="text" class="form-control" id="cpLocation" placeholder="Kigali, Nyarugenge…"></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Photo URL (optional)</label><input type="url" class="form-control" id="cpPhoto" placeholder="https://…"></div>
+                    <div class="col-12 col-md-6"><label class="form-label">Status</label><select class="form-control" id="cpStatus"><option value="approved" selected>Approved (live)</option><option value="pending">Pending</option></select></div>
+                    <div class="col-12"><label class="form-label">Short Bio / Specialty</label><textarea class="form-control" id="cpBio" rows="2" placeholder="e.g. Pediatrician at King Faisal Hospital; also a CPD teacher for nursing modules."></textarea></div>
                 </div>
-
-                <!-- ROLES -->
-                <div class="section-title" style="margin-top:24px;">
-                    <i class="fas fa-user-tag"></i> Roles (choose one or more) *
-                </div>
-                <p style="font-size:12px; color:var(--muted); margin:-4px 0 12px;">
-                    A partner can have multiple roles. Example: a <b>shop</b> that is also a <b>content creator</b> and a <b>CPD mentor</b>.
-                </p>
+                <div class="section-title" style="margin-top:24px;"><i class="fas fa-user-tag"></i> Roles (choose one or more) *</div>
+                <p style="font-size:12px;color:var(--muted);margin:-4px 0 12px;">A partner can have multiple roles. Example: a <b>shop</b> that is also a <b>content creator</b> and a <b>CPD mentor</b>.</p>
                 <div class="ad-role-picker" id="cpRolePicker"></div>
-
-                <!-- ROLE-SPECIFIC FIELDS -->
                 <div id="cpExtraFields"></div>
-
             </div>
             <div class="modal-footer">
                 <button class="ad-btn-cancel" data-bs-dismiss="modal">Cancel</button>
-                <button class="ad-btn-save" onclick="savePartner()">
-                    <i class="fas fa-check"></i> <span id="cpSaveLabel">Create Partner</span>
-                </button>
+                <button class="ad-btn-save" onclick="savePartner()"><i class="fas fa-check"></i> <span id="cpSaveLabel">Create Partner</span></button>
             </div>
         </div>
     </div>
@@ -768,44 +256,31 @@ body.dark-mode .ad-topbar { background:rgba(11,15,23,0.9); }
 
 <div id="toast" class="toast-soft"></div>
 
-<!-- ============================================================
-     BOOT SCRIPTS
-     ============================================================ -->
 <script>
-/* ============ THEME + UTILITIES ============ */
 function toggleDark(){
     const dark = document.body.classList.toggle('dark-mode');
     localStorage.setItem('baho_dark', dark ? '1' : '0');
-    const i = document.getElementById('darkBtn').querySelector('i');
-    i.className = dark ? 'fas fa-sun' : 'fas fa-moon';
+    document.getElementById('darkBtn').querySelector('i').className = dark ? 'fas fa-sun' : 'fas fa-moon';
 }
 if (localStorage.getItem('baho_dark') === '1') {
     document.body.classList.add('dark-mode');
-    document.addEventListener('DOMContentLoaded', () => {
-        const i = document.getElementById('darkBtn')?.querySelector('i');
-        if (i) i.className = 'fas fa-sun';
-    });
+    document.addEventListener('DOMContentLoaded', () => { const i = document.getElementById('darkBtn')?.querySelector('i'); if (i) i.className = 'fas fa-sun'; });
 }
 function toast(msg){
     const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('show'), 2400);
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2400);
 }
 window.toast = toast;
 </script>
-
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import {
-    getFirestore, collection, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc,
-    query, where, orderBy, serverTimestamp, addDoc, onSnapshot
+    getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc,
+    serverTimestamp, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-/* ============================================================
-   FIREBASE
-   ============================================================ */
 const firebaseConfig = {
     apiKey: "AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",
     authDomain: "bahohealthzone-6b910.firebaseapp.com",
@@ -814,82 +289,53 @@ const firebaseConfig = {
     messagingSenderId: "932152774042",
     appId: "1:932152774042:web:8b4bb34584d9b28dffbe23"
 };
-const app = initializeApp(firebaseConfig);
-const db  = getFirestore(app);
+const app  = initializeApp(firebaseConfig);
+const db   = getFirestore(app);
+const auth = getAuth(app);
 
 /* ============================================================
-   ⭐ CONFIG — EDIT HERE
-   ============================================================
-   • GUKUBAHO ADMIN NSHYA → add to ADMIN_EMAILS
-   • GUKUBAHO ROLE NSHYA  → add to ROLES
+   CONFIG
+   Admin = Firebase Auth user whose email is listed here, OR whose
+   quiz-profile has an admin flag (same check as firestore.rules).
    ============================================================ */
-const ADMIN_EMAILS = [
-    'rupaaime@gmail.com'
-    /* Add more admin emails here: 'someone@example.com', */
-];
+const ADMIN_EMAILS = ['rupaaime@gmail.com'];
 
 const COL_APPLICATIONS = 'partner_applications';
 const COL_USERS        = 'quiz-profile';
 
-/* Role catalog — labels, colors, icons, per-role fields */
 const ROLES = {
-    health_pro: {
-        label: 'Health Professional', icon: 'fa-user-md', color: '#ef4444',
-        desc: 'Doctor, nurse, pharmacist — listed in directory',
-        fields: [
-            { key:'profession', label:'Profession', type:'select',
-              options:['Doctor / Physician','Nurse','Midwife','Pharmacist','Dentist','Lab Technician','Therapist / Counselor','Nutritionist','Other'] },
+    health_pro: { label:'Health Professional', icon:'fa-user-md', color:'#ef4444', desc:'Doctor, nurse, pharmacist — listed in directory',
+        fields:[
+            { key:'profession', label:'Profession', type:'select', options:['Doctor / Physician','Nurse','Midwife','Pharmacist','Dentist','Lab Technician','Therapist / Counselor','Nutritionist','Other'] },
             { key:'license', label:'License number', type:'text', ph:'e.g. RMC/2025/12345' },
             { key:'specialty', label:'Specialty / Main service', type:'text', ph:'e.g. Pediatrics, General Medicine' }
-        ]
-    },
-    facility: {
-        label: 'Health Facility', icon: 'fa-hospital', color: '#14b8a6',
-        desc: 'Clinic, hospital, pharmacy, lab, gym',
-        fields: [
-            { key:'facilityType', label:'Facility type', type:'select',
-              options:['Clinic / Polyclinic','Hospital / Medical Center','Pharmacy / Drug Shop','Laboratory / Imaging','Gym / Wellness Center','Other health facility'] },
+        ] },
+    facility: { label:'Health Facility', icon:'fa-hospital', color:'#14b8a6', desc:'Clinic, hospital, pharmacy, lab, gym',
+        fields:[
+            { key:'facilityType', label:'Facility type', type:'select', options:['Clinic / Polyclinic','Hospital / Medical Center','Pharmacy / Drug Shop','Laboratory / Imaging','Gym / Wellness Center','Other health facility'] },
             { key:'facilityName', label:'Facility name', type:'text', ph:'e.g. Baho Medical Center' },
             { key:'services', label:'Main services', type:'text', ph:'e.g. OPD, Maternity, Lab' }
-        ]
-    },
-    cpd_teacher: {
-        label: 'CPD Teacher', icon: 'fa-chalkboard-user', color: '#a855f7',
-        desc: 'Creates CPD modules, issues certificates',
-        flag: 'cpdProvider',  /* sets this flag on user document */
-        fields: [
-            { key:'cpdAreas', label:'Areas you teach', type:'tags',
-              options:['Nursing','Midwifery','Pharmacy','Public Health','Medicine','Laboratory','Mental Health','First Aid','Other'] },
+        ] },
+    cpd_teacher: { label:'CPD Teacher', icon:'fa-chalkboard-user', color:'#a855f7', desc:'Creates CPD modules, issues certificates', flag:'cpdProvider',
+        fields:[
+            { key:'cpdAreas', label:'Areas you teach', type:'tags', options:['Nursing','Midwifery','Pharmacy','Public Health','Medicine','Laboratory','Mental Health','First Aid','Other'] },
             { key:'cpdExperience', label:'Teaching experience', type:'textarea', ph:'Years, institutions, what you plan to teach...' }
-        ]
-    },
-    job_poster: {
-        label: 'Job Poster', icon: 'fa-briefcase', color: '#10b981',
-        desc: 'Employer or recruiter — posts health jobs',
-        fields: [
-            { key:'jobsType', label:'Posting as', type:'select',
-              options:['Hospital / Clinic','NGO / Nonprofit','Government','Recruitment agency','Private company','Other'] },
+        ] },
+    job_poster: { label:'Job Poster', icon:'fa-briefcase', color:'#10b981', desc:'Employer or recruiter — posts health jobs',
+        fields:[
+            { key:'jobsType', label:'Posting as', type:'select', options:['Hospital / Clinic','NGO / Nonprofit','Government','Recruitment agency','Private company','Other'] },
             { key:'jobsOrg', label:'Organization name', type:'text', ph:'e.g. Baho Health Facility' }
-        ]
-    },
-    content_creator: {
-        label: 'Content Creator', icon: 'fa-pen-fancy', color: '#f59e0b',
-        desc: 'Writes articles / blogs on the Feed',
-        fields: [
-            { key:'creatorTopics', label:'Topics you write about', type:'tags',
-              options:['Health tips','Nutrition','Mental health','Maternal care','Research','Public health','First aid','Other'] },
+        ] },
+    content_creator: { label:'Content Creator', icon:'fa-pen-fancy', color:'#f59e0b', desc:'Writes articles / blogs on the Feed',
+        fields:[
+            { key:'creatorTopics', label:'Topics you write about', type:'tags', options:['Health tips','Nutrition','Mental health','Maternal care','Research','Public health','First aid','Other'] },
             { key:'creatorLinks', label:'Links to your work (optional)', type:'text', ph:'blog URL, YouTube, LinkedIn' }
-        ]
-    },
-    finance_partner: {
-        label: 'Finance Partner', icon: 'fa-coins', color: '#8b5cf6',
-        desc: 'SACCO, bank, investor — loans & savings',
-        fields: [
-            { key:'finType', label:'Institution type', type:'select',
-              options:['Bank','SACCO / Microfinance','Insurance provider','Investment firm','Mobile money / Fintech','Other'] },
+        ] },
+    finance_partner: { label:'Finance Partner', icon:'fa-coins', color:'#8b5cf6', desc:'SACCO, bank, investor — loans & savings',
+        fields:[
+            { key:'finType', label:'Institution type', type:'select', options:['Bank','SACCO / Microfinance','Insurance provider','Investment firm','Mobile money / Fintech','Other'] },
             { key:'finProducts', label:'Main products', type:'text', ph:'e.g. Loans, Savings, Health insurance' }
-        ]
-    }
+        ] }
 };
 
 const SOURCE_LABELS = {
@@ -900,11 +346,10 @@ const SOURCE_LABELS = {
 };
 
 /* ============================================================
-   STATE
+   STATE + HELPERS
    ============================================================ */
-let applications = [];
-let users = [];
-let currentTab = 'pending';
+let applications = [], users = [], currentTab = 'pending';
+let unsubApps = null, unsubUsers = null;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => { const d = document.createElement('div'); d.textContent = s==null?'':String(s); return d.innerHTML; };
 const fmtDate = (ts) => {
@@ -914,86 +359,95 @@ const fmtDate = (ts) => {
 };
 const normEmail = (e) => (e || '').toString().trim().toLowerCase();
 const initials = (name) => (name || '?').trim().charAt(0).toUpperCase();
-const adminEmail = () => normEmail(localStorage.getItem('userEmail'));
+const adminEmail = () => normEmail(auth.currentUser?.email);
 
-/* Selected roles inside the create/edit modal */
 let modalSelectedRoles = new Set();
-let modalTagState = {};  /* { cpdAreas: Set, creatorTopics: Set } */
+let modalTagState = {};
 
 /* ============================================================
-   BOOT
+   ⭐ AUTH (Firebase Auth only — same pattern as admin-quiz)
    ============================================================ */
-async function boot(){
-    const email = adminEmail();
-    if (!email) { showDenied(); return; }
-
-    let isAdmin = ADMIN_EMAILS.includes(email);
-    if (!isAdmin) {
-        try {
-            const snap = await getDoc(doc(db, COL_USERS, email));
-            if (snap.exists() && snap.data().adminRole === true) isAdmin = true;
-        } catch(e) {}
-    }
-    if (!isAdmin) { showDenied(); return; }
-
-    $('mainContent').classList.remove('hidden');
-    buildRolePickerInModal();
-    loadAll();
+function showGate(msg, showForm = true){
+    $('mainContent').classList.add('hidden');
+    $('loginGate').classList.remove('hidden');
+    $('gateMsg').textContent = msg || 'Sign in with your admin account to manage partners.';
+    $('gateForm').classList.toggle('hidden', !showForm);
 }
 
-function showDenied(){ $('deniedScreen').classList.remove('hidden'); }
+async function isAdminUser(user){
+    const email = normEmail(user.email);
+    if (ADMIN_EMAILS.includes(email)) return true;
+    try {
+        const snap = await getDoc(doc(db, COL_USERS, email));
+        if (snap.exists()) {
+            const d = snap.data();
+            return d.role === 'admin' || d.isSuperAdmin === true || d.isAdmin === true || d.adminRole === true || d.superAdmin === true;
+        }
+    } catch(e) {}
+    return false;
+}
+
+onAuthStateChanged(auth, async (user) => {
+    if (!user) { stopListeners(); showGate(); return; }
+    if (await isAdminUser(user)) {
+        $('loginGate').classList.add('hidden');
+        $('mainContent').classList.remove('hidden');
+        buildRolePickerInModal();
+        loadAll();
+    } else {
+        stopListeners();
+        showGate('This account is not an administrator. Sign out and use an admin account.', false);
+    }
+});
+
+window.loginAdmin = async () => {
+    const btn = $('gateBtn'); btn.disabled = true;
+    try { await signInWithEmailAndPassword(auth, $('adminEmail').value.trim(), $('adminPass').value); }
+    catch { Swal.fire('Error', 'Invalid credentials.', 'error'); }
+    finally { btn.disabled = false; }
+};
 
 window.logoutAdmin = function(){
-    Swal.fire({
-        title:'Log out?', text:'You will be returned to home page.', icon:'question',
-        showCancelButton:true, confirmButtonText:'Log out', confirmButtonColor:'#dc2626'
-    }).then(r => {
-        if (r.isConfirmed) { localStorage.removeItem('userEmail'); location.href = 'index.html'; }
-    });
+    Swal.fire({ title:'Log out?', icon:'question', showCancelButton:true, confirmButtonText:'Log out', confirmButtonColor:'#dc2626' })
+        .then(r => { if (r.isConfirmed) signOut(auth); });
 };
 
 /* ============================================================
    LOAD DATA
    ============================================================ */
+function stopListeners(){
+    if (unsubApps) { unsubApps(); unsubApps = null; }
+    if (unsubUsers) { unsubUsers(); unsubUsers = null; }
+}
+
 window.refreshAll = function(){ loadAll(); toast('Refreshed'); };
 
 function loadAll(){
-    $('listArea').innerHTML = `
-        <div class="ad-loading">
-            <div class="spin"></div>
-            <h5>Loading…</h5>
-            <p>Fetching applications and users</p>
-        </div>`;
-
+    stopListeners();
+    $('listArea').innerHTML = `<div class="ad-loading"><div class="spin"></div><h5>Loading…</h5><p>Fetching applications and users</p></div>`;
     let appsLoaded = false, usersLoaded = false;
     const done = () => { if (appsLoaded && usersLoaded) { renderStats(); renderList(); } };
 
-    onSnapshot(collection(db, COL_APPLICATIONS), (snap) => {
+    unsubApps = onSnapshot(collection(db, COL_APPLICATIONS), (snap) => {
         applications = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         applications.sort((a, b) => (b.appliedAt?.seconds || 0) - (a.appliedAt?.seconds || 0));
         appsLoaded = true; done();
-    }, () => { appsLoaded = true; done(); });
+    }, (err) => { console.error(err); toast('Applications: ' + err.message); appsLoaded = true; done(); });
 
-    onSnapshot(collection(db, COL_USERS), (snap) => {
+    unsubUsers = onSnapshot(collection(db, COL_USERS), (snap) => {
         users = snap.docs.map(d => ({ id: d.id, email: d.id, ...d.data() }));
         users.sort((a, b) => (a.name || a.id || '').localeCompare(b.name || b.id || ''));
         usersLoaded = true; done();
-    }, () => { usersLoaded = true; done(); });
+    }, (err) => { console.error(err); toast('Users: ' + err.message); usersLoaded = true; done(); });
 }
 
-/* ============================================================
-   STATS
-   ============================================================ */
 function renderStats(){
     const pendingApps  = applications.filter(a => a.status === 'pending');
     const approvedApps = applications.filter(a => a.status === 'approved');
-    const cpdTeachers  = users.filter(u => u.cpdProvider === true);
-
     $('statPending').textContent  = pendingApps.length;
     $('statApproved').textContent = approvedApps.length;
     $('statUsers').textContent    = users.length;
-    $('statCpd').textContent      = cpdTeachers.length;
-
+    $('statCpd').textContent      = users.filter(u => u.cpdProvider === true).length;
     $('tabPendingCount').textContent  = pendingApps.length;
     $('tabApprovedCount').textContent = approvedApps.length;
     $('tabRejectedCount').textContent = applications.filter(a => a.status === 'rejected').length;
@@ -1003,94 +457,71 @@ function renderStats(){
 /* ============================================================
    TABS + FILTERS
    ============================================================ */
-document.getElementById('tabBar').addEventListener('click', (e) => {
-    const btn = e.target.closest('.ad-tab');
-    if (!btn) return;
+$('tabBar').addEventListener('click', (e) => {
+    const btn = e.target.closest('.ad-tab'); if (!btn) return;
     document.querySelectorAll('.ad-tab').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    currentTab = btn.dataset.tab;
-    renderList();
+    btn.classList.add('active'); currentTab = btn.dataset.tab; renderList();
 });
-
 window.applyFilters = function(){ renderList(); };
 
 function getFilteredItems(){
     const q = ($('searchInput').value || '').toLowerCase().trim();
-    const roleFilter = $('roleFilter').value;
-    const sourceFilter = $('sourceFilter').value;
+    const roleFilter = $('roleFilter').value, sourceFilter = $('sourceFilter').value;
 
     if (currentTab === 'users') {
         return users.filter(u => {
-            const hay = [u.name, u.email, u.id, u.phone, u.hubServiceName, u.specialty, u.hubBio]
-                .filter(Boolean).join(' ').toLowerCase();
+            const hay = [u.name, u.email, u.id, u.phone, u.hubServiceName, u.specialty, u.hubBio].filter(Boolean).join(' ').toLowerCase();
             if (q && !hay.includes(q)) return false;
             if (roleFilter) {
                 const roles = Array.isArray(u.roles) ? u.roles : [];
                 if (!roles.includes(roleFilter) && !(roleFilter === 'cpd_teacher' && u.cpdProvider)) return false;
             }
-            if (sourceFilter) {
-                const src = u.source || 'imported';
-                if (src !== sourceFilter) return false;
-            }
+            if (sourceFilter && (u.source || 'imported') !== sourceFilter) return false;
             return true;
         });
     }
-
     return applications.filter(a => {
         if (a.status !== currentTab) return false;
-        const hay = [a.fullName, a.email, a.phone, a.address, a.category, a.specialty]
-            .filter(Boolean).join(' ').toLowerCase();
+        const hay = [a.fullName, a.email, a.phone, a.address, a.category, a.specialty].filter(Boolean).join(' ').toLowerCase();
         if (q && !hay.includes(q)) return false;
-        if (roleFilter) {
-            const roles = Array.isArray(a.roles) ? a.roles : [];
-            if (!roles.includes(roleFilter)) return false;
-        }
+        if (roleFilter && !(Array.isArray(a.roles) ? a.roles : []).includes(roleFilter)) return false;
         return true;
     });
 }
 
-/* ============================================================
-   RENDER LIST
-   ============================================================ */
 function renderList(){
-    const items = getFilteredItems();
-    const area = $('listArea');
-
+    const items = getFilteredItems(), area = $('listArea');
     if (!items.length) {
-        area.innerHTML = `
-            <div class="ad-empty">
-                <i class="fas fa-${currentTab === 'users' ? 'users' : 'inbox'}"></i>
-                <h5>${currentTab === 'users' ? 'No users found' : `No ${currentTab} applications`}</h5>
-                <p>${currentTab === 'users' ? 'Try a different filter, or create a new partner.' : 'Nothing here yet — check back later.'}</p>
-                ${currentTab === 'users' ? `<div style="margin-top:18px;"><button class="ad-create-btn" onclick="openCreatePartner()"><i class="fas fa-plus"></i> Create Partner</button></div>` : ''}
-            </div>`;
+        area.innerHTML = `<div class="ad-empty"><i class="fas fa-${currentTab === 'users' ? 'users' : 'inbox'}"></i>
+            <h5>${currentTab === 'users' ? 'No users found' : `No ${currentTab} applications`}</h5>
+            <p>${currentTab === 'users' ? 'Try a different filter, or create a new partner.' : 'Nothing here yet — check back later.'}</p>
+            ${currentTab === 'users' ? `<div style="margin-top:18px;"><button class="ad-create-btn" onclick="openCreatePartner()"><i class="fas fa-plus"></i> Create Partner</button></div>` : ''}</div>`;
         return;
     }
-
     area.innerHTML = `<div class="ad-list">${items.map(x => currentTab === 'users' ? renderUserCard(x) : renderAppCard(x)).join('')}</div>`;
 }
 
 /* ============================================================
    APPLICATION CARD
    ============================================================ */
+function roleChipsHtml(roles){
+    return roles.map(r => {
+        const cfg = ROLES[r];
+        if (!cfg) return `<span class="ad-role-pill" style="background:var(--surface-2);color:var(--muted);">${esc(r)}</span>`;
+        return `<span class="ad-role-pill ${r}"><i class="fas ${cfg.icon}"></i> ${esc(cfg.label)}</span>`;
+    }).join('');
+}
+
 function renderAppCard(a){
     const roles = Array.isArray(a.roles) ? a.roles : (a.category ? [inferRoleFromCategory(a.category)] : []);
     const status = a.status || 'pending';
     const isOrg = a.appType === 'organization';
-
-    const roleChips = roles.map(r => {
-        const cfg = ROLES[r];
-        if (!cfg) return `<span class="ad-role-pill" style="background:var(--surface-2); color:var(--muted);">${esc(r)}</span>`;
-        return `<span class="ad-role-pill ${r}"><i class="fas ${cfg.icon}"></i> ${esc(cfg.label)}</span>`;
-    }).join('');
-
     return `
     <div class="ad-card ${status}" id="app-${a.id}">
         <div class="ad-card-head" onclick="toggleApp('${a.id}')">
             <div class="ad-card-avatar ${isOrg ? 'org' : ''}">${esc(initials(a.fullName))}</div>
             <div class="ad-card-info">
-                <div class="ad-card-name">
-                    ${esc(a.fullName || 'Unnamed')}
+                <div class="ad-card-name">${esc(a.fullName || 'Unnamed')}
                     <span class="badge-status ${status}">${esc(status)}</span>
                     <span class="ad-source-badge application"><i class="fas fa-file-signature"></i> From Application</span>
                 </div>
@@ -1099,50 +530,22 @@ function renderAppCard(a){
                     <span><i class="fas fa-phone"></i> ${esc(a.phone || '—')}</span>
                     ${a.appliedAt ? `<span><i class="fas fa-clock"></i> ${esc(fmtDate(a.appliedAt))}</span>` : ''}
                 </div>
-                <div class="ad-role-strip">
-                    <span class="ad-role-strip-label"><i class="fas fa-user-tag"></i> Roles:</span>
-                    ${roleChips || '<span class="ad-role-empty">No roles yet</span>'}
-                </div>
+                <div class="ad-role-strip"><span class="ad-role-strip-label"><i class="fas fa-user-tag"></i> Roles:</span>${roleChipsHtml(roles) || '<span class="ad-role-empty">No roles yet</span>'}</div>
             </div>
             <i class="fas fa-chevron-down ad-card-toggle" id="tog-${a.id}"></i>
         </div>
-
         <div class="ad-card-body" id="body-${a.id}">
             <div class="ad-card-body-inner">
                 ${renderAppDetails(a)}
-
                 <div class="ad-actions">
-                    ${status === 'pending' ? `
-                        <button class="ad-btn green" onclick="approveApp('${a.id}')">
-                            <i class="fas fa-check"></i> Approve & Grant Roles
-                        </button>
-                        <button class="ad-btn red" onclick="rejectApp('${a.id}')">
-                            <i class="fas fa-times"></i> Reject
-                        </button>
-                    ` : ''}
-                    ${status === 'approved' ? `
-                        <button class="ad-btn purple" onclick="openRoleManagerFromApp('${a.id}')">
-                            <i class="fas fa-user-tag"></i> Manage Roles
-                        </button>
-                        <button class="ad-btn red" onclick="revokeApproval('${a.id}')">
-                            <i class="fas fa-undo"></i> Revoke
-                        </button>
-                    ` : ''}
-                    ${status === 'rejected' ? `
-                        <button class="ad-btn blue" onclick="approveApp('${a.id}')">
-                            <i class="fas fa-check"></i> Approve Anyway
-                        </button>
-                    ` : ''}
-
-                    <a href="https://wa.me/${(a.phone || '').replace(/[^0-9]/g,'')}" target="_blank" class="ad-btn whatsapp">
-                        <i class="fab fa-whatsapp"></i> WhatsApp
-                    </a>
-                    <button class="ad-btn ghost" onclick="copyContact('${esc(a.email)}','${esc(a.phone||'')}')">
-                        <i class="fas fa-copy"></i> Copy
-                    </button>
-                    <button class="ad-btn red" onclick="deleteApplication('${a.id}')">
-                        <i class="fas fa-trash"></i> Delete
-                    </button>
+                    ${status === 'pending' ? `<button class="ad-btn green" onclick="approveApp('${a.id}')"><i class="fas fa-check"></i> Approve & Grant Roles</button>
+                        <button class="ad-btn red" onclick="rejectApp('${a.id}')"><i class="fas fa-times"></i> Reject</button>` : ''}
+                    ${status === 'approved' ? `<button class="ad-btn purple" onclick="openRoleManagerFromApp('${a.id}')"><i class="fas fa-user-tag"></i> Manage Roles</button>
+                        <button class="ad-btn red" onclick="revokeApproval('${a.id}')"><i class="fas fa-undo"></i> Revoke</button>` : ''}
+                    ${status === 'rejected' ? `<button class="ad-btn blue" onclick="approveApp('${a.id}')"><i class="fas fa-check"></i> Approve Anyway</button>` : ''}
+                    <a href="https://wa.me/${(a.phone || '').replace(/[^0-9]/g,'')}" target="_blank" class="ad-btn whatsapp"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                    <button class="ad-btn ghost" onclick="copyContact('${esc(a.email)}','${esc(a.phone||'')}')"><i class="fas fa-copy"></i> Copy</button>
+                    <button class="ad-btn red" onclick="deleteApplication('${a.id}')"><i class="fas fa-trash"></i> Delete</button>
                 </div>
             </div>
         </div>
@@ -1150,43 +553,23 @@ function renderAppCard(a){
 }
 
 function renderAppDetails(a){
-    const details = [];
-    details.push({ lbl:'Type', val: a.appType === 'organization' ? 'Organization' : 'Individual' });
-    details.push({ lbl:'Category', val: a.category || '—' });
-    if (a.nationalId) details.push({ lbl:'National ID / TIN', val: a.nationalId });
-    if (a.address) details.push({ lbl:'Address', val: a.address });
-    if (a.licenseNo) details.push({ lbl:'License No.', val: a.licenseNo });
-    if (a.specialty) details.push({ lbl:'Specialty / Services', val: a.specialty });
-    if (a.description) details.push({ lbl:'Description', val: a.description, full:true });
-
+    const d = [];
+    d.push({ lbl:'Type', val: a.appType === 'organization' ? 'Organization' : 'Individual' });
+    d.push({ lbl:'Category', val: a.category || '—' });
+    if (a.nationalId) d.push({ lbl:'National ID / TIN', val:a.nationalId });
+    if (a.address) d.push({ lbl:'Address', val:a.address });
+    if (a.licenseNo) d.push({ lbl:'License No.', val:a.licenseNo });
+    if (a.specialty) d.push({ lbl:'Specialty / Services', val:a.specialty });
+    if (a.description) d.push({ lbl:'Description', val:a.description, full:true });
     if (a.cpd) {
-        details.push({ lbl:'CPD Teacher — Areas', full:true, val:(a.cpd.areas || []).join(', ') || '—' });
-        if (a.cpd.experience) details.push({ lbl:'CPD Experience', val:a.cpd.experience, full:true });
+        d.push({ lbl:'CPD Teacher — Areas', full:true, val:(a.cpd.areas || []).join(', ') || '—' });
+        if (a.cpd.experience) d.push({ lbl:'CPD Experience', val:a.cpd.experience, full:true });
     }
-    if (a.facility) {
-        details.push({ lbl:'Facility Name', val: a.facility.name || '—' });
-        details.push({ lbl:'Facility Type', val: a.facility.type || '—' });
-    }
-    if (a.jobs) {
-        details.push({ lbl:'Posted As', val: a.jobs.posterType || '—' });
-        details.push({ lbl:'Organization', val: a.jobs.organization || '—' });
-    }
-    if (a.creator) {
-        details.push({ lbl:'Content Topics', val:(a.creator.topics || []).join(', ') || '—', full:true });
-    }
-    if (a.finance) {
-        details.push({ lbl:'Institution', val: a.finance.institutionType || '—' });
-        details.push({ lbl:'Products', val: a.finance.products || '—' });
-    }
-
-    return `<div class="ad-detail-grid">
-        ${details.map(d => `
-            <div class="ad-detail ${d.full ? 'full' : ''}">
-                <div class="lbl">${esc(d.lbl)}</div>
-                <div class="val">${esc(d.val)}</div>
-            </div>
-        `).join('')}
-    </div>`;
+    if (a.facility) { d.push({ lbl:'Facility Name', val:a.facility.name || '—' }); d.push({ lbl:'Facility Type', val:a.facility.type || '—' }); }
+    if (a.jobs) { d.push({ lbl:'Posted As', val:a.jobs.posterType || '—' }); d.push({ lbl:'Organization', val:a.jobs.organization || '—' }); }
+    if (a.creator) d.push({ lbl:'Content Topics', val:(a.creator.topics || []).join(', ') || '—', full:true });
+    if (a.finance) { d.push({ lbl:'Institution', val:a.finance.institutionType || '—' }); d.push({ lbl:'Products', val:a.finance.products || '—' }); }
+    return `<div class="ad-detail-grid">${d.map(x => `<div class="ad-detail ${x.full ? 'full' : ''}"><div class="lbl">${esc(x.lbl)}</div><div class="val">${esc(x.val)}</div></div>`).join('')}</div>`;
 }
 
 function inferRoleFromCategory(cat){
@@ -1201,403 +584,202 @@ function inferRoleFromCategory(cat){
 }
 
 /* ============================================================
-   USER CARD (from quiz-profile)
+   USER CARD
    ============================================================ */
 function renderUserCard(u){
     const email = u.email || u.id;
     const name = u.name || u.hubServiceName || email.split('@')[0];
     const roles = Array.isArray(u.roles) ? [...u.roles] : [];
     if (u.cpdProvider === true && !roles.includes('cpd_teacher')) roles.push('cpd_teacher');
-
     const isApproved = u.status === 'approved';
     const isAdmin = ADMIN_EMAILS.includes(normEmail(email)) || u.adminRole === true;
     const source = u.source || 'imported';
     const sourceInfo = SOURCE_LABELS[source] || SOURCE_LABELS.imported;
-    const isMulti = roles.length >= 2;
-
     const photo = u.hubPhoto || u.photoURL || '';
-
-    const roleChips = roles.length ? roles.map(r => {
-        const cfg = ROLES[r];
-        if (!cfg) return `<span class="ad-role-pill" style="background:var(--surface-2); color:var(--muted);">${esc(r)}</span>`;
-        return `<span class="ad-role-pill ${r}"><i class="fas ${cfg.icon}"></i> ${esc(cfg.label)}</span>`;
-    }).join('') : '';
-
     const cardCls = `ad-card ${isApproved ? 'approved' : 'pending'} ${source === 'admin_created' ? 'admin-created' : ''}`;
 
     return `
     <div class="${cardCls}" id="user-${esc(email)}">
         <div class="ad-card-head" onclick="toggleUser('${esc(email)}')">
-            <div class="ad-card-avatar">
-                ${photo ? `<img src="${esc(photo)}" alt="" onerror="this.parentElement.innerHTML='${esc(initials(name))}'">` : esc(initials(name))}
-            </div>
+            <div class="ad-card-avatar">${photo ? `<img src="${esc(photo)}" alt="" onerror="this.parentElement.innerHTML='${esc(initials(name))}'">` : esc(initials(name))}</div>
             <div class="ad-card-info">
-                <div class="ad-card-name">
-                    ${esc(name)}
-                    ${isApproved
-                        ? '<span class="badge-status approved">approved</span>'
-                        : '<span class="badge-status pending">pending</span>'}
-                    <span class="ad-source-badge ${source}">
-                        <i class="fas ${sourceInfo.icon}"></i> ${esc(sourceInfo.text)}
-                    </span>
-                    ${isMulti ? '<span class="ad-multi-badge"><i class="fas fa-layer-group"></i> Multi-role</span>' : ''}
-                    ${isAdmin ? '<span class="ad-tag-mini" style="background:rgba(220,38,38,0.12); color:#dc2626;"><i class="fas fa-shield-halved"></i> Admin</span>' : ''}
+                <div class="ad-card-name">${esc(name)}
+                    ${isApproved ? '<span class="badge-status approved">approved</span>' : '<span class="badge-status pending">pending</span>'}
+                    <span class="ad-source-badge ${source}"><i class="fas ${sourceInfo.icon}"></i> ${esc(sourceInfo.text)}</span>
+                    ${roles.length >= 2 ? '<span class="ad-multi-badge"><i class="fas fa-layer-group"></i> Multi-role</span>' : ''}
+                    ${isAdmin ? '<span class="ad-tag-mini" style="background:rgba(220,38,38,0.12);color:#dc2626;"><i class="fas fa-shield-halved"></i> Admin</span>' : ''}
                 </div>
                 <div class="ad-card-meta">
                     <span><i class="fas fa-envelope"></i> ${esc(email)}</span>
                     ${u.phone ? `<span><i class="fas fa-phone"></i> ${esc(u.phone)}</span>` : ''}
                     ${u.hubLocation ? `<span><i class="fas fa-map-marker-alt"></i> ${esc(u.hubLocation)}</span>` : ''}
                 </div>
-
-                <div class="ad-role-strip">
-                    <span class="ad-role-strip-label"><i class="fas fa-user-tag"></i> Roles:</span>
-                    ${roleChips || '<span class="ad-role-empty">No roles assigned yet</span>'}
-                </div>
+                <div class="ad-role-strip"><span class="ad-role-strip-label"><i class="fas fa-user-tag"></i> Roles:</span>${roleChipsHtml(roles) || '<span class="ad-role-empty">No roles assigned yet</span>'}</div>
             </div>
             <i class="fas fa-chevron-down ad-card-toggle" id="utog-${esc(email)}"></i>
         </div>
-
         <div class="ad-card-body" id="ubody-${esc(email)}">
             <div class="ad-card-body-inner">
                 ${renderRoleManager(u)}
-
                 ${renderSourceDetails(u)}
-
                 <div class="ad-actions">
-                    ${!isApproved ? `
-                        <button class="ad-btn green" onclick="setUserStatus('${esc(email)}','approved')">
-                            <i class="fas fa-check"></i> Approve User
-                        </button>
-                    ` : `
-                        <button class="ad-btn ghost" onclick="setUserStatus('${esc(email)}','pending')">
-                            <i class="fas fa-hourglass-half"></i> Set to Pending
-                        </button>
-                    `}
-                    <button class="ad-btn purple" onclick="openEditPartner('${esc(email)}')">
-                        <i class="fas fa-pen-to-square"></i> Edit Details
-                    </button>
-                    <a href="profile.html?email=${encodeURIComponent(email)}" target="_blank" class="ad-btn blue">
-                        <i class="fas fa-user"></i> View Profile
-                    </a>
-                    <a href="community.html" target="_blank" class="ad-btn ghost">
-                        <i class="fas fa-comments"></i> Chat
-                    </a>
-                    ${u.phone ? `
-                        <a href="https://wa.me/${u.phone.replace(/[^0-9]/g,'')}" target="_blank" class="ad-btn whatsapp">
-                            <i class="fab fa-whatsapp"></i> WhatsApp
-                        </a>
-                    ` : ''}
-                    <button class="ad-btn red" onclick="deleteUser('${esc(email)}')">
-                        <i class="fas fa-trash"></i> Delete
-                    </button>
+                    ${!isApproved ? `<button class="ad-btn green" onclick="setUserStatus('${esc(email)}','approved')"><i class="fas fa-check"></i> Approve User</button>`
+                                  : `<button class="ad-btn ghost" onclick="setUserStatus('${esc(email)}','pending')"><i class="fas fa-hourglass-half"></i> Set to Pending</button>`}
+                    <button class="ad-btn purple" onclick="openEditPartner('${esc(email)}')"><i class="fas fa-pen-to-square"></i> Edit Details</button>
+                    <a href="profile.html?email=${encodeURIComponent(email)}" target="_blank" class="ad-btn blue"><i class="fas fa-user"></i> View Profile</a>
+                    <a href="community.html" target="_blank" class="ad-btn ghost"><i class="fas fa-comments"></i> Chat</a>
+                    ${u.phone ? `<a href="https://wa.me/${u.phone.replace(/[^0-9]/g,'')}" target="_blank" class="ad-btn whatsapp"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : ''}
+                    <button class="ad-btn red" onclick="deleteUser('${esc(email)}')"><i class="fas fa-trash"></i> Delete</button>
                 </div>
             </div>
         </div>
     </div>`;
 }
 
-/* Source details block (expand) */
 function renderSourceDetails(u){
-    const parts = [];
-    if (u.source === 'admin_created' && u.createdBy) {
-        parts.push(`<div class="ad-detail"><div class="lbl">Created by</div><div class="val">${esc(u.createdBy)}</div></div>`);
-    }
-    if (u.createdAt) {
-        parts.push(`<div class="ad-detail"><div class="lbl">Created</div><div class="val">${esc(fmtDate(u.createdAt))}</div></div>`);
-    }
+    const p = [];
+    if (u.source === 'admin_created' && u.createdBy) p.push(`<div class="ad-detail"><div class="lbl">Created by</div><div class="val">${esc(u.createdBy)}</div></div>`);
+    if (u.createdAt) p.push(`<div class="ad-detail"><div class="lbl">Created</div><div class="val">${esc(fmtDate(u.createdAt))}</div></div>`);
     if (u.source === 'admin_edited' && u.editedBy) {
-        parts.push(`<div class="ad-detail"><div class="lbl">Last edited by</div><div class="val">${esc(u.editedBy)}</div></div>`);
-        if (u.editedAt) parts.push(`<div class="ad-detail"><div class="lbl">Last edited</div><div class="val">${esc(fmtDate(u.editedAt))}</div></div>`);
+        p.push(`<div class="ad-detail"><div class="lbl">Last edited by</div><div class="val">${esc(u.editedBy)}</div></div>`);
+        if (u.editedAt) p.push(`<div class="ad-detail"><div class="lbl">Last edited</div><div class="val">${esc(fmtDate(u.editedAt))}</div></div>`);
     }
-    if (u.originalApplicationId) {
-        parts.push(`<div class="ad-detail"><div class="lbl">From application</div><div class="val">#${esc(u.originalApplicationId)}</div></div>`);
-    }
-    if (!parts.length) return '';
-    return `
-        <div class="section-title" style="font-size:11px; color:var(--muted); margin:0 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border);">
-            <i class="fas fa-info-circle"></i> Record source
-        </div>
-        <div class="ad-detail-grid" style="margin-bottom:16px;">${parts.join('')}</div>
-    `;
+    if (u.originalApplicationId) p.push(`<div class="ad-detail"><div class="lbl">From application</div><div class="val">#${esc(u.originalApplicationId)}</div></div>`);
+    if (!p.length) return '';
+    return `<div class="section-title" style="font-size:11px;color:var(--muted);margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border);"><i class="fas fa-info-circle"></i> Record source</div>
+            <div class="ad-detail-grid" style="margin-bottom:16px;">${p.join('')}</div>`;
 }
 
-/* ============================================================
-   ROLE MANAGER (expand, per user)
-   ============================================================ */
 function renderRoleManager(u){
     const email = u.email || u.id;
     const userRoles = Array.isArray(u.roles) ? u.roles : [];
-
-    const roleToggles = Object.entries(ROLES).map(([key, cfg]) => {
+    const toggles = Object.entries(ROLES).map(([key, cfg]) => {
         const on = userRoles.includes(key) || (cfg.flag && u[cfg.flag] === true);
-        const colorClass = key === 'cpd_teacher' ? 'cpd'
-                        : key === 'job_poster' ? 'green'
-                        : key === 'content_creator' ? 'gold'
-                        : '';
-        return `
-        <div class="ad-role-toggle ${on ? 'on' : ''} ${colorClass}" onclick="toggleRole('${esc(email)}', '${key}')">
+        const cc = key === 'cpd_teacher' ? 'cpd' : key === 'job_poster' ? 'green' : key === 'content_creator' ? 'gold' : '';
+        return `<div class="ad-role-toggle ${on ? 'on' : ''} ${cc}" onclick="toggleRole('${esc(email)}','${key}')">
             <div class="rt-icon"><i class="fas ${cfg.icon}"></i></div>
-            <div class="rt-body">
-                <div class="rt-title">${esc(cfg.label)}</div>
-                <div class="rt-desc">${esc(cfg.desc)}</div>
-            </div>
-            <div class="rt-check"><i class="fas fa-check"></i></div>
-        </div>`;
+            <div class="rt-body"><div class="rt-title">${esc(cfg.label)}</div><div class="rt-desc">${esc(cfg.desc)}</div></div>
+            <div class="rt-check"><i class="fas fa-check"></i></div></div>`;
     }).join('');
-
     const cpdOn = userRoles.includes('cpd_teacher') || u.cpdProvider === true;
-    const cpdFlags = cpdOn ? `
-        <div class="ad-cpd-flags">
-            <div class="ad-flag-toggle ${u.cpdRequested ? 'on' : ''}" onclick="toggleCpdFlag('${esc(email)}','cpdRequested')">
-                <span class="dot"></span> cpdRequested (asked)
-            </div>
-            <div class="ad-flag-toggle ${u.cpdActivated ? 'on' : ''}" onclick="toggleCpdFlag('${esc(email)}','cpdActivated')">
-                <span class="dot"></span> cpdActivated (live)
-            </div>
-        </div>
-    ` : '';
-
-    return `
-    <div class="ad-role-manager">
-        <div class="ad-role-manager-title">
-            <i class="fas fa-user-tag"></i>
-            <span>Manage roles — ${esc(email)}</span>
-        </div>
-        <div class="ad-role-grid">${roleToggles}</div>
-        ${cpdFlags}
-    </div>`;
+    const flags = cpdOn ? `<div class="ad-cpd-flags">
+        <div class="ad-flag-toggle ${u.cpdRequested ? 'on' : ''}" onclick="toggleCpdFlag('${esc(email)}','cpdRequested')"><span class="dot"></span> cpdRequested (asked)</div>
+        <div class="ad-flag-toggle ${u.cpdActivated ? 'on' : ''}" onclick="toggleCpdFlag('${esc(email)}','cpdActivated')"><span class="dot"></span> cpdActivated (live)</div></div>` : '';
+    return `<div class="ad-role-manager"><div class="ad-role-manager-title"><i class="fas fa-user-tag"></i><span>Manage roles — ${esc(email)}</span></div>
+        <div class="ad-role-grid">${toggles}</div>${flags}</div>`;
 }
 
 window.toggleUser = function(email){
-    const body = document.getElementById(`ubody-${email}`);
-    const tog  = document.getElementById(`utog-${email}`);
+    const body = document.getElementById(`ubody-${email}`), tog = document.getElementById(`utog-${email}`);
     if (!body) return;
-    const open = body.classList.toggle('open');
-    if (tog) tog.classList.toggle('open', open);
+    const open = body.classList.toggle('open'); if (tog) tog.classList.toggle('open', open);
 };
-
 window.toggleApp = function(id){
-    const body = document.getElementById(`body-${id}`);
-    const tog  = document.getElementById(`tog-${id}`);
+    const body = document.getElementById(`body-${id}`), tog = document.getElementById(`tog-${id}`);
     if (!body) return;
-    const open = body.classList.toggle('open');
-    if (tog) tog.classList.toggle('open', open);
+    const open = body.classList.toggle('open'); if (tog) tog.classList.toggle('open', open);
 };
 
 /* ============================================================
-   ROLE ACTIONS
+   ROLE / USER ACTIONS (all require admin Auth — enforced by rules)
    ============================================================ */
+const editStamp = () => ({ source:'admin_edited', editedBy: adminEmail(), editedAt: serverTimestamp() });
+
 window.toggleRole = async function(email, role){
     const u = users.find(x => normEmail(x.email || x.id) === normEmail(email));
     if (!u) { toast('User not found'); return; }
-
-    const currentRoles = Array.isArray(u.roles) ? [...u.roles] : [];
-    const idx = currentRoles.indexOf(role);
-    const willAdd = idx === -1;
-
-    if (willAdd) currentRoles.push(role);
-    else currentRoles.splice(idx, 1);
-
-    const updates = {
-        roles: currentRoles,
-        source: 'admin_edited',
-        editedBy: adminEmail(),
-        editedAt: serverTimestamp()
-    };
-
+    const roles = Array.isArray(u.roles) ? [...u.roles] : [];
+    const idx = roles.indexOf(role), willAdd = idx === -1;
+    if (willAdd) roles.push(role); else roles.splice(idx, 1);
+    const updates = { roles, ...editStamp() };
     const cfg = ROLES[role];
     if (cfg && cfg.flag) {
         updates[cfg.flag] = willAdd;
-        if (cfg.flag === 'cpdProvider' && !willAdd) {
-            updates.cpdActivated = false;
-            updates.cpdRequested = false;
-        }
+        if (cfg.flag === 'cpdProvider' && !willAdd) { updates.cpdActivated = false; updates.cpdRequested = false; }
     }
-
-    try {
-        await updateDoc(doc(db, COL_USERS, email), updates);
-        toast(willAdd ? `✅ Added: ${cfg.label}` : `❌ Removed: ${cfg.label}`);
-    } catch (e) {
-        toast('Could not update role: ' + e.message);
-    }
+    try { await updateDoc(doc(db, COL_USERS, email), updates); toast(willAdd ? `✅ Added: ${cfg.label}` : `❌ Removed: ${cfg.label}`); }
+    catch (e) { toast('Could not update role: ' + e.message); }
 };
 
 window.toggleCpdFlag = async function(email, flag){
     const u = users.find(x => normEmail(x.email || x.id) === normEmail(email));
     if (!u) return;
     const newVal = !u[flag];
-    try {
-        await updateDoc(doc(db, COL_USERS, email), {
-            [flag]: newVal,
-            source: 'admin_edited',
-            editedBy: adminEmail(),
-            editedAt: serverTimestamp()
-        });
-        toast(`${flag} → ${newVal ? 'ON' : 'OFF'}`);
-    } catch (e) { toast('Could not update: ' + e.message); }
+    try { await updateDoc(doc(db, COL_USERS, email), { [flag]: newVal, ...editStamp() }); toast(`${flag} → ${newVal ? 'ON' : 'OFF'}`); }
+    catch (e) { toast('Could not update: ' + e.message); }
 };
 
 window.setUserStatus = async function(email, status){
-    try {
-        await updateDoc(doc(db, COL_USERS, email), {
-            status,
-            source: 'admin_edited',
-            editedBy: adminEmail(),
-            editedAt: serverTimestamp()
-        });
-        toast(`User status → ${status}`);
-    } catch (e) { toast('Could not update: ' + e.message); }
+    try { await updateDoc(doc(db, COL_USERS, email), { status, ...editStamp() }); toast(`User status → ${status}`); }
+    catch (e) { toast('Could not update: ' + e.message); }
 };
 
 window.deleteUser = async function(email){
-    const c = await Swal.fire({
-        title: 'Delete this user?',
-        html: `This will remove <b>${esc(email)}</b> from the users collection.<br><br>
-               <small style="color:#64748b;">This action cannot be undone.</small>`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: 'Delete',
-        confirmButtonColor: '#ef4444'
-    });
+    const c = await Swal.fire({ title:'Delete this user?', html:`This will remove <b>${esc(email)}</b> from the users collection.<br><br><small style="color:#64748b;">This action cannot be undone.</small>`, icon:'warning', showCancelButton:true, confirmButtonText:'Delete', confirmButtonColor:'#ef4444' });
     if (!c.isConfirmed) return;
-    try {
-        await deleteDoc(doc(db, COL_USERS, email));
-        toast('User deleted');
-    } catch (e) { toast('Could not delete: ' + e.message); }
+    try { await deleteDoc(doc(db, COL_USERS, email)); toast('User deleted'); }
+    catch (e) { toast('Could not delete: ' + e.message); }
 };
 
 /* ============================================================
    APPLICATION ACTIONS
    ============================================================ */
 window.approveApp = async function(appId){
-    const app = applications.find(a => a.id === appId);
-    if (!app) return;
-
-    const confirm = await Swal.fire({
-        title: 'Approve this application?',
-        html: `<div style="text-align:left; font-size:13px; line-height:1.6;">
-            <b>${esc(app.fullName)}</b><br>
-            <span style="color:#64748b;">${esc(app.email)}</span><br><br>
-            <span style="color:#10b981; font-weight:700;">Roles to grant:</span><br>
-            ${(app.roles || []).map(r => '• ' + (ROLES[r]?.label || r)).join('<br>') || '— none —'}
-        </div>`,
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: 'Yes, approve',
-        confirmButtonColor: '#10b981'
-    });
-    if (!confirm.isConfirmed) return;
-
-    try {
-        await updateDoc(doc(db, COL_APPLICATIONS, appId), {
-            status: 'approved',
-            reviewed: true,
-            reviewedAt: serverTimestamp(),
-            reviewedBy: adminEmail()
-        });
-
-        const email = normEmail(app.email);
-        const roleArray = Array.isArray(app.roles) ? app.roles : [];
-        const userRef = doc(db, COL_USERS, email);
-        const existing = await getDoc(userRef);
-
-        const updates = {
-            name: app.fullName,
-            email,
-            phone: app.phone || '',
-            status: 'approved',
-            roles: roleArray,
-            hubBio: app.description || app.specialty || '',
-            hubLocation: app.address || '',
-            source: 'application',
-            originalApplicationId: appId,
-            createdBy: adminEmail(),
-            createdAt: serverTimestamp()
-        };
-
-        if (roleArray.includes('cpd_teacher')) {
-            updates.cpdProvider = true;
-            updates.cpdRequested = true;
-        }
-
-        if (existing.exists()) {
-            const existingData = existing.data();
-            const merged = new Set([...(existingData.roles||[]), ...roleArray]);
-            await updateDoc(userRef, { ...updates, roles: Array.from(merged) });
-        } else {
-            await setDoc(userRef, updates);
-        }
-
-        Swal.fire({
-            icon: 'success',
-            title: 'Approved! 🎉',
-            text: `${app.fullName} now has: ${roleArray.map(r => ROLES[r]?.label || r).join(', ')}`,
-            confirmButtonColor: '#10b981'
-        });
-    } catch (e) {
-        Swal.fire('Error', e.message, 'error');
-    }
-};
-
-window.rejectApp = async function(appId){
-    const { value: reason } = await Swal.fire({
-        title: 'Reject application?',
-        input: 'textarea',
-        inputLabel: 'Reason (optional)',
-        showCancelButton: true,
-        confirmButtonText: 'Reject',
-        confirmButtonColor: '#ef4444'
-    });
-    if (reason === undefined) return;
-    try {
-        await updateDoc(doc(db, COL_APPLICATIONS, appId), {
-            status: 'rejected',
-            reviewed: true,
-            rejectionReason: reason || '',
-            reviewedAt: serverTimestamp(),
-            reviewedBy: adminEmail()
-        });
-        toast('Application rejected');
-    } catch (e) { toast('Could not reject: ' + e.message); }
-};
-
-window.revokeApproval = async function(appId){
+    const a = applications.find(x => x.id === appId); if (!a) return;
     const c = await Swal.fire({
-        title: 'Revoke approval?',
-        text: 'The application will return to pending.',
-        icon: 'warning', showCancelButton: true,
-        confirmButtonText: 'Revoke', confirmButtonColor: '#ef4444'
+        title:'Approve this application?',
+        html:`<div style="text-align:left;font-size:13px;line-height:1.6;"><b>${esc(a.fullName)}</b><br><span style="color:#64748b;">${esc(a.email)}</span><br><br>
+              <span style="color:#10b981;font-weight:700;">Roles to grant:</span><br>${(a.roles || []).map(r => '• ' + (ROLES[r]?.label || r)).join('<br>') || '— none —'}</div>`,
+        icon:'question', showCancelButton:true, confirmButtonText:'Yes, approve', confirmButtonColor:'#10b981'
     });
     if (!c.isConfirmed) return;
     try {
-        await updateDoc(doc(db, COL_APPLICATIONS, appId), { status:'pending', reviewed:false, reviewedAt:null });
-        toast('Approval revoked');
-    } catch (e) { toast('Could not revoke: ' + e.message); }
+        await updateDoc(doc(db, COL_APPLICATIONS, appId), { status:'approved', reviewed:true, reviewedAt:serverTimestamp(), reviewedBy:adminEmail() });
+        const email = normEmail(a.email), roleArray = Array.isArray(a.roles) ? a.roles : [];
+        const userRef = doc(db, COL_USERS, email);
+        const existing = await getDoc(userRef);
+        const updates = {
+            name:a.fullName, email, phone:a.phone || '', status:'approved', roles:roleArray,
+            hubBio:a.description || a.specialty || '', hubLocation:a.address || '',
+            source:'application', originalApplicationId:appId, createdBy:adminEmail(), createdAt:serverTimestamp()
+        };
+        if (roleArray.includes('cpd_teacher')) { updates.cpdProvider = true; updates.cpdRequested = true; }
+        if (existing.exists()) {
+            const merged = new Set([...(existing.data().roles || []), ...roleArray]);
+            const { createdAt, createdBy, ...rest } = updates;   /* keep original creation info */
+            await updateDoc(userRef, { ...rest, roles:Array.from(merged) });
+        } else { await setDoc(userRef, updates); }
+        Swal.fire({ icon:'success', title:'Approved! 🎉', text:`${a.fullName} now has: ${roleArray.map(r => ROLES[r]?.label || r).join(', ')}`, confirmButtonColor:'#10b981' });
+    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+};
+
+window.rejectApp = async function(appId){
+    const { value: reason } = await Swal.fire({ title:'Reject application?', input:'textarea', inputLabel:'Reason (optional)', showCancelButton:true, confirmButtonText:'Reject', confirmButtonColor:'#ef4444' });
+    if (reason === undefined) return;
+    try { await updateDoc(doc(db, COL_APPLICATIONS, appId), { status:'rejected', reviewed:true, rejectionReason:reason || '', reviewedAt:serverTimestamp(), reviewedBy:adminEmail() }); toast('Application rejected'); }
+    catch (e) { toast('Could not reject: ' + e.message); }
+};
+
+window.revokeApproval = async function(appId){
+    const c = await Swal.fire({ title:'Revoke approval?', text:'The application will return to pending.', icon:'warning', showCancelButton:true, confirmButtonText:'Revoke', confirmButtonColor:'#ef4444' });
+    if (!c.isConfirmed) return;
+    try { await updateDoc(doc(db, COL_APPLICATIONS, appId), { status:'pending', reviewed:false, reviewedAt:null }); toast('Approval revoked'); }
+    catch (e) { toast('Could not revoke: ' + e.message); }
 };
 
 window.deleteApplication = async function(appId){
-    const c = await Swal.fire({
-        title: 'Delete this application?', icon:'warning',
-        showCancelButton: true, confirmButtonText:'Delete', confirmButtonColor:'#ef4444'
-    });
+    const c = await Swal.fire({ title:'Delete this application?', icon:'warning', showCancelButton:true, confirmButtonText:'Delete', confirmButtonColor:'#ef4444' });
     if (!c.isConfirmed) return;
     try { await deleteDoc(doc(db, COL_APPLICATIONS, appId)); toast('Deleted'); }
     catch (e) { toast('Could not delete: ' + e.message); }
 };
 
 window.openRoleManagerFromApp = function(appId){
-    const app = applications.find(a => a.id === appId);
-    if (!app) return;
-    const email = normEmail(app.email);
+    const a = applications.find(x => x.id === appId); if (!a) return;
+    const email = normEmail(a.email);
     document.querySelectorAll('.ad-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'users'));
-    currentTab = 'users';
-    $('searchInput').value = email;
-    renderList();
-    setTimeout(() => {
-        toggleUser(email);
-        const el = document.getElementById(`user-${email}`);
-        if (el) el.scrollIntoView({ behavior:'smooth', block:'center' });
-    }, 200);
+    currentTab = 'users'; $('searchInput').value = email; renderList();
+    setTimeout(() => { toggleUser(email); document.getElementById(`user-${email}`)?.scrollIntoView({ behavior:'smooth', block:'center' }); }, 200);
 };
 
 window.copyContact = function(email, phone){
@@ -1606,252 +788,113 @@ window.copyContact = function(email, phone){
 };
 
 /* ============================================================
-   ⭐ CREATE / EDIT PARTNER MODAL
+   CREATE / EDIT PARTNER MODAL
    ============================================================ */
 let createModal = null;
 
 function buildRolePickerInModal(){
-    const picker = $('cpRolePicker');
-    if (!picker) return;
-
+    const picker = $('cpRolePicker'); if (!picker) return;
     picker.innerHTML = Object.entries(ROLES).map(([key, cfg]) => {
-        const colorClass = key === 'cpd_teacher' ? 'cpd'
-                        : key === 'job_poster' ? 'green'
-                        : key === 'content_creator' ? 'gold'
-                        : '';
-        return `
-        <div class="ad-role-toggle ${colorClass}" data-role="${key}" onclick="modalToggleRole('${key}')">
+        const cc = key === 'cpd_teacher' ? 'cpd' : key === 'job_poster' ? 'green' : key === 'content_creator' ? 'gold' : '';
+        return `<div class="ad-role-toggle ${cc}" data-role="${key}" onclick="modalToggleRole('${key}')">
             <div class="rt-icon"><i class="fas ${cfg.icon}"></i></div>
-            <div class="rt-body">
-                <div class="rt-title">${esc(cfg.label)}</div>
-                <div class="rt-desc">${esc(cfg.desc)}</div>
-            </div>
-            <div class="rt-check"><i class="fas fa-check"></i></div>
-        </div>`;
+            <div class="rt-body"><div class="rt-title">${esc(cfg.label)}</div><div class="rt-desc">${esc(cfg.desc)}</div></div>
+            <div class="rt-check"><i class="fas fa-check"></i></div></div>`;
     }).join('');
 }
 
 window.modalToggleRole = function(roleKey){
-    const el = document.querySelector(`#cpRolePicker .ad-role-toggle[data-role="${roleKey}"]`);
-    if (!el) return;
-    if (modalSelectedRoles.has(roleKey)) {
-        modalSelectedRoles.delete(roleKey);
-        el.classList.remove('on');
-    } else {
-        modalSelectedRoles.add(roleKey);
-        el.classList.add('on');
-    }
+    const el = document.querySelector(`#cpRolePicker .ad-role-toggle[data-role="${roleKey}"]`); if (!el) return;
+    if (modalSelectedRoles.has(roleKey)) { modalSelectedRoles.delete(roleKey); el.classList.remove('on'); }
+    else { modalSelectedRoles.add(roleKey); el.classList.add('on'); }
     renderExtraFields();
 };
 
-/* Render role-specific fields below the picker */
 function renderExtraFields(){
-    const wrap = $('cpExtraFields');
-    if (!wrap) return;
+    const wrap = $('cpExtraFields'); if (!wrap) return;
     if (!modalSelectedRoles.size) { wrap.innerHTML = ''; return; }
-
     let html = '';
     modalSelectedRoles.forEach(roleKey => {
-        const cfg = ROLES[roleKey];
-        if (!cfg) return;
-
-        html += `
-        <div class="section-title" style="margin-top:20px;">
-            <i class="fas ${cfg.icon}" style="color:${cfg.color};"></i>
-            ${esc(cfg.label)} — extra details
-        </div>
-        <div class="row g-3">`;
-
+        const cfg = ROLES[roleKey]; if (!cfg) return;
+        html += `<div class="section-title" style="margin-top:20px;"><i class="fas ${cfg.icon}" style="color:${cfg.color};"></i> ${esc(cfg.label)} — extra details</div><div class="row g-3">`;
         cfg.fields.forEach(f => {
             const id = `cp_field_${roleKey}_${f.key}`;
-            if (f.type === 'select') {
-                html += `
-                <div class="col-12 col-md-6">
-                    <label class="form-label">${esc(f.label)}</label>
-                    <select class="form-control" id="${id}">
-                        <option value="">Choose...</option>
-                        ${f.options.map(o => `<option>${esc(o)}</option>`).join('')}
-                    </select>
-                </div>`;
-            } else if (f.type === 'textarea') {
-                html += `
-                <div class="col-12">
-                    <label class="form-label">${esc(f.label)}</label>
-                    <textarea class="form-control" id="${id}" rows="2" placeholder="${esc(f.ph||'')}"></textarea>
-                </div>`;
-            } else if (f.type === 'tags') {
-                html += `
-                <div class="col-12">
-                    <label class="form-label">${esc(f.label)}</label>
-                    <div class="d-flex flex-wrap gap-2" id="${id}_wrap">
-                        ${f.options.map(o => `
-                            <span class="ad-role-pill" data-tag="${esc(o)}"
-                                  style="background:var(--surface-2); color:var(--muted); cursor:pointer; border:1px solid var(--border);"
-                                  onclick="modalToggleTag('${roleKey}','${f.key}','${esc(o)}',this)">
-                                <i class="fas fa-plus" style="font-size:9px;"></i> ${esc(o)}
-                            </span>
-                        `).join('')}
-                    </div>
-                </div>`;
-            } else {
-                html += `
-                <div class="col-12 col-md-6">
-                    <label class="form-label">${esc(f.label)}</label>
-                    <input type="text" class="form-control" id="${id}" placeholder="${esc(f.ph||'')}">
-                </div>`;
-            }
+            if (f.type === 'select') html += `<div class="col-12 col-md-6"><label class="form-label">${esc(f.label)}</label><select class="form-control" id="${id}"><option value="">Choose...</option>${f.options.map(o => `<option>${esc(o)}</option>`).join('')}</select></div>`;
+            else if (f.type === 'textarea') html += `<div class="col-12"><label class="form-label">${esc(f.label)}</label><textarea class="form-control" id="${id}" rows="2" placeholder="${esc(f.ph||'')}"></textarea></div>`;
+            else if (f.type === 'tags') html += `<div class="col-12"><label class="form-label">${esc(f.label)}</label><div class="d-flex flex-wrap gap-2" id="${id}_wrap">${f.options.map(o => `<span class="ad-role-pill" data-tag="${esc(o)}" style="background:var(--surface-2);color:var(--muted);cursor:pointer;border:1px solid var(--border);" onclick="modalToggleTag('${roleKey}','${f.key}','${esc(o)}',this)"><i class="fas fa-plus" style="font-size:9px;"></i> ${esc(o)}</span>`).join('')}</div></div>`;
+            else html += `<div class="col-12 col-md-6"><label class="form-label">${esc(f.label)}</label><input type="text" class="form-control" id="${id}" placeholder="${esc(f.ph||'')}"></div>`;
         });
-
         html += `</div>`;
     });
-
     wrap.innerHTML = html;
-
-    /* Restore tag selections if any */
     Object.keys(modalTagState).forEach(k => {
         const set = modalTagState[k];
-        if (set && set.size) {
-            const wrapEl = document.getElementById(`${k}_wrap`);
-            if (wrapEl) {
-                wrapEl.querySelectorAll('.ad-role-pill').forEach(pill => {
-                    if (set.has(pill.dataset.tag)) setTagPillActive(pill, true);
-                });
-            }
-        }
+        if (set && set.size) document.getElementById(`${k}_wrap`)?.querySelectorAll('.ad-role-pill').forEach(pill => { if (set.has(pill.dataset.tag)) setTagPillActive(pill, true); });
     });
 }
 
 window.modalToggleTag = function(roleKey, fieldKey, tagValue, el){
-    const stateKey = `cp_field_${roleKey}_${fieldKey}`;
-    if (!modalTagState[stateKey]) modalTagState[stateKey] = new Set();
-    const set = modalTagState[stateKey];
-    if (set.has(tagValue)) {
-        set.delete(tagValue);
-        setTagPillActive(el, false);
-    } else {
-        set.add(tagValue);
-        setTagPillActive(el, true);
-    }
+    const k = `cp_field_${roleKey}_${fieldKey}`;
+    if (!modalTagState[k]) modalTagState[k] = new Set();
+    const set = modalTagState[k];
+    if (set.has(tagValue)) { set.delete(tagValue); setTagPillActive(el, false); } else { set.add(tagValue); setTagPillActive(el, true); }
 };
 
 function setTagPillActive(el, on){
-    if (on) {
-        el.style.background = 'var(--primary)';
-        el.style.color = '#fff';
-        el.style.borderColor = 'var(--primary)';
-    } else {
-        el.style.background = 'var(--surface-2)';
-        el.style.color = 'var(--muted)';
-        el.style.borderColor = 'var(--border)';
-    }
+    el.style.background = on ? 'var(--primary)' : 'var(--surface-2)';
+    el.style.color = on ? '#fff' : 'var(--muted)';
+    el.style.borderColor = on ? 'var(--primary)' : 'var(--border)';
 }
 
-/* ---- Open modal for CREATE ---- */
 window.openCreatePartner = function(){
     if (!createModal) createModal = new bootstrap.Modal($('createPartnerModal'));
-
-    /* Reset */
-    $('cpModalTitle').textContent = 'Create New Partner';
-    $('cpSaveLabel').textContent = 'Create Partner';
-    $('cpEditEmail').value = '';
-    $('cpName').value = '';
-    $('cpEmail').value = '';
-    $('cpEmail').disabled = false;
-    $('cpPhone').value = '';
-    $('cpLocation').value = '';
-    $('cpPhoto').value = '';
-    $('cpBio').value = '';
-    $('cpStatus').value = 'approved';
-    modalSelectedRoles.clear();
-    modalTagState = {};
+    $('cpModalTitle').textContent = 'Create New Partner'; $('cpSaveLabel').textContent = 'Create Partner';
+    ['cpEditEmail','cpName','cpEmail','cpPhone','cpLocation','cpPhoto','cpBio'].forEach(id => $(id).value = '');
+    $('cpEmail').disabled = false; $('cpStatus').value = 'approved';
+    modalSelectedRoles.clear(); modalTagState = {};
     document.querySelectorAll('#cpRolePicker .ad-role-toggle').forEach(el => el.classList.remove('on'));
     $('cpExtraFields').innerHTML = '';
-
     createModal.show();
 };
 
-/* ---- Open modal for EDIT ---- */
 window.openEditPartner = function(email){
     const u = users.find(x => normEmail(x.email || x.id) === normEmail(email));
     if (!u) { toast('User not found'); return; }
     if (!createModal) createModal = new bootstrap.Modal($('createPartnerModal'));
-
-    $('cpModalTitle').textContent = 'Edit Partner';
-    $('cpSaveLabel').textContent = 'Save Changes';
-    $('cpEditEmail').value = email;
-    $('cpName').value = u.name || u.hubServiceName || '';
-    $('cpEmail').value = email;
-    $('cpEmail').disabled = true;
-    $('cpPhone').value = u.phone || '';
-    $('cpLocation').value = u.hubLocation || u.address || '';
-    $('cpPhoto').value = u.hubPhoto || u.photoURL || '';
-    $('cpBio').value = u.hubBio || u.specialty || '';
+    $('cpModalTitle').textContent = 'Edit Partner'; $('cpSaveLabel').textContent = 'Save Changes';
+    $('cpEditEmail').value = email; $('cpName').value = u.name || u.hubServiceName || '';
+    $('cpEmail').value = email; $('cpEmail').disabled = true;
+    $('cpPhone').value = u.phone || ''; $('cpLocation').value = u.hubLocation || u.address || '';
+    $('cpPhoto').value = u.hubPhoto || u.photoURL || ''; $('cpBio').value = u.hubBio || u.specialty || '';
     $('cpStatus').value = u.status || 'approved';
 
-    /* Roles */
     modalSelectedRoles.clear();
     const uRoles = Array.isArray(u.roles) ? [...u.roles] : [];
     if (u.cpdProvider === true && !uRoles.includes('cpd_teacher')) uRoles.push('cpd_teacher');
     uRoles.forEach(r => modalSelectedRoles.add(r));
-    document.querySelectorAll('#cpRolePicker .ad-role-toggle').forEach(el => {
-        el.classList.toggle('on', modalSelectedRoles.has(el.dataset.role));
-    });
+    document.querySelectorAll('#cpRolePicker .ad-role-toggle').forEach(el => el.classList.toggle('on', modalSelectedRoles.has(el.dataset.role)));
 
-    /* Role extras — pull from record */
     modalTagState = {};
+    if (Array.isArray(u.cpd?.areas)) modalTagState['cp_field_cpd_teacher_cpdAreas'] = new Set(u.cpd.areas);
+    if (Array.isArray(u.creator?.topics)) modalTagState['cp_field_content_creator_creatorTopics'] = new Set(u.creator.topics);
     renderExtraFields();
 
-    /* Prefill existing role-specific data (with a small delay so DOM exists) */
-    setTimeout(() => {
-        if (u.cpd) {
-            if (Array.isArray(u.cpd.areas)) {
-                modalTagState['cp_field_cpd_teacher_cpdAreas'] = new Set(u.cpd.areas);
-            }
-            const el = document.getElementById('cp_field_cpd_teacher_cpdExperience');
-            if (el) el.value = u.cpd.experience || '';
-        }
-        if (u.creator) {
-            if (Array.isArray(u.creator.topics)) {
-                modalTagState['cp_field_content_creator_creatorTopics'] = new Set(u.creator.topics);
-            }
-            const el = document.getElementById('cp_field_content_creator_creatorLinks');
-            if (el) el.value = u.creator.samplesUrl || '';
-        }
-        if (u.healthPro) {
-            const el1 = document.getElementById('cp_field_health_pro_profession'); if (el1) el1.value = u.healthPro.profession || '';
-            const el2 = document.getElementById('cp_field_health_pro_license');    if (el2) el2.value = u.healthPro.license || '';
-            const el3 = document.getElementById('cp_field_health_pro_specialty');  if (el3) el3.value = u.healthPro.specialty || '';
-        }
-        if (u.facility) {
-            const el1 = document.getElementById('cp_field_facility_facilityType'); if (el1) el1.value = u.facility.type || '';
-            const el2 = document.getElementById('cp_field_facility_facilityName'); if (el2) el2.value = u.facility.name || '';
-            const el3 = document.getElementById('cp_field_facility_services');     if (el3) el3.value = u.facility.services || '';
-        }
-        if (u.jobs) {
-            const el1 = document.getElementById('cp_field_job_poster_jobsType'); if (el1) el1.value = u.jobs.posterType || '';
-            const el2 = document.getElementById('cp_field_job_poster_jobsOrg');  if (el2) el2.value = u.jobs.organization || '';
-        }
-        if (u.finance) {
-            const el1 = document.getElementById('cp_field_finance_partner_finType'); if (el1) el1.value = u.finance.institutionType || '';
-            const el2 = document.getElementById('cp_field_finance_partner_finProducts'); if (el2) el2.value = u.finance.products || '';
-        }
-    }, 100);
-
+    const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    setV('cp_field_cpd_teacher_cpdExperience', u.cpd?.experience);
+    setV('cp_field_content_creator_creatorLinks', u.creator?.samplesUrl);
+    setV('cp_field_health_pro_profession', u.healthPro?.profession); setV('cp_field_health_pro_license', u.healthPro?.license); setV('cp_field_health_pro_specialty', u.healthPro?.specialty);
+    setV('cp_field_facility_facilityType', u.facility?.type); setV('cp_field_facility_facilityName', u.facility?.name); setV('cp_field_facility_services', u.facility?.services);
+    setV('cp_field_job_poster_jobsType', u.jobs?.posterType); setV('cp_field_job_poster_jobsOrg', u.jobs?.organization);
+    setV('cp_field_finance_partner_finType', u.finance?.institutionType); setV('cp_field_finance_partner_finProducts', u.finance?.products);
     createModal.show();
 };
 
-/* ---- Save (create OR update) ---- */
 window.savePartner = async function(){
-    const editingEmail = $('cpEditEmail').value;
-    const isEdit = !!editingEmail;
-
-    const name  = $('cpName').value.trim();
+    if (!auth.currentUser) { Swal.fire('Signed out', 'Please sign in again.', 'warning'); return; }
+    const editingEmail = $('cpEditEmail').value, isEdit = !!editingEmail;
+    const name = $('cpName').value.trim();
     const email = (isEdit ? editingEmail : $('cpEmail').value).trim().toLowerCase();
-    const phone = $('cpPhone').value.trim();
-    const loc   = $('cpLocation').value.trim();
-    const photo = $('cpPhoto').value.trim();
-    const bio   = $('cpBio').value.trim();
-    const status = $('cpStatus').value;
+    const phone = $('cpPhone').value.trim(), loc = $('cpLocation').value.trim(), photo = $('cpPhoto').value.trim(), bio = $('cpBio').value.trim(), status = $('cpStatus').value;
 
     if (!name) { Swal.fire('Missing name', 'Please enter the partner name.', 'warning'); return; }
     if (!email) { Swal.fire('Missing email', 'Email is required (used as user ID).', 'warning'); return; }
@@ -1859,108 +902,39 @@ window.savePartner = async function(){
     if (modalSelectedRoles.size === 0) { Swal.fire('No roles', 'Please choose at least one role.', 'warning'); return; }
 
     const roleArray = Array.from(modalSelectedRoles);
+    const g = (id) => document.getElementById(id)?.value || '';
+    const healthPro = roleArray.includes('health_pro') ? { profession:g('cp_field_health_pro_profession'), license:g('cp_field_health_pro_license'), specialty:g('cp_field_health_pro_specialty') } : null;
+    const facility  = roleArray.includes('facility') ? { type:g('cp_field_facility_facilityType'), name:g('cp_field_facility_facilityName'), services:g('cp_field_facility_services') } : null;
+    const cpd       = roleArray.includes('cpd_teacher') ? { areas:Array.from(modalTagState['cp_field_cpd_teacher_cpdAreas'] || []), experience:g('cp_field_cpd_teacher_cpdExperience'), acknowledged:true, requestedAt:new Date().toISOString() } : null;
+    const jobs      = roleArray.includes('job_poster') ? { posterType:g('cp_field_job_poster_jobsType'), organization:g('cp_field_job_poster_jobsOrg') } : null;
+    const creator   = roleArray.includes('content_creator') ? { topics:Array.from(modalTagState['cp_field_content_creator_creatorTopics'] || []), samplesUrl:g('cp_field_content_creator_creatorLinks') } : null;
+    const finance   = roleArray.includes('finance_partner') ? { institutionType:g('cp_field_finance_partner_finType'), products:g('cp_field_finance_partner_finProducts') } : null;
 
-    /* Collect role-specific details */
-    const healthPro = roleArray.includes('health_pro') ? {
-        profession: document.getElementById('cp_field_health_pro_profession')?.value || '',
-        license:    document.getElementById('cp_field_health_pro_license')?.value || '',
-        specialty:  document.getElementById('cp_field_health_pro_specialty')?.value || ''
-    } : null;
-
-    const facility = roleArray.includes('facility') ? {
-        type:     document.getElementById('cp_field_facility_facilityType')?.value || '',
-        name:     document.getElementById('cp_field_facility_facilityName')?.value || '',
-        services: document.getElementById('cp_field_facility_services')?.value || ''
-    } : null;
-
-    const cpd = roleArray.includes('cpd_teacher') ? {
-        areas: Array.from(modalTagState['cp_field_cpd_teacher_cpdAreas'] || []),
-        experience: document.getElementById('cp_field_cpd_teacher_cpdExperience')?.value || '',
-        acknowledged: true,
-        requestedAt: new Date().toISOString()
-    } : null;
-
-    const jobs = roleArray.includes('job_poster') ? {
-        posterType:   document.getElementById('cp_field_job_poster_jobsType')?.value || '',
-        organization: document.getElementById('cp_field_job_poster_jobsOrg')?.value || ''
-    } : null;
-
-    const creator = roleArray.includes('content_creator') ? {
-        topics: Array.from(modalTagState['cp_field_content_creator_creatorTopics'] || []),
-        samplesUrl: document.getElementById('cp_field_content_creator_creatorLinks')?.value || ''
-    } : null;
-
-    const finance = roleArray.includes('finance_partner') ? {
-        institutionType: document.getElementById('cp_field_finance_partner_finType')?.value || '',
-        products:        document.getElementById('cp_field_finance_partner_finProducts')?.value || ''
-    } : null;
-
-    const payload = {
-        name,
-        email,
-        phone,
-        hubServiceName: name,
-        hubLocation: loc,
-        hubPhoto: photo,
-        hubBio: bio,
-        status,
-        roles: roleArray,
-        healthPro, facility, cpd, jobs, creator, finance
-    };
-
-    if (roleArray.includes('cpd_teacher')) {
-        payload.cpdProvider = true;
-        payload.cpdRequested = true;
-    } else {
-        payload.cpdProvider = false;
-        payload.cpdActivated = false;
-        payload.cpdRequested = false;
-    }
+    const payload = { name, email, phone, hubServiceName:name, hubLocation:loc, hubPhoto:photo, hubBio:bio, status, roles:roleArray, healthPro, facility, cpd, jobs, creator, finance };
+    if (roleArray.includes('cpd_teacher')) { payload.cpdProvider = true; payload.cpdRequested = true; }
+    else { payload.cpdProvider = false; payload.cpdActivated = false; payload.cpdRequested = false; }
 
     try {
         const ref = doc(db, COL_USERS, email);
         const existing = await getDoc(ref);
-
         if (isEdit) {
-            payload.source = 'admin_edited';
-            payload.editedBy = adminEmail();
-            payload.editedAt = serverTimestamp();
-            await updateDoc(ref, payload);
+            await updateDoc(ref, { ...payload, ...editStamp() });
             toast('Partner updated ✓');
+        } else if (existing.exists()) {
+            const c = await Swal.fire({ title:'Email already exists', html:`<b>${esc(email)}</b> is already a user.<br><br>Would you like to <b>update</b> that user with these details?`, icon:'question', showCancelButton:true, confirmButtonText:'Update existing', confirmButtonColor:'#10b981' });
+            if (!c.isConfirmed) return;
+            await updateDoc(ref, { ...payload, ...editStamp() });
+            toast('Existing partner updated ✓');
         } else {
-            if (existing.exists()) {
-                const c = await Swal.fire({
-                    title: 'Email already exists',
-                    html: `<b>${esc(email)}</b> is already a user.<br><br>Would you like to <b>update</b> that user with these details?`,
-                    icon: 'question', showCancelButton: true,
-                    confirmButtonText: 'Update existing', confirmButtonColor:'#10b981'
-                });
-                if (!c.isConfirmed) return;
-                payload.source = 'admin_edited';
-                payload.editedBy = adminEmail();
-                payload.editedAt = serverTimestamp();
-                await updateDoc(ref, payload);
-                toast('Existing partner updated ✓');
-            } else {
-                payload.source = 'admin_created';
-                payload.createdBy = adminEmail();
-                payload.createdAt = serverTimestamp();
-                await setDoc(ref, payload);
-                toast('Partner created ✓');
-            }
+            await setDoc(ref, { ...payload, source:'admin_created', createdBy:adminEmail(), createdAt:serverTimestamp() });
+            toast('Partner created ✓');
         }
-
         createModal.hide();
     } catch (e) {
         console.error(e);
         Swal.fire('Error', 'Could not save: ' + e.message, 'error');
     }
 };
-
-/* ============================================================
-   BOOT
-   ============================================================ */
-boot();
 </script>
 </body>
 </html>
