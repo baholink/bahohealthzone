@@ -2187,7 +2187,7 @@ window.fcNext = async () => {
             // re-verify freshly so the reset cannot be forced from the console
             const fresh = await getDoc(doc(db, MEMBERS_COLLECTION, email));
             if (!fresh.exists() || fresh.data().securityAnswerHash !== fcProfile.securityAnswerHash) { Swal.fire('Error', 'Please start again.', 'error'); return; }
-            await updateDoc(doc(db, MEMBERS_COLLECTION, email), { accessCode: c1, accessCodeSource: 'user', codeChangedAt: serverTimestamp(), codeResetVia: 'security-question' });
+            await updateDoc(doc(db, MEMBERS_COLLECTION, email), { accessCode: c1, prevAccessCode: fresh.data().accessCode || '', accessCodeSource: 'user', codeChangedAt: serverTimestamp(), codeResetVia: 'security-question' });
             try { await addDoc(collection(db, 'code_requests'), { userEmail: email, userName: fcProfile.name || '', phone: fcProfile.phone || '', status: 'resolved', method: 'self-service', resolvedBy: 'self-service', resolvedAt: serverTimestamp(), createdAt: serverTimestamp(), source: 'quiz-reg' }); } catch(e) {}
             bootstrap.Modal.getInstance($('forgotCodeModal'))?.hide();
             $('loginEmail').value = email; $('loginCode').value = '';
@@ -2234,7 +2234,7 @@ window.submitChangeCode = async () => {
         const snap = await getDoc(doc(db, MEMBERS_COLLECTION, email));
         if (!snap.exists() || snap.data().accessCode !== oldC) { Swal.fire('Incorrect', 'Email or current access code is incorrect.', 'error'); return; }
         if (snap.data().status === 'blocked') { Swal.fire('Account Blocked', 'Please contact Admin.', 'error'); return; }
-        await updateDoc(doc(db, MEMBERS_COLLECTION, email), { accessCode: n1, accessCodeSource: 'user', codeChangedAt: serverTimestamp() });
+        await updateDoc(doc(db, MEMBERS_COLLECTION, email), { accessCode: n1, prevAccessCode: oldC, accessCodeSource: 'user', codeChangedAt: serverTimestamp() });
         bootstrap.Modal.getInstance($('changeCodeModal'))?.hide();
         $('loginEmail').value = email; $('loginCode').value = '';
         await Swal.fire({ icon:'success', title:'Access Code Changed', text:'Use your new code next time you login.', confirmButtonColor:'#0062ff' });
