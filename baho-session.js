@@ -1,7 +1,7 @@
 /* baho-session.js (SITE ROOT): konti imwe = device imwe, trial y'iminsi 2, gufunga iyo iminsi ishize.
    Shyira kuri buri paji y'abanyamuryango: <script type="module" src="/baho-session.js"></script> */
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import {getFirestore,doc,onSnapshot,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import {getFirestore,doc,onSnapshot,updateDoc,serverTimestamp,Timestamp} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 const db=getFirestore(initializeApp({apiKey:"AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",authDomain:"bahohealthzone-6b910.firebaseapp.com",projectId:"bahohealthzone-6b910",storageBucket:"bahohealthzone-6b910.appspot.com",messagingSenderId:"932152774042",appId:"1:932152774042:web:8b4bb34584d9b28dffbe23"},'baho-session'));
 const LS_ID='baho_session_id',LS_CLAIM='baho_session_claiming',TRIAL_DAYS=2;
 const PAID=['education-hub','quiz-center','library','baho_driving_index','baho-films'];   // paji zifunga iminsi ishize
@@ -31,7 +31,7 @@ async function claim(email){
 async function trial(email,d){
   const used=localStorage.getItem('baho_trial_used');
   if(d.status!=='pending'||d.trialUsed||d.expiresAt||d.donationCompleted||(used&&used!==email))return false;
-  const patch={status:'approved',expiresAt:new Date(Date.now()+TRIAL_DAYS*864e5).toISOString(),isTrial:true,trialUsed:true,requirementSubmitted:true,donationCompleted:true};
+  const patch={status:'approved',expiresAt:Timestamp.fromMillis(Date.now()+TRIAL_DAYS*864e5),isTrial:true,trialUsed:true,requirementSubmitted:true,donationCompleted:true};
   await updateDoc(ref(email),patch);localStorage.setItem('baho_trial_used',email);Object.assign(d,patch);return true;
 }
 async function endTrial(email,d){
