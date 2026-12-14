@@ -1603,15 +1603,30 @@ window.__toggleBlockColor = function(id, checked){
 function renderBlockEditor(){
   const c = $('fBlocksEditor');
   if(!c) return;
-  c.innerHTML = '';
-  if(fBlocks.length === 0){
-    c.innerHTML = '<p class="text-muted small mb-0">No blocks yet — add a link, text, image, or video above.</p>';
-    return;
-  }
-
+  c.innerHTML = fBlocks.length ? '' : '<p class="text-muted small mb-0">No blocks yet — add a link, text, image, or video above.</p>';
   fBlocks.forEach(o=>{
     const b = { ...o, id:String(o.id).replace(/\W/g,''), type:esc(o.type), title:esc(o.title),
-                content:esc(o.content), bgColor:esc(o.bgColor), textColor:esc(o.textColor) }; 
+                content:esc(o.content), bgColor:esc(o.bgColor), textColor:esc(o.textColor) };
+    const input = (field, ph) => `<input class="form-control mb-2" placeholder="${ph}" value="${b[field]||''}" oninput="window.__syncBlock('${b.id}','${field}',this.value)">`;
+    let inputs = '';
+    if(b.type === 'link') inputs = input('title','Link title') + input('content','https://...');
+    else if(b.type === 'text') inputs = `<textarea class="form-control" rows="3" placeholder="Write something..." oninput="window.__syncBlock('${b.id}','content',this.value)">${b.content||''}</textarea>`;
+    else if(b.type === 'image') inputs = input('title','Caption') + input('content','Image URL');
+    else if(b.type === 'video') inputs = input('content','Video .mp4 URL');
+    const div = document.createElement('div');
+    div.className = 'editor-block';
+    div.innerHTML = `<div class="editor-block-head"><span class="type-chip">${b.type}</span>
+      <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="window.__removeBlock('${b.id}')"><i class="fa-solid fa-trash-can"></i></button></div>${inputs}
+      <div class="form-check form-switch mt-2 mb-0">
+        <input class="form-check-input" type="checkbox" ${o.customColor?'checked':''} onchange="window.__toggleBlockColor('${b.id}', this.checked)">
+        <label class="form-check-label small">Custom color for this block</label>
+      </div>
+      <div class="d-flex gap-2 mt-2 ${o.customColor?'':'hidden'}">
+        <div class="swatch-mini"><input type="color" value="${b.bgColor||'#f7f9fc'}" oninput="window.__syncBlock('${b.id}','bgColor',this.value)"><span>BG</span></div>
+        <div class="swatch-mini"><input type="color" value="${b.textColor||'#1e293b'}" oninput="window.__syncBlock('${b.id}','textColor',this.value)"><span>Text</span></div>
+      </div>`;
+    c.appendChild(div);
+  });
 }
 
 function bindLivePreviewListeners(){
