@@ -42,7 +42,7 @@ async function endTrial(email,d){
 async function lock(e,d){
   if(!d||!expired(d)||(d.roles||[]).includes('admin'))return;
   try{await endTrial(e,d)}catch(x){console.warn('[session] trial end:',x.code||x.message)}
-  if(PAID.includes(page))location.replace('/donate.html');
+  if(PAID.includes(page)||/^quiz\d*$/.test(page))location.replace('/donate.html');
 }
 function kick(){
   const m=MSG[lang()];
