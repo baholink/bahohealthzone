@@ -52,6 +52,41 @@ function kick(){
   if(window.Swal)Swal.fire({icon:'warning',title:m.t,text:m.m,confirmButtonText:m.b,allowOutsideClick:false,allowEscapeKey:false}).then(go);
   else{alert(m.t+'\n\n'+m.m);go()}
 }
+/* ---------- Akamenyetso ka free trial / ifatabuguzi ---------- */
+function banner(d){
+  let box=document.getElementById('bahoBanner');
+  const end=d&&d.expiresAt?new Date(d.expiresAt.toDate?d.expiresAt.toDate():d.expiresAt):null;
+  const ms=end?end-Date.now():0;
+  const paid=d&&d.paymentPending&&d.paymentPendingAmount&&d.paymentSubmittedAt?.toDate&&Date.now()-d.paymentSubmittedAt.toDate()<2*864e5;
+  const state=!end||paid||page==='donate'||(d.roles||[]).includes('admin')?null:ms<=0?'expired':d.isTrial?'trial':ms<=2*864e5?'soon':null;
+  if(!state){box?.remove();return}
+  const i={rw:0,en:1,fr:2}[localStorage.getItem('baho_lang')]??0, T=(a,b,c)=>[a,b,c][i];
+  const h=Math.max(1,Math.ceil(ms/36e5));
+  const time=h>24?T(`iminsi ${Math.ceil(h/24)}`,`${Math.ceil(h/24)} days`,`${Math.ceil(h/24)} jours`):T(`amasaha ${h}`,`${h} hours`,`${h} heures`);
+  const title={trial:T(`Free trial: hasigaye ${time}`,`Free trial: ${time} left`,`Essai gratuit : encore ${time}`),
+    soon:T(`Ifatabuguzi rirangira mu ${time}`,`Subscription ends in ${time}`,`Abonnement : fin dans ${time}`),
+    expired:T('Ifatabuguzi ryawe ryararangiye','Your subscription has ended','Votre abonnement est terminé')}[state];
+  const text={trial:T('Gura ifatabuguzi rirambuye udahagarara.','Get a full subscription and keep going.','Prenez un abonnement complet pour continuer.'),
+    soon:T('Ongeraho iminsi mbere y’uko rirangira.','Add days before it ends.','Ajoutez des jours avant la fin.'),
+    expired:T('Gura irindi kugira ngo serivisi zifunguke.','Buy a new one to unlock services.','Achetez-en un nouveau pour débloquer.')}[state];
+  if(!box){box=document.createElement('div');box.id='bahoBanner';document.body.appendChild(box)}
+  const key=state+new Date().toDateString(), color=state==='expired'?'#dc2626':state==='soon'?'#d97706':'#7c3aed';
+  const base=`position:fixed;right:12px;bottom:90px;z-index:1050;color:#fff;background:${color};box-shadow:0 10px 28px rgba(0,0,0,.3);font-family:inherit;`;
+  if(localStorage.getItem('baho_banner_hide')===key){
+    box.style.cssText=base+'border-radius:50px;padding:10px 14px;font-weight:800;font-size:12px;cursor:pointer';
+    box.textContent='⏳ '+(state==='expired'?'!':time);
+    box.onclick=()=>{localStorage.removeItem('baho_banner_hide');banner(d)};
+    return;
+  }
+  box.style.cssText=base+'border-radius:18px;padding:14px;width:min(290px,calc(100vw - 24px));cursor:pointer;text-align:left';
+  box.innerHTML=`<button type="button" aria-label="Hide" style="position:absolute;top:6px;right:8px;border:0;background:none;color:#fff;font-size:20px;line-height:1">×</button>
+    <div style="font-weight:900;font-size:13.5px;padding-right:22px">⏳ ${title}</div>
+    <div style="font-size:12px;opacity:.92;margin:4px 0 10px">${text}</div>
+    <a href="/donate.html" style="background:#ffc107;color:#0f172a;border-radius:50px;padding:7px 14px;font-weight:900;font-size:12px;text-decoration:none">${T('Gura ifatabuguzi','Subscribe','S’abonner')} →</a>
+    <a href="/profile.html" style="color:#fff;font-size:12px;font-weight:700;margin-left:10px">Profile</a>`;
+  box.onclick=e=>{if(!e.target.closest('a,button'))location.href='/donate.html'};
+  box.querySelector('button').onclick=e=>{e.stopPropagation();localStorage.setItem('baho_banner_hide',key);banner(d)};
+}
 let claiming=null,last=null;
 function watch(){
   const e=mail();if(!e||page==='quiz-reg')return;
@@ -61,9 +96,9 @@ function watch(){
     const remote=last.activeSessionId,mine=localStorage.getItem(LS_ID);
     if(!remote){if(!claiming)claiming=claim(e).finally(()=>{claiming=null});}
     else if(remote!==mine)return kick();
-    lock(e,last);
+    banner(last);lock(e,last);
   },err=>console.warn('[session] watch error:',err.code||err.message));
-  setInterval(()=>lock(e,last),60000);
+  setInterval(()=>{if(last){banner(last);lock(e,last)}},60000);
 }
 window.BahoSession={claim,watch,device,trial,endTrial};
 watch();
