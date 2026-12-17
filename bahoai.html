@@ -75,6 +75,8 @@ dialog::backdrop{background:rgba(8,12,24,.55);backdrop-filter:blur(4px)}
 .dlg{padding:20px;display:grid;gap:10px}.dlg h3{margin:0;font-weight:800}.dlg label{font-size:12px;font-weight:700;color:var(--mu)}.dlg .r{display:flex;gap:8px;justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;z-index:50;animation:in .2s}
 body.embed .top,body.embed .hero{display:none}.src{margin-top:8px;font-size:11.5px;color:var(--mu);line-height:1.7}.src a{color:var(--pri);font-weight:700;text-decoration:none}.src a:hover{text-decoration:underline}body.embed #stream{padding-top:8px}
+.tw{overflow-x:auto;margin:8px 0;border:1px solid var(--bd);border-radius:12px}table.bt{border-collapse:collapse;width:100%;font-size:13px}table.bt th,table.bt td{padding:7px 10px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top;white-space:normal}table.bt th{background:var(--sf2);font-weight:800}table.bt tr:last-child td{border-bottom:0}table.bt a{color:var(--pri);font-weight:700}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}.gal figure{margin:0;background:var(--sf);border:1px solid var(--bd);border-radius:12px;overflow:hidden}.gal img{width:100%;height:110px;object-fit:cover;display:block}.gal figcaption{font-size:10.5px;color:var(--mu);padding:4px 7px}.gal a{color:inherit;text-decoration:none}
 </style>
 </head>
 <body>
@@ -106,6 +108,7 @@ body.embed .top,body.embed .hero{display:none}.src{margin-top:8px;font-size:11.5
   <label id="dq"></label><input id="tq" maxlength="160">
   <label id="da"></label><textarea id="ta" rows="4" maxlength="900"></textarea>
   <label id="ds"></label><input id="ts" maxlength="160">
+  <label>Images (https://… one per line)</label><textarea id="ti" rows="2" maxlength="600"></textarea>
   <div class="r"><button class="btn g" data-act="dclose" id="dC"></button><button class="btn" data-act="dsave" id="dS"></button></div>
 </div></dialog>
 
@@ -115,7 +118,7 @@ import {getFirestore,collection,getDocs,getDoc,doc,setDoc,updateDoc,addDoc,incre
 const db=getFirestore(initializeApp({apiKey:"AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",authDomain:"bahohealthzone-6b910.firebaseapp.com",projectId:"bahohealthzone-6b910",storageBucket:"bahohealthzone-6b910.appspot.com",messagingSenderId:"932152774042",appId:"1:932152774042:web:8b4bb34584d9b28dffbe23"}));
 
 /* ===== MEMORY COLLECTIONS ===== */
-const C_CONV='baho_ai_conversations', C_LEARN='baho_ai_learnings', C_SYN='baho_ai_synonyms', C_KNOW='baho_ai_knowledge';
+const C_CONV='baho_ai_conversations', C_LEARN='baho_ai_learnings', C_SYN='baho_ai_synonyms', C_KNOW='baho_ai_knowledge', C_CLK='baho_ai_clicks', C_IMG='baho_ai_images';
 
 /* ===== HELPERS ===== */
 const $=id=>document.getElementById(id);
@@ -127,7 +130,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const email=()=>(localStorage.getItem('userEmail')||'').trim().toLowerCase()||null;
 let lang=ls.get('baho_lang','rw'), fail=null, busy=false, hist=ls.get('baho_ai_hist',[]);
 const mine=new Set(ls.get('baho_mine',[])), learned=new Map(), mineSyn=new Set(ls.get('baho_minesyn',[]));
-let knowledge=[], past=[]; const docCache=new Map();
+let knowledge=[], past=[]; const docCache=new Map(); const CLK={}; let lastQ=[], lastAns=null;
 
 /* ===== UI TEXT (ongeraho indimi/amagambo hano) ===== */
 const UI={
@@ -195,7 +198,14 @@ const EMERG=/ihutirwa|byihutirwa|emergency|urgence|urgent|nafashwe|ntahumeka|can
 
 /* ===== STOPWORDS & SEED SYNONYMS (ongeraho amagambo hano) ===== */
 const STOP=new Set('the a an is are was be to of in on for and or my me i you do does can how what where when who with about please show find tell is it this that les des une est que qui pour dans avec sur mon ma mes je tu nous vous le la un du de et ou ni na ku mu kuri ya wa ba bya cya rya iki uko nde he ese ko se ubu'.split(' '));
-const GROUPS=[['umuriro','fever','fievre','grippe','flu'],['umutwe','headache','migraine'],['akazi','job','jobs','emploi','emplois','imirimo'],['amasomo','cpd','course','courses','cours','module','modules'],['umuganga','abaganga','doctor','doctors','medecin','muganga'],['inkorora','cough','toux'],['impiswi','diarrhea','diarrhee'],['malariya','malaria','paludisme'],['icyemezo','certificate','certificat'],['ibiro','weight','poids'],['imiti','umuti','medicine','medicament','drug']];
+const GROUPS=[['umuriro','fever','fievre','grippe','flu'],['umutwe','headache','migraine'],['akazi','job','jobs','emploi','emplois','imirimo'],['amasomo','cpd','course','courses','cours','module','modules'],['umuganga','abaganga','doctor','doctors','medecin','muganga'],['inkorora','cough','toux'],['impiswi','diarrhea','diarrhee'],['malariya','malaria','paludisme'],['icyemezo','certificate','certificat'],['ibiro','weight','poids'],['imiti','umuti','medicine','medicament','drug'],
+['kuruka','vomiting','vomissement','isesemi','nausea'],['inda','stomach','estomac','ventre','belly'],['umutima','heart','coeur','cardiaque'],['amaraso','blood','sang','anemia','anemie'],
+['gutwita','pregnancy','grossesse','utwite','pregnant','enceinte','ibyara'],['umwana','abana','child','children','enfant','enfants','kid','kids'],['ibisebe','wound','plaie','ibikomere','ikibyimba'],
+['ububabare','pain','douleur','kuribwa'],['inkingo','vaccine','vaccin','vaccination','gukingira'],['sida','hiv','vih','agakoko'],['ibitaro','hospital','hopital','clinic','clinique','ikigo','nderabuzima'],
+['umuforomo','abaforomo','nurse','nurses','infirmier','infirmiere','nursing'],['umubyaza','abbabyaza','midwife','midwifery','sagefemme'],['ikizamini','ibizamini','exam','examen','quiz','test'],
+['kwiyandikisha','register','inscription','signup','konti','account','compte'],['injira','login','connexion','kwinjira'],['password','banga','motdepasse'],['inkunga','donate','donation','don'],
+['imirire','nutrition','alimentation','kurya','diet'],['stress','guhangayika','anxiety','anxiete','depression','agahinda'],['asthma','asthme','guhumeka','breathing','respiration'],
+['isuku','hygiene','handwashing','gukaraba'],['kuvura','treatment','traitement','therapy','soin','soins'],['indwara','disease','maladie','illness','sickness','uburwayi'],['icyorezo','epidemic','epidemie','outbreak','covid']];
 
 /* ===== LEARNED SYNONYMS ===== */
 const addSyn=(w,m,c=1)=>{if(!w||!m||w===m)return;if(!learned.has(w))learned.set(w,new Map());const x=learned.get(w);x.set(m,(x.get(m)||0)+c)};
@@ -259,6 +269,7 @@ const COLS=[
 {name:'quiz-profile',label:'Partner',icon:'fa-user-md',color:'#10b981',f:['name','hubServiceName','hubBio','specialty','hubCategory'],t:'hubServiceName',filter:d=>d.status==='approved',link:d=>`profile.html?email=${encodeURIComponent(d.id)}`,meta:d=>[d.hubCategory,d.hubLocation]}
 ,{name:'baho_ai_quizbank',label:'Quiz',icon:'fa-file-signature',color:'#0062ff',f:['q','optsText','correct','exp'],t:'q',quiz:1,tk:'qb',link:d=>d.url||'quiz-center.html',meta:d=>[d.quizId]},
 {name:CAREPLAN_COL,label:'NCP',icon:'fa-notes-medical',color:'#db2777',f:['title','sub','obj','diag','plan','int','eval','patho'],t:'title',plan:1,tk:'ncp',link:d=>`tools/ncp.html?id=${d.id}`,meta:d=>[d.authorName]}
+,{name:'cpd_modules',label:'CPD',icon:'fa-graduation-cap',color:'#7c3aed',f:['title','description','category','lessons'],t:'title',filter:d=>d.status==='published',link:d=>`cpd-module.html?id=${d.id}`,meta:d=>[d.category,d.teacherName]}
 /* ⭐ Ongeraho collection nshya hano */
 ];
 
@@ -291,6 +302,7 @@ async function searchAll(tk){
   await Promise.race([siteReady,sleep(4000)]);
   res.forEach(r=>{if(r.static){const cp=SITEIDX.pages.find(p=>p.path==='/'+r.link);if(cp)r.page=cp}});
   siteResults(tk).forEach(x=>res.push(x));
+  res.forEach(r=>{const c=CLK[r.link];if(c)tk.forEach(t=>{if(c[t])r.score+=Math.min(3,c[t])})}); // learned from clicks
   return res.sort((a,b)=>b.score-a.score);
 }
 const card=r=>`<a class="rc" href="${esc(r.link)}"><div class="ri" style="background:${hex(r.color)};color:${r.color}"><i class="fas ${r.icon}"></i></div><div style="min-width:0"><h4>${esc(r.title)}</h4><p>${r.snip}</p><div class="mt"><span style="color:${r.color};font-weight:700">${esc(r.label)}</span>${r.meta.map(m=>`<span>${esc(m)}</span>`).join('')}</div></div></a>`;
@@ -301,12 +313,117 @@ async function loadMemory(){
   try{(await getDocs(query(collection(db,C_SYN),limit(500)))).forEach(d=>{const x=d.data();addSyn(x.word,x.means,x.count||1)})}catch(e){}
   try{(await getDocs(query(collection(db,C_KNOW),limit(200)))).forEach(d=>{const x=d.data();if(x.answer)knowledge.push({id:d.id,...x})})}catch(e){}
   try{(await getDocs(query(collection(db,C_CONV),limit(100)))).forEach(d=>past.push(d.data()))}catch(e){}
+  try{(await getDocs(query(collection(db,C_CLK),limit(400)))).forEach(d=>{const x=d.data();if(x.link)CLK[x.link]=x.w||{}})}catch(e){}
+  try{(await getDocs(query(collection(db,C_IMG),limit(300)))).forEach(d=>{const x=d.data();if(x.u&&x.status!=='rejected')images.push({id:d.id,...x})})}catch(e){}
 }
-const visible=k=>k.status==='approved'||mine.has(k.id)||((k.up||0)>=2&&(k.up||0)>(k.down||0));
-function findKnowledge(ex){
-  let best=null,bs=0;
-  knowledge.filter(visible).forEach(k=>{const kt=k.tokens||[];if(!kt.length)return;const s=kt.filter(t=>ex.includes(t)).length/kt.length;if(s>bs&&s>=.6){bs=s;best=k}});
-  return best;
+const visible=k=>k.status!=='rejected'&&(k.status==='approved'||mine.has(k.id)||(k.status==='auto'?(k.up||0)>=(k.down||0)&&(k.down||0)<2:(k.up||0)>=2&&(k.up||0)>(k.down||0)));
+const LBL={rw:{team:'Byemejwe n\'ikipe ya Baho ✔',auto:'🤖 Byize ubwanjye',fixed:'bihujwe & bigororwa'},en:{team:'Verified by the Baho team ✔',auto:'🤖 Self-learned',fixed:'merged & corrected'},fr:{team:'Validé par l\'équipe Baho ✔',auto:'🤖 Auto-appris',fixed:'fusionné & corrigé'}};
+const CTX={rw:(w,l)=>`Nasobanukiwe ko ushaka: «${w}» · ururimi: ${l}`,en:(w,l)=>`I understood: "${w}" · language: ${l}`,fr:(w,l)=>`J'ai compris : « ${w} » · langue : ${l}`};
+const ctxLine=tk=>`<div class="meta" style="margin:0 6px 4px">🧭 ${esc(CTX[lang](tk.slice(0,4).join(' '),lang.toUpperCase()))}</div>`;
+/* trust = who wrote it (admin > approved > user > auto) + votes + recency (+1 per month newer) → newer/better entries win over older ones */
+const mos=k=>(k.updatedAt?.seconds||k.createdAt?.seconds||Date.now()/1000)/2.6e6;
+const trust=k=>(k.admin||k.status==='approved'?4:k.status==='auto'?0:1)+(k.up||0)-2*(k.down||0)+mos(k);
+const jac=(a,b)=>{const A=new Set(tokens(a)),B=new Set(tokens(b));if(!A.size||!B.size)return 0;let i=0;A.forEach(x=>B.has(x)&&i++);return i/Math.min(A.size,B.size)};
+
+/* ===== 🌍 translation learning: answer taught in one language is shown in the asker's language, then cached for everyone ===== */
+const XC=ls.get('baho_xc',{});
+async function xlate(t,from,to){
+  const key=to+'|'+t.length+'|'+t.slice(0,50);if(XC[key])return XC[key];
+  try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl='+(from||'auto')+'&tl='+to+'&dt=t&q='+encodeURIComponent(t.slice(0,900)));
+    const o=(await r.json())[0].map(x=>x[0]).join('');
+    if(o){const ks=Object.keys(XC);if(ks.length>60)delete XC[ks[0]];XC[key]=o;ls.set('baho_xc',XC);return o}}catch(e){}
+  return t;
+}
+async function toLang(k){
+  if(!k.lang||k.lang===lang)return k.answer;
+  if(k.tr&&k.tr[lang])return k.tr[lang];
+  const o=await xlate(k.answer,k.lang,lang);
+  if(o!==k.answer){(k.tr=k.tr||{})[lang]=o;if(k.id&&!String(k.id).startsWith('local'))try{updateDoc(doc(db,C_KNOW,k.id),{['tr.'+lang]:o}).catch(()=>{})}catch(e){}}
+  return o;
+}
+
+/* ===== 🔁 reconcile: older + newer + corrected entries → ONE coherent answer ===== */
+async function findKnowledge(ex){
+  const m=[];knowledge.filter(visible).forEach(k=>{const kt=k.tokens||[];if(!kt.length)return;const s=kt.filter(t=>ex.includes(t)).length/kt.length;if(s>=.6)m.push({k,s})});
+  if(!m.length)return null;
+  const top=m.sort((a,b)=>(b.s*3+trust(b.k))-(a.s*3+trust(a.k))).slice(0,6).map(x=>x.k).sort((a,b)=>trust(b)-trust(a));
+  await Promise.all(top.map(async k=>{k._a=await toLang(k)}));
+  const out=[];top.forEach(k=>String(k._a||'').split(/(?<=[.!?])\s+/).forEach(s=>{s=s.trim();if(s.length>=8&&!out.some(o=>jac(o,s)>.75))out.push(s)}));
+  const merged=top.length===1||!out.length?top[0]._a:out.slice(0,4).map((s,i)=>i?pick(CONN[lang])+' '+s.charAt(0).toLowerCase()+s.slice(1):s).join(' ');
+  return{...top[0],answer:merged,links:[...new Map(top.flatMap(k=>k.links||[]).map(l=>[l.h,l])).values()],images:top.flatMap(k=>k.images||[]).filter(i=>i&&i.u).slice(0,4),n:top.length};
+}
+/* ===== 🤖 autonomous learning (no human teacher needed) ===== */
+async function saveAuto(q,answer,links,up=0){
+  const nq=norm(q),tk=tokens(q).slice(0,12);if(!answer||!tk.length||knowledge.some(k=>norm(k.q)===nq))return;
+  const k={q:q.slice(0,500),answer:String(answer).slice(0,1500),tokens:tk,kind:'qa',lang,status:'auto',up,down:0,by:'ai',links:(links||[]).slice(0,2)};
+  let id='local'+Date.now();try{id=(await addDoc(collection(db,C_KNOW),{...k,createdAt:serverTimestamp()})).id}catch(e){}
+  knowledge.push({id,...k});
+}
+function autoLearn(f,ans,res){ // a failed question that the user rephrased successfully → store the ORIGINAL wording with what finally worked
+  const top=res.find(r=>r.score>=4&&!r.quiz);if(!ans&&!top)return;
+  saveAuto(f.q,ans||new DOMParser().parseFromString(top.snip||'','text/html').body.textContent,top?[{t:String(top.title).slice(0,80),h:top.link}]:[]);
+}
+function learnClick(h,title){ // every clicked result teaches: these words → this page
+  const w=lastQ.filter(x=>x.length>=3).slice(0,10);if(!h||!w.length)return;
+  const c=CLK[h]=CLK[h]||{};w.forEach(t=>c[t]=(c[t]||0)+1);
+  try{setDoc(doc(db,C_CLK,encodeURIComponent(h).slice(0,200)),{link:h,title:String(title).slice(0,120),w:Object.fromEntries(w.map(t=>[t,increment(1)]))},{merge:true}).catch(()=>{})}catch(e){}
+}
+async function linkInfo(l){ // admin-attached site link → read its description so the answer carries real context
+  if(l.d||!l.h||/^https?:/i.test(l.h))return l;
+  const path=(l.h.startsWith('/')?l.h:'/'+l.h).split(/[?#]/)[0],p=SITEIDX.pages.find(x=>x.path===path);
+  if(p){l.d=p.desc||p.heads.slice(0,4).join(' · ');return l}
+  try{const d=new DOMParser().parseFromString(await(await fetch(l.h)).text(),'text/html');l.d=((d.querySelector('meta[name=description]')||{}).content||(d.querySelector('h1,h2')||{}).textContent||'').trim().slice(0,200)}catch(e){}
+  return l;
+}
+/* ===== 📊 TABLES (care plans, comparisons, admin-written | a | b | tables) ===== */
+const cell=c=>c&&c.h!==undefined?c.h:esc(c);
+const tbl=(head,rows)=>`<div class="tw"><table class="bt"><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const TROW=/^\s*\|.*\|\s*$/,TSEP=/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/,cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+const plain=h=>new DOMParser().parseFromString(h||'','text/html').body.textContent;
+function rich(text){
+  const L=String(text).split('\n'),out=[];let i=0;
+  while(i<L.length){
+    if(TROW.test(L[i])){const b=[];while(i<L.length&&TROW.test(L[i]))b.push(L[i++]);const r=b.filter(x=>!TSEP.test(x)).map(cells);if(r.length>1)out.push(tbl(r[0],r.slice(1)));else out.push(...b.map(esc));continue}
+    out.push(esc(L[i++]).replace(/!\[([^\]]*)\]\((https:\/\/[^)\s]+)\)/g,(m,a,u)=>`<img src="${u}" alt="${a}" loading="lazy" style="max-width:100%;border-radius:10px;margin-top:6px" onerror="this.remove()">`));
+  }
+  return out.join('\n').replace(/<\/div>\n/g,'</div>');
+}
+const WANT_TBL=/imbonerahamwe|\btable\b|\btableau\b|gereranya|\bcompare\b|comparer/;
+const TH={rw:['Izina','Ubwoko','Ibisobanuro'],en:['Title','Type','Info'],fr:['Titre','Type','Info']};
+const resTable=res=>tbl(TH[lang],res.slice(0,8).map(r=>[{h:`<a href="${esc(r.link)}">${esc(r.title)}</a>`},r.label,plain(r.snip).slice(0,120)]));
+
+/* ===== 🖼️ IMAGES: 1) taught/approved  2) admin-given site page  3) web (Google if key set, else Wikimedia Commons) → saved as "auto" for admin to approve ===== */
+const GOOGLE_CSE={key:'',cx:''}; // optional: Google Programmable Search (Image search ON). Restrict the key to your domain.
+const IMG_RX=/\b(foto|ifoto|amafoto|ishusho|amashusho|image|images|picture|pictures|photo|photos|pic|pics|diagram|diagramme|schema|illustration)\b/;
+const IMGW=new Set('foto ifoto amafoto ishusho amashusho image images picture pictures photo photos pic pics diagram diagramme schema illustration nyereka erekana montre show me'.split(' '));
+const IMGNOTE={rw:'Aya mafoto yavuye kuri interineti; ategereje kwemezwa na admin.',en:'Found on the web; waiting for admin approval.',fr:'Trouvé sur le web ; en attente de validation.'};
+let images=[];const okU=u=>/^https:\/\//i.test(u||'');
+function localImages(ex,knI){
+  const out=[...(knI||[])].filter(i=>okU(i.u));
+  images.forEach(i=>{const kt=i.tokens||[];if(i.status!=='rejected'&&okU(i.u)&&kt.length&&kt.filter(t=>ex.includes(t)).length/kt.length>=.6)out.push(i)});
+  return out;
+}
+async function pageImages(l){
+  if(/^https?:/i.test(l.h))return[];
+  try{const base=new URL(l.h,location.origin),d=new DOMParser().parseFromString(await(await fetch(base)).text(),'text/html');
+    return[...d.querySelectorAll('img[src]')].map(im=>({u:new URL(im.getAttribute('src'),base).href,c:im.alt||l.t,s:base.href,src:'Baho'})).filter(i=>okU(i.u)&&!/icon|logo|sprite|avatar|favicon/i.test(i.u)).slice(0,4)}catch(e){return[]}
+}
+async function webImages(w){
+  let q=w.join(' ');if(lang!=='en')q=await xlate(q,lang,'en');
+  try{
+    if(GOOGLE_CSE.key&&GOOGLE_CSE.cx){const j=await(await fetch('https://www.googleapis.com/customsearch/v1?searchType=image&num=4&safe=active&key='+GOOGLE_CSE.key+'&cx='+GOOGLE_CSE.cx+'&q='+encodeURIComponent(q))).json();
+      return(j.items||[]).map(x=>({u:x.link,c:x.title,s:(x.image||{}).contextLink||x.link,src:'Google'})).filter(i=>okU(i.u))}
+    const j=await(await fetch('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=480&format=json&origin=*&gsrsearch='+encodeURIComponent(q+' filetype:bitmap|drawing'))).json();
+    return Object.values((j.query||{}).pages||{}).map(p=>{const i=(p.imageinfo||[])[0]||{};return{u:i.thumburl,c:String(p.title||'').replace(/^File:/,'').replace(/\.\w+$/,''),s:i.descriptionurl,src:'Wikimedia Commons'}}).filter(i=>okU(i.u)).slice(0,4);
+  }catch(e){return[]}
+}
+async function saveImgs(w,list){for(const i of list.slice(0,4)){const x={tokens:w.slice(0,12),u:i.u,c:String(i.c||'').slice(0,120),s:i.s||'',src:i.src||'web',status:'auto',by:'ai',lang};images.push(x);try{await addDoc(collection(db,C_IMG),{...x,createdAt:serverTimestamp()})}catch(e){}}}
+const galHtml=(list,note)=>list.length?`<div class="gal">${list.slice(0,4).map(i=>`<figure><a href="${esc(i.s||i.u)}" target="_blank" rel="noopener"><img src="${esc(i.u)}" alt="${esc(i.c||'')}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"></a><figcaption>${esc(String(i.c||'').slice(0,60))}${i.src?' · '+esc(i.src):''}</figcaption></figure>`).join('')}</div>${note?`<div class="meta">${esc(note)}</div>`:''}`:'';
+async function imageBlock(n,tk,ex,kn){
+  const w=tk.filter(x=>!IMGW.has(x));let li=localImages(ex.filter(x=>!IMGW.has(x)),kn&&kn.images),note='';
+  if(!li.length&&kn&&kn.links)for(const l of kn.links.slice(0,2)){li=li.concat(await pageImages(l));if(li.length)break}
+  if(!li.length&&w.length){li=await webImages(w);if(li.length){saveImgs(w,li);note=IMGNOTE[lang]}}
+  return galHtml(li,note);
 }
 function findKB(n){
   let best=null,bs=0;
@@ -319,14 +436,17 @@ function findPast(tk,q){
   return out;
 }
 async function saveConv(q,tk,res){const x={userEmail:email()?'member':'anonymous',query:q.slice(0,500),tokens:tk.slice(0,20),lang,resultCount:res.length,topResults:res.filter(r=>!r.quiz).slice(0,3).map(r=>({title:r.title,link:r.link})),createdAt:serverTimestamp()};past.push(x);try{await addDoc(collection(db,C_CONV),x)}catch(e){}}
-async function saveLearn(q,tk){try{await addDoc(collection(db,C_LEARN),{query:q.slice(0,500),tokens:tk.slice(0,20),lang,askedBy:email()?'member':'anonymous',status:'pending',createdAt:serverTimestamp()})}catch(e){}}
+async function saveLearn(q,tk){ // one doc per unanswered question; "count" shows the admin what people ask most
+  const id=norm(q).replace(/ /g,'_').slice(0,90);if(!id)return;
+  try{await setDoc(doc(db,C_LEARN,id),{query:q.slice(0,500),tokens:tk.slice(0,20),lang,askedBy:email()?'member':'anonymous',count:increment(1),updatedAt:serverTimestamp()},{merge:true})}catch(e){}
+}
 
 /* ===== WORD MEMORY & SENTENCE SYNTHESIS (ntibibagirwa: bibikwa muri Firestore + localStorage) ===== */
 const freq=ls.get('baho_freq',{});
 function bump(tk){if(!tk.length)return;tk.forEach(w=>freq[w]=(freq[w]||0)+1);ls.set('baho_freq',freq);try{setDoc(doc(db,'baho_ai_stats','words'),{w:Object.fromEntries(tk.map(w=>[w,increment(1)]))},{merge:true}).catch(()=>{})}catch(e){}}
 async function loadFreq(){try{const s=await getDoc(doc(db,'baho_ai_stats','words'));if(s.exists()){const w=s.data().w||{};for(const k in w)freq[k]=Math.max(freq[k]||0,w[k])}}catch(e){}}
 function sentences(noQuiz){
-  const src=[];KB.forEach(e=>src.push(e[lang]));knowledge.filter(visible).forEach(k=>src.push(k.answer));
+  const src=[];KB.forEach(e=>src.push(e[lang]));knowledge.filter(visible).forEach(k=>src.push(String(k.answer).split('\n').filter(l=>!TROW.test(l)).join(' ')));
   [noQuiz?null:'baho_ai_quizbank',CAREPLAN_COL].filter(Boolean).forEach(n=>(docCache.get(n)||[]).filter(d=>n!=='baho_ai_quizbank'||access(d).ok).forEach(d=>Object.entries(d).forEach(([k,v])=>{const f=flat(v);if(f.length>40&&k!=='optsText')src.push(f)})));
   Object.keys(TR).forEach(k=>{if(k.endsWith('|'+lang)&&!(k.startsWith('qb:')&&(noQuiz||!access({access:k.startsWith('qb:sheet-')?'members':'open'}).ok)))src.push(TR[k])});
   const out=new Set();src.forEach(t=>String(t).split(/(?<=[.!?])\s+/).forEach(x=>{x=x.trim();if(x.length>=30&&x.length<=240)out.add(x)}));return[...out];
@@ -341,10 +461,13 @@ function synth(ex,skip='',n=2,min=1,noQuiz){
 }
 const SKIP=new Set(['id','createdAt','updatedAt','timestamp','uid','email','userEmail','by']);
 const PL={sub:'Assessment (S)',obj:'Assessment (O)',diag:'Nursing diagnosis',plan:'Planning (SMART)',int:'Interventions',eval:'Evaluation',patho:'Pathophysiology'};
-const planCard=(title,get)=>`<div class="ans"><span class="tag"><i class="fas fa-notes-medical"></i> Nursing care plan</span><br><b>${esc(title)}</b>${Object.entries(PL).map(([k,l])=>{const v=get(k);return v?`<div style="margin-top:6px"><b>${l}:</b> ${esc(String(v).slice(0,320))}</div>`:''}).join('')}</div>`;
+const planCard=(title,get)=>{const rows=Object.entries(PL).map(([k,l])=>[l,String(get(k)||'').slice(0,400)]).filter(r=>r[1]);return`<div class="ans"><span class="tag"><i class="fas fa-notes-medical"></i> Nursing care plan</span><br><b>${esc(title)}</b>${tbl(['ADPIE','Content'],rows)}</div>`};
 async function loadTR(){try{(await getDocs(query(collection(db,'baho_ai_translations'),limit(800)))).forEach(d=>{const x=d.data();if(x.key&&x.text)TR[x.key+'|'+x.lang]=x.text})}catch(e){}}
-const LM={fr:/(le|la|les|des|une|est|quel|quelle|comment|pour|dans|avec|sur|que|qui|pourquoi|du|au|je|mon|ma)/g,en:/(the|is|are|what|how|why|which|of|and|with|for|my|do|does|can|where|when)/g,rw:/(ni|ese|mu|ku|uko|iki|nde|kuki|nta|ndashaka|mbwira|none|cyangwa|ibi|iyi|uyu|wa|ya|bya)/g};
-function detectLang(n){const sc=Object.entries(LM).map(([l,r])=>[l,(n.match(r)||[]).length]).sort((a,b)=>b[1]-a[1]);return sc[0][1]>=2&&sc[0][1]>sc[1][1]?sc[0][0]:null}
+const LM={
+fr:/\b(le|la|les|des|une|est|quel|quelle|comment|pour|dans|avec|sur|que|qui|pourquoi|du|au|je|mon|ma|mes|suis|nous|vous|sont|pas|peut|faire|besoin|veux|voudrais|bonjour|merci|aide|maladie|douleur|fievre|emplois?|cours|trouver|medecin)\b/g,
+en:/\b(the|is|are|what|how|why|which|of|and|with|for|my|do|does|can|where|when|have|has|need|want|help|please|should|take|treat|pain|symptoms?|find|show|jobs?|doctor|courses?)\b/g,
+rw:/\b(ni|ese|mu|ku|uko|iki|nde|kuki|nta|ndashaka|mbwira|none|cyangwa|ibi|iyi|uyu|wa|ya|bya|nshaka|nkore|nabona|ubuzima|umuti|muraho|murakoze|amakuru|gute|gukora|kwiga|ibyo|kandi|cyane|neza|ariko|niba|yanjye|wanjye|cyanjye|ubu|ahubwo|abana|umwana|umuntu|abantu|kuri|byose|ngo|akazi|amasomo|umuganga|umuriro|umutwe|inkorora|impiswi)\b/g};
+function detectLang(n){const sc=Object.entries(LM).map(([l,r])=>[l,(n.match(r)||[]).length]).sort((a,b)=>b[1]-a[1]);return sc[0][1]>=(n.split(' ').length<=3?1:2)&&sc[0][1]>sc[1][1]?sc[0][0]:null}
 function setLang(l){lang=l;ls.set('baho_lang',l);$('lang').value=l;$('sub').textContent=T().sub;$('inp').placeholder=T().ph;$('foot').textContent=T().foot}
 /* ===== 🔒 QUIZ ACCESS (same unlock rules as quiz.html / quiz_engine.html) ===== */
 let me=null;
@@ -468,7 +591,7 @@ function gateOpen(href){
   return true;
 }
 document.addEventListener('click',e=>{
-  const a=e.target.closest('a.rc,.src a,[data-act="go"]');if(!a)return;
+  const a=e.target.closest('a.rc,.src a,.bt a,[data-act="go"]');if(!a)return;
   const href=a.dataset&&a.dataset.act==='go'?a.dataset.v:a.getAttribute('href');
   if(href&&gateOpen(href)){e.preventDefault();e.stopImmediatePropagation()}
 },true);
@@ -487,7 +610,7 @@ const typing=()=>bot('<div class="b"><span class="dots"><span></span><span></spa
 function save(who,text){hist.push({who,text});hist=hist.slice(-40);ls.set('baho_ai_hist',hist)}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
 const chips=(arr,cls='')=>`<div class="ch">${arr.map(([l,v,a])=>`<button class="chip ${cls}" data-act="${a||'ask'}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
-const fb=(q,kid='')=>`<div class="fb">${T().helped}<button data-act="up" data-q="${esc(q)}" data-k="${kid}">👍</button><button data-act="down" data-q="${esc(q)}">👎</button></div>`;
+const fb=(q,kid='')=>`<div class="fb">${T().helped}<button data-act="up" data-q="${esc(q)}" data-k="${kid}">👍</button><button data-act="down" data-q="${esc(q)}" data-k="${kid}">👎</button></div>`;
 
 /* ===== MAIN BRAIN ===== */
 async function respond(raw){
@@ -511,13 +634,13 @@ async function respond(raw){
 
   /* answers: taught -> quiz bank -> built-in -> synthesized */
   let ans='',kid='',srcTag='',srcKind='';
-  const kn=findKnowledge(ex);
+  lastQ=ex;const kn=await findKnowledge(ex);
   const res0=await searchAll(ex);await meReady;
   const res=res0.filter(r=>!r.quiz||access(r.raw).ok);
   const blocked=res0.find(r=>r.quiz&&r.score>=2&&!access(r.raw).ok);
   const qz=res.find(r=>r.quiz&&r.score>=3),pl=res.find(r=>r.plan&&r.score>=2);
   const how=HOW_RX.test(n),hp=res.find(r=>r.help&&r.score>=(how?2:4));
-  if(kn){ans=kn.answer;kid=kn.id;srcTag=(kn.kind==='plan'?'Nursing care plan • ':'')+t.comm;srcKind='kn'}
+  if(kn){ans=kn.answer;kid=kn.id;const Lb=LBL[lang];srcTag=(kn.kind==='plan'?'Nursing care plan • ':'')+(kn.admin?Lb.team:kn.status==='auto'?Lb.auto:t.comm)+(kn.n>1?' · '+kn.n+'× '+Lb.fixed:'');srcKind='kn'}
   else if(qz){ans='✅ '+g(qz,'correct')+'\n\n'+g(qz,'exp');srcTag='Quiz '+(qz.raw.quizId||'');srcKind='qz'}
   else{const kb=findKB(n);if(kb){ans=kb[lang]+'\n';srcKind='kb'}}
   bump(tk);
@@ -528,18 +651,19 @@ async function respond(raw){
   const T5=TALK[lang]||TALK.en;
   const pg=!hp&&(how||!ans)?res.find(r=>r.page&&r.score>=4):null;
   const kind=hp?'help':srcKind==='qz'?'quiz':pl?'plan':pg?'page':srcKind==='kn'?'kn':srcKind==='kb'?'kb':srcKind==='mix'?'mix':'gen';
-  let html=warn+(kind!=='gen'?`<div class="b">${esc(pick(T5[kind]))}</div>`:'');
-  if(ans)html+=`<div class="ans"><span class="tag"><i class="fas fa-heart-pulse"></i> ${esc(srcTag||'Baho AI')}</span><br>${esc(ans.trim())}<small>${esc(t.gen)}</small></div>`;
+  let html=warn+(tk.length?ctxLine(tk):'')+(kind!=='gen'?`<div class="b">${esc(pick(T5[kind]))}</div>`:'');
+  if(ans)html+=`<div class="ans"><span class="tag"><i class="fas fa-heart-pulse"></i> ${esc(srcTag||'Baho AI')}</span><br>${rich(ans.trim())}<small>${esc(t.gen)}</small></div>`;
+  if(kn&&srcKind==='kn'&&kn.links&&kn.links.length){await Promise.all(kn.links.slice(0,3).map(linkInfo));html+=kn.links.slice(0,3).map(l=>card({link:l.h,title:l.t,snip:esc(l.d||''),label:'Link',icon:'fa-link',color:'#14b8a6',meta:[]})).join('')}
   if(pl)html+=planCard(g(pl,'title'),k=>g(pl,k))+chips([[X().drill,pl.raw.id+'||','drill'],['Clinical Lab ↗','/tools/ncp.html?id='+pl.raw.id,'go']],'ai');
   if(hp)html+=helpCard(hp)+chips([[(L4[lang]||L4.en).help,hp.link,'go']],'ai');
   else if(pg)html+=pageCard(pg)+chips([[(L4[lang]||L4.en).open,pg.link.startsWith('/')?pg.link:'/'+pg.link,'go']],'ai');
   if(mix)html+=`<div class="ans"><span class="tag"><i class="fas fa-brain"></i> ${esc(X().mixed)}</span><br>${esc(mix)}</div>`;
   if(res.length){
-    html+=(kind==='gen'?`<div class="b" style="margin-top:8px">${esc(t.found(res.length))}</div>`:'')+res.slice(0,5).map(card).join('');
+    html+=(kind==='gen'?`<div class="b" style="margin-top:8px">${esc(t.found(res.length))}</div>`:'')+(WANT_TBL.test(n)&&res.length>1?resTable(res):'')+res.slice(0,5).map(card).join('');
     if(res.length>5)html+=chips([[t.more+' ('+(res.length-5)+')',q,'more']],'ai');
   }
   const S=[],addS=(tt,h)=>{if(tt&&!S.some(x=>x.t===tt))S.push({t:tt,h})};
-  if(srcKind==='kn')addS(t.comm,null);
+  if(srcKind==='kn'){addS(srcTag,null);(kn.links||[]).forEach(l=>addS(l.t,l.h))}
   if(srcKind==='kb')addS('Baho health guide',null);
   if(srcKind==='qz')addS('Quiz '+(qz.raw.quizId||'')+' · #'+(qz.raw.n||''),qz.link);
   if(hp)addS('Help Center — '+hp.title.slice(0,50),hp.link);
@@ -548,14 +672,16 @@ async function respond(raw){
   res.slice(0,3).forEach(r=>addS(r.label+' — '+String(r.title).slice(0,50),r.link));
   if(res.length||ans)html+=sourcesHtml(S)+`<div class="meta" style="margin-top:6px">${esc(pick(T5.bye))}</div>`;
   if(blocked)html+=lockedHtml(access(blocked.raw).why);
-  const ok=ans||res.length||pl;
+  lastAns={q,ans:srcKind==='qz'?'':(ans||mix||'').trim(),links:res.filter(r=>!r.quiz).slice(0,2).map(r=>({t:String(r.title).slice(0,80),h:r.link}))};
+  let gal='';if(IMG_RX.test(n)){gal=await imageBlock(n,tk,ex,kn);html+=gal}
+  const ok=ans||res.length||pl||gal;
   if(ok){
     html+=fb(q,kid);
     const sp=findPast(ex,q);if(sp.length)html+=`<div class="meta" style="margin-top:8px">${esc(t.similar)}</div>`+chips(sp.map(s=>[s,s]));
     const id=bot(html,ans||t.found(res.length));
     saveConv(q,ex,res);
     if(wasFail){ // silent learning: failed words ≙ new successful words
-      const keys=tk.slice(0,3);wasFail.tokens.forEach(w=>keys.forEach(m=>learnSyn(w,m)));fail=null;
+      const keys=tk.slice(0,3);wasFail.tokens.forEach(w=>keys.forEach(m=>learnSyn(w,m)));autoLearn(wasFail,srcKind==='qz'?'':ans,res);fail=null;
     }else if(res.length&&Math.random()<.22){ // curiosity
       const pool=norm(res.slice(0,5).map(r=>r.title+' '+r.snip).join(' '));
       const unk=tk.find(w=>w.length>=4&&!pool.includes(w)&&!learned.has(w)&&!GROUPS.some(g=>g.includes(w))&&!KB.some(e=>e.k.includes(w)));
@@ -579,12 +705,12 @@ async function send(text){
 }
 
 /* ===== TEACH DIALOG ===== */
-function openTeach(q=''){const t=T();$('dT').textContent=t.dT;$('dP').textContent=t.dP;$('dq').textContent=t.dq;$('da').textContent=t.da;$('ds').textContent=t.ds;$('dC').textContent=t.dC;$('dS').textContent=t.dS;$('tq').value=q;$('ta').value='';$('ts').value='';$('dlg').showModal()}
+function openTeach(q=''){const t=T();$('dT').textContent=t.dT;$('dP').textContent=t.dP;$('dq').textContent=t.dq;$('da').textContent=t.da;$('ds').textContent=t.ds;$('dC').textContent=t.dC;$('dS').textContent=t.dS;$('tq').value=q;$('ta').value='';$('ts').value='';$('ti').value='';$('dlg').showModal()}
 async function saveTeach(){
   const q=$('tq').value.trim(),a=$('ta').value.trim();if(!q||!a)return;
   const tk=tokens(q),syn=$('ts').value.split(',').map(norm).filter(Boolean);
   if(!tk.length)return toast('⚠️');
-  const k={q:q.slice(0,500),answer:a.slice(0,1900),tokens:tk.slice(0,20),kind:$('tk').value,lang,status:'pending',up:0,down:0,by:email()?'member':'anonymous'};
+  const k={q:q.slice(0,500),answer:a.slice(0,1900),tokens:tk.slice(0,20),kind:$('tk').value,lang:detectLang(norm(q+' '+a))||lang,images:$('ti').value.split('\n').map(s=>s.trim()).filter(s=>/^https:\/\//i.test(s)).slice(0,4).map(u=>({u})),status:'pending',up:0,down:0,by:email()?'member':'anonymous'};
   let id='local'+Date.now();try{const r=await addDoc(collection(db,C_KNOW),{...k,createdAt:serverTimestamp()});id=r.id}catch(e){}
   mine.add(id);ls.set('baho_mine',[...mine]);knowledge.push({id,...k});
   syn.forEach(s=>tk.forEach(w=>learnSyn(s,w)));
@@ -597,8 +723,8 @@ document.addEventListener('click',async e=>{
   if(a==='ask')send(v);
   else if(a==='go')(window.top||window).location.href=v;
   else if(a==='more'){const tk=expand(tokens(v));const r=await searchAll(tk);b.closest('.ch').outerHTML=r.slice(5,20).map(card).join('')}
-  else if(a==='up'){b.parentElement.innerHTML=T().thx;const k=b.dataset.k;if(k&&!k.startsWith('local'))try{await updateDoc(doc(db,C_KNOW,k),{up:increment(1)})}catch(e){}}
-  else if(a==='down'){b.parentElement.innerHTML='';fail={t:Date.now(),tokens:tokens(q).slice(0,4),q};const k=b.dataset.k;bot(`<div class="b">${esc(T().sorry)}</div>${chips(T().cats.map(([l,x])=>[l,x]))}${chips([[T().teachQ,q,'teach']],'ai')}`,T().sorry)}
+  else if(a==='up'){b.parentElement.innerHTML=T().thx;const k=b.dataset.k;if(k&&!k.startsWith('local'))try{await updateDoc(doc(db,C_KNOW,k),{up:increment(1)})}catch(e){}else if(lastAns&&lastAns.q===q&&lastAns.ans)saveAuto(q,lastAns.ans,lastAns.links,1)}
+  else if(a==='down'){b.parentElement.innerHTML='';fail={t:Date.now(),tokens:tokens(q).slice(0,4),q};const k=b.dataset.k;if(k&&!k.startsWith('local'))try{await updateDoc(doc(db,C_KNOW,k),{down:increment(1)})}catch(e){}bot(`<div class="b">${esc(T().sorry)}</div>${chips(T().cats.map(([l,x])=>[l,x]))}${chips([[T().teachQ,q,'teach']],'ai')}`,T().sorry)}
   else if(a==='teach')openTeach(v||'');
   else if(a==='learnword'){const inp=b.parentElement.querySelector('input');const m=tokens(inp.value);if(!m.length)return;m.forEach(x=>learnSyn(b.dataset.w,x));b.parentElement.outerHTML=`<div class="meta">${esc(T().learnt)}</div>`}
   else if(a==='drill'){const arr=docCache.get(CAREPLAN_COL)||[];const d=arr.find(x=>x.id===v.split('||')[0])||pick(arr.length?arr:[null]);if(!d)return;const ks=Object.keys(PL).filter(k=>flat(d[k]).length>15);if(!ks.length)return;const k=pick(ks);bot(`<div class="b">🎓 ${esc(X().drillq(ttl({t:'title',tk:'ncp'},d),PL[k]))}</div>${chips([[X().show,d.id+'||'+k,'reveal']],'ai')}`,'drill')}
@@ -609,6 +735,7 @@ document.addEventListener('click',async e=>{
   else if(a==='clear'){hist=[];ls.set('baho_ai_hist',[]);fail=null;init(true);toast(T().cleared)}
   else if(a==='export'){const txt=hist.map(h=>(h.who==='user'?'Me: ':'Baho AI: ')+h.text).join('\n\n');const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));l.download=T().exp+'.txt';l.click()}
 });
+document.addEventListener('click',e=>{const a=e.target.closest('a.rc');if(a)learnClick(a.getAttribute('href'),(a.querySelector('h4')||{}).textContent||'')},true);
 $('send').onclick=()=>send($('inp').value);
 $('inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send($('inp').value)}});
 $('inp').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,130)+'px'});
