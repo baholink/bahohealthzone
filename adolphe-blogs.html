@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="rw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adolphe Connect Jobs</title><meta name="theme-color" content="#061641">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+</head><body>
+<script type="module">
+import {shell,esc as E} from "./adolphe-shell.js";
+import {db,collection,onSnapshot,query,limit,BL} from "./adolphe-core.js";
+const dict={
+t:"Amakuru (Blog)|Blog|Blog",sub:"Inama n'amakuru y'akazi|Job tips and news|Conseils et actualités de l'emploi",
+none:"Nta nyandiko zirashyirwaho|No posts yet|Aucun article pour l'instant",back:"← Nyandiko zose|← All posts|← Tous les articles",
+by:"Byanditswe na|By|Par",nf:"Iyi nyandiko ntibonetse|Post not found|Article introuvable",err:"Ntibyashobotse gupakurura|Could not load|Chargement impossible"};
+const IMG="adolphe";let posts=[],loaded=false,bad=false;
+const iu=v=>!v?"":/^https?:\/\//i.test(v)?v.replace("//github.com/","//raw.githubusercontent.com/").replace("/blob/","/"):`${IMG}/blogs/${v}`;
+const id=new URLSearchParams(location.search).get("id");
+const dt=(s,l)=>s?.seconds?new Date(s.seconds*1000).toLocaleDateString(["rw","en","fr"][l],{day:"numeric",month:"long",year:"numeric"}):"";
+const sh=shell({cur:"adolphe-blogs.html",title:"t",sub:"sub",dict,view:(T,esc,l)=>{
+ if(bad)return `<div class="em">${T("err")}</div>`;
+ if(!loaded)return '<div class="sk"></div>'.repeat(3);
+ if(id){
+  const x=posts.find(p=>p.id===id);
+  if(!x)return `<a class="bk" href="adolphe-blogs.html">${T("back")}</a><div class="em">${T("nf")}</div>`;
+  document.title=x.title+" | Adolphe Connect Jobs";
+  return `<a class="bk" href="adolphe-blogs.html">${T("back")}</a><article class="art">${x.img?`<img src="${esc(iu(x.img))}" alt="">`:""}<h2>${esc(x.title)}</h2><div class="mt2">${x.byName?T("by")+" "+esc(x.byName)+", ":""}${esc(dt(x.at,l))}</div><div class="pre">${esc(x.body)}</div></article>`;
+ }
+ const L=[...posts].sort((a,b)=>(b.at?.seconds||0)-(a.at?.seconds||0));
+ return L.map(x=>`<a class="bp" href="adolphe-blogs.html?id=${esc(x.id)}">${x.img?`<img src="${esc(iu(x.img))}" alt="" loading="lazy">`:`<img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">`}<div><b>${esc(x.title)}</b><small>${esc(String(x.body||"").slice(0,160))}</small><small>${esc(dt(x.at,l))}</small></div></a>`).join("")||`<div class="em">${T("none")}</div>`;
+}});
+onSnapshot(query(collection(db,BL),limit(60)),s=>{posts=s.docs.map(d=>({id:d.id,...d.data()}));loaded=true;bad=false;sh.paint()},e=>{console.warn(e.message);bad=true;loaded=true;sh.paint()});
+</script></body></html>
