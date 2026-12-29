@@ -81,7 +81,8 @@ const TABS={
  tr:{l:'Translations',i:'fa-language',col:'baho_ai_translations'},
  qb:{l:'Quiz bank',i:'fa-file-signature',col:'baho_ai_quizbank'},
  conv:{l:'Searches',i:'fa-magnifying-glass',col:'baho_ai_conversations'},
- img:{l:'Images',i:'fa-image',col:'baho_ai_images'}};
+ img:{l:'Images',i:'fa-image',col:'baho_ai_images'},
+ qs:{l:'Questions',i:'fa-chart-simple',col:'baho_ai_qstats'}};
 let tab='know',cache={};
 const B=(a,id,t,c='')=>`<button class="b ${c}" data-a="${a}" data-id="${esc(id)}">${t}</button>`;
 const tagS=s=>`<span class="tag t-${['pending','approved','answered'].includes(s)?s:'x'}">${esc(s||'—')}</span>`;
@@ -94,7 +95,8 @@ const R={
  conv:d=>`<div class="c"><h4>${esc(d.query)}</h4><div class="m"><span>${d.resultCount||0} results</span><span>${esc(d.lang||'')}</span><span>${esc(d.userEmail||'')}</span><span>${dt(d)}</span></div><div class="ac">${B('del',d.id,'<i class="fas fa-trash"></i> Delete','r')}</div></div>`};
 
 R.img=d=>`<div class="c"><div class="m">${tagS(d.status)}<span>${esc(d.src||d.by||'')}</span><span>${esc(d.lang||'')}</span><span>${dt(d)}</span></div><div style="display:flex;gap:12px;margin-top:8px"><img src="${esc(d.u)}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:10px"><div><h4>${esc(d.c||'—')}</h4><p>${esc((d.tokens||[]).join(' '))}</p></div></div><div class="ac">${d.status!=='approved'?B('approve',d.id,'<i class="fas fa-check"></i> Approve','g'):''}${B('del',d.id,'<i class="fas fa-trash"></i> Delete','r')}</div></div>`;
-async function load(t){const s=await getDocs(query(collection(db,TABS[t].col),limit(400)));cache[t]=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>t==='learn'?(b.count||1)-(a.count||1):ts(b)-ts(a))}
+R.qs=d=>`<div class="c"><h4>${esc(d.query)}</h4><div class="m"><span>${d.count||0}× asked</span><span>${d.ok||0} answered</span><span>👍 ${d.up||0} · 👎 ${d.down||0}</span><span>${esc(d.lang||'')}</span>${d.hidden?'<span class="tag t-pending">hidden</span>':''}</div><div class="ac">${B('hide',d.id,d.hidden?'<i class="fas fa-eye"></i> Show':'<i class="fas fa-eye-slash"></i> Hide','o')}${B('del',d.id,'<i class="fas fa-trash"></i> Delete','r')}</div></div>`;
+async function load(t){const s=await getDocs(query(collection(db,TABS[t].col),limit(400)));cache[t]=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(t==='learn'||t==='qs')?(b.count||1)-(a.count||1):ts(b)-ts(a))}
 async function counts(){
   for(const [k,c] of Object.entries(TABS)){try{
     const q=k==='know'?query(collection(db,c.col),where('status','==','pending')):collection(db,c.col);
@@ -126,6 +128,7 @@ const pImgs=s=>sp(s).filter(p=>/^https:\/\//i.test(p[0])).map(([u,c])=>({u,...(c
 const fLinks=a=>(a||[]).map(l=>[l.t,l.h,l.d].filter(Boolean).join(' | ')).join('\n'),fImgs=a=>(a||[]).map(i=>[i.u,i.c].filter(Boolean).join(' | ')).join('\n');
 async function syns(s,tk,lg){for(const w of String(s||'').split(',').flatMap(x=>tok(x)))for(const m of tk.slice(0,3))if(w!==m)await setDoc(doc(db,'baho_ai_synonyms',w+'__'+m),{word:w,means:m,lang:lg||'rw',count:increment(3),updatedAt:serverTimestamp()},{merge:true})}
 const A={
+ async hide(id){const d=find(id);await updateDoc(ref(id),{hidden:!d.hidden});d.hidden=!d.hidden;toast(d.hidden?'Hidden':'Visible')},
  async approve(id){await updateDoc(ref(id),{status:'approved'});find(id).status='approved';toast('Approved')},
  async del(id){const r=await Swal.fire({title:'Delete?',icon:'warning',showCancelButton:true,confirmButtonColor:'#ef4444'});if(!r.isConfirmed)return;await deleteDoc(ref(id));cache[tab]=cache[tab].filter(d=>d.id!==id);toast('Deleted')},
  async edit(id){const d=find(id);
