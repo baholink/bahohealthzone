@@ -76,13 +76,11 @@ input,textarea{width:100%;margin-top:4px;padding:11px;border:1px solid var(--l);
 <div id="app"><div class="sk"></div></div>
 <dialog id="dlg"></dialog><div id="t"></div>
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,increment,query,where,limit,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import {ME,ready,run,db,collection,doc,getDoc,getDocs,updateDoc,increment,query,where,limit,serverTimestamp,J,A} from "./adolphe-core.js";
 
-const CFG={apiKey:"AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",authDomain:"bahohealthzone-6b910.firebaseapp.com",projectId:"bahohealthzone-6b910",storageBucket:"bahohealthzone-6b910.appspot.com",messagingSenderId:"932152774042",appId:"1:932152774042:web:8b4bb34584d9b28dffbe23"};
-const IMG_BASE="adolphe",J="adolphe-jobs",A="adolphe-apps",U="user-pro",WA="250796007228";
+const IMG_BASE="adolphe",WA="250796007228";
 const L={
+e7:"Ntibyemewe, cyangwa warasabye|Not allowed, or already applied|Non autorisé, ou déjà postulé",e9:"Ntibyakunze, ongera ugerageze.|Something went wrong, try again.|Une erreur est survenue, réessayez.",e10:"Nta murandasi|No internet connection|Pas de connexion internet",e1:"Banza wiyinjire|Please log in first|Connectez-vous d'abord",
 sal:"Umushahara|Salary|Salaire",ty:"Imiterere|Type|Type",lc:"Aho akazi kari|Location|Lieu",vc:"Abakenewe|Vacancies|Postes",
 dl:"Saba mbere ya|Apply before|Postuler avant le",neg:"Bizaganirwaho|Negotiable|À négocier",cs:"Byarangiye|Closed|Clôturé",
 d:"iminsi|days|jours",h:"amasaha|hours|heures",m:"iminota|min|min",vw:"bahasuye|views|vues",
@@ -101,7 +99,6 @@ sn:"Byoherejwe! Tuzaguhamagara.|Sent! We will call you.|Envoyé ! Nous vous appe
 nf:"Aka kazi ntikaboneka|Job not found|Offre introuvable",nfd:"Gashobora kuba kavanyweho, cyangwa link si yo.|It may have been removed, or the link is wrong.|Elle a peut-être été retirée, ou le lien est incorrect.",
 hm:"Subira ku kazi kose|Back to all jobs|Retour aux offres",pv:"Admin gusa: ntiraremezwa|Admin preview: not public|Aperçu admin : non public"};
 
-const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
 const $=s=>document.querySelector(s),dlg=$("#dlg");
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let l=+localStorage.al||0,j=null,me=null,staff=false,sim=[],end=null;
@@ -114,11 +111,6 @@ const ago=s=>{if(!s)return"";const h=Math.max(0,Math.round((Date.now()-s*1000)/3
 const waLink=()=>`https://wa.me/${WA}?text=${encodeURIComponent(`${T("wm")} ${j.title} (${j.emp}) ${location.href}`)}`;
 const saved=()=>JSON.parse(localStorage.acs||"[]");
 
-async function who(u){
- try{const s=JSON.parse(localStorage.ac||"null");if(s){const p=await getDoc(doc(db,U,s.id));if(p.exists()&&p.data().hp===s.h&&p.data().status!=="blocked")return{id:p.id,...p.data()}}}catch(e){}
- if(u){try{const p=(await getDocs(query(collection(db,U),where("email","==",(u.email||"").toLowerCase())))).docs[0];if(p)return{id:p.id,...p.data()}}catch(e){}}
- return null;
-}
 const simH=()=>sim.length?`<section class="sec"><h2>${T("sim")}</h2><div class="sim">${sim.map(s=>`<a class="sc" href="job.html?id=${esc(s.id)}"><b>${esc(s.title)}</b><small>${esc(s.emp)}</small><small>${esc(s.loc)}${s.pay?", "+esc(s.pay):""}</small></a>`).join("")}</div></section>`:"";
 
 function tick(){
@@ -130,7 +122,7 @@ function tick(){
 }
 
 function notFound(){
- $("#app").innerHTML=`<div class="nf"><h1 style="color:var(--n);font-size:2rem">${T("nf")}</h1><p>${T("nfd")}</p><a class="bt n" href="index.html">${T("hm")}</a></div>`;
+ $("#app").innerHTML=`<div class="nf"><h1 style="color:var(--n);font-size:2rem">${T("nf")}</h1><p>${T("nfd")}</p><a class="bt n" href="adolphe-conect.html">${T("hm")}</a></div>`;
 }
 
 function view(){
@@ -168,28 +160,27 @@ function view(){
 
 const act={
  x:()=>dlg.close(),
- back:()=>history.length>1?history.back():location.href="index.html",
+ back:()=>history.length>1?history.back():location.href="adolphe-conect.html",
  lang:()=>{l=(l+1)%3;localStorage.al=l;view()},
  wa:()=>window.open(waLink(),"_blank"),
  save:()=>{let s=saved();s=s.includes(j.id)?s.filter(x=>x!==j.id):[...s,j.id];localStorage.acs=JSON.stringify(s);view()},
  share:async()=>{try{if(navigator.share){await navigator.share({title:j.title,text:j.emp,url:location.href});return}await navigator.clipboard.writeText(location.href);toast(T("cp"))}catch(e){}},
  apply:()=>{
-  if(!me){dlg.innerHTML=`<h3>${T("lr")}</h3><p>${T("lp")}</p><div class="dr"><a class="bt n" href="index.html">${T("li")}</a><button class="bt" data-a="wa">WhatsApp</button><button class="bt" data-a="x">${T("cl")}</button></div>`;return dlg.showModal()}
-  dlg.innerHTML=`<form><h3>${esc(j.title)}</h3><label>${T("phn")}<input name="phone" required value="${esc(me.phone||"")}"></label><label>${T("ms")}<textarea name="msg" rows="4"></textarea></label><div class="dr"><button class="bt n">${T("ok")}</button><button type="button" class="bt" data-a="x">${T("cl")}</button></div></form>`;
+  if(!me){dlg.innerHTML=`<h3>${T("lr")}</h3><p>${T("lp")}</p><div class="dr"><a class="bt n" href="adolphe-conect.html">${T("li")}</a><button class="bt" data-a="wa">WhatsApp</button><button class="bt" data-a="x">${T("cl")}</button></div>`;return dlg.showModal()}
+  dlg.innerHTML=`<form><h3>${esc(j.title)}</h3><label>${T("phn")}<input name="phone" required value="${esc(localStorage.aph||"")}"></label><label>${T("ms")}<textarea name="msg" rows="4"></textarea></label><div class="dr"><button class="bt n">${T("ok")}</button><button type="button" class="bt" data-a="x">${T("cl")}</button></div></form>`;
   dlg.querySelector("form").onsubmit=async e=>{
    e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
-   try{await addDoc(collection(db,A),{jobId:j.id,job:j.title,uid:me.id,name:me.name||"",phone:f.phone,loc:me.loc||"",msg:f.msg,status:"pending",at:serverTimestamp()});localStorage["ap_"+j.id]=1;dlg.close();view();toast(T("sn"))}catch(x){toast(x.message)}
+   try{await run((b,t)=>b.set(doc(db,A,j.id+"_"+me.id),{jobId:j.id,job:j.title,uid:me.id,name:me.name||"",phone:f.phone,loc:me.loc||"",msg:f.msg,status:"pending",at:serverTimestamp(),...t}));localStorage.aph=f.phone;localStorage["ap_"+j.id]=1;dlg.close();view();toast(T("sn"))}catch(x){toast(T(x.message))}
   };
   dlg.showModal();
  }
 };
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(b)try{await act[b.dataset.a]?.()}catch(x){toast(x.message)}});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(b)try{await act[b.dataset.a]?.()}catch(x){toast(T(x.message))}});
 
 (async()=>{
  const id=new URLSearchParams(location.search).get("id");
  if(!id)return notFound();
- const u=await new Promise(r=>{const x=onAuthStateChanged(auth,v=>{x();r(v)})});
- me=await who(u);staff=!!me?.roles?.some(r=>["master","admin","assistant"].includes(r));
+ await ready;me=ME.p;staff=!!me?.roles?.some(r=>["master","admin","assistant"].includes(r));
  try{
   const s=await getDoc(doc(db,J,id));
   if(!s.exists())return notFound();
