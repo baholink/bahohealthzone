@@ -121,13 +121,9 @@ html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-be
 <button class="fab" data-a="post" id="fab"></button>
 <dialog id="dlg"></dialog><div id="t"></div>
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,updatePassword,signOut} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import {getFirestore,collection,doc,getDoc,getDocs,setDoc,addDoc,updateDoc,deleteField,onSnapshot,query,where,limit,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import {ME,onMe,ready,login as doLogin,logout as doLogout,register as doReg,changePw,run,db,collection,doc,getDoc,onSnapshot,query,where,limit,deleteField,serverTimestamp,U,J,D} from "./adolphe-core.js";
 
-const CFG={apiKey:"AIzaSyCwr5RzFCCModyytJ1I_5C31NX_qoqp4Vk",authDomain:"bahohealthzone-6b910.firebaseapp.com",projectId:"bahohealthzone-6b910",storageBucket:"bahohealthzone-6b910.appspot.com",messagingSenderId:"932152774042",appId:"1:932152774042:web:8b4bb34584d9b28dffbe23"};
-const MASTER="rupaaime@gmail.com",ADMINS=["adolphensanzemizero8@gmail.com"],WA_GROUP="https://chat.whatsapp.com/HJS0RZ1a2gKIVKKLfHsbHk?s=sh&p=a&iam=2",IMG_BASE="adolphe";
-const U="user-pro",J="adolphe-jobs",D="adolphe-ads";
+const WA_GROUP="https://chat.whatsapp.com/YOUR_GROUP_LINK",IMG_BASE="adolphe";
 // Sidebar: [icon, dictionary key, link]. Pages za adolphe-*.html uzazikora; ongeraho cyangwa ukureho hano.
 const NAV=[["house","nHome","#top"],["briefcase","nJobs","#jobs"],["newspaper","nBlog","adolphe-blogs.html"],["handshake","nPartners","#partners"],["circle-info","nAbout","adolphe-about.html"],["phone","nContact","adolphe-contact.html"]];
 const CATS=[["Hotel Workers","bed"],["Motel Workers","hotel"],["Resort Workers","umbrella-beach"],["VIP Bar Workers","martini-glass"],["Resto Bar Workers","wine-glass"],["Bar Workers","beer-mug-empty"],["Restaurant Workers","utensils"],["Canteen Workers","mug-hot"],["Allimentation Workers","bell-concierge"],["Housekeeping & Cleaning","broom"],["Farming & Animal Husbandry","seedling"],["Household Services","house"],["Other","ellipsis"]];
@@ -173,13 +169,12 @@ jim:"Ifoto y'akazi: izina muri adolphe/jobs cyangwa link|Job photo: name in adol
 sb:"Byoherejwe, Admin arabisuzuma mbere yo kubyamamaza|Submitted, Admin will review before publishing|Envoyé, l'Admin va vérifier avant publication",
 nr:"Muri «Konti yanjye» hitamo «Ntanga akazi» mbere|In My account, tick “I offer jobs” first|Dans Mon compte, cochez « Je propose des emplois » d'abord"};
 
-const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
 const $=s=>document.querySelector(s),dlg=$("#dlg");
 const S={l:+localStorage.al||0,p:null,jobs:[],ann:[],partners:[],q:"",c:"All",ld:1,err:0,slide:0,pz:0,bl:0};
 const T=k=>(L[k]||k).split("|")[S.l]||k;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const toast=m=>{const t=$("#t");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",3800)};
-const has=r=>S.p?.roles?.includes(r),staff=()=>["master","admin","assistant"].some(has),top=()=>["master","admin"].some(has);
+const has=r=>S.p?.roles?.includes(r),staff=()=>["master","admin","assistant"].some(has),top=()=>ME.auth&&["master","admin"].some(has);
 const ts=x=>x?.seconds||0,srt=a=>[...a].sort((x,y)=>ts(y.at)-ts(x.at));
 const nph=p=>{p=String(p||"").replace(/\D/g,"");return p.startsWith("250")?"0"+p.slice(3):p};
 const iu=(v,f)=>!v?"":/^https?:\/\//i.test(v)?v.replace("//github.com/","//raw.githubusercontent.com/").replace("/blob/","/"):`${IMG_BASE}/${f}/${v}`;
@@ -192,16 +187,13 @@ function form(title,F,cb,extra=""){
  :f.t==="select"?`<select name="${f.n}">${f.o.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("")}</select>`
  :`<input name="${f.n}" type="${f.t||"text"}" value="${esc(f.v)}" ${f.p?`pattern="${f.p}"`:""} ${f.r?"required":""} ${f.d?"disabled":""} ${f.t==="password"?'minlength="6"':""}>`;
  dlg.innerHTML=`<form><h3>${title}</h3>${F.map(f=>`<label class="l">${f.l}${f.t==="password"?`<div class="pw">${inp(f)}<button type="button" data-a="eye" aria-label="Show"><i class="fa-solid fa-eye"></i></button></div>`:inp(f)}</label>`).join("")}${extra}<div class="dr"><button class="bt n">${T("ok")}</button><button type="button" class="bt" data-a="x">${T("cl")}</button></div></form>`;
- dlg.querySelector("form").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=1;try{const fd=new FormData(e.target);await cb(Object.fromEntries(fd),fd)}catch(x){toast(x.message)}b.disabled=0};
+ dlg.querySelector("form").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=1;try{const fd=new FormData(e.target);await cb(Object.fromEntries(fd),fd)}catch(x){toast(T(x.message))}b.disabled=0};
  dlg.showModal();
 }
 
 /* ---------- data (errors never break the page) ---------- */
-let un=[],busy=0,slN=0,sbT=0,sbK="";
+let un=[],slN=0,sbT=0,sbK="";
 const RM=matchMedia("(prefers-reduced-motion: reduce)");
-const AE={"auth/invalid-credential":"e2","auth/wrong-password":"e2","auth/user-not-found":"e2","auth/invalid-email":"e2","auth/too-many-requests":"e8","auth/network-request-failed":"e10"};
-const aerr=e=>T(AE[e?.code]||"e9");
-const syn=e=>/@adolphe\.app$/i.test(e||"");
 function listen(){
  un.forEach(f=>f());un=[];
  const on=(q,k,fn)=>un.push(onSnapshot(q,s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(k==="jobs")S.err=0;fn&&fn(s);S.ld=0;render()},e=>{console.warn(k,e.message);if(k==="jobs"){S.err=1;S.ld=0;render()}}));
@@ -209,21 +201,8 @@ function listen(){
  let first=1;
  on(query(collection(db,D),limit(30)),"ann",s=>{if(!first)s.docChanges().forEach(c=>{if(c.type==="added"){const a=c.doc.data();toast("📢 "+a.title);if(window.Notification&&Notification.permission==="granted")new Notification(a.title,{body:a.body})}});first=0});
 }
-// Umuntu wiyinjiye: profile ye ni user-pro/<telefone> (cyangwa user-pro/<email> kuri master/admin)
-async function loadMe(u){
- S.p=null;S.bl=0;
- if(u){
-  try{
-   const em=(u.email||"").toLowerCase(),id=syn(em)?em.split("@")[0]:em,r=doc(db,U,id);
-   let p=await getDoc(r);
-   if(!p.exists()&&!syn(em)&&(em===MASTER||ADMINS.includes(em))){await setDoc(r,{name:em.split("@")[0],email:em,roles:[em===MASTER?"master":"admin"],status:"active",at:serverTimestamp()});p=await getDoc(r)}
-   if(p.exists()){const x=p.data();if(x.status==="blocked"){S.bl=1;toast(T("e3"));await signOut(auth);return}S.p={id:p.id,...x}}
-   else if(syn(em)){await signOut(auth);return}
-  }catch(e){console.warn(e);toast(T("e9"))}
- }
- render();
-}
-onAuthStateChanged(auth,u=>{if(!busy)loadMe(u)});
+onMe(p=>{S.p=p;sbK="";render()});
+ready.then(()=>{S.p=ME.p;sbK="";render()});
 
 /* ---------- views ---------- */
 const row=j=>`<a class="jb ${j.promoted?"pro":""} ${old(j)?"old":""}" href="job.html?id=${esc(j.id)}">${j.img?`<img class="th" src="${esc(iu(j.img,"jobs"))}" alt="">`:`<span class="th">${esc((j.emp||j.title||"A").trim().charAt(0).toUpperCase())}</span>`}<div><b>${esc(j.title)}${old(j)?`<span class="st" style="background:#d93a3a;color:#fff">${T("cs")}</span>`:j.promoted?'<span class="st">★</span>':""}</b><div class="e">${esc(j.emp)}</div><div class="f"><span><i class="fa-solid fa-location-dot"></i>${esc(j.loc)}</span><span><i class="fa-regular fa-clock"></i>${esc(j.type)}</span>${j.deadline?`<span><i class="fa-regular fa-calendar"></i>${esc(j.deadline)}</span>`:""}</div></div><div class="jp">${esc(j.pay||"")}</div></a>`;
@@ -237,12 +216,12 @@ const cn=c=>S.jobs.filter(j=>j.cat===c&&!old(j)).length;
 const ago=s=>{if(!s?.seconds)return"";const h=Math.max(0,Math.round((Date.now()-s.seconds*1000)/36e5));try{const r=new Intl.RelativeTimeFormat(["rw","en","fr"][S.l],{numeric:"auto"});return h<24?r.format(-h,"hour"):r.format(-Math.round(h/24),"day")}catch(e){return""}};
 const bgU=u=>u?`style="--bg:url(${encodeURI(u).replace(/['"()]/g,c=>"%"+c.charCodeAt(0).toString(16))})"`:"";
 function slides(){
- const a=srt(S.ann).slice(0,3).map(x=>({t:"an",ti:x.title,su:String(x.body||"").slice(0,160),img:iu(x.img,"ads"),at:x.at}));
+ const a=srt(S.ann).slice(0,3).map(x=>({t:"an",ti:x.title,su:String(x.body||"").slice(0,160),img:iu(x.img,"ads"),at:x.at,h:/^https?:\/\//i.test(x.link||"")?x.link:"",ext:1}));
  const j=srt(S.jobs).filter(x=>!old(x)).slice(0,5).map(x=>({t:"nj",ti:x.title,su:`${x.emp}, ${x.loc}${x.pay?", "+x.pay:""}`,img:iu(x.img,"jobs"),at:x.at,h:"job.html?id="+encodeURIComponent(x.id)}));
  const it=[...a,...j].sort((x,y)=>ts(y.at)-ts(x.at)).slice(0,8),el=$("#act");slN=it.length;
  if(!slN){el.innerHTML="";return}
  S.slide=Math.min(S.slide,slN-1);
- el.innerHTML=`<h2>${T("act")}</h2><div class="sl" id="sl" role="group" aria-roledescription="carousel"><div class="tk" style="transform:translateX(-${S.slide*100}%)">${it.map((s,i)=>`<article class="sd" ${bgU(s.img)} aria-label="${i+1}/${slN}"><span class="k">${T(s.t)}</span><b>${esc(s.ti)}</b><small>${esc(s.su)}${s.at?`, ${esc(ago(s.at))}`:""}</small>${s.h?`<a href="${esc(s.h)}">${T("vw")}</a>`:""}</article>`).join("")}</div>${slN>1?`<button class="sa p" data-a="sp" aria-label="Previous">&#8249;</button><button class="sa n" data-a="sn" aria-label="Next">&#8250;</button><div class="dt">${it.map((_,i)=>`<button class="${i===S.slide?"on":""}" data-a="sg" data-id="${i}" aria-label="${i+1}"></button>`).join("")}</div>`:""}</div>`;
+ el.innerHTML=`<h2>${T("act")}</h2><div class="sl" id="sl" role="group" aria-roledescription="carousel"><div class="tk" style="transform:translateX(-${S.slide*100}%)">${it.map((s,i)=>`<article class="sd" ${bgU(s.img)} aria-label="${i+1}/${slN}"><span class="k">${T(s.t)}</span><b>${esc(s.ti)}</b><small>${esc(s.su)}${s.at?`, ${esc(ago(s.at))}`:""}</small>${s.h?`<a href="${esc(s.h)}" ${s.ext?'target="_blank" rel="noopener noreferrer"':""}>${T("vw")}</a>`:""}</article>`).join("")}</div>${slN>1?`<button class="sa p" data-a="sp" aria-label="Previous">&#8249;</button><button class="sa n" data-a="sn" aria-label="Next">&#8250;</button><div class="dt">${it.map((_,i)=>`<button class="${i===S.slide?"on":""}" data-a="sg" data-id="${i}" aria-label="${i+1}"></button>`).join("")}</div>`:""}</div>`;
 }
 function slideGo(i){
  if(!slN)return;S.slide=(i+slN)%slN;
@@ -307,50 +286,35 @@ const act={
  sp:()=>slideGo(S.slide-1),sn:()=>slideGo(S.slide+1),sg:id=>slideGo(+id),
  retry:()=>{S.err=0;S.ld=1;render();listen()},
  login:()=>form(T("li"),[{n:"id",l:T("id"),r:1},{n:"pw",l:T("pw"),t:"password",r:1}],async d=>{
-  const id=d.id.trim().toLowerCase(),em=id.includes("@")?id:nph(id)+"@adolphe.app";
-  busy=1;
-  try{
-   try{await signInWithEmailAndPassword(auth,em,d.pw)}catch(e){throw Error(aerr(e))}
-   await loadMe(auth.currentUser);
-  }finally{busy=0}
-  if(!S.p){if(auth.currentUser)await signOut(auth);throw Error(T(S.bl?"e3":"e1"))}
-  dlg.close();ask();
+  await doLogin(d.id,d.pw);dlg.close();ask();
  },`<p style="margin:14px 0 0">${T("na")} <button type="button" class="lk" data-a="reg">${T("rg")}</button></p>`),
  reg:()=>form(T("rg"),[{n:"name",l:T("nm"),r:1},{n:"phone",l:T("ph"),t:"tel",r:1},{n:"nid",l:T("ni"),r:1,p:"\\d{16}"},{n:"email",l:T("em"),t:"email"},{n:"loc",l:T("lc")},{n:"pw",l:T("pw"),t:"password",r:1},{n:"img",l:T("im")}],async(d,fd)=>{
-  const phone=nph(d.phone),email=d.email.trim().toLowerCase();
+  const phone=nph(d.phone);
   if(!/^07\d{8}$/.test(phone))throw Error(T("e5"));
-  if(email&&[MASTER,...ADMINS].includes(email))throw Error(T("e7"));
   const roles=fd.getAll("r").filter(x=>["seeker","employer"].includes(x));
-  busy=1;
-  try{
-   let cu;
-   try{cu=await createUserWithEmailAndPassword(auth,phone+"@adolphe.app",d.pw)}catch(e){throw Error(e.code==="auth/email-already-in-use"?T("e4"):aerr(e))}
-   try{await setDoc(doc(db,U,phone),{name:d.name,phone,nid:d.nid,email,loc:d.loc,roles:roles.length?roles:["seeker"],img:"",pend:d.img||"",status:"active",terms:true,termsAt:serverTimestamp(),at:serverTimestamp()})}
-   catch(e){console.warn(e);await cu.user.delete().catch(()=>{});throw Error(T("e9"))}
-   await loadMe(cu.user);dlg.close();ask();
-  }finally{busy=0}
+  await doReg({name:d.name,phone,nid:d.nid,email:d.email.trim().toLowerCase(),loc:d.loc,pw:d.pw,img:d.img,roles:roles.length?roles:["seeker"]});
+  dlg.close();ask();
  },RC(["seeker"])+`<details style="margin:12px 0"><summary style="font-weight:700;color:var(--n)">${T("tr")}</summary><ol style="padding-left:20px;font-size:14px">${["t1","t2","t3","t4"].map(k=>`<li>${T(k)}</li>`).join("")}</ol></details><label class="ck"><input type="checkbox" required>${T("ag")}</label>`),
- acct:()=>form(T("ac"),[{n:"name",l:T("nm"),v:S.p.name,r:1},{n:"phone",l:T("ph"),v:S.p.phone||"",d:1},{n:"nid",l:T("ni"),v:S.p.nid||"",d:1},{n:"email",l:T("em"),t:"email",v:S.p.email||""},{n:"loc",l:T("lc"),v:S.p.loc||""},{n:"img",l:T("im"),v:S.p.pend||S.p.img||""},{n:"pw",l:T("np"),t:"password"}],async(d,fd)=>{
-  const k=["seeker","employer"],nr=fd.getAll("r").filter(x=>k.includes(x)),email=d.email.trim().toLowerCase();
-  if(email!==(S.p.email||"")&&[MASTER,...ADMINS].includes(email))throw Error(T("e7"));
-  const u={name:d.name,email,loc:d.loc,updatedAt:serverTimestamp()};
+ acct:()=>form(T("ac"),[{n:"name",l:T("nm"),v:S.p.name,r:1},{n:"email",l:T("em"),t:"email",v:S.p.email||""},{n:"loc",l:T("lc"),v:S.p.loc||""},{n:"img",l:T("im"),v:S.p.pend||S.p.img||""}].concat(ME.auth?[]:[{n:"pw",l:T("np"),t:"password"}]),async(d,fd)=>{
+  const k=["seeker","employer"],nr=fd.getAll("r").filter(x=>k.includes(x));
+  const u={name:d.name,email:d.email.trim().toLowerCase(),loc:d.loc,updatedAt:serverTimestamp()};
   if(!staff())u.roles=nr.length?nr:["seeker"];
   if((d.img||"")!==(S.p.pend||S.p.img||"")){if(has("master")){u.img=d.img;u.pend=deleteField()}else u.pend=d.img}
-  await updateDoc(doc(db,U,S.p.id),u);
-  if(d.pw){try{await updatePassword(auth.currentUser,d.pw)}catch(e){throw Error(e.code==="auth/requires-recent-login"?T("e11"):aerr(e))}}
-  S.p={id:S.p.id,...(await getDoc(doc(db,U,S.p.id))).data()};dlg.close();render();
+  await run((b,t)=>b.update(doc(db,U,S.p.id),{...u,...t}));
+  if(d.pw)await changePw(d.pw);
+  const p=await getDoc(doc(db,U,S.p.id));S.p={id:p.id,...p.data()};ME.p=S.p;dlg.close();render();
  },`${staff()?"":RC(S.p.roles||[])}${S.p.pend?`<p style="color:#9a6b00;font-weight:700">${T("pd")}</p>`:""}<button type="button" class="bt" style="margin-top:14px" data-a="out">${T("out")}</button>`),
- out:async()=>{dlg.close();try{await signOut(auth)}catch(e){toast(T("e9"))}},
+ out:async()=>{dlg.close();try{await doLogout()}catch(e){toast(T("e9"))}},
  post:()=>{
   if(!S.p)return act.login();if(!has("employer")&&!staff())return toast(T("nr"));
   form(T("ps"),[{n:"title",l:T("jt"),r:1},{n:"emp",l:T("jm"),v:S.p.name,r:1},{n:"cat",l:T("ct"),t:"select",o:CATS.map(c=>c[0])},{n:"type",l:T("ty"),t:"select",o:["Full-time","Part-time","Temporary","Live-in"]},{n:"loc",l:T("pl"),r:1},{n:"pay",l:T("pa")},{n:"n",l:T("nn"),t:"number"},{n:"deadline",l:T("dl"),t:"date"},{n:"desc",l:T("ds"),t:"textarea",r:1},{n:"req",l:T("rq"),t:"textarea"},{n:"ben",l:T("bn"),t:"textarea"},{n:"img",l:T("jim")}],async d=>{
    const p=top(),img=d.img;delete d.img;
-   await addDoc(collection(db,J),{...d,img:p?img:"",pend:p?"":img,owner:S.p.id,ownerName:S.p.name,status:staff()?"approved":"pending",promoted:false,at:serverTimestamp()});
+   await run((b,t)=>b.set(doc(collection(db,J)),{...d,img:p?img:"",pend:p?"":img,owner:S.p.id,ownerName:S.p.name,status:staff()?"approved":"pending",promoted:false,at:serverTimestamp(),...t}));
    dlg.close();toast(staff()?"✓":T("sb"));
   });
  }
 };
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(b)try{await act[b.dataset.a]?.(b.dataset.id,b)}catch(x){toast(x.message)}});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(b)try{await act[b.dataset.a]?.(b.dataset.id,b)}catch(x){toast(T(x.message))}});
 document.addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;$("#list").innerHTML=lists()}});
 render();init();
 </script></body></html>
