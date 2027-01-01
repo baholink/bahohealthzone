@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tasks · Baho Media</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+  body { font-family:'Plus Jakarta Sans', sans-serif; background:#f4f7fb; }
+  .navbar { background:#fff; }
+  .brand { color:#0062ff; font-weight:900; font-style:italic; }
+  .credit-pill { background:#0062ff; color:#fff; padding:6px 16px; border-radius:50px; font-weight:800; font-size:13px; }
+  .task-card { border-radius:16px; }
+  .nav-pills .nav-link { border-radius:50px; font-weight:700; color:#64748b; }
+  .nav-pills .nav-link.active { background:#0062ff; }
+</style>
+</head>
+<body>
+
+<nav class="navbar shadow-sm py-3">
+  <div class="container">
+    <a class="navbar-brand brand fs-4" href="dashboard.html">
+      <i class="fas fa-bullhorn me-1"></i> Baho Media
+    </a>
+    <div class="d-flex align-items-center gap-2">
+      <span class="credit-pill" id="creditBadge">0 credits</span>
+      <a href="dashboard.html" class="btn btn-sm btn-outline-secondary rounded-pill">
+        <i class="fas fa-arrow-left"></i>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-4">
+
+  <ul class="nav nav-pills mb-4 gap-2">
+    <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#browseTab">Shakisha</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#createTab">Tanga iyawe</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#myTab">Zanjye</a></li>
+  </ul>
+
+  <div class="tab-content">
+
+    <!-- BROWSE -->
+    <div class="tab-pane fade show active" id="browseTab">
+      <h4 class="fw-bold mb-3">Tasks zishobora gukorwa</h4>
+      <div id="taskFeed"><div class="text-center py-4 text-muted">Turashakisha...</div></div>
+    </div>
+
+    <!-- CREATE -->
+    <div class="tab-pane fade" id="createTab">
+      <h4 class="fw-bold mb-3">Tanga task yawe</h4>
+      <form id="createForm" class="card border-0 shadow-sm p-4" style="border-radius:18px;">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-bold small">Platform</label>
+            <select id="platform" class="form-select" required>
+              <option value="">Hitamo...</option>
+              <option value="youtube">YouTube</option>
+              <option value="tiktok">TikTok</option>
+              <option value="instagram">Instagram</option>
+              <option value="x">X (Twitter)</option>
+              <option value="facebook">Facebook</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold small">Icyo ushaka</label>
+            <select id="action" class="form-select" required>
+              <option value="follow">Follow</option>
+              <option value="subscribe">Subscribe</option>
+              <option value="like">Like</option>
+              <option value="comment">Comment</option>
+              <option value="view">View</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-bold small">Link yawe</label>
+            <input type="url" id="targetUrl" class="form-control" placeholder="https://instagram.com/..." required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold small">Credits kuri muntu</label>
+            <input type="number" id="reward" class="form-control" min="1" max="100" value="10" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold small">Abantu bangana</label>
+            <input type="number" id="slots" class="form-control" min="1" max="100" value="10" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold small">Igiciro cyose</label>
+            <input type="text" id="totalCost" class="form-control bg-light" readonly value="100 credits">
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary fw-bold rounded-pill px-4">
+              <i class="fas fa-plus me-1"></i> Tanga task
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- MY TASKS -->
+    <div class="tab-pane fade" id="myTab">
+      <h4 class="fw-bold mb-3">Tasks zanjye</h4>
+      <div id="myTasks"><div class="text-center py-4 text-muted">Turashakisha...</div></div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+  import { requireLogin } from './js/auth.js';
+  import {
+    db, USERS_COL, TASKS_COL, SUBS_COL,
+    doc, getDoc, getDocs, collection, query, where, orderBy, limit,
+    addDoc, updateDoc, runTransaction, serverTimestamp
+  } from './js/firebase.js';
+
+  const user = await requireLogin();
+  if (!user) throw new Error();
+  const userEmail = user.email;
+  let myCredits = user.media.credits || 0;
+  document.getElementById('creditBadge').textContent = myCredits + ' credits';
+
+  const PLATFORM_ICONS = {
+    youtube:   'fa-youtube text-danger',
+    tiktok:    'fa-tiktok',
+    instagram: 'fa-instagram text-danger',
+    x:         'fa-x-twitter',
+    facebook:  'fa-facebook text-primary'
+  };
+
+  // ============= BROWSE =============
+  async function loadTaskFeed() {
+    const div = document.getElementById('taskFeed');
+    try {
+      const q = query(
+        collection(db, TASKS_COL),
+        where('status', '==', 'open'),
+        orderBy('createdAt', 'desc'),
+        limit(50)
+      );
+      const snap = await getDocs(q);
+
+      const available = [];
+      snap.forEach(d => {
+        const t = d.data();
+        if (t.creatorEmail === userEmail) return;
+        if (t.filledSlots >= t.totalSlots) return;
+        available.push({ id: d.id, ...t });
+      });
+
+      if (available.length === 0) {
+        div.innerHTML = '<div class="alert alert-info border-0 rounded-3">Nta tasks zihari. Tanga iyawe ubanze!</div>';
+        return;
+      }
+
+      div.innerHTML = '<div class="row g-3">' + available.map(t => {
+        const icon = PLATFORM_ICONS[t.platform] || 'fa-link';
+        return `
+          <div class="col-md-6">
+            <div class="card border-0 shadow-sm task-card">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div class="flex-grow-1">
+                    <h6 class="fw-bold mb-1">
+                      <i class="fab ${icon}"></i> ${t.action} on ${t.platform}
+                    </h6>
+                    <small class="text-muted text-break d-block">${escapeHtml(t.targetUrl)}</small>
+                  </div>
+                  <span class="badge bg-success ms-2">+${t.reward} c</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+                  <span><i class="fas fa-users me-1"></i> ${t.filledSlots}/${t.totalSlots} wakoze</span>
+                </div>
+                <button class="btn btn-primary btn-sm w-100 fw-bold rounded-pill" data-task-id="${t.id}">
+                  <i class="fas fa-check me-1"></i> Nakozwe
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') + '</div>';
+
+      div.querySelectorAll('button[data-task-id]').forEach(btn => {
+        btn.addEventListener('click', () => completeTask(btn.dataset.taskId));
+      });
+    } catch (err) {
+      div.innerHTML = `<div class="alert alert-danger border-0 rounded-3">${err.message}</div>`;
+    }
+  }
+
+  async function completeTask(taskId) {
+    try {
+      const taskRef = doc(db, TASKS_COL, taskId);
+      const taskSnap = await getDoc(taskRef);
+      if (!taskSnap.exists()) throw new Error('Task ntibonetse');
+      const task = taskSnap.data();
+      if (task.filledSlots >= task.totalSlots) throw new Error('Task yuzuye');
+
+      // Check if already done
+      const dupQ = query(
+        collection(db, SUBS_COL),
+        where('taskId', '==', taskId),
+        where('workerEmail', '==', userEmail)
+      );
+      const dup = await getDocs(dupQ);
+      if (!dup.empty) throw new Error('Warakoze iyi task mbere.');
+
+      const confirm = await Swal.fire({
+        icon: 'question',
+        title: 'Wemeza ko wakoze?',
+        html: `<p>Emeza ko wakoze <b>${task.action}</b> kuri <b>${task.platform}</b>.</p>
+               <p class="small text-danger"><b>Icyitonderwa:</b> Niba utabikoze, credits zizavaho kandi reputation yawe igabanuke.</p>`,
+        showCancelButton: true,
+        confirmButtonText: 'Yego, nakoze',
+        cancelButtonText: 'Oya'
+      });
+      if (!confirm.isConfirmed) return;
+
+      await runTransaction(db, async (tx) => {
+        const tSnap = await tx.get(taskRef);
+        const t = tSnap.data();
+        if (t.filledSlots >= t.totalSlots) throw new Error('Task yuzuye');
+
+        const uRef = doc(db, USERS_COL, userEmail);
+        const uSnap = await tx.get(uRef);
+        const u = uSnap.data();
+
+        tx.update(uRef, {
+          'media.credits':       (u.media?.credits       || 0) + t.reward,
+          'media.totalEarned':   (u.media?.totalEarned   || 0) + t.reward,
+          'media.tasksCompleted':(u.media?.tasksCompleted|| 0) + 1
+        });
+
+        tx.update(taskRef, {
+          filledSlots: t.filledSlots + 1,
+          status: t.filledSlots + 1 >= t.totalSlots ? 'completed' : 'open'
+        });
+
+        const subRef = doc(collection(db, SUBS_COL));
+        tx.set(subRef, {
+          taskId,
+          workerEmail: userEmail,
+          creatorEmail: t.creatorEmail,
+          platform: t.platform,
+          action: t.action,
+          targetUrl: t.targetUrl,
+          creditsAwarded: t.reward,
+          status: 'awarded',
+          submittedAt: serverTimestamp(),
+          recheckAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString()
+        });
+      });
+
+      await Swal.fire({
+        icon: 'success',
+        title: `Urabonye +${task.reward} credits!`,
+        timer: 1500,
+        showConfirmButton: false
+      });
+      location.reload();
+    } catch (err) {
+      await Swal.fire({ icon: 'error', text: err.message });
+    }
+  }
+
+  // ============= CREATE =============
+  const rewardInput = document.getElementById('reward');
+  const slotsInput  = document.getElementById('slots');
+  const totalInput  = document.getElementById('totalCost');
+  function updateCost() {
+    totalInput.value = ((parseInt(rewardInput.value) || 0) * (parseInt(slotsInput.value) || 0)) + ' credits';
+  }
+  rewardInput.addEventListener('input', updateCost);
+  slotsInput.addEventListener('input', updateCost);
+
+  document.getElementById('createForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const platform = document.getElementById('platform').value;
+    const action   = document.getElementById('action').value;
+    const targetUrl= document.getElementById('targetUrl').value.trim();
+    const reward   = parseInt(rewardInput.value);
+    const slots    = parseInt(slotsInput.value);
+    const totalCost = reward * slots;
+
+    if (!platform || !action || !targetUrl) {
+      await Swal.fire({ icon:'warning', text:'Uzuza ibintu byose' });
+      return;
+    }
+    if (myCredits < totalCost) {
+      await Swal.fire({
+        icon:'warning', title:'Credits nkeya',
+        text:`Ukeneye ${totalCost} credits, ufite ${myCredits}.`
+      });
+      return;
+    }
+
+    const confirm = await Swal.fire({
+      icon: 'question',
+      title: 'Emeza task yawe?',
+      html: `<b>${action}</b> kuri <b>${platform}</b><br>
+             Abantu: <b>${slots}</b><br>
+             Igiciro: <b>${totalCost} credits</b><br>
+             <span class="small text-danger">Credits zizavaho ubwo.</span>`,
+      showCancelButton: true,
+      confirmButtonText: 'Tanga task',
+      cancelButtonText: 'Hagarika'
+    });
+    if (!confirm.isConfirmed) return;
+
+    try {
+      await runTransaction(db, async (tx) => {
+        const uRef = doc(db, USERS_COL, userEmail);
+        const uSnap = await tx.get(uRef);
+        const credits = uSnap.data().media?.credits || 0;
+        if (credits < totalCost) throw new Error('Credits nkeya');
+
+        tx.update(uRef, {
+          'media.credits':   credits - totalCost,
+          'media.totalSpent':(uSnap.data().media?.totalSpent || 0) + totalCost
+        });
+
+        const taskRef = doc(collection(db, TASKS_COL));
+        tx.set(taskRef, {
+          creatorEmail: userEmail,
+          platform, action, targetUrl,
+          reward, totalSlots: slots, filledSlots: 0,
+          status: 'open',
+          createdAt: serverTimestamp()
+        });
+      });
+
+      await Swal.fire({ icon:'success', title:'Task yashyizweho!', timer:1500, showConfirmButton:false });
+      location.reload();
+    } catch (err) {
+      await Swal.fire({ icon:'error', text: err.message });
+    }
+  });
+
+  // ============= MY TASKS =============
+  async function loadMyTasks() {
+    const div = document.getElementById('myTasks');
+    try {
+      const q = query(
+        collection(db, TASKS_COL),
+        where('creatorEmail', '==', userEmail),
+        orderBy('createdAt', 'desc'),
+        limit(30)
+      );
+      const snap = await getDocs(q);
+      if (snap.empty) {
+        div.innerHTML = '<div class="alert alert-info border-0 rounded-3">Nta tasks wakoze. Tanga iyawe!</div>';
+        return;
+      }
+
+      div.innerHTML = snap.docs.map(d => {
+        const t = d.data();
+        const badgeColor = t.status === 'open' ? 'success' : 'info';
+        const pct = t.totalSlots ? Math.round((t.filledSlots / t.totalSlots) * 100) : 0;
+        return `
+          <div class="card border-0 shadow-sm task-card mb-3">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="flex-grow-1">
+                  <h6 class="fw-bold mb-1">${t.action} on ${t.platform}</h6>
+                  <small class="text-muted text-break">${escapeHtml(t.targetUrl)}</small>
+                </div>
+                <span class="badge bg-${badgeColor}">${t.status}</span>
+              </div>
+              <div class="progress mb-2" style="height:8px;">
+                <div class="progress-bar bg-primary" style="width:${pct}%"></div>
+              </div>
+              <div class="d-flex gap-2 flex-wrap">
+                <span class="badge bg-light text-dark">${t.filledSlots}/${t.totalSlots} wakoze</span>
+                <span class="badge bg-success">${t.reward} c kuri muntu</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch (err) {
+      div.innerHTML = `<div class="alert alert-danger border-0 rounded-3">${err.message}</div>`;
+    }
+  }
+
+  function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  await loadTaskFeed();
+  await loadMyTasks();
+</script>
+</body>
+</html>
