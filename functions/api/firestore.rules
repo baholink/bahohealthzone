@@ -1,0 +1,1622 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ============================================================
+    // BAHO HEALTH HUB — FIRESTORE SECURITY RULES (MERGED, Option A + CPD v2 fix)
+    // ============================================================
+    // Sections:
+    //   • HELPERS
+    //   • A. DRIVING SCHOOL
+    //   • B. EXISTING APP
+    //   • C. BAHO BIO
+    //   • D. QUIZ-PROFILE (MEMBERS)
+    //   • E. BAHO SOCIAL COMMUNITY
+    //   • F. BAHO FILMS (MOVIES + ADS + ANNOUNCEMENTS + GALLERY)
+    //   • G. VIDEO / LIBRARY / NCP
+    //   • H. PARTNER APPLICATIONS & DONATIONS
+    //   • I. BAHOHEALTHZONE CHAT
+    //   • J. OTHER PRESERVED
+    //   • K. BUSINESS RECORD & CASH BOOK
+    //   • L. REVIEWS
+    //   • M. BAHO FINANCE
+    //   • N. ANALYTICS & SESSIONS
+    //   • O. CPD LEARNING PLATFORM
+    //   • P. CODE REQUESTS
+    //   • Q. TEAM PAGE
+    //   • R. ADMIN POPUPS
+    //   • S. BAHO PROPERTY (rentals)
+    //   • T. BAHO AI
+    //   • U. WEDDING INVITATION
+    //   • V. ADOLPHE CONNECT JOBS                ⭐ NEW
+    //   • W. BAHO MEDIA (tasks, ads, credits, submissions)
+    //   • CATCH-ALL                              ⭐ UPDATED (excludes Adolphe + wedding private data)
+    // ============================================================
+
+    // ============================================================
+    // HELPERS
+    // ============================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Legacy owner check (by email only — kept for backward compatibility)
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == "rupaaime@gmail.com";
+    }
+
+    function profileExists(email) {
+      return email is string
+        && exists(/databases/$(database)/documents/quiz-profile/$(email));
+    }
+
+    function profileIsAdmin(email) {
+      return profileExists(email)
+        && (
+          get(/databases/$(database)/documents/quiz-profile/$(email)).data.role == 'admin'
+          || get(/databases/$(database)/documents/quiz-profile/$(email)).data.isSuperAdmin == true
+          || get(/databases/$(database)/documents/quiz-profile/$(email)).data.isAdmin == true
+          || get(/databases/$(database)/documents/quiz-profile/$(email)).data.adminRole == true
+          || get(/databases/$(database)/documents/quiz-profile/$(email)).data.superAdmin == true
+        );
+    }
+
+    // ⭐ Admin = owner email in Firebase Auth OR quiz-profile admin role
+    function isAnyAdmin() {
+      return isAdmin()
+        || (request.auth != null
+            && profileIsAdmin(request.auth.token.email));
+    }
+
+    // ⭐ Check whether ANY given email has admin rights (used for analytics checks)
+    function isAdminUserEmail(email) {
+      return (email is string && email == "rupaaime@gmail.com")
+        || profileIsAdmin(email);
+    }
+
+    function isCpdTeacher(email) {
+      return profileExists(email)
+        && get(/databases/$(database)/documents/quiz-profile/$(email)).data.cpdProvider == true;
+    }
+
+    function isBahoMember(email) {
+      return profileExists(email);
+    }
+
+    function isApprovedMember(email) {
+      return isBahoMember(email)
+        && get(/databases/$(database)/documents/quiz-profile/$(email)).data.status == 'approved';
+    }
+
+    // Finance access: the email must be a real quiz-profile member
+    // (used by personal finance + business cash book + inventory + contacts).
+    function isFinanceMember(email) {
+      return email is string
+        && email.size() > 3
+        && email.matches('.+@.+\\..+')
+        && exists(/databases/$(database)/documents/quiz-profile/$(email));
+    }
+
+    // ============================================================
+    // SECTION A: DRIVING SCHOOL APP
+    // ============================================================
+    match /modules/{moduleId} {
+      allow read: if request.auth != null;
+      allow write: if isAnyAdmin();
+
+      match /lessons/{lessonId} {
+        allow read: if request.auth != null;
+        allow write: if isAnyAdmin();
+      }
+    }
+
+    match /quizzes/{quizId} {
+      allow read: if request.auth != null;
+      allow write: if isAnyAdmin();
+    }
+
+    match /driving_quizzes/{questionId} {
+      allow read, list: if true;
+      allow create, update, delete: if isAnyAdmin();
+    }
+
+    match /lessons/{lessonId} {
+      allow read, list: if true;
+      allow create, update, delete: if isAnyAdmin();
+    }
+
+    match /scores/{scoreId} {
+      allow read, list: if true;
+      allow create: if request.resource.data.userEmail is string
+                    && isApprovedMember(request.resource.data.userEmail);
+      allow update, delete: if isAnyAdmin();
+    }
+
+    match /comments/{commentId} {
+      allow read, list: if true;
+      allow create: if isAnyAdmin()
+                    || (request.resource.data.userEmail is string
+                        && isApprovedMember(request.resource.data.userEmail));
+      allow update, delete: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION B: EXISTING APP RULES
+    // ============================================================
+    match /profiles/{userId} {
+      allow read, list: if true;
+
+      allow create: if request.auth != null && request.auth.uid == userId;
+
+      allow update: if request.auth != null && (
+        isAnyAdmin()
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tokens']))
+        || (request.auth.uid == userId
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                .hasAny(['isVerified', 'tokens', 'isPro', 'role']))
+      );
+
+      allow delete: if isAnyAdmin();
+
+       match /{sub}/{document=**} {
+        allow read, write: if request.auth != null;
+      }
+    }
+
+    match /users/{userId} {
+      allow read, list: if request.auth != null;
+      allow write: if request.auth != null
+                    && (request.auth.uid == userId || isAnyAdmin());
+    }
+
+    // Old chat (auth-based)
+    match /chats/{chatId} {
+      allow read, write: if request.auth != null && (
+        (resource != null && request.auth.uid in resource.data.participants)
+        || (request.resource != null && request.auth.uid in request.resource.data.participants)
+        || isAnyAdmin()
+      );
+
+      match /messages/{msgId} {
+        allow read, write: if request.auth != null;
+      }
+    }
+
+    match /jobs/{jobId} {
+      allow read, list: if true;
+      allow create: if isAnyAdmin()
+                    || (request.resource.data.jobOwnerEmail is string
+                        && isApprovedMember(request.resource.data.jobOwnerEmail)
+                        && get(/databases/$(database)/documents/quiz-profile/$(request.resource.data.jobOwnerEmail)).data.role == 'partner');
+      allow update, delete: if isAnyAdmin()
+                            || request.resource.data.jobOwnerEmail == resource.data.jobOwnerEmail;
+    }
+
+    match /job_applications/{appId} {
+      allow create: if true;
+      allow read, list: if true;
+      allow update, delete: if isAnyAdmin();
+    }
+
+    match /quiz_sheets/{sheetId} {
+      allow read, list: if true;
+      allow create, update, delete: if isAnyAdmin();
+    }
+
+    match /posts/{postId} {
+      allow read, list: if true;
+      allow create: if request.auth != null;
+      allow update: if (request.auth != null
+                        && (request.auth.uid == resource.data.userId || isAnyAdmin()))
+                    || request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly(['likes', 'likedBy', 'views']);
+      allow delete: if request.auth != null
+                    && (request.auth.uid == resource.data.userId || isAnyAdmin());
+
+      match /likes/{visitorId} {
+        allow read, list: if true;
+        allow write: if true;
+      }
+      match /comments/{commentId} {
+        allow read, list: if true;
+        allow create: if true;
+        allow update, delete: if request.auth != null && (
+          request.auth.uid == resource.data.userId
+          || get(/databases/$(database)/documents/posts/$(postId)).data.userId == request.auth.uid
+          || isAnyAdmin()
+        );
+      }
+    }
+
+    match /health_education/{document} {
+      allow read, list: if true;
+      allow create, delete: if isAnyAdmin()
+                            || (request.auth != null
+                                && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.isPro == true);
+      allow update: if request.auth != null
+                    || request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly(['likes', 'likedBy', 'views']);
+
+      match /likes/{visitorId} {
+        allow read, list: if true;
+        allow write: if true;
+      }
+      match /comments/{commentId} {
+        allow read, list: if true;
+        allow create: if true;
+        allow update, delete: if request.auth != null && isAnyAdmin();
+      }
+    }
+
+    // Appointments (public read/write)
+    match /appointments/{appointmentId} {
+      allow read, list: if true;
+      allow create: if true;
+      allow update, delete: if true;
+    }
+
+    // NOTIFICATIONS — supports both old (userId) and new (recipientEmail) models
+    match /notifications/{notifId} {
+      allow read, list: if true;
+
+      allow create: if request.auth != null
+                    || (request.resource.data.recipientEmail is string
+                        && request.resource.data.recipientEmail.size() > 3);
+
+      allow update: if isAnyAdmin()
+                    || (request.auth != null && resource.data.get('userId', '') == request.auth.uid)
+                    || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']);
+
+      allow delete: if isAnyAdmin()
+                    || (request.auth != null && resource.data.get('userId', '') == request.auth.uid)
+                    || resource.data.get('recipientEmail', '') != '';
+    }
+
+    // ============================================================
+    // SECTION C: BAHO BIO APP RULES
+    // ============================================================
+    // NOTE: This collection (`profiles`) is SHARED with Section B above.
+    // Firestore evaluates both rules with OR logic, so the most permissive wins.
+    match /profiles/{username} {
+      allow read, list: if true;
+      allow create: if true;
+      allow update: if isAnyAdmin()
+                    || (request.resource.data.secretKey == resource.data.secretKey);
+      allow delete: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION D: QUIZ-PROFILE (MEMBERS)
+    // ============================================================
+     match /quiz-profile/{email} {
+      allow read, list: if true;
+ 
+      allow create: if isAnyAdmin() || (
+           !request.resource.data.keys().hasAny(['role','isAdmin','isSuperAdmin','adminRole','superAdmin',
+                                                 'expiresAt','isTrial','trialUsed','cpdProvider','isVerified'])
+        && request.resource.data.get('roles', []).size() == 0
+        && request.resource.data.get('status', 'pending') == 'pending'
+        && request.resource.data.get('donationCompleted', false) == false
+        && request.resource.data.get('requirementSubmitted', false) == false);
+ 
+      // Ibyo umunyamuryango ashobora guhindura (nta status, expiresAt cyangwa role)
+      function memberEdit() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'media','interests','healthInterests','phone','location','category','name','lastActiveAt','messageCount','updatedAt',
+          'cpdRequested','cpdActivated','cpdRole','cpdOrg','cpdReason','cpdAreas','cpdAcknowledged','cpdRequestedAt',
+          'cpdRejected','cpdRejectedAt','cpdSignature','cpdTitle','cpdModuleCount','cpdStudentCount',
+          'hubSignature','signatureUrl','hubServiceName','hubBio','hubPhoto','hubCategory','hubLocation','hubPrice',
+          'hubStatus','hubInfo','blocks','bioTags','themeColors','followers','following','visibility',
+          'shortId','accountStatus','preferredLanguage','source','editedBy','editedAt',
+          'propLandlord','propTenant','propBusinessName','propPhone','propPayInfo','propJoinedAt',
+          'activeSessionId','activeSessionAt','activeSessionDevice',
+          'accessCode','prevAccessCode','accessCodeSource','codeChangedAt','codeResetVia',
+          'nationalId','nationalIdHash','securityQuestion','securityAnswerHash','recoverySetAt',
+          'profileUpdatedAt','profileUpdatedBy',
+          'paymentPending','paymentPendingAmount','paymentPendingServices','paymentSubmittedAt',
+          'paymentDeferred','paymentDeferredAt','selectedServices','expectedTotal']);
+      }
+      // Trial: inshuro imwe, itarenze iminsi 2
+      function trialStart() {
+        let n = request.resource.data;
+        let o = resource.data;
+        return n.diff(o).affectedKeys().hasOnly(['status','expiresAt','isTrial','trialUsed','requirementSubmitted','donationCompleted'])
+          && o.get('status', '') == 'pending' && o.get('trialUsed', false) == false
+          && o.get('expiresAt', null) == null && o.get('donationCompleted', false) == false
+          && n.status == 'approved' && n.isTrial == true && n.trialUsed == true
+          && n.expiresAt is timestamp && n.expiresAt <= request.time + duration.value(49, 'h');
+      }
+      function trialEnd() {
+        let n = request.resource.data;
+        let o = resource.data;
+        return n.diff(o).affectedKeys().hasOnly(['status','isTrial','requirementSubmitted','donationCompleted'])
+          && o.get('isTrial', false) == true && o.expiresAt <= request.time
+          && n.status == 'pending' && n.isTrial == false
+          && n.requirementSubmitted == false && n.donationCompleted == false;
+      }
+ 
+      allow update: if isAnyAdmin() || memberEdit() || trialStart() || trialEnd();
+      allow delete: if isAnyAdmin();
+ 
+      // ⚠️ {sub}/{document=**} = subcollections GUSA, si profile ubwayo
+      match /{sub}/{document=**} {
+        allow read, write: if true;
+      }
+    }
+    // ============================================================
+    // SECTION E: BAHO SOCIAL COMMUNITY
+    // ============================================================
+    match /baho_social_community/{email} {
+      allow read, list: if true;
+
+      // ⭐ Admin can create with any data (bypass strict field check)
+      allow create: if isAnyAdmin() || (
+        request.resource.data.email is string
+        && request.resource.data.fullName is string
+        && request.resource.data.phone is string
+        && request.resource.data.nationalId is string
+        && request.resource.data.profession is string
+        && request.resource.data.communityStatus == 'pending'
+        && request.resource.data.approved == false
+      );
+
+      allow update: if isAnyAdmin()
+                    || (request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly([
+                          'phone', 'workplace', 'village', 'profession',
+                          'sector', 'cell', 'district', 'country', 'province'
+                        ]));
+
+      allow delete: if isAnyAdmin();
+    }
+
+    match /baho_community_feed/{postId} {
+      allow read, list: if true;
+
+      allow create: if isAnyAdmin() || (
+        request.resource.data.authorEmail is string
+        && exists(/databases/$(database)/documents/baho_social_community/$(request.resource.data.authorEmail))
+        && (
+          get(/databases/$(database)/documents/baho_social_community/$(request.resource.data.authorEmail)).data.communityStatus == 'accepted'
+          || get(/databases/$(database)/documents/baho_social_community/$(request.resource.data.authorEmail)).data.approved == true
+        )
+        && request.resource.data.content is string
+      );
+
+      allow update: if isAnyAdmin()
+                    || (request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly(['likes', 'likedBy', 'commentsCount']));
+
+      allow delete: if isAnyAdmin();
+    }
+
+    match /baho_community_feed/{postId}/comments/{commentId} {
+      allow read, list: if true;
+      allow create: if isAnyAdmin() || (
+        request.resource.data.authorEmail is string
+        && exists(/databases/$(database)/documents/baho_social_community/$(request.resource.data.authorEmail))
+        && (
+          get(/databases/$(database)/documents/baho_social_community/$(request.resource.data.authorEmail)).data.communityStatus == 'accepted'
+          || get(/databases/$(database)/documents/baho_social_community/$(request.resource.data.authorEmail)).data.approved == true
+        )
+      );
+      allow update, delete: if isAnyAdmin();
+    }
+
+    match /baho_private_messages/{messageId} {
+      allow read, list: if isAnyAdmin();
+      allow create: if true;
+      allow update, delete: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION F: BAHO FILMS (MOVIES + ADS + ANNOUNCEMENTS + GALLERY)
+    // ============================================================
+    match /movies/{movieId} {
+      allow read, list: if true;
+      allow create, update, delete: if isAnyAdmin();
+    }
+
+    match /ads/{adId} {
+      allow read, list: if true;
+      allow create, update, delete: if isAnyAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow read, list: if true;
+      allow create, update, delete: if isAnyAdmin();
+    }
+
+    match /gallery/{galleryId} {
+      allow read, list: if true;
+      allow create, update, delete: if isAnyAdmin();
+    }
+
+    match /bookings/{bookingId} {
+      allow create: if true;
+      allow read, list, delete: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION G: VIDEO / LIBRARY / NCP
+    // ============================================================
+    match /videos/{videoId} {
+      allow read, list: if true;
+      allow create, delete: if isAnyAdmin();
+      allow update: if isAnyAdmin()
+                    || request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly(['views', 'likes']);
+
+      match /likes/{visitorId} {
+        allow read, list: if true;
+        allow write: if true;
+      }
+      match /comments/{commentId} {
+        allow read, list: if true;
+        allow create: if true;
+        allow delete: if isAnyAdmin();
+      }
+    }
+
+    match /global_ncp/{ncpId} {
+      allow read, list: if true;
+      allow create: if isApprovedMember(request.resource.data.authorEmail);
+      allow update, delete: if true;
+    }
+
+    match /ncp_comments/{commentId} {
+      allow read, list: if true;
+      allow create: if true;
+      allow delete: if isAnyAdmin();
+    }
+
+    match /quiz_results/{resultId} {
+      allow create: if isApprovedMember(request.resource.data.email);
+      allow read, list, update, delete: if isAnyAdmin();
+    }
+
+    match /library/{docId} {
+      allow read, list: if true;
+      allow create, delete: if isAnyAdmin();
+      allow update: if isAnyAdmin()
+                    || request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly(['views', 'likes']);
+    }
+
+    // ============================================================
+    // SECTION H: PARTNER APPLICATIONS & DONATIONS
+    // ============================================================
+    match /partner_applications/{appId} {
+      allow create: if true;
+      allow read, list, update, delete: if isAnyAdmin();
+    }
+
+   match /donations/{docId} {
+      allow create: if request.resource.data.status == 'pending'
+                    && request.resource.data.userEmail is string;
+      allow read, list, update, delete: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION I: BAHOHEALTHZONE CHAT
+    // ============================================================
+    match /messages/{msgId} {
+      allow read, list: if true;
+      allow create, update, delete: if true;
+    }
+
+    // ---------- STATUSES (24hr stories) ----------
+    match /statuses/{statusId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys()
+                        .hasAll(['userEmail', 'userName', 'type', 'createdAt'])
+                    && isApprovedMember(request.resource.data.userEmail)
+                    && request.resource.data.type in ['text', 'image', 'video'];
+      allow update, delete: if false;
+    }
+
+    // ---------- GROUPS ----------
+    match /groups/{groupId} {
+      allow read, list: if true;
+
+      allow create: if request.resource.data.members.size() >= 1
+                    && request.resource.data.members.size() <= 1000
+                    && request.resource.data.createdBy in request.resource.data.members;
+
+      allow update: if request.resource.data.members.size() <= 1000;
+      allow delete: if false;
+
+      match /posts/{postId} {
+        allow read, list: if true;
+        allow create: if request.resource.data.keys()
+                          .hasAll(['type', 'text', 'authorEmail', 'authorName', 'createdAt'])
+                      && exists(/databases/$(database)/documents/quiz-profile/$(request.resource.data.authorEmail))
+                      && request.resource.data.authorEmail in get(/databases/$(database)/documents/groups/$(groupId)).data.members;
+        allow update: if true;
+        allow delete: if true;
+
+        match /comments/{commentId} {
+          allow read, list: if true;
+          allow create: if request.resource.data.keys()
+                          .hasAll(['text', 'authorEmail', 'authorName', 'createdAt']);
+          allow update, delete: if true;
+        }
+      }
+    }
+
+    // ---------- CHANNELS ----------
+    match /channels/{channelId} {
+      allow read, list: if true;
+      allow create: if request.resource.data.keys().hasAll(['name', 'createdBy', 'followers']);
+      allow update: if true;
+      allow delete: if false;
+
+      match /posts/{postId} {
+        allow read, list: if true;
+        allow create: if request.resource.data.keys()
+                          .hasAll(['type', 'text', 'authorEmail', 'authorName', 'createdAt'])
+                      && (
+                        request.resource.data.authorEmail == get(/databases/$(database)/documents/channels/$(channelId)).data.createdBy
+                        || request.resource.data.authorEmail in get(/databases/$(database)/documents/channels/$(channelId)).data.get('admins', [])
+                      );
+        allow update: if true;
+        allow delete: if true;
+
+        match /comments/{commentId} {
+          allow read, list: if true;
+          allow create: if request.resource.data.keys()
+                          .hasAll(['text', 'authorEmail', 'authorName', 'createdAt']);
+          allow update, delete: if true;
+        }
+      }
+    }
+
+    // ---------- CHAT SUMMARIES ----------
+    match /chatSummaries/{chatId} {
+      allow read, list: if true;
+      allow create, update: if request.resource.data.type in ['direct', 'group'];
+      allow delete: if isAnyAdmin();
+    }
+
+    // ---------- TYPING ----------
+    match /typingStatus/{chatId} {
+      allow read, list: if true;
+      allow create, update, delete: if true;
+    }
+
+    // ---------- REPORTS ----------
+    match /reports/{reportId} {
+      allow read, list: if isAnyAdmin();
+      allow create: if request.resource.data.keys()
+                        .hasAll(['type', 'path', 'reportedBy', 'createdAt', 'status'])
+                    && request.resource.data.status == 'pending'
+                    && isApprovedMember(request.resource.data.reportedBy);
+      allow update, delete: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION J: OTHER PRESERVED COLLECTIONS
+    // ============================================================
+    match /stories/{storyId} {
+      allow read, list, create, update: if request.auth != null;
+      allow delete: if request.auth != null
+                    && (request.auth.uid == resource.data.userId || isAnyAdmin());
+    }
+
+    match /transactions/{id} {
+      allow create: if request.auth != null;
+      allow read, list: if request.auth != null
+                        && (isAnyAdmin()
+                            || (resource != null && request.auth.uid == resource.data.userId));
+      allow update, delete: if isAnyAdmin();
+    }
+
+    match /leaderboard/{id} {
+      allow read, list, write, create: if request.auth != null;
+    }
+
+    match /settings/{id} {
+      allow read, list: if true;
+      allow write: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION K: BUSINESS RECORD & CASH BOOK
+    // ============================================================
+    // Each document must carry `userEmail` that exists in quiz-profile.
+    // userEmail cannot be changed on update (prevents data hijacking).
+
+    match /business_records/{recordId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    match /business_products/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    match /business_contacts/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    // Legacy cash book (kept as-is — not used by the unified app)
+    match /cashbook_settings/{email} {
+      allow read, write: if true;
+    }
+
+    match /cashbook_transactions/{txnId} {
+      allow read, list: if true;
+      allow create: if request.resource.data.email is string;
+      allow update: if request.resource.data.email == resource.data.email;
+      allow delete: if request.resource.data.email == resource.data.email;
+    }
+
+    // ============================================================
+    // SECTION L: REVIEWS
+    // ============================================================
+    match /reviews/{reviewId} {
+      allow read, list: if true;
+      allow create: if true;
+      allow update, delete: if false;
+    }
+
+    // ============================================================
+    // SECTION M: BAHO FINANCE
+    // ============================================================
+    match /loan_requests/{docId} {
+      allow read: if true;
+      allow create: if request.resource.data.email is string;
+      allow update, delete: if isAnyAdmin();
+    }
+
+    match /investments/{docId} {
+      allow read: if true;
+      allow create: if request.resource.data.email is string;
+      allow update, delete: if isAnyAdmin();
+    }
+
+    match /finance_settings/{docId} {
+      allow read: if true;
+      allow write: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION M-2: PERSONAL FINANCE
+    // ============================================================
+    // The unified app uses these 5 collections. Same per-email rule as Section K.
+
+    match /finance_transactions/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    match /finance_budgets/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    match /finance_goals/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    match /finance_loans/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    match /finance_investments/{docId} {
+      allow read, list: if isFinanceMember(resource.data.userEmail);
+      allow create: if isFinanceMember(request.resource.data.userEmail);
+      allow update: if isFinanceMember(resource.data.userEmail)
+                    && request.resource.data.userEmail == resource.data.userEmail;
+      allow delete: if isFinanceMember(resource.data.userEmail);
+    }
+
+    // ============================================================
+    // SECTION N: ANALYTICS & SESSIONS
+    // ============================================================
+    // Reads are PUBLIC because tracking.js writes anonymously and
+    // admin-analytics.html falls back to localStorage when Auth is missing.
+    match /page_views/{docId} {
+      allow read, list, create: if true;
+      allow update, delete: if isAnyAdmin();
+    }
+
+    match /link_clicks/{docId} {
+      allow read, list, create: if true;
+      allow update, delete: if isAnyAdmin();
+    }
+
+    match /user_sessions/{docId} {
+      allow read, list, create, update: if true;
+      allow delete: if isAnyAdmin();
+    }
+
+    match /scroll_events/{docId} {
+      allow create: if true;
+      allow read, list, delete: if isAnyAdmin();
+    }
+
+    match /search_queries/{docId} {
+      allow create: if true;
+      allow read, list, delete: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION O: CPD LEARNING PLATFORM
+    // ============================================================
+    // Quiz ikorerwa muri browser (nta Cloud Functions). Rules zemerera umunyeshuri
+    // kwandika amanota ye n'inshuro ze, ariko certificate isaba ko quizPassed=true yabanje.
+
+    match /cpd_modules/{moduleId} {
+      allow read, list: if true;
+
+      // ⭐ FIX: 'pending_review' yongewemo (mwarimu atanga module kwemezwa na admin)
+      allow create: if isCpdTeacher(request.resource.data.teacherEmail)
+                    && request.resource.data.title is string
+                    && request.resource.data.status in ['draft', 'published', 'pending_review'];
+
+      allow update: if isAnyAdmin()
+                    || isCpdTeacher(request.resource.data.teacherEmail)
+                    || request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly(['enrolledCount']);
+
+      allow delete: if isAnyAdmin() || isCpdTeacher(resource.data.teacherEmail);
+    }
+
+    // ⭐ FIX: imirima ya quiz (quizScore, quizPassed, attemptsUsed, lockedUntilMs, weakLessonIds,
+    //   activeSeed…) yongewe ku zishobora kuvugururwa. Ntibishoboka guhindura userEmail.
+    //   blocked/blockedReason: mwarimu abikoresha kuri page ye (nta Firebase Auth) — reba README.
+    match /cpd_enrollments/{enrollId} {
+      allow read, list: if true;
+
+      allow create: if isBahoMember(request.resource.data.userEmail)
+                    && request.resource.data.moduleId is string;
+
+      allow update: if isAnyAdmin()
+                    || (request.resource.data.userEmail == resource.data.userEmail
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                            .hasOnly(['completedLessons', 'progress', 'lastActivityAt', 'reviewCards',
+                                      'moduleTitle', 'moduleCover', 'teacherName',
+                                      'quizScore', 'quizPassed', 'certificateId', 'weakLessonIds',
+                                      'attemptsUsed', 'lastAttemptAtMs', 'lockedUntilMs', 'activeSeed',
+                                      'blocked', 'blockedReason']));
+
+      allow delete: if isAnyAdmin();
+    }
+
+    // Certificate: page yandika enrollment (quizPassed=true) MBERE, hanyuma certificate.
+    // (Rule ya kera yari ihari; ikosa ryari mu gihe page yandikaga certificate mbere.)
+    match /cpd_certificates/{certId} {
+      allow read, list: if true;
+
+      allow create: if isBahoMember(request.resource.data.userEmail)
+                    && request.resource.data.moduleId is string
+                    && request.resource.data.certificateNumber is string
+                    && exists(/databases/$(database)/documents/cpd_enrollments/$(request.resource.data.userEmail + '_' + request.resource.data.moduleId))
+                    && get(/databases/$(database)/documents/cpd_enrollments/$(request.resource.data.userEmail + '_' + request.resource.data.moduleId)).data.quizPassed == true;
+
+      allow update: if isAnyAdmin();
+      allow delete: if isAnyAdmin();
+    }
+
+    // ⭐ NEW — log y'ibigerageza (integrity ya admin + item analysis ya mwarimu)
+    match /cpd_attempts/{attemptId} {
+      allow read, list: if true;
+      allow create: if isBahoMember(request.resource.data.userEmail)
+                    && request.resource.data.moduleId is string
+                    && request.resource.data.percent is number;
+      allow update, delete: if isAnyAdmin();
+    }
+
+    match /cpd_quizzes/{quizId} {
+      allow read, list: if true;
+      allow create, update, delete: if isAnyAdmin()
+                                    || isCpdTeacher(request.resource.data.teacherEmail);
+    }
+
+    match /cpd_teacher_applications/{appId} {
+      allow create: if request.resource.data.userEmail is string
+                    && request.resource.data.status == 'pending';
+
+      allow read, list: if isAnyAdmin()
+                        || (request.auth != null
+                            && resource.data.userEmail == request.auth.token.email);
+
+      allow update, delete: if isAnyAdmin();
+    }
+
+    match /cpd_settings/{docId} {
+      allow read, list: if true;
+      allow write: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION P: CODE REQUESTS
+    // ============================================================
+    match /code_requests/{requestId} {
+      allow list: if isAnyAdmin();
+
+      allow read: if isAnyAdmin()
+                  || (isSignedIn()
+                      && resource.data.userEmail is string
+                      && resource.data.userEmail == request.auth.token.email);
+
+      allow create: if request.resource.data.userEmail is string
+                    && request.resource.data.userEmail.size() > 3
+                    && request.resource.data.userEmail.matches('.+@.+\\..+')
+                    && request.resource.data.status == 'pending';
+
+      allow update: if isAnyAdmin();
+      allow delete: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION Q: TEAM PAGE
+    // ============================================================
+    match /team_members/{memberId} {
+      allow read, list: if true;
+      allow create, update, delete: if isAnyAdmin();
+    }
+
+    match /team/{memberId} {
+      allow read, list: if true;
+      allow create, update, delete: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION R: ADMIN POPUPS
+    // ============================================================
+    match /admin_popups/{popupId} {
+      allow read: if true;
+      allow create, update, delete: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION S: BAHO PROPERTY (rentals)
+    // ============================================================
+    match /prop_properties/{id} {
+      allow read, list, create, update, delete: if true;
+    }
+
+    match /prop_units/{id} {
+      allow read, list, create, update, delete: if true;
+    }
+
+    match /prop_tenancies/{id} {
+      allow read, list, create, update: if true;
+      allow delete: if false;
+    }
+
+    match /prop_contracts/{id} {
+      allow read, list, create, update: if true;
+      allow delete: if false;
+    }
+
+    match /prop_invoices/{id} {
+      allow read, list: if true;
+
+      allow create: if request.resource.data.amount is number
+                    && request.resource.data.amount > 0
+                    && request.resource.data.paid == 0
+                    && request.resource.data.balance == request.resource.data.amount
+                    && request.resource.data.tenantEmail is string;
+
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['paid', 'balance', 'status', 'updatedAt'])
+                    && request.resource.data.paid is number
+                    && request.resource.data.balance is number
+                    && request.resource.data.paid >= 0
+                    && request.resource.data.balance >= 0
+                    && request.resource.data.balance == request.resource.data.amount - request.resource.data.paid;
+
+      allow delete: if false;
+    }
+
+    match /prop_payments/{id} {
+      allow read, list: if true;
+
+      allow create: if request.resource.data.amount is number
+                    && request.resource.data.amount > 0
+                    && request.resource.data.status in ['pending', 'successful']
+                    && request.resource.data.invoiceId is string
+                    && request.resource.data.tenantEmail is string;
+
+      allow update: if resource.data.status == 'pending'
+                    && request.resource.data.status in ['successful', 'rejected']
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['status', 'confirmedBy', 'confirmedAt', 'receiptId', 'verificationCode',
+                                   'rejectedBy', 'rejectReason', 'rejectedAt']);
+
+      allow delete: if false;
+    }
+
+    match /prop_receipts/{id} {
+      allow read, list: if true;
+      allow create: if request.resource.data.amount is number
+                    && request.resource.data.amount > 0
+                    && request.resource.data.receiptNumber is string
+                    && request.resource.data.verificationCode is string;
+      allow update, delete: if false;
+    }
+
+    match /prop_verify/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.resource.data.type == 'receipt'
+                    && request.resource.data.number is string;
+      allow update, delete: if false;
+    }
+
+    match /prop_verified/{propertyId} {
+      allow read, list: if true;
+      allow write: if isAnyAdmin();
+    }
+
+    match /prop_listings/{unitId} {
+      allow read, list: if true;
+      allow create, update, delete: if true;
+    }
+
+    match /prop_maintenance/{id} {
+      allow read, list, create, update: if true;
+      allow delete: if false;
+    }
+
+    match /prop_disputes/{id} {
+      allow create: if request.resource.data.status == 'open'
+                    && request.resource.data.description is string;
+      allow read, list, update: if isAnyAdmin();
+      allow delete: if false;
+    }
+
+    match /prop_audit/{id} {
+      allow create: if request.resource.data.action is string;
+      allow read, list: if isAnyAdmin();
+      allow update, delete: if false;
+    }
+
+    // ============================================================
+    // SECTION T: BAHO AI — hardened collection rules
+    // ============================================================
+    match /baho_ai_knowledge/{docId} {
+      allow read, list: if true;
+      allow create: if request.resource.data.keys().hasOnly(['q','answer','tokens','kind','lang','images','status','up','down','by','createdAt'])
+                    && request.resource.data.q is string && request.resource.data.q.size() > 0 && request.resource.data.q.size() <= 500
+                    && request.resource.data.answer is string && request.resource.data.answer.size() > 0 && request.resource.data.answer.size() <= 2000
+                    && request.resource.data.tokens is list && request.resource.data.tokens.size() > 0 && request.resource.data.tokens.size() <= 20
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.up == 0 && request.resource.data.down == 0;
+      allow update: if isAnyAdmin()
+                    || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['up','down'])
+                        && ((request.resource.data.up == resource.data.get('up',0) + 1 && request.resource.data.down == resource.data.get('down',0))
+                         || (request.resource.data.down == resource.data.get('down',0) + 1 && request.resource.data.up == resource.data.get('up',0))));
+      allow delete: if isAnyAdmin();
+    }
+
+    // Raw conversation text is not public. Only admins can inspect aggregate records.
+    match /baho_ai_conversations/{docId} {
+      allow read, list: if isAnyAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['query','tokens','lang','resultCount','createdAt'])
+                    && request.resource.data.query is string && request.resource.data.query.size() <= 500
+                    && request.resource.data.tokens is list && request.resource.data.tokens.size() <= 20
+                    && request.resource.data.resultCount is number && request.resource.data.resultCount >= 0
+                    && request.resource.data.resultCount <= 100;
+      allow update, delete: if isAnyAdmin();
+    }
+
+    // Unanswered questions are pending moderation; public users cannot browse the backlog.
+    match /baho_ai_learnings/{docId} {
+      allow read, list: if isAnyAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['query','tokens','status','lang'])
+                    && request.resource.data.query is string && request.resource.data.query.size() > 0 && request.resource.data.query.size() <= 500
+                    && request.resource.data.tokens is list && request.resource.data.tokens.size() > 0 && request.resource.data.tokens.size() <= 20
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.lang in ['rw','en','fr'];
+      allow update, delete: if isAnyAdmin();
+    }
+
+    match /baho_ai_synonyms/{docId} {
+      allow read, list: if true;
+      allow create: if request.resource.data.keys().hasOnly(['word','means','lang','count','updatedAt'])
+                    && request.resource.data.word is string && request.resource.data.word.size() >= 2 && request.resource.data.word.size() <= 60
+                    && request.resource.data.means is string && request.resource.data.means.size() >= 2 && request.resource.data.means.size() <= 60
+                    && request.resource.data.lang in ['rw','en','fr']
+                    && request.resource.data.count is number && request.resource.data.count >= 1 && request.resource.data.count <= 100000;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count','lang','updatedAt'])
+                    && request.resource.data.count == resource.data.get('count',0) + 1
+                    && request.resource.data.count <= 100000;
+      allow delete: if isAnyAdmin();
+    }
+
+    match /baho_ai_quizbank/{docId} {
+      allow read, list: if true;
+      allow create: if request.resource.data.quizId is string && request.resource.data.quizId.size() <= 80
+                    && request.resource.data.n is number
+                    && request.resource.data.q is string && request.resource.data.q.size() > 0 && request.resource.data.q.size() <= 1000
+                    && request.resource.data.correct is string && request.resource.data.correct.size() <= 600
+                    && request.resource.data.exp is string && request.resource.data.exp.size() <= 4000
+                    && request.resource.data.opts is list && request.resource.data.opts.size() <= 8;
+      allow update: if isAnyAdmin() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt']);
+      allow delete: if isAnyAdmin();
+    }
+
+    match /baho_ai_translations/{docId} {
+      allow read, list: if true;
+      allow create: if request.resource.data.key is string && request.resource.data.key.matches('(qb|ncp):.+') && request.resource.data.key.size() <= 200
+                    && request.resource.data.lang is string && request.resource.data.lang.size() >= 2 && request.resource.data.lang.size() <= 8
+                    && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1500
+                    && request.resource.data.original is string && request.resource.data.original.size() <= 1500;
+      allow update: if isAnyAdmin() || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','updatedAt'])
+                    && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1500);
+      allow delete: if isAnyAdmin();
+    }
+
+    match /baho_ai_stats/{docId} {
+      allow read, list: if true;
+      allow create, update: if docId == 'words'
+                            && request.resource.data.keys().hasOnly(['w'])
+                            && request.resource.data.w is map
+                            && request.resource.data.w.size() <= 5000;
+      allow delete: if isAnyAdmin();
+    }
+
+    // The UI writes click learning, image suggestions and question statistics.
+    match /baho_ai_clicks/{docId} {
+      allow read, list: if isAnyAdmin();
+      allow create, update: if request.resource.data.keys().hasOnly(['link','title','w'])
+                            && request.resource.data.link is string && request.resource.data.link.size() <= 500
+                            && request.resource.data.title is string && request.resource.data.title.size() <= 120
+                            && request.resource.data.w is map && request.resource.data.w.size() <= 20;
+      allow delete: if isAnyAdmin();
+    }
+    match /baho_ai_images/{docId} {
+      allow read, list: if true;
+      allow create: if request.resource.data.keys().hasOnly(['tokens','u','c','s','src','status','by','lang','createdAt'])
+                    && request.resource.data.u is string && request.resource.data.u.matches('https://.+') && request.resource.data.u.size() <= 1500
+                    && request.resource.data.tokens is list && request.resource.data.tokens.size() <= 12
+                    && request.resource.data.status in ['auto','pending'];
+      allow update, delete: if isAnyAdmin();
+    }
+    match /baho_ai_qstats/{docId} {
+      allow read, list, write: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION U: WEDDING INVITATION (wedding.html)
+    // ============================================================
+    // wedding_guests = PRIVATE records (email, phone, amount, secret names).
+    //   • Doc ID = SHA-256(email + "|" + last 9 digits of phone), so a guest can open
+    //     and edit their own entry from any device by typing email + phone.
+    //   • Listing / deleting = admin only (isAnyAdmin: owner email or quiz-profile admin).
+    //   • A guest's edit always puts the entry back to 'pending' (admin re-approves)
+    //     and cannot change email, phone or the created time.
+    // wedding_wall = PUBLIC list built by the admin (name hidden when "secret").
+    function weddingValid() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name','type','attending','people','amount','method','vis','msg','email','phone','status','manual','lang','ts'])
+        && d.status == 'pending' && d.manual == false
+        && d.name is string && d.name.size() > 0 && d.name.size() < 120
+        && d.type in ['person', 'group', 'org']
+        && d.attending is bool
+        && d.people is number && d.people >= 1 && d.people < 10000
+        && d.amount is number && d.amount >= 0 && d.amount < 1000000000
+        && d.method is string && d.method.size() < 30
+        && d.vis in ['public', 'secret']
+        && d.msg is string && d.msg.size() < 400
+        && d.email is string && d.email.size() < 200
+        && d.phone is string && d.phone.size() == 9;
+    }
+
+    match /wedding_guests/{guestId} {
+      allow get: if true;
+      allow list, delete: if isAnyAdmin();
+      allow create: if isAnyAdmin() || weddingValid();
+      allow update: if isAnyAdmin()
+                    || (weddingValid()
+                        && resource.data.manual == false
+                        && request.resource.data.email == resource.data.email
+                        && request.resource.data.phone == resource.data.phone
+                        && request.resource.data.ts == resource.data.ts);
+    }
+
+    match /wedding_wall/{wallId} {
+      allow read, list: if true;
+      allow write: if isAnyAdmin();
+    }
+
+    // ============================================================
+    // SECTION V: ADOLPHE CONNECT JOBS                       ⭐ NEW (v2)
+    // ============================================================
+    // Collections: user-pro, user-sec, phone-index, auth-proofs,
+    //              adolphe-jobs, adolphe-apps, adolphe-matches,
+    //              adolphe-ads, adolphe-blogs, adolphe-log
+    //
+    // WHO USES FIREBASE AUTH:
+    //   • MASTER (rupaaime@gmail.com) and ADMIN (email added by master) ONLY.
+    //     Their profile is user-pro/<email>.
+    //   • Everybody else (assistant, employer, job seeker) has NO Firebase Auth.
+    //     Public profile  = user-pro/<uid>       (name, roles, status, salt ... no phone, no ID number)
+    //     Private secrets = user-sec/<uid>       (password hash, phone, ID number)  → master/admin read only
+    //     Phone lookup    = phone-index/<phone>  → <uid>
+    //
+    // HOW A NON-AUTH PERSON IS VERIFIED (no server needed):
+    //   Every protected write is a batch that ALSO creates a one-time document
+    //   auth-proofs/<pid> = { by:<uid>, k:<password hash> }. The rules accept that proof
+    //   only if k equals the hash stored in user-sec/<uid> (visitors cannot read it), and
+    //   the written document must carry _b (= uid) and _p (= pid). A proof can be used once.
+    //
+    // PERMISSIONS
+    //   Master    : everything; the only one who adds/removes admins and deletes users.
+    //   Admin     : everything except master/admin accounts. Reads applicants, placements/fees,
+    //               ID numbers, history. Approves photos, promotes jobs, deletes content.
+    //   Assistant : (verified, no Auth) approves/rejects/unpublishes and EDITS jobs, writes and
+    //               EDITS ads and blog posts. Photos they set wait for admin approval.
+    //               Cannot read applicants, fees, users or history.
+    //   Employer  : posts jobs (always pending).      Job seeker: applies (once per job).
+    //   Anybody   : reads jobs, ads, blogs.
+    // ============================================================
+
+    // ---- Auth side: master + admin ----
+    function acIn()     { return request.auth != null && request.auth.token.email is string; }
+    function acEmail()  { return request.auth.token.email; }
+    function acMaster() { return acIn() && acEmail() == 'rupaaime@gmail.com'; }
+    function acAdmin() {
+      return acIn()
+        && exists(/databases/$(database)/documents/user-pro/$(acEmail()))
+        && 'admin' in get(/databases/$(database)/documents/user-pro/$(acEmail())).data.get('roles', [])
+        && get(/databases/$(database)/documents/user-pro/$(acEmail())).data.get('status', 'active') != 'blocked';
+    }
+    function acTop()    { return acMaster() || acAdmin(); }
+
+    // ---- Verified side: one-time proof created in the same batch ----
+    function vOk(d) {
+      return d.get('_b', '') is string && d.get('_p', '') is string
+        && d.get('_b', '').size() > 0 && d.get('_p', '').size() >= 16
+        && !exists(/databases/$(database)/documents/auth-proofs/$(d._p))
+        && existsAfter(/databases/$(database)/documents/auth-proofs/$(d._p))
+        && getAfter(/databases/$(database)/documents/auth-proofs/$(d._p)).data.by == d._b
+        && exists(/databases/$(database)/documents/user-pro/$(d._b))
+        && get(/databases/$(database)/documents/user-pro/$(d._b)).data.get('status', 'active') != 'blocked';
+    }
+    function vRole(d, r) {
+      return r in get(/databases/$(database)/documents/user-pro/$(d._b)).data.get('roles', []);
+    }
+    function linkOk(d) {
+      return d.get('link', '') is string && d.get('link', '').size() <= 300
+        && (d.get('link', '') == '' || d.get('link', '').matches('https?://.+'));
+    }
+
+    // ---------- user-pro: public profile ----------
+    match /user-pro/{uid} {
+      allow get: if true;
+      allow list: if acTop();
+
+      function bootOk() {
+        let d = request.resource.data;
+        return acMaster() && uid == acEmail()
+          && d.keys().hasOnly(['name', 'email', 'roles', 'status', 'at'])
+          && d.email == uid && d.roles == ['master'] && d.status == 'active' && d.at == request.time;
+      }
+      function addAdminOk() {
+        let d = request.resource.data;
+        return acMaster() && uid.matches('.+@.+[.].+')
+          && d.keys().hasOnly(['name', 'email', 'roles', 'status', 'at'])
+          && d.email == uid && d.roles == ['admin'] && d.status == 'active' && d.at == request.time;
+      }
+      function regOk() {
+        let d = request.resource.data;
+        let ph = getAfter(/databases/$(database)/documents/user-sec/$(uid)).data.phone;
+        return uid.matches('[0-9a-f]{20}')
+          && d.keys().hasOnly(['name', 'email', 'loc', 'roles', 'img', 'pend', 'status', 'terms', 'termsAt', 'sl', 'at'])
+          && d.keys().hasAll(['name', 'roles', 'status', 'terms', 'termsAt', 'sl', 'at'])
+          && d.name is string && d.name.size() > 1 && d.name.size() < 100
+          && d.roles.size() > 0 && d.roles.hasOnly(['seeker', 'employer'])
+          && d.status == 'active' && d.terms == true
+          && d.termsAt == request.time && d.at == request.time
+          && d.sl is string && d.sl.size() >= 16 && d.sl.size() <= 64
+          && d.get('img', '') == ''
+          && d.get('pend', '') is string && d.get('pend', '').size() < 300
+          && d.get('loc', '') is string && d.get('loc', '').size() < 100
+          && d.get('email', '') is string && d.get('email', '').size() < 200
+          && existsAfter(/databases/$(database)/documents/user-sec/$(uid))
+          && existsAfter(/databases/$(database)/documents/phone-index/$(ph))
+          && getAfter(/databases/$(database)/documents/phone-index/$(ph)).data.uid == uid;
+      }
+      allow create: if bootOk() || addAdminOk() || regOk();
+
+      // The owner edits own profile (verified); staff roles can never be self-assigned.
+      function ownerOk() {
+        let o = resource.data; let n = request.resource.data;
+        let ch = n.diff(o).affectedKeys();
+        return vOk(n) && n._b == uid
+          && ch.hasOnly(['name', 'email', 'loc', 'pend', 'roles', 'sl', 'updatedAt', '_b', '_p'])
+          && n.name is string && n.name.size() > 1 && n.name.size() < 100
+          && n.get('email', '') is string && n.get('email', '').size() < 200
+          && n.get('loc', '') is string && n.get('loc', '').size() < 100
+          && n.get('pend', '') is string && n.get('pend', '').size() < 300
+          && (!ch.hasAny(['sl']) || (n.sl is string && n.sl.size() >= 16 && n.sl.size() <= 64))
+          && (!ch.hasAny(['roles'])
+              || (!['master', 'admin', 'assistant'].hasAny(o.get('roles', []))
+                  && n.roles.size() > 0 && n.roles.hasOnly(['seeker', 'employer'])));
+      }
+      // Master/admin manage people. Admin cannot touch master/admin accounts.
+      function mgmtOk() {
+        let o = resource.data; let n = request.resource.data;
+        return acTop()
+          && n.diff(o).affectedKeys().hasOnly(['roles', 'status', 'img', 'pend', 'name', 'loc', 'email', 'updatedAt'])
+          && n.get('roles', []).size() > 0
+          && (!('master' in o.get('roles', [])) || ('master' in n.get('roles', [])))
+          && (acMaster()
+              || (!('master' in o.get('roles', [])) && !('admin' in o.get('roles', []))
+                  && !('master' in n.get('roles', [])) && !('admin' in n.get('roles', []))));
+      }
+      function selfAuthOk() {
+        return acTop() && uid == acEmail()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email', 'loc', 'pend', 'updatedAt']);
+      }
+      allow update: if ownerOk() || mgmtOk() || selfAuthOk();
+      allow delete: if acMaster() && !('master' in resource.data.get('roles', []));
+    }
+
+    // ---------- user-sec: private (hash, phone, ID number) ----------
+    match /user-sec/{uid} {
+      allow get, list: if acTop();
+      allow create: if uid.matches('[0-9a-f]{20}')
+                    && request.resource.data.keys().hasOnly(['hp', 'nid', 'phone', 'at'])
+                    && request.resource.data.hp.matches('[0-9a-f]{64}')
+                    && request.resource.data.nid.matches('[0-9]{16}')
+                    && request.resource.data.phone.matches('07[0-9]{8}')
+                    && request.resource.data.at == request.time
+                    && existsAfter(/databases/$(database)/documents/user-pro/$(uid));
+      allow update: if (vOk(request.resource.data) && request.resource.data._b == uid
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hp', '_b', '_p'])
+                        && request.resource.data.hp.matches('[0-9a-f]{64}'))
+                    || (acTop()
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hp'])
+                        && request.resource.data.hp.matches('[0-9a-f]{64}'));
+      allow delete: if acMaster();
+    }
+
+    // ---------- phone-index: phone → uid (get only; one account per phone) ----------
+    match /phone-index/{phone} {
+      allow get: if true;
+      allow list: if acTop();
+      allow create: if phone.matches('07[0-9]{8}')
+                    && request.resource.data.keys().hasOnly(['uid', 'at'])
+                    && request.resource.data.uid is string
+                    && request.resource.data.at == request.time
+                    && existsAfter(/databases/$(database)/documents/user-pro/$(request.resource.data.uid))
+                    && getAfter(/databases/$(database)/documents/user-sec/$(request.resource.data.uid)).data.phone == phone;
+      allow update: if false;
+      allow delete: if acMaster();
+    }
+
+    // ---------- auth-proofs: write-only, nobody can read them ----------
+    // (Optional: Firestore → TTL policy on field `at` keeps this collection small.)
+    match /auth-proofs/{pid} {
+      allow get, list, update: if false;
+      allow create: if pid.size() >= 16
+                    && request.resource.data.keys().hasOnly(['by', 'k', 'at'])
+                    && request.resource.data.by is string && request.resource.data.k is string
+                    && request.resource.data.at == request.time
+                    && exists(/databases/$(database)/documents/user-sec/$(request.resource.data.by))
+                    && get(/databases/$(database)/documents/user-sec/$(request.resource.data.by)).data.hp == request.resource.data.k;
+      allow delete: if acMaster();
+    }
+
+    // ---------- adolphe-jobs ----------
+    match /adolphe-jobs/{jobId} {
+      function jobFields(d) {
+        return d.title is string && d.title.size() >= 3 && d.title.size() <= 120
+          && d.emp is string && d.emp.size() >= 2 && d.emp.size() <= 120
+          && d.cat in ['Hotel Workers', 'Motel Workers', 'Resort Workers', 'VIP Bar Workers', 'Resto Bar Workers',
+                       'Bar Workers', 'Restaurant Workers', 'Canteen Workers', 'Allimentation Workers',
+                       'Housekeeping & Cleaning', 'Farming & Animal Husbandry', 'Household Services', 'Other']
+          && d.type in ['Full-time', 'Part-time', 'Temporary', 'Live-in']
+          && d.loc is string && d.loc.size() >= 2 && d.loc.size() <= 120
+          && d.get('pay', '') is string && d.get('pay', '').size() <= 60
+          && d.get('n', '') is string && d.get('n', '').size() <= 6
+          && d.get('deadline', '') is string && d.get('deadline', '').size() <= 10
+          && d.desc is string && d.desc.size() >= 10 && d.desc.size() <= 6000
+          && d.get('req', '') is string && d.get('req', '').size() <= 3000
+          && d.get('ben', '') is string && d.get('ben', '').size() <= 3000
+          && d.get('img', '') is string && d.get('img', '').size() <= 300
+          && d.get('pend', '') is string && d.get('pend', '').size() <= 300;
+      }
+      function jobCreateOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['title', 'emp', 'cat', 'type', 'loc', 'pay', 'n', 'deadline', 'desc', 'req', 'ben',
+                                 'img', 'pend', 'owner', 'ownerName', 'status', 'promoted', 'at', '_b', '_p'])
+          && d.keys().hasAll(['title', 'emp', 'cat', 'type', 'loc', 'desc', 'owner', 'status', 'promoted', 'at'])
+          && jobFields(d)
+          && d.owner is string
+          && d.get('ownerName', '') is string && d.get('ownerName', '').size() <= 100
+          && d.promoted == false && d.at == request.time;
+      }
+
+      allow get, list: if true;
+
+      allow create: if jobCreateOk()
+                    && ((acTop() && request.resource.data.status in ['pending', 'approved'])
+                        || (vOk(request.resource.data) && request.resource.data.owner == request.resource.data._b
+                            && request.resource.data.get('img', '') == ''
+                            && ((vRole(request.resource.data, 'assistant') && request.resource.data.status in ['pending', 'approved'])
+                                || (vRole(request.resource.data, 'employer') && request.resource.data.status == 'pending'))));
+
+      // Master/admin: anything. Assistant: status + text edits (a new photo only as `pend`).
+      // Anybody: views +1 on a published job.
+      allow update: if acTop()
+                    || (vOk(request.resource.data) && vRole(request.resource.data, 'assistant')
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['title', 'emp', 'cat', 'type', 'loc', 'pay', 'n', 'deadline', 'desc', 'req', 'ben', 'pend',
+                                       'status', 'unpubReason', 'unpubBy', 'unpubAt', 'reviewedBy', 'reviewedAt', 'updatedAt', '_b', '_p'])
+                        && jobFields(request.resource.data)
+                        && request.resource.data.status in ['pending', 'approved', 'rejected', 'unpublished'])
+                    || (resource.data.status == 'approved'
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+                        && request.resource.data.views == resource.data.get('views', 0) + 1);
+      allow delete: if acTop();
+    }
+
+    // ---------- adolphe-apps: applicants (master/admin read only) ----------
+    // Doc id = jobId_uid → one application per person per job.
+    match /adolphe-apps/{appId} {
+      allow get, list: if acTop();
+      allow create: if vOk(request.resource.data)
+                    && request.resource.data.keys().hasOnly(['jobId', 'job', 'uid', 'name', 'phone', 'loc', 'msg', 'status', 'at', '_b', '_p'])
+                    && request.resource.data.keys().hasAll(['jobId', 'job', 'uid', 'name', 'phone', 'status', 'at'])
+                    && request.resource.data.jobId is string
+                    && request.resource.data.uid == request.resource.data._b
+                    && appId == request.resource.data.jobId + '_' + request.resource.data.uid
+                    && request.resource.data.job is string && request.resource.data.job.size() <= 120
+                    && request.resource.data.name is string && request.resource.data.name.size() <= 100
+                    && request.resource.data.phone is string
+                    && request.resource.data.phone.size() >= 9 && request.resource.data.phone.size() <= 15
+                    && request.resource.data.get('loc', '') is string && request.resource.data.get('loc', '').size() <= 100
+                    && request.resource.data.get('msg', '') is string && request.resource.data.get('msg', '').size() <= 1000
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.at == request.time
+                    && exists(/databases/$(database)/documents/adolphe-jobs/$(request.resource.data.jobId))
+                    && get(/databases/$(database)/documents/adolphe-jobs/$(request.resource.data.jobId)).data.status == 'approved';
+      allow update: if acTop()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'updatedAt'])
+                    && request.resource.data.status in ['pending', 'approved', 'rejected', 'matched']
+                    && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 500;
+      allow delete: if acTop();
+    }
+
+    // ---------- adolphe-matches: placements + service fee 50/50 (master/admin only) ----------
+    match /adolphe-matches/{matchId} {
+      allow get, list, delete: if acTop();
+      allow create: if acTop()
+                    && request.resource.data.keys().hasOnly(['pay', 'fee', 'name', 'phone', 'job', 'jobId', 'p1', 'p2', 'by', 'at'])
+                    && request.resource.data.p1 == false && request.resource.data.p2 == false
+                    && request.resource.data.by == acEmail()
+                    && request.resource.data.get('pay', '') is string && request.resource.data.get('pay', '').size() <= 100
+                    && request.resource.data.get('fee', '') is string && request.resource.data.get('fee', '').size() <= 15
+                    && request.resource.data.at == request.time;
+      allow update: if acTop()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['p1', 'p2', 'pay', 'fee', 'updatedAt'])
+                    && request.resource.data.p1 is bool && request.resource.data.p2 is bool
+                    && request.resource.data.get('pay', '') is string && request.resource.data.get('pay', '').size() <= 100
+                    && request.resource.data.get('fee', '') is string && request.resource.data.get('fee', '').size() <= 15;
+    }
+
+    // ---------- adolphe-ads: announcements; an ad can carry a link that opens in a new tab ----------
+    match /adolphe-ads/{adId} {
+      function adBase(d) {
+        return d.title is string && d.title.size() > 0 && d.title.size() <= 120
+          && d.get('body', '') is string && d.get('body', '').size() <= 2000
+          && linkOk(d)
+          && d.get('img', '') is string && d.get('img', '').size() <= 300
+          && d.get('pend', '') is string && d.get('pend', '').size() <= 300;
+      }
+      allow get, list: if true;
+      allow create: if request.resource.data.keys().hasOnly(['title', 'body', 'link', 'img', 'pend', 'by', 'at', '_b', '_p'])
+                    && adBase(request.resource.data)
+                    && request.resource.data.at == request.time
+                    && (acTop()
+                        || (vOk(request.resource.data) && vRole(request.resource.data, 'assistant')
+                            && request.resource.data.by == request.resource.data._b
+                            && request.resource.data.get('img', '') == ''));
+      allow update: if acTop()
+                    || (vOk(request.resource.data) && vRole(request.resource.data, 'assistant')
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['title', 'body', 'link', 'pend', 'updatedAt', '_b', '_p'])
+                        && adBase(request.resource.data));
+      allow delete: if acTop();
+    }
+
+    // ---------- adolphe-blogs ----------
+    match /adolphe-blogs/{postId} {
+      function blogBase(d) {
+        return d.title is string && d.title.size() >= 3 && d.title.size() <= 160
+          && d.body is string && d.body.size() >= 1 && d.body.size() <= 20000
+          && d.get('img', '') is string && d.get('img', '').size() <= 300
+          && d.get('pend', '') is string && d.get('pend', '').size() <= 300;
+      }
+      allow get, list: if true;
+      allow create: if request.resource.data.keys().hasOnly(['title', 'body', 'img', 'pend', 'by', 'byName', 'at', '_b', '_p'])
+                    && blogBase(request.resource.data)
+                    && request.resource.data.get('byName', '') is string && request.resource.data.get('byName', '').size() <= 100
+                    && request.resource.data.at == request.time
+                    && (acTop()
+                        || (vOk(request.resource.data) && vRole(request.resource.data, 'assistant')
+                            && request.resource.data.by == request.resource.data._b
+                            && request.resource.data.get('img', '') == ''));
+      allow update: if acTop()
+                    || (vOk(request.resource.data) && vRole(request.resource.data, 'assistant')
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['title', 'body', 'pend', 'updatedAt', '_b', '_p'])
+                        && blogBase(request.resource.data));
+      allow delete: if acTop();
+    }
+
+    // ---------- adolphe-log: history (append-only; master/admin read) ----------
+    match /adolphe-log/{logId} {
+      allow get, list: if acTop();
+      allow create: if request.resource.data.keys().hasOnly(['at', 'by', 'name', 'role', 'act', 'target', 'detail', '_b', '_p'])
+                    && request.resource.data.at == request.time
+                    && request.resource.data.act is string && request.resource.data.act.size() <= 60
+                    && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 100
+                    && request.resource.data.get('target', '') is string && request.resource.data.get('target', '').size() <= 200
+                    && request.resource.data.get('detail', '') is string && request.resource.data.get('detail', '').size() <= 1000
+                    && ((acTop() && request.resource.data.by == acEmail()
+                         && ((request.resource.data.role == 'master' && acMaster())
+                             || (request.resource.data.role == 'admin' && acAdmin())))
+                        || (vOk(request.resource.data) && vRole(request.resource.data, 'assistant')
+                            && request.resource.data.by == request.resource.data._b
+                            && request.resource.data.role == 'assistant'));
+      allow update, delete: if false;
+    }
+
+// ============================================================
+// SECTION W: BAHO MEDIA (tasks, ads, credits, submissions)
+// ============================================================
+// Media ikoresha localStorage-based auth (email + accessCode), ntabwo Firebase Auth.
+// Same trust model nka quiz-profile (Section D).
+//
+// ⚠️ PHASE 2: Migrate to Firebase Auth + server-side validation.
+//    Kuri MVP: transactions (client-side) zirinda credits, ariko
+//    umunyamuryango ashobora kwandika mu buryo butemewe niba afite
+//    dev tools. Bizakemurwa muri Phase 2.
+
+// ---- TASKS ----
+match /media-tasks/{taskId} {
+  allow read, list: if true;
+
+  allow create: if request.resource.data.creatorEmail is string
+                && request.resource.data.creatorEmail.size() > 3
+                && exists(/databases/$(database)/documents/quiz-profile/$(request.resource.data.creatorEmail))
+                && request.resource.data.get('filledSlots', 0) == 0
+                && request.resource.data.get('status', 'open') == 'open'
+                && request.resource.data.reward is number
+                && request.resource.data.reward > 0
+                && request.resource.data.reward <= 1000
+                && request.resource.data.totalSlots is number
+                && request.resource.data.totalSlots > 0
+                && request.resource.data.totalSlots <= 1000;
+
+  // ⭐ Transactions zihindura gusa filledSlots + status
+  allow update: if request.resource.data.diff(resource.data).affectedKeys()
+                    .hasOnly(['filledSlots', 'status'])
+                && request.resource.data.filledSlots is number
+                && request.resource.data.filledSlots == resource.data.get('filledSlots', 0) + 1
+                && request.resource.data.status in ['open', 'completed'];
+
+  allow delete: if false;
+}
+
+// ---- SUBMISSIONS (anti-cheat records) ----
+match /media-submissions/{subId} {
+  allow read, list: if true;
+
+  allow create: if request.resource.data.workerEmail is string
+                && request.resource.data.workerEmail.size() > 3
+                && exists(/databases/$(database)/documents/quiz-profile/$(request.resource.data.workerEmail))
+                && request.resource.data.taskId is string
+                && request.resource.data.creditsAwarded is number
+                && request.resource.data.creditsAwarded > 0;
+
+  // Phase 2: admin cyangwa cron-worker gusa
+  allow update: if false;
+
+  allow delete: if false;
+}
+
+// ---- ADS ----
+match /media-ads/{adId} {
+  allow read, list: if true;
+
+  allow create: if request.resource.data.advertiserEmail is string
+                && request.resource.data.advertiserEmail.size() > 3
+                && exists(/databases/$(database)/documents/quiz-profile/$(request.resource.data.advertiserEmail))
+                && request.resource.data.get('views', 0) == 0
+                && request.resource.data.get('spent', 0) == 0
+                && request.resource.data.get('status', 'active') == 'active'
+                && request.resource.data.reward is number
+                && request.resource.data.reward > 0
+                && request.resource.data.reward <= 100
+                && request.resource.data.maxViews is number
+                && request.resource.data.maxViews > 0
+                && request.resource.data.maxViews <= 10000;
+
+  // Transaction ihindura views + spent + status gusa
+  allow update: if request.resource.data.diff(resource.data).affectedKeys()
+                    .hasOnly(['views', 'spent', 'status'])
+                && request.resource.data.views is number
+                && request.resource.data.views == resource.data.get('views', 0) + 1
+                && request.resource.data.spent is number
+                && request.resource.data.spent >= resource.data.get('spent', 0)
+                && request.resource.data.status in ['active', 'finished'];
+
+  allow delete: if false;
+}
+
+// ---- AD VIEWS (log) ----
+match /media-ad-views/{viewId} {
+  allow read, list: if true;
+
+  allow create: if request.resource.data.viewerEmail is string
+                && request.resource.data.viewerEmail.size() > 3
+                && exists(/databases/$(database)/documents/quiz-profile/$(request.resource.data.viewerEmail))
+                && request.resource.data.adId is string
+                && request.resource.data.creditsEarned is number
+                && request.resource.data.creditsEarned > 0;
+
+  allow update, delete: if false;
+}
+
+// ---- CONFIG (admin only write) ----
+match /media-config/{docId} {
+  allow read: if true;
+  allow write: if isAnyAdmin();
+}
+
+    // ============================================================
+    // CATCH-ALL RESTRICTION
+    // ============================================================
+    // (Rules zitandukanye zishyirwa hamwe n'OR; iyi ni iy'ibitaratondwa.)
+    // ⭐ Wedding: private guest records must NOT be readable by every signed-in user.
+    // ⭐ Adolphe: every Adolphe collection is fully governed by Section V, so the catch-all
+    //   excludes them (otherwise any signed-in Baho member could read user-sec, applicants ...).
+    function acOwn(col) {
+      return col in ['user-pro', 'user-sec', 'phone-index', 'auth-proofs', 'adolphe-jobs', 'adolphe-apps',
+                     'adolphe-matches', 'adolphe-ads', 'adolphe-blogs', 'adolphe-log',
+                     'baho_ai_knowledge', 'baho_ai_conversations', 'baho_ai_learnings', 'baho_ai_synonyms',
+                     'baho_ai_quizbank', 'baho_ai_translations', 'baho_ai_stats', 'baho_ai_clicks',
+                     'baho_ai_images', 'baho_ai_qstats'];
+    }
+
+    match /{col}/{document=**} {
+      allow read, list: if request.auth != null && col != 'wedding_guests' && !acOwn(col);
+      allow write: if isAnyAdmin() && !acOwn(col);
+    }
+  }
+}
